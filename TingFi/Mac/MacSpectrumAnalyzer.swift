@@ -87,17 +87,23 @@ final class MacSpectrumAnalyzer {
         installedEngine = engine
         // 音频线程闭包只捕获 dsp（@unchecked Sendable）与 weak self——
         // 不再从音频线程读写任何主 actor 状态。
+        // ⚠️ 必须显式声明为 @Sendable：本方法是 @MainActor，若用尾随闭包字面量，
+        // 闭包会继承 MainActor 隔离（AVAudioNodeTapBlock 参数非 @Sendable），
+        // 而 AVAudioEngine 在音频实时队列调用它 → Swift 6 运行时隔离检查
+        // _dispatch_assert_queue_fail / SIGTRAP（2026-12-06 16:24 崩溃）。
         let dsp = self.dsp
-        engine.mainMixerNode.installTap(
-            onBus: 0,
-            bufferSize: AVAudioFrameCount(MacSpectrumDSP.fftSize),
-            format: nil
-        ) { [weak self, dsp] buffer, _ in
+        let handler: @Sendable (AVAudioPCMBuffer, AVAudioTime) -> Void = { [weak self, dsp] buffer, _ in
             guard let snapshot = dsp.process(buffer: buffer) else { return }
             Task { @MainActor in
                 self?.publish(snapshot)
             }
         }
+        engine.mainMixerNode.installTap(
+            onBus: 0,
+            bufferSize: AVAudioFrameCount(MacSpectrumDSP.fftSize),
+            format: nil,
+            block: handler
+        )
         isActive = true
         isFrozen = false
     }
