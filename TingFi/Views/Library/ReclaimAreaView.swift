@@ -46,6 +46,14 @@ struct ReclaimAreaView: View {
             case .all(let items): return items
             }
         }
+
+        /// 文案判定用的范围（与 items 同源，避免两处各判一次）。
+        var target: ReclaimAreaCopy.PurgeTarget {
+            switch self {
+            case .selected: return .selected
+            case .all: return .all
+            }
+        }
     }
 
     private var libraryRoot: URL { DatabaseSyncCollectionFacts.defaultLibraryRoot }
@@ -192,27 +200,37 @@ struct ReclaimAreaView: View {
     // MARK: - 文案
 
     private var summaryText: String {
-        "reclaim_area_summary".localized(
-            with: entries.count,
-            ReclaimAreaCatalog.formattedSize(ReclaimAreaCatalog.totalByteSize(of: entries))
-        )
+        let plan = ReclaimAreaCopy.summary(entries)
+        return plan.key.localized(with: plan.count, ReclaimAreaCatalog.formattedSize(plan.byteSize))
     }
 
     private func subtitle(for entry: ReclaimAreaEntry) -> String {
         let size = ReclaimAreaCatalog.formattedSize(entry.byteSize)
-        guard let date = entry.modificationDate else { return size }
-        return "\(size) · \(date.formatted(date: .abbreviated, time: .shortened))"
+        switch ReclaimAreaCopy.subtitle(sizeText: size, modificationDate: entry.modificationDate) {
+        case let .sizeOnly(size):
+            return size
+        case let .sizeAndDate(size, date):
+            return "\(size) · \(date.formatted(date: .abbreviated, time: .shortened))"
+        }
     }
 
     private func purgeConfirmMessage(for request: PurgeRequest) -> String {
-        let items = request.items
-        let size = ReclaimAreaCatalog.formattedSize(ReclaimAreaCatalog.totalByteSize(of: items))
-        switch request {
-        case .selected:
-            return "reclaim_purge_confirm_message".localized(with: items.count, size)
-        case .all:
-            return "reclaim_purge_all_confirm_message".localized(with: items.count, size)
+        let plan = ReclaimAreaCopy.purgeConfirmation(request.target, items: request.items)
+        return plan.key.localized(with: plan.count, ReclaimAreaCatalog.formattedSize(plan.byteSize))
+    }
+
+    /// 结果文案的唯一拼装点：恢复 / 彻底删除原各拼一遍「· N 项失败」，
+    /// 这里只保留一处后缀追加（判定见 `ReclaimAreaCopy.OperationMessage`）。
+    private func message(for plan: ReclaimAreaCopy.OperationMessage) -> String {
+        let base: String
+        switch plan.body {
+        case let .restore(restored, skipped):
+            base = plan.key.localized(with: restored, skipped)
+        case let .purge(deleted, freedBytes):
+            base = plan.key.localized(with: deleted, ReclaimAreaCatalog.formattedSize(freedBytes))
         }
+        guard let failureCount = plan.failureCount else { return base }
+        return base + " · " + ReclaimAreaCopy.failureKey.localized(with: failureCount)
     }
 
     // MARK: - 动作
@@ -253,18 +271,12 @@ struct ReclaimAreaView: View {
                 case .failed: failed += 1
                 }
             }
-            resultMessage = restoreResultMessage(restored: restored, skipped: skipped, failed: failed)
+            resultMessage = message(
+                for: ReclaimAreaCopy.restoreResult(restored: restored, skipped: skipped, failed: failed)
+            )
             isWorking = false
             await reload()
         }
-    }
-
-    private func restoreResultMessage(restored: Int, skipped: Int, failed: Int) -> String {
-        var text = "reclaim_restore_result".localized(with: restored, skipped)
-        if failed > 0 {
-            text += " · " + "reclaim_operation_failed".localized(with: failed)
-        }
-        return text
     }
 
     private func purge(_ items: [ReclaimAreaEntry]) {
@@ -273,14 +285,13 @@ struct ReclaimAreaView: View {
         resultMessage = nil
         Task { @MainActor in
             let summary = await Task.detached { ReclaimPurgeService.purge(items) }.value
-            var text = "reclaim_purge_result".localized(
-                with: summary.deleted,
-                ReclaimAreaCatalog.formattedSize(summary.freedBytes)
+            resultMessage = message(
+                for: ReclaimAreaCopy.purgeResult(
+                    deleted: summary.deleted,
+                    freedBytes: summary.freedBytes,
+                    failed: summary.failedCount
+                )
             )
-            if summary.failedCount > 0 {
-                text += " · " + "reclaim_operation_failed".localized(with: summary.failedCount)
-            }
-            resultMessage = text
             isWorking = false
             await reload()
         }

@@ -47,20 +47,30 @@ private enum ReclaimShapeContract {
 
     /// 两端装配：平台 → 各自入口文件 / 入口标记 / 视图文件（`@Environment(LibraryIndexer.self)`
     /// 的装配由 `EnvironmentInjectionContractTests` 兜底）。
-    static let platformWiring: [(platform: String, entry: String, marker: String, view: String)] = [
+    ///
+    /// `copySources`：视图把「二次确认文案」判定抽到共享 plan 文件时，文案键在那里；
+    /// iOS 片 D（2026-12-06）已抽到 `ViewCopyPlans.swift`（`ReclaimAreaCopy`）。
+    static let platformWiring: [
+        (platform: String, entry: String, marker: String, view: String, copySources: [String])
+    ] = [
         (
             "iOS",
             "TingFi/Views/Utility/Settings/SettingsLibraryView.swift",
             "ReclaimAreaView()",
-            "TingFi/Views/Library/ReclaimAreaView.swift"
+            "TingFi/Views/Library/ReclaimAreaView.swift",
+            ["TingFi/Views/Shared/ViewCopyPlans.swift"]
         ),
         (
             "macOS",
             "TingFi/Mac/MacLibrarySettingsView.swift",
             "MacReclaimAreaView()",
-            "TingFi/Mac/MacReclaimAreaView.swift"
+            "TingFi/Mac/MacReclaimAreaView.swift",
+            []
         ),
     ]
+
+    /// 视图与其文案 plan 的接线标记（抽出去的视图必须真的引用它，否则文案入口成了死代码）。
+    static let sharedCopyEntryMarker = "ReclaimAreaCopy.purgeConfirmation("
 
     /// 两个平台视图都必须满足的东西（**代码**域：共享同一套 Services + 破坏性动作二次确认）。
     /// ⚠️ 本地化 key 是**字符串字面量**，剥注释/字符串后就不在了 → 另用源码域判据（下方）。
@@ -319,10 +329,21 @@ struct ReclaimAreaShapeContractTests {
                     "\(wiring.platform) 视图缺 `\(marker)`（共享同一套 Services / 破坏性动作）：\(wiring.view)"
                 )
             }
+            // 文案键可以在视图里（Mac 现状），也可以在视图引用的共享 plan 里（iOS 片 D）。
+            var copyPool = viewSource
+            for copySource in wiring.copySources {
+                copyPool += "\n" + (try ReclaimShapeContract.source(copySource))
+            }
             for marker in ReclaimShapeContract.requiredViewSourceMarkers {
                 #expect(
-                    viewSource.contains(marker),
+                    copyPool.contains(marker),
                     "\(wiring.platform) 视图缺二次确认文案入口 `\(marker)`：\(wiring.view)"
+                )
+            }
+            if !wiring.copySources.isEmpty {
+                #expect(
+                    viewCode.contains(ReclaimShapeContract.sharedCopyEntryMarker),
+                    "\(wiring.platform) 视图没有接上共享文案判定（缺 `\(ReclaimShapeContract.sharedCopyEntryMarker)`）：\(wiring.view)"
                 )
             }
         }

@@ -169,12 +169,12 @@ struct CollapsiblePlayerControls: View {
         }) {
             Image(systemName: playOrderIcon)
                 .font(.title3)
-                .foregroundColor(isPlayOrderActive ? accentColor : .primary)
+                .foregroundColor(playOrderPlan.isActive ? accentColor : .primary)
                 .frame(width: 56, height: 56)
                 .contentShape(Rectangle())
         }
         .buttonStyle(PlainButtonStyle())
-        .accessibilityLabel(playOrderTitle)
+        .accessibilityLabel(playOrderPlan.accessibilityKey.localized)
     }
 
     private var playOrderMode: PlaybackOrderMode {
@@ -186,20 +186,18 @@ struct CollapsiblePlayerControls: View {
         playOrderMode.systemImageName
     }
 
-    private var playOrderTitle: String {
-        switch playOrderMode {
-        case .sequential: return Localized.playOrderSequential
-        case .shuffle: return Localized.playOrderShuffle
-        case .repeatAll: return Localized.playOrderRepeatAll
-        case .repeatOne: return Localized.playOrderRepeatOne
-        }
+    /// a11y 文案与「非默认态着色」的唯一判定（`PlayerControlCopy`）。
+    private var playOrderPlan: PlayerControlCopy.PlayOrder {
+        PlayerControlCopy.playOrder(playOrderMode)
     }
 
-    private var isPlayOrderActive: Bool {
-        switch playOrderMode {
-        case .sequential: return false
-        case .shuffle, .repeatAll, .repeatOne: return true
-        }
+    /// 睡眠定时菜单当前状态（剩余分钟 / 本曲结束 / 无）。
+    private var sleepTimerPlan: PlayerControlCopy.SleepTimer {
+        PlayerControlCopy.sleepTimer(
+            active: sleepTimerActive,
+            remainingMinutes: sleepTimerRemainingMinutes,
+            isEndOfTrack: sleepTimerIsEndOfTrack
+        )
     }
 
     private var queueButton: some View {
@@ -256,10 +254,12 @@ struct CollapsiblePlayerControls: View {
             if sleepTimerActive {
                 Divider()
 
-                if let minutes = sleepTimerRemainingMinutes {
-                    Text(String(format: "sleep_timer_remaining_minutes".localized, minutes))
-                } else if sleepTimerIsEndOfTrack {
-                    Text("sleep_timer_end_of_track_active".localized)
+                if let key = sleepTimerPlan.statusKey {
+                    if let minutes = sleepTimerPlan.minutes {
+                        Text(key.localized(with: minutes))
+                    } else {
+                        Text(key.localized)
+                    }
                 }
 
                 Button(Localized.cancelSleepTimer, role: .destructive) {

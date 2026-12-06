@@ -36,6 +36,14 @@ struct LibraryBackupSettingsSection: View {
             case let .restoreArchive(url): return "restore-\(url.path)"
             }
         }
+
+        /// 文案判定用的种类（URL 不参与文案）。
+        var copyKind: BackupConfirmationCopy.Kind {
+            switch self {
+            case .importArchive: return .importArchive
+            case .restoreArchive: return .restoreArchive
+            }
+        }
     }
 
     private var sqliteType: UTType {
@@ -97,11 +105,11 @@ struct LibraryBackupSettingsSection: View {
         ) { result in
             handlePick(result, kind: { .restoreArchive($0) })
         }
-        .alert(confirmationTitle, isPresented: confirmationPresented) {
+        .alert(confirmationPlan.title.key?.localized ?? "", isPresented: confirmationPresented) {
             Button(Localized.cancel, role: .cancel) { confirmation = nil }
-            Button(confirmationButtonTitle, role: .destructive) { performConfirmed() }
+            Button(confirmationPlan.buttonTitle.key.localized, role: .destructive) { performConfirmed() }
         } message: {
-            Text(confirmationMessage)
+            Text(confirmationPlan.message.key?.localized ?? "")
         }
         .alert(resultTitle, isPresented: $isShowingResult) {
             Button(Localized.ok, role: .cancel) {}
@@ -210,33 +218,14 @@ struct LibraryBackupSettingsSection: View {
         }
     }
 
-    private var confirmationTitle: String {
-        switch confirmation {
-        case .importArchive: return "library_import_confirm_title".localized
-        case .restoreArchive: return "library_restore_confirm_title".localized
-        case nil: return ""
-        }
-    }
-
-    private var confirmationButtonTitle: String {
-        switch confirmation {
-        case .importArchive: return "import".localized
-        case .restoreArchive: return "library_restore_action".localized
-        case nil: return Localized.ok
-        }
-    }
-
-    private var confirmationMessage: String {
-        switch confirmation {
-        case .importArchive: return "library_import_confirm_message".localized
-        case .restoreArchive: return "library_restore_confirm_message".localized
-        case nil: return ""
-        }
+    /// 三个文案字段 + 是否弹出的唯一判定（`BackupConfirmationCopy`）。
+    private var confirmationPlan: BackupConfirmationCopy.Plan {
+        BackupConfirmationCopy.plan(kind: confirmation?.copyKind, isBusy: isBusy)
     }
 
     private var confirmationPresented: Binding<Bool> {
         Binding(
-            get: { confirmation != nil && !isBusy },
+            get: { confirmationPlan.presented },
             set: { if !$0 { confirmation = nil } }
         )
     }
