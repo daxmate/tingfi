@@ -48,7 +48,7 @@ struct SyncQRScannerView: View {
                     message: outcome.message,
                     actionTitle: outcome.actionTitle,
                     onAction: { handleOutcomeAction(outcome) },
-                    symbolColor: outcome.symbolColor
+                    symbolColor: outcome.tone.color
                 )
             }
         }
@@ -208,7 +208,7 @@ struct SyncQRScannerView: View {
         return VStack(spacing: DesignTokens.space12) {
             Image(systemName: outcome.symbol)
                 .font(.system(size: DesignTokens.font52))
-                .foregroundStyle(outcome.symbolColor)
+                .foregroundStyle(outcome.tone.color)
             Text(outcome.title)
                 .font(.title3)
                 .fontWeight(.semibold)
@@ -308,7 +308,7 @@ struct SyncQRScannerView: View {
     @MainActor
     private func handleOutcomeAction(_ outcome: SyncPairOutcome) {
         switch outcome {
-        case .addedAwaitingHost, .manualApprovedAwaitingHost, .storeFailed, .paired:
+        case .manualApprovedAwaitingHost, .storeFailed, .paired:
             dismiss()
         case .invalidQRCode, .failed, .expired,
              .hostNotFound, .connectRejected, .connectTimedOut, .connectFailed:
@@ -359,11 +359,8 @@ enum SyncScanFlow: Equatable {
 }
 
 /// 扫码/手输配对结果（成功/失败原因，均已本地化好文案的展示值）。
-/// 扫码与手输两页共用；区分「已落库待主机批准」与「手输待连接补全」。
+/// 扫码与手输两页共用；呈现映射（图标/色调/文案）见 SyncPairOutcomePresenter.swift。
 enum SyncPairOutcome: Equatable {
-    /// 扫码 approved：已落库 host 记录，等待主机侧批准（M2a 前旧文案；
-    /// S2 接线起扫码确认后自动回连，不再产生此值——保留兼容）
-    case addedAwaitingHost(name: String)
     /// 手输 approved：无公钥未落库，等待主机批准 + 首次连接补全公钥（M2）
     case manualApprovedAwaitingHost(name: String)
     case invalidQRCode
@@ -381,87 +378,6 @@ enum SyncPairOutcome: Equatable {
     /// 自动回连失败：连接/握手等其他错误
     case connectFailed(detail: String?)
 
-    var symbol: String {
-        switch self {
-        case .addedAwaitingHost, .manualApprovedAwaitingHost, .paired: return "checkmark.circle.fill"
-        case .invalidQRCode, .storeFailed, .connectFailed: return "exclamationmark.triangle.fill"
-        case .failed: return "xmark.circle.fill"
-        case .expired: return "clock.badge.xmark"
-        case .hostNotFound: return "wifi.exclamationmark"
-        case .connectRejected: return "xmark.circle.fill"
-        case .connectTimedOut: return "clock.badge.xmark"
-        }
-    }
-
-    var symbolColor: Color {
-        switch self {
-        case .addedAwaitingHost, .manualApprovedAwaitingHost, .paired: return .green
-        case .invalidQRCode, .storeFailed, .expired, .hostNotFound, .connectTimedOut: return .orange
-        case .failed, .connectFailed, .connectRejected: return .red
-        }
-    }
-
-    var title: String {
-        switch self {
-        case .addedAwaitingHost, .manualApprovedAwaitingHost, .paired: return "sync_added_title".localized
-        case .invalidQRCode: return "sync_scan_failed_title".localized
-        case let .failed(failure): return failure.localizedKey.localized
-        case .expired: return "sync_expired_title".localized
-        case .storeFailed: return "sync_store_failed_title".localized
-        case .hostNotFound: return "sync_connect_host_not_found_title".localized
-        case .connectRejected: return "sync_connect_rejected_title".localized
-        case .connectTimedOut: return "sync_connect_timed_out_title".localized
-        case .connectFailed: return "sync_connect_failed_title".localized
-        }
-    }
-
-    var message: String {
-        switch self {
-        case let .addedAwaitingHost(name):
-            // 明确不承诺双向完成：主机侧批准需 M2a 连接后由主机用户确认
-            return "sync_added_awaiting_host".localized(with: name)
-        case let .manualApprovedAwaitingHost(name):
-            return "sync_manual_added_awaiting_host".localized(with: name)
-        case .invalidQRCode:
-            return "sync_invalid_qr_message".localized
-        case let .failed(failure):
-            return failure.localizedKey.localized
-        case .expired:
-            return "sync_expired_message".localized
-        case let .storeFailed(detail):
-            return detail
-        case let .paired(name):
-            return "sync_connect_paired_message".localized(with: name)
-        case let .hostNotFound(hostName):
-            if let hostName, !hostName.isEmpty {
-                return "sync_connect_host_not_found_message".localized(with: hostName)
-            }
-            return "sync_connect_host_not_found_message_none".localized
-        case let .connectRejected(reason):
-            if let reason, !reason.isEmpty {
-                return "sync_connect_rejected_message_detail".localized(with: reason)
-            }
-            return "sync_connect_rejected_message".localized
-        case .connectTimedOut:
-            return "sync_connect_timed_out_message".localized
-        case let .connectFailed(detail):
-            if let detail, !detail.isEmpty {
-                return "sync_connect_failed_message_detail".localized(with: detail)
-            }
-            return "sync_connect_failed_message".localized
-        }
-    }
-
-    var actionTitle: String? {
-        switch self {
-        case .addedAwaitingHost, .manualApprovedAwaitingHost, .storeFailed:
-            return Localized.done
-        case .invalidQRCode, .failed, .expired: return "sync_scan_again".localized
-        case .paired, .hostNotFound, .connectRejected, .connectTimedOut, .connectFailed:
-            // 自动回连终端态不走 outcome 按钮（paired/failed 有专属布局）
-            return nil
-        }
-    }
 }
 
 // MARK: - 相机控制器

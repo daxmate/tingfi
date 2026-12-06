@@ -42,7 +42,7 @@ struct SyncManualEntryView: View {
                     message: outcome.message,
                     actionTitle: outcome.actionTitle,
                     onAction: { handleOutcomeAction(outcome) },
-                    symbolColor: outcome.symbolColor
+                    symbolColor: outcome.tone.color
                 )
             }
         }
@@ -188,7 +188,8 @@ struct SyncManualEntryView: View {
         switch outcome {
         case .manualApprovedAwaitingHost, .storeFailed:
             dismiss()
-        default:
+        case .paired, .invalidQRCode, .failed, .expired,
+             .hostNotFound, .connectRejected, .connectTimedOut, .connectFailed:
             // 失败/过期/无效码 → 回到输入态重试
             machine = PairingStateMachine()
             flow = .input

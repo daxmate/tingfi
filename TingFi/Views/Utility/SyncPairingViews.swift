@@ -122,3 +122,14 @@ struct SyncPairOutcomeView: View {
         .frame(maxWidth: .infinity)
     }
 }
+
+/// 结果页色调 → 实际颜色（保持原配色：成功绿 / 警告橙 / 失败红）。
+extension SyncOutcomeTone {
+    var color: Color {
+        switch self {
+        case .positive: return .green
+        case .warning: return .orange
+        case .negative: return .red
+        }
+    }
+}
