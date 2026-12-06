@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-06T08:26:13Z",
+  "updated_at": "2026-12-06T08:41:53Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -6890,9 +6890,9 @@
     },
     "TingFi/Mac/MacSpectrumAnalyzer.swift": {
       "role": "index",
-      "sha256": "bbd0f94da0a5206ac57d96a4e699e7b0c77643cc4cdd3dd7492d1102a83b5c40",
-      "size": 5912,
-      "normalized_sha256": "bbd0f94da0a5206ac57d96a4e699e7b0c77643cc4cdd3dd7492d1102a83b5c40"
+      "sha256": "a95032957ac91507b0ab35b1d1d844eefe28f4a318196ff8ddf341a0eb409ee1",
+      "size": 6389,
+      "normalized_sha256": "a95032957ac91507b0ab35b1d1d844eefe28f4a318196ff8ddf341a0eb409ee1"
     },
     "TingFi/Mac/MacSyncCenterView.swift": {
       "role": "index",
@@ -12686,9 +12686,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "a78374938750f5690ce8f40b547364d83ddab74603f2aac7c6af2ebfdff6b522",
-      "size": 596727,
-      "normalized_sha256": "a78374938750f5690ce8f40b547364d83ddab74603f2aac7c6af2ebfdff6b522"
+      "sha256": "2cd67f23c2a8deefb8a47376278541ed2c537cf04c463e7bdc5246c74bfe1705",
+      "size": 596869,
+      "normalized_sha256": "2cd67f23c2a8deefb8a47376278541ed2c537cf04c463e7bdc5246c74bfe1705"
     },
     "aoci.meta.txt": {
       "role": "index",
