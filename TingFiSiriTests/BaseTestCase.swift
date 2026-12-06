@@ -104,6 +104,41 @@ class BaseTestCase: XCTestCase {
         }
     }
 
+    // MARK: - Service-level retry
+
+    /// Runs `body`, retrying it once when it failed because the App Intents
+    /// service dropped the XPC connection instead of because TingFi
+    /// misbehaved. On the self-hosted runner a contended simulator host makes
+    /// LinkServices answer with `LNConnectionErrorCodeOperationFailure`
+    /// (timeout) or `XPCConnectionInterrupted`; those never originate in the
+    /// app, so one retry removes the noise without weakening a single
+    /// assertion — XCTAssert failures and app-thrown errors still fail here.
+    func retryingOnServiceInterruption(
+        _ body: () async throws -> Void
+    ) async throws {
+        do {
+            try await body()
+        } catch {
+            guard Self.isServiceInterruption(error) else { throw error }
+            print("⚠️ App Intents service interruption, retrying once: \(error)")
+            try await Task.sleep(nanoseconds: 3_000_000_000)
+            try await body()
+        }
+    }
+
+    /// Conservative matcher: only LinkServices / XPC transport failures. It
+    /// reads the rendered description because LinkServices surfaces its
+    /// `LNConnectionErrorCode` in localized text rather than a stable domain.
+    static func isServiceInterruption(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        if nsError.domain == NSCocoaErrorDomain, nsError.code == 4097 {
+            return true // NSXPCConnectionInterrupted
+        }
+        let rendered = String(describing: error) + " " + nsError.domain
+        return rendered.contains("LNConnectionError")
+            || rendered.contains("XPCConnectionInterrupted")
+    }
+
     /// Returns Spotlight-indexed songs, forcing a reindex once if the index
     /// is empty (fresh simulator install).
     func indexedSongs() async throws -> [AnyAppEntity] {
