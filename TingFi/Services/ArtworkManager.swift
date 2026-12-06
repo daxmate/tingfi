@@ -203,14 +203,14 @@ class ArtworkManager {
         // Fast path: downsample straight from the disk cache file
         if let artworkHash = artworkMapping[track.stableId],
            let thumbnail = await loadThumbnailFromDisk(artworkHash: artworkHash, maxPixelSize: maxPixelSize) {
-            thumbnailCache.setObject(thumbnail, forKey: key)
+            storeThumbnail(thumbnail, forKey: key)
             return thumbnail
         }
 
         // Slow path: full pipeline (extracts and fills the disk cache), then shrink
         guard let fullImage = await getArtwork(for: track) else { return nil }
         let thumbnail = await Self.downsampledOffMain(fullImage, maxPixelSize: maxPixelSize)
-        thumbnailCache.setObject(thumbnail, forKey: key)
+        storeThumbnail(thumbnail, forKey: key)
         return thumbnail
     }
 
@@ -236,5 +236,48 @@ class ArtworkManager {
         #endif
         memoryCache.setObject(image, forKey: stableId as NSString, cost: max(cost, 1))
         cachedTrackIds.insert(stableId)
+    }
+
+    // MARK: - 缩略图缓存 cost（2026-12-06）
+
+    /// 缩略图入缓存的**唯一入口**：cost = 解码后像素字节数。
+    /// 背景：此前两处 `setObject(_:forKey:)` 不传 cost ⇒ `thumbnailCache.totalCostLimit`
+    /// （30MB）形同虚设，只剩 `countLimit`（600）生效；补上 cost 后超限才真按字节淘汰。
+    func storeThumbnail(_ image: ArtworkImage, forKey key: NSString) {
+        Self.store(image, in: thumbnailCache, forKey: key)
+    }
+
+    /// 插入实现（静态形式：缓存可注入，单测能锁住「携带的 cost」口径）。
+    /// 返回实际写入的 cost，便于测试断言。
+    @discardableResult
+    nonisolated static func store(
+        _ image: ArtworkImage,
+        in cache: NSCache<NSString, ArtworkImage>,
+        forKey key: NSString
+    ) -> Int {
+        let cost = decodedByteCost(of: image)
+        cache.setObject(image, forKey: key, cost: cost)
+        return cost
+    }
+
+    /// 解码后像素字节数（NSCache 的 cost 口径，近似真实占用）：
+    /// · iOS：`UIImage.cgImage` 的 `bytesPerRow × height` 就是解码缓冲大小，直接采用；
+    ///   无 CGImage（CIImage 后端）时回落 `size × scale` 的平方 × 4。
+    /// · macOS：`NSImage.size` 是**点**不是像素 ⇒ 先取 CGImage（像素尺寸）；
+    ///   取不到才回落点尺寸 × 4（偏小，仅保证不为 0）。
+    nonisolated static func decodedByteCost(of image: ArtworkImage) -> Int {
+        #if os(iOS)
+            if let cg = image.cgImage {
+                return max(cg.bytesPerRow * cg.height, 1)
+            }
+            let pixels = image.size.width * image.scale * image.size.height * image.scale
+            return max(Int(pixels * 4), 1)
+        #else
+            var rect = CGRect(origin: .zero, size: image.size)
+            if let cg = image.cgImage(forProposedRect: &rect, context: nil, hints: nil) {
+                return max(cg.bytesPerRow * cg.height, 1)
+            }
+            return max(Int(image.size.width * image.size.height * 4), 1)
+        #endif
     }
 }
