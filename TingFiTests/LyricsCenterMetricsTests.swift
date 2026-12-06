@@ -108,7 +108,6 @@ struct LyricsCenterMetricsTopInsetTests {
     }
 }
 
-
 // MARK: - 字号量化（2026-12-06：封顶 CoreText 字体 / 字形缓存）
 
 struct LyricsCenterMetricsFontQuantizationTests {
