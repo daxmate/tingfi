@@ -296,6 +296,8 @@ jobs:
             exit 1
           fi
           xcrun xccov view --report --json "$RESULT" > "$REPORT" 2>&1 | tee /tmp/coverage-gate.log
+          # 本机 runner 上留一份报告，便于事后按文件分析缺口（run 结束 RUNNER_TEMP 会被清）
+          cp "$REPORT" /tmp/coverage-report.json 2>/dev/null || true
           python3 scripts/coverage-gate.py \
             --report "$REPORT" \
             --baseline scripts/coverage-baseline.json \
