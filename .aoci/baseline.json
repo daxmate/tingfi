@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-06T07:44:23Z",
+  "updated_at": "2026-12-06T08:00:25Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -5984,9 +5984,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "9a82db7b739ea85e57bc41f0f99b4e2cb42c7dc709bff26d33b8b3a1d698c587",
-      "size": 265262,
-      "normalized_sha256": "9a82db7b739ea85e57bc41f0f99b4e2cb42c7dc709bff26d33b8b3a1d698c587"
+      "sha256": "b55d8cd3c20b00518fbcfca21669de22db6848c620fd69a5ae742c8b092fce30",
+      "size": 266300,
+      "normalized_sha256": "b55d8cd3c20b00518fbcfca21669de22db6848c620fd69a5ae742c8b092fce30"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -10884,6 +10884,12 @@
       "size": 2389,
       "normalized_sha256": "67005e86d616adc4bf9811da74eb581375b1dae9f5973516d4a4052876e503e7"
     },
+    "TingFiTests/AudioMetadataDSDTests.swift": {
+      "role": "index",
+      "sha256": "c4b9166269b036a08b75162c923a2fe6be1a0d9a2bd36251ac2c3f2ba7cc0fa7",
+      "size": 18096,
+      "normalized_sha256": "c4b9166269b036a08b75162c923a2fe6be1a0d9a2bd36251ac2c3f2ba7cc0fa7"
+    },
     "TingFiTests/AudioSessionEventsTests.swift": {
       "role": "index",
       "sha256": "1685f16ef43c79bea2da156500f418bde896a3f5460309de7b283dc36c48046b",
@@ -10949,6 +10955,12 @@
       "sha256": "30e10b8308e1d42a085645ff2de2b2298f5fd7953027d31e3d9479f3bbef55c9",
       "size": 4964,
       "normalized_sha256": "30e10b8308e1d42a085645ff2de2b2298f5fd7953027d31e3d9479f3bbef55c9"
+    },
+    "TingFiTests/DSQSharedMigratorTests.swift": {
+      "role": "index",
+      "sha256": "34dccdc915a91df95c5a3390f76fa23eea127500f88283210a0e1d8ed2675da6",
+      "size": 23091,
+      "normalized_sha256": "34dccdc915a91df95c5a3390f76fa23eea127500f88283210a0e1d8ed2675da6"
     },
     "TingFiTests/DangerousOperatorContractTests.swift": {
       "role": "index",
@@ -12662,9 +12674,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "14df45f65b7547b44cecfdd87a9f4f9fdba78d93779b890a75ff6c87694ff2a5",
-      "size": 593976,
-      "normalized_sha256": "14df45f65b7547b44cecfdd87a9f4f9fdba78d93779b890a75ff6c87694ff2a5"
+      "sha256": "6ee981c1d40938d209bce7d00c4c2638f3b0f573819011e93cda0a499f377c85",
+      "size": 595014,
+      "normalized_sha256": "6ee981c1d40938d209bce7d00c4c2638f3b0f573819011e93cda0a499f377c85"
     },
     "aoci.meta.txt": {
       "role": "index",
