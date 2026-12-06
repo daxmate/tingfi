@@ -113,6 +113,20 @@ struct DSQSharedMigrator {
         let bytes: Int64
     }
 
+    /// 跨卷迁移在「删源」这一步失败。
+    ///
+    /// `removeItem` 对目录是**递归**删除，删到一半失败时源可能已残缺；
+    /// 因此这里**绝不删除**已校验完整的副本，把决定权交给用户。
+    struct SourceRemovalFailure: LocalizedError {
+        let source: URL
+        let destination: URL
+        let underlying: Error
+
+        var errorDescription: String? {
+            "源删除失败，已保留迁移副本 \(destination.path)，请手工确认后删除源：\(underlying.localizedDescription)"
+        }
+    }
+
     private enum DestinationState {
         case absent
         case emptyDirectory
@@ -220,12 +234,16 @@ struct DSQSharedMigrator {
                 ))
             } catch {
                 let rollbackWarnings = rollback(applied)
+                // 删源失败不是「已回滚」：副本必须保留，源可能残缺，需用户手工处理。
+                let sourceKept = (error as? SourceRemovalFailure).map { [ $0.localizedDescription ] } ?? []
                 let failed = ItemReport(
                     name: entry.item.name,
                     outcome: .failed,
                     source: entry.item.source,
                     destination: entry.item.destination,
-                    message: "失败并已回滚：\(error.localizedDescription)"
+                    message: sourceKept.isEmpty
+                        ? "失败并已回滚：\(error.localizedDescription)"
+                        : "源未清除，迁移副本已保留在 \(entry.item.destination.path)"
                 )
                 reports.append(failed)
                 while let rest = pending.next() {
@@ -241,7 +259,7 @@ struct DSQSharedMigrator {
                     dryRun: false,
                     markerURL: markerURL,
                     items: reports,
-                    warnings: ["迁移失败，已回滚 \(applied.count) 项"] + rollbackWarnings
+                    warnings: ["迁移失败，已回滚 \(applied.count) 项"] + sourceKept + rollbackWarnings
                 )
             }
         }
@@ -261,11 +279,19 @@ struct DSQSharedMigrator {
                     message: "marker 写入失败，已回滚：\(error.localizedDescription)"
                 )
             }
+            var warnings = ["marker 写入失败：\(error.localizedDescription)"] + rollbackWarnings
+            if !rollbackWarnings.isEmpty {
+                // 自动化恢复风险高：只给可操作提示，说明下次会被预检拦住以及去哪里处理。
+                let destinations = applied.map(\.item.destination.path).joined(separator: "、")
+                warnings.append(
+                    "回滚未完成，下次迁移会因目标非空被拦；请检查 \(destinations) 后手工处理"
+                )
+            }
             return Report(
                 dryRun: false,
                 markerURL: markerURL,
                 items: reports,
-                warnings: ["marker 写入失败：\(error.localizedDescription)"] + rollbackWarnings
+                warnings: warnings
             )
         }
 
@@ -320,9 +346,13 @@ struct DSQSharedMigrator {
             do {
                 try fileManager.removeItem(at: item.source)
             } catch {
-                // 源删不掉：撤销目标副本，回到迁移前状态
-                try? fileManager.removeItem(at: item.destination)
-                throw error
+                // 源删不掉：**保留**目标副本。removeItem 对目录是递归的，源可能已被删掉一部分，
+                // 再删副本会让源与副本同时残缺 → 用户实际丢文件。
+                throw SourceRemovalFailure(
+                    source: item.source,
+                    destination: item.destination,
+                    underlying: error
+                )
             }
         }
         return sameVolume ? .moved : .copied
@@ -338,8 +368,21 @@ struct DSQSharedMigrator {
         for entry in applied.reversed() {
             switch entry.outcome {
             case .moved:
-                if !fileManager.fileExists(atPath: entry.item.source.path) {
-                    try? fileManager.moveItem(at: entry.item.destination, to: entry.item.source)
+                let source = entry.item.source
+                let destination = entry.item.destination
+                guard !fileManager.fileExists(atPath: source.path) else { continue }
+                guard fileManager.fileExists(atPath: destination.path) else {
+                    warnings.append(
+                        "回滚失败：源与目标都不存在，数据可能已丢失，请检查 \(source.path) 与 \(destination.path)"
+                    )
+                    continue
+                }
+                do {
+                    try fileManager.moveItem(at: destination, to: source)
+                } catch {
+                    warnings.append(
+                        "回滚失败：源未还原，数据在 \(destination.path)（应为 \(source.path)）：\(error.localizedDescription)"
+                    )
                 }
             case .copied:
                 let source = entry.item.source

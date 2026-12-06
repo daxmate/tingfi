@@ -8,7 +8,9 @@
 //  覆盖：dry-run、同卷 move、跨卷 copy、marker 幂等、目标三态（absent/空/非空）、
 //  部分失败回滚（move 与 copy 两路，含「回滚把副本搬回源」以及源被占用/搬回失败时保留副本）、
 //  marker 写失败回滚、源已是 symlink、
-//  源=目标、源缺失、不留 symlink、symlink 失败只警告、跨卷删源失败还原、measure 统计。
+//  源=目标、源缺失、不留 symlink、symlink 失败只警告、
+//  跨卷删源失败时保留副本（源与副本绝不双删）、moved 回滚搬回失败/目标丢失告警、
+//  marker 写失败叠加回滚失败的可操作提示、measure 统计。
 //
 
 import Foundation
@@ -106,6 +108,36 @@ struct DSQSharedMigratorTests {
 
         override func moveItem(at srcURL: URL, to dstURL: URL) throws {
             if !blockedDestinationPrefix.isEmpty, dstURL.path.hasPrefix(blockedDestinationPrefix) {
+                throw CocoaError(.fileWriteNoPermission)
+            }
+            try super.moveItem(at: srcURL, to: dstURL)
+        }
+    }
+
+    /// 只在「跨卷删源失败」用例里用：对指定前缀调用 removeItem 时抛错
+    /// （模拟目录被占用 / 递归删除中途失败）。生产代码不需要为此加 seam。
+    private final class FailingRemoveFileManager: FileManager {
+        var blockedRemovePrefix = ""
+
+        override func removeItem(at url: URL) throws {
+            if !blockedRemovePrefix.isEmpty, url.path.hasPrefix(blockedRemovePrefix) {
+                throw CocoaError(.fileWriteNoPermission)
+            }
+            try super.removeItem(at: url)
+        }
+    }
+
+    /// 只在「moved 回滚时目标副本已消失」用例里用：blockMoveTo 命中时先删掉指定副本再抛错，
+    /// 模拟迁移中途目标被外部抹掉。生产代码不需要为此加 seam。
+    private final class VanishingMoveFileManager: FileManager {
+        var blockMoveTo = ""
+        var deleteBeforeBlocking: URL?
+
+        override func moveItem(at srcURL: URL, to dstURL: URL) throws {
+            if !blockMoveTo.isEmpty, dstURL.path == blockMoveTo {
+                if let victim = deleteBeforeBlocking {
+                    try? super.removeItem(at: victim)
+                }
                 throw CocoaError(.fileWriteNoPermission)
             }
             try super.moveItem(at: srcURL, to: dstURL)
@@ -597,11 +629,11 @@ struct DSQSharedMigratorTests {
 
     // MARK: - 跨卷删源失败
 
-    @Test func crossVolumeSourceRemovalFailureRestoresState() throws {
+    @Test func crossVolumeSourceRemovalFailureKeepsCopy() throws {
         let sandbox = try Sandbox()
         defer { sandbox.clean() }
 
-        // 源是单个文件、父目录只读：copy 能成功，unlink 源失败 → 必须撤销目标副本。
+        // 真机路径：源父目录只读，copy 成功、unlink 源失败。
         let readOnlyParent = sandbox.path("ro-src-parent")
         try FileManager.default.createDirectory(at: readOnlyParent, withIntermediateDirectories: true)
         let source = readOnlyParent.appendingPathComponent("model.json")
@@ -619,10 +651,154 @@ struct DSQSharedMigratorTests {
 
         #expect(Fx.outcomes(report) == [.failed])
         #expect(!report.succeeded)
+        // 源仍在，副本也必须在：旧实现会删副本 → 两边同时残缺。
         #expect(Fx.exists(source))
         let sourceBytes = try Data(contentsOf: source)
         #expect(sourceBytes.count == 2)
-        #expect(!Fx.exists(destination))
+        #expect(Fx.contents(destination) == ["model.json"])
+        #expect(try DSQSharedMigrator.measure(destination)
+            == DSQSharedMigrator.Measurement(files: 1, bytes: 2))
+        #expect(report.warnings.count == 2)
+        #expect(report.warnings.contains { $0.contains("已回滚 0 项") })
+        #expect(report.warnings.contains { $0.contains("已保留迁移副本 \(destination.path)") })
+        #expect(!Fx.exists(marker))
+    }
+
+    @Test func crossVolumeSourceRemovalFailureKeepsCopyWhenRemoveThrows() throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.clean() }
+
+        // 目录递归删除中途失败：注入 removeItem 抛错，不依赖文件权限。
+        let source = sandbox.path("src", "Models")
+        try Fx.writeFile(source.appendingPathComponent("a.bin"), bytes: 3)
+        try Fx.writeFile(Fx.path(source, "nested", "b.bin"), bytes: 5)
+        let destination = sandbox.path("dst", "Models")
+        let marker = Fx.marker(in: sandbox)
+
+        let fm = FailingRemoveFileManager()
+        fm.blockedRemovePrefix = source.path
+
+        let report = DSQSharedMigrator(fileManager: fm).run(
+            items: [Fx.item("models", source, destination)],
+            markerURL: marker,
+            options: DSQSharedMigrator.Options(dryRun: false, sameVolume: { _, _ in false })
+        )
+
+        #expect(Fx.outcomes(report) == [.failed])
+        #expect(!report.succeeded)
+        // 源与副本都在，且副本内容完整 —— 这是本次最重要的数据安全断言。
+        #expect(Fx.contents(source) == ["a.bin", "nested"])
+        #expect(Fx.contents(destination) == ["a.bin", "nested"])
+        #expect(try DSQSharedMigrator.measure(source)
+            == DSQSharedMigrator.Measurement(files: 2, bytes: 8))
+        #expect(try DSQSharedMigrator.measure(destination)
+            == DSQSharedMigrator.Measurement(files: 2, bytes: 8))
+        // report 点名副本路径，并按 failed 处理（不算迁移成功）。
+        #expect(report.items.first?.message == "源未清除，迁移副本已保留在 \(destination.path)")
+        #expect(report.warnings.count == 2)
+        #expect(report.warnings.contains { $0.contains("已保留迁移副本 \(destination.path)") })
+        #expect(!Fx.exists(marker))
+    }
+
+    @Test func rollbackMoveBackFailureWarnsWithDestination() throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.clean() }
+
+        let source1 = sandbox.path("src1", "A")
+        try Fx.writeFile(source1.appendingPathComponent("a.bin"), bytes: 2)
+        let destination1 = sandbox.path("dst1", "A")
+
+        let blocker = sandbox.path("blocker")
+        try Fx.writeFile(blocker, bytes: 1)
+        let source2 = sandbox.path("src2", "B")
+        try Fx.writeFile(source2.appendingPathComponent("b.bin"), bytes: 2)
+        let destination2 = sandbox.path("blocker", "sub", "B")
+
+        // 搬回目标是 a 的源路径 → 只有回滚会被拦，perform 的 move 不受影响。
+        let fm = BlockedMoveFileManager()
+        fm.blockedDestinationPrefix = source1.path
+
+        let report = DSQSharedMigrator(fileManager: fm).run(
+            items: [Fx.item("a", source1, destination1), Fx.item("b", source2, destination2)],
+            markerURL: Fx.marker(in: sandbox),
+            options: DSQSharedMigrator.Options(dryRun: false, sameVolume: { _, _ in true })
+        )
+
+        #expect(Fx.outcomes(report) == [.moved, .failed])
+        // 搬回失败时数据留在目标侧，warning 必须点名 destination，不能假装已回滚。
+        #expect(!Fx.exists(source1))
+        #expect(Fx.contents(destination1) == ["a.bin"])
+        #expect(report.warnings.count == 2)
+        #expect(report.warnings.contains { $0.contains("已回滚 1 项") })
+        #expect(report.warnings.contains {
+            $0.contains("源未还原") && $0.contains("数据在 \(destination1.path)")
+        })
+        #expect(!Fx.exists(Fx.marker(in: sandbox)))
+    }
+
+    @Test func rollbackOfMovedItemWarnsWhenBothSidesAreGone() throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.clean() }
+
+        let source1 = sandbox.path("src1", "A")
+        try Fx.writeFile(source1.appendingPathComponent("a.bin"), bytes: 2)
+        let destination1 = sandbox.path("dst1", "A")
+
+        let source2 = sandbox.path("src2", "B")
+        try Fx.writeFile(source2.appendingPathComponent("b.bin"), bytes: 2)
+        let destination2 = sandbox.path("dst2", "B")
+
+        // b 的迁移失败时，a 的目标副本已被外部抹掉 → 回滚发现两侧都不在（真丢）。
+        let fm = VanishingMoveFileManager()
+        fm.blockMoveTo = destination2.path
+        fm.deleteBeforeBlocking = destination1
+
+        let report = DSQSharedMigrator(fileManager: fm).run(
+            items: [Fx.item("a", source1, destination1), Fx.item("b", source2, destination2)],
+            markerURL: Fx.marker(in: sandbox),
+            options: DSQSharedMigrator.Options(dryRun: false, sameVolume: { _, _ in true })
+        )
+
+        #expect(Fx.outcomes(report) == [.moved, .failed])
+        #expect(report.warnings.count == 2)
+        #expect(report.warnings.contains {
+            $0.contains("源与目标都不存在") && $0.contains(source1.path) && $0.contains(destination1.path)
+        })
+    }
+
+    @Test func markerWriteFailureWithFailedRollbackAddsActionableHint() throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.clean() }
+
+        let source = sandbox.path("src", "Models")
+        try Fx.writeFile(source.appendingPathComponent("a.bin"), bytes: 3)
+        let destination = sandbox.path("dst", "Models")
+
+        let blocker = sandbox.path("marker-blocker")
+        try Fx.writeFile(blocker, bytes: 1)
+        let marker = sandbox.path("marker-blocker", "nested", DSQSharedMigrator.markerFileName)
+
+        // marker 写失败 + 搬回源也失败：数据留在目标侧，必须给出可操作提示。
+        let fm = BlockedMoveFileManager()
+        fm.blockedDestinationPrefix = source.path
+
+        let report = DSQSharedMigrator(fileManager: fm).run(
+            items: [Fx.item("models", source, destination)],
+            markerURL: marker,
+            options: DSQSharedMigrator.Options(dryRun: false, sameVolume: { _, _ in true })
+        )
+
+        #expect(Fx.outcomes(report) == [.failed])
+        #expect(!Fx.exists(source))
+        #expect(Fx.contents(destination) == ["a.bin"])
+        #expect(try DSQSharedMigrator.measure(destination)
+            == DSQSharedMigrator.Measurement(files: 1, bytes: 3))
+        #expect(report.warnings.count == 3)
+        #expect(report.warnings.contains { $0.contains("marker 写入失败") })
+        #expect(report.warnings.contains { $0.contains("源未还原") })
+        #expect(report.warnings.contains {
+            $0.contains("回滚未完成") && $0.contains(destination.path)
+        })
         #expect(!Fx.exists(marker))
     }
 
