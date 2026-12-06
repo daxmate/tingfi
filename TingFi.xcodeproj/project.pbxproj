@@ -366,6 +366,7 @@
 		3508B2A2B9A44B03A158001D /* LibraryIndexerSharedImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEA84BBEDD0640C782A9BE88 /* LibraryIndexerSharedImportTests.swift */; };
 		7E1B121E28B344B48541AAC4 /* FLACPictureParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ABE071DC5A84637A07574BC /* FLACPictureParserTests.swift */; };
 		067FE970B2CB48F68BB1B3FE /* PlaybackQueuePlansTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FABCB39F13B2474CACDADD09 /* PlaybackQueuePlansTests.swift */; };
+		4357828CE0934A7585F42A4A /* PlayerEngineQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0823121291814C3683212D84 /* PlayerEngineQueueTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -787,6 +788,7 @@
 		AEA84BBEDD0640C782A9BE88 /* LibraryIndexerSharedImportTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryIndexerSharedImportTests.swift; sourceTree = "<group>"; };
 		4ABE071DC5A84637A07574BC /* FLACPictureParserTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FLACPictureParserTests.swift; sourceTree = "<group>"; };
 		FABCB39F13B2474CACDADD09 /* PlaybackQueuePlansTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackQueuePlansTests.swift; sourceTree = "<group>"; };
+		0823121291814C3683212D84 /* PlayerEngineQueueTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlayerEngineQueueTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2040,6 +2042,7 @@
 				AEA84BBEDD0640C782A9BE88 /* LibraryIndexerSharedImportTests.swift */,
 				4ABE071DC5A84637A07574BC /* FLACPictureParserTests.swift */,
 				FABCB39F13B2474CACDADD09 /* PlaybackQueuePlansTests.swift */,
+				0823121291814C3683212D84 /* PlayerEngineQueueTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2746,6 +2749,7 @@
 				3508B2A2B9A44B03A158001D /* LibraryIndexerSharedImportTests.swift in Sources */,
 				7E1B121E28B344B48541AAC4 /* FLACPictureParserTests.swift in Sources */,
 				067FE970B2CB48F68BB1B3FE /* PlaybackQueuePlansTests.swift in Sources */,
+				4357828CE0934A7585F42A4A /* PlayerEngineQueueTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

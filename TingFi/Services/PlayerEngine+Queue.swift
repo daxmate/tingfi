@@ -6,6 +6,29 @@
 //
 import Foundation
 
+/// 队列编排层的注入缝（S2，跨平台）。
+///
+/// 目的：play / next / previous / jump / 删改 / 恢复 这些**编排**要能被单测驱动，
+/// 但它们的每一步都会落到重量级副作用（载入、起播、seek、交叉淡化、落盘、DB）。
+/// 把这些出口收成协议后，测试注入替身即可断言「调了什么、顺序、次数」；
+/// 生产 conformance = 引擎自身（`queueSeam` 为 nil 时 `(queueSeam ?? self)` 直达原方法），
+/// 零胶水、零行为变化。
+@MainActor
+protocol PlaybackQueueServing: AnyObject {
+    func loadTrack(_ track: Track, preservePlaybackTime: Bool) async -> Bool
+    func play()
+    func seek(to time: Double) async
+    func attemptManualCrossfade(targetIndex: Int) async -> Bool
+    func ensurePlayerStateRestored() async
+    func cancelPendingCompletions()
+    func stopAllCrossfadeDecks()
+    /// 队列顺序 / 成员变化后作废已预载的无缝下一首（S2 追加成员：单测需断言「被调 1 次」）。
+    func invalidatePreloadedNextAfterQueueChange()
+    func savePlayerState()
+    /// restoreOriginalQueue 的 DB 出口（生产 = 原查询原样）。
+    func tracksByStableIds(_ ids: [String]) throws -> [Track]
+}
+
 /// 队列手动重排的索引数学（纯函数，可单测——PlayerEngine.shared 单例 + @MainActor
 /// 无法在测试里安全实例化，索引修正是最容易回归的部分，抽出来锁定）。
 enum QueueReorderMath {
@@ -74,7 +97,7 @@ extension PlayerEngine {
         externalTrackSelectionObserver?()
 
         // Restore player state on first interaction if not already done
-        await ensurePlayerStateRestored()
+        await (queueSeam ?? self).ensurePlayerStateRestored()
 
         // 决策上收纯函数（PlaybackQueuePlans.QueueReplacePlan，有单测）：这里只落状态。
         let replacePlan = QueueReplacePlan.make(track: track, queue: queue, isShuffled: isShuffled)
@@ -97,7 +120,7 @@ extension PlayerEngine {
             shuffleQueue()
         }
 
-        let loaded = await loadTrack(track)
+        let loaded = await (queueSeam ?? self).loadTrack(track, preservePlaybackTime: false)
         guard loaded else { return }
 
         switch QueueAdvancePlan.make(autoplayRequested: true, usingSFBEngine: usingSFBEngine, isPlaying: isPlaying) {
@@ -107,7 +130,7 @@ extension PlayerEngine {
             updateNowPlayingInfoEnhanced()
             updateWidgetData()
         case .playNow:
-            play()
+            (queueSeam ?? self).play()
         case .markPausedOnly:
             // playTrack 恒为「接播请求」（autoplayRequested: true），计划不会返回该分支。
             break
@@ -122,7 +145,7 @@ extension PlayerEngine {
         let shouldAutoplay = autoplay ?? isPlaying
 
         // 手动 next：能淡化就走固定 0.4s 短淡化；任何条件不满足都回退原路径。
-        if shouldAutoplay, await attemptManualCrossfade(
+        if shouldAutoplay, await (queueSeam ?? self).attemptManualCrossfade(
             targetIndex: QueueTargetIndex.next(queueCount: playbackQueue.count, currentIndex: currentIndex)
         ) {
             return
@@ -130,7 +153,7 @@ extension PlayerEngine {
 
         currentIndex = QueueTargetIndex.next(queueCount: playbackQueue.count, currentIndex: currentIndex)
         let next = playbackQueue[currentIndex]
-        let loaded = await loadTrack(next, preservePlaybackTime: false)
+        let loaded = await (queueSeam ?? self).loadTrack(next, preservePlaybackTime: false)
         guard loaded else { return }
 
         switch QueueAdvancePlan.make(autoplayRequested: shouldAutoplay, usingSFBEngine: usingSFBEngine, isPlaying: isPlaying) {
@@ -138,12 +161,12 @@ extension PlayerEngine {
             playbackState = .playing
             startPlaybackTimer()
         case .playNow:
-            play()
+            (queueSeam ?? self).play()
         case .markPausedOnly:
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
-                self.cancelPendingCompletions()
-                self.stopAllCrossfadeDecks()
+                (self.queueSeam ?? self).cancelPendingCompletions()
+                (self.queueSeam ?? self).stopAllCrossfadeDecks()
                 self.isPlaying = false
                 self.playbackState = .paused
                 self.seekTimeOffset = 0
@@ -162,7 +185,7 @@ extension PlayerEngine {
         let wasPlaying = autoplay ?? isPlaying
 
         if QueueTargetIndex.previousShouldRestartCurrent(elapsed: playbackTime) {
-            await seek(to: 0)
+            await (queueSeam ?? self).seek(to: 0)
             if !wasPlaying {
                 await MainActor.run {
                     isPlaying = false
@@ -177,12 +200,12 @@ extension PlayerEngine {
         // 回到上一首 = 用户换曲：取消「播完当前曲停」（>3s 回开头不算换曲，见上面的提前返回）。
         externalTrackSelectionObserver?()
         let targetIndex = QueueTargetIndex.previous(queueCount: playbackQueue.count, currentIndex: currentIndex)
-        if wasPlaying, await attemptManualCrossfade(targetIndex: targetIndex) {
+        if wasPlaying, await (queueSeam ?? self).attemptManualCrossfade(targetIndex: targetIndex) {
             return
         }
         currentIndex = targetIndex
         let prev = playbackQueue[currentIndex]
-        let loaded = await loadTrack(prev, preservePlaybackTime: false)
+        let loaded = await (queueSeam ?? self).loadTrack(prev, preservePlaybackTime: false)
         guard loaded else { return }
 
         // 判定必须在同一个 MainActor 跳点内求值：原实现是在 `await MainActor.run` 花括号里读
@@ -193,10 +216,10 @@ extension PlayerEngine {
                 playbackState = .playing
                 startPlaybackTimer()
             case .playNow:
-                play()
+                (queueSeam ?? self).play()
             case .markPausedOnly:
-                cancelPendingCompletions()
-                stopAllCrossfadeDecks()
+                (queueSeam ?? self).cancelPendingCompletions()
+                (queueSeam ?? self).stopAllCrossfadeDecks()
                 isPlaying = false
                 playbackState = .paused
                 seekTimeOffset = 0
@@ -209,7 +232,7 @@ extension PlayerEngine {
 
     func addToQueue(_ track: Track) {
         playbackQueue.append(track)
-        invalidatePreloadedNextAfterQueueChange()
+        (queueSeam ?? self).invalidatePreloadedNextAfterQueueChange()
     }
 
     func insertNext(_ track: Track) {
@@ -220,7 +243,7 @@ extension PlayerEngine {
         )
         playbackQueue.insert(track, at: insertIndex)
         // 插到当前曲目之后 = 「下一首」换了 ⇒ 已预载/已排段的无缝下一首必须作废
-        invalidatePreloadedNextAfterQueueChange()
+        (queueSeam ?? self).invalidatePreloadedNextAfterQueueChange()
     }
 
     /// 队列顺序 / 成员变化后作废「已预载（可能已排入 playerNode）的无缝下一首」（跨平台入口）。
@@ -230,7 +253,7 @@ extension PlayerEngine {
     /// 已排入 `playerNode` 的旧邻居段仍在，曲终 `promoteGaplessNextIfAvailable()` 直接提升旧 index ⇒
     /// 用户听到的是「随机开着，自动播的下一首还是原顺序」。
     /// macOS 的 SFB 预排同样必须作废（否则下一首仍是旧邻居）。
-    private func invalidatePreloadedNextAfterQueueChange() {
+    func invalidatePreloadedNextAfterQueueChange() {
         #if os(iOS)
             invalidatePreloadedNextForOrderChange()
         #elseif os(macOS)
@@ -264,8 +287,8 @@ extension PlayerEngine {
             currentIndex: currentIndex
         )
         AppLog.info(.general, "🔀 Queue reordered: \(moved.title) to \(insertAt), currentIndex=\(currentIndex)")
-        invalidatePreloadedNextAfterQueueChange()
-        savePlayerState()
+        (queueSeam ?? self).invalidatePreloadedNextAfterQueueChange()
+        (queueSeam ?? self).savePlayerState()
     }
 
     /// 从队列移除若干项（当前播放项不可移除——UI 已过滤，这里再兜底）。
@@ -308,9 +331,9 @@ extension PlayerEngine {
 
         playbackQueue = newQueue
         normalizeIndexAndTrack()
-        invalidatePreloadedNextAfterQueueChange()
+        (queueSeam ?? self).invalidatePreloadedNextAfterQueueChange()
         AppLog.info(.general, "🗑️ Queue items removed, remaining \(playbackQueue.count)")
-        savePlayerState()
+        (queueSeam ?? self).savePlayerState()
     }
 
     /// 停止播放并清空整个播放队列（唯一入口，2026-10-12；删除队列中「仅剩的当前项」收尾用）。
@@ -331,14 +354,14 @@ extension PlayerEngine {
         guard index >= 0, index < playbackQueue.count else { return }
         currentIndex = index
         let track = playbackQueue[index]
-        await loadTrack(track, preservePlaybackTime: false)
+        _ = await (queueSeam ?? self).loadTrack(track, preservePlaybackTime: false)
         if usingSFBEngine && isPlaying {
             playbackState = .playing
             startPlaybackTimer()
         } else {
-            play()
+            (queueSeam ?? self).play()
         }
-        savePlayerState()
+        (queueSeam ?? self).savePlayerState()
     }
 
     /// 队列可否手动重排：非空 + 非随机。随机模式下播放顺序由 shuffle 决定，
@@ -432,7 +455,7 @@ extension PlayerEngine {
 
         // 顺序变了：作废陈旧的无缝预载。否则曲终 `handleTrackEnd()`/完成回调会先提升
         // 重排前的邻居（`nextTrackIndex` 已指向别的歌）⇒ 用户看到「随机开着却按原顺序播」。
-        invalidatePreloadedNextAfterQueueChange()
+        (queueSeam ?? self).invalidatePreloadedNextAfterQueueChange()
     }
 
     private func shuffleQueue() {
@@ -452,7 +475,7 @@ extension PlayerEngine {
         guard !originalQueue.isEmpty else { return }
 
         do {
-            let restoredQueue = try databaseManager.getTracksByStableIdsPreservingOrder(originalQueue)
+            let restoredQueue = try (queueSeam ?? self).tracksByStableIds(originalQueue)
             guard !restoredQueue.isEmpty else { return }
 
             // 随机期间增删队列（addToQueue/insertNext 只改 playbackQueue）的曲目
@@ -477,5 +500,16 @@ extension PlayerEngine {
         }
 
         normalizeIndexAndTrack()
+    }
+}
+
+// MARK: - PlaybackQueueServing（生产实现 = 逐字转调既有方法）
+
+/// 生产 conformance 零胶水：协议成员与引擎既有方法同名同签名，Swift 直接以既有方法为
+/// witness —— 不复制实现、不加转发层、不在转发里加逻辑。唯一新增方法是
+/// `tracksByStableIds`（restoreOriginalQueue 原来的 DB 查询原样搬入）。
+extension PlayerEngine: PlaybackQueueServing {
+    func tracksByStableIds(_ ids: [String]) throws -> [Track] {
+        try databaseManager.getTracksByStableIdsPreservingOrder(ids)
     }
 }

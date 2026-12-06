@@ -43,6 +43,10 @@ class PlayerEngine: NSObject {
         }
     #endif
 
+    /// 队列编排的注入缝（S2，跨平台）。nil = 生产路径：所有出口落回引擎自身。
+    /// 只由测试写入（赋替身后 defer 还原）；生产实例永远为 nil。
+    @ObservationIgnored var queueSeam: (any PlaybackQueueServing)?
+
     var currentTrack: Track? {
         didSet {
             currentTrackSubject.send(currentTrack)
