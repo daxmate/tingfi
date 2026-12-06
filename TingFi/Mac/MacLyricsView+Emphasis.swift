@@ -230,7 +230,9 @@ struct LyricTranslationEmphasis: ViewModifier, Animatable {
         ))
     }
 
-    /// 字号阶梯：译文与罗马音共用这一张表（罗马音整体小一档）
+    /// 字号阶梯：译文与罗马音共用这一张表（罗马音整体小一档）。
+    /// 表本体在 `LyricsCenterMetrics.secondaryFontSize`（同一口径：返回前量化到 `fontSizeQuantum`，
+    /// 封顶 CoreText 的字体 / 字形缓存）；这里只做 tier → roman 的转译。
     static func fontSize(
         emphasis: Double,
         karaoke: Bool,
@@ -238,16 +240,13 @@ struct LyricTranslationEmphasis: ViewModifier, Animatable {
         fontScale: CGFloat,
         tier: Tier
     ) -> CGFloat {
-        // 阅读态：译文 14 / 罗马音 12（正常大小那一档），不随距离分级
-        if reading { return (tier == .roman ? 12 : 14) * fontScale }
-        let table: [(Double, Double)]
-        switch (karaoke, tier) {
-        case (true, .translation): table = [(1.0, 16), (0.66, 14)]
-        case (true, .roman): table = [(1.0, 14), (0.66, 12)]
-        case (false, .translation): table = [(1.0, 16), (0.66, 14), (0.20, 13)]
-        case (false, .roman): table = [(1.0, 14), (0.66, 12), (0.20, 11)]
-        }
-        return CGFloat(lyricLerp(emphasis, table))
+        LyricsCenterMetrics.secondaryFontSize(
+            emphasis: emphasis,
+            karaoke: karaoke,
+            reading: reading,
+            fontScale: fontScale,
+            roman: tier == .roman
+        )
     }
 
     private var color: Color {

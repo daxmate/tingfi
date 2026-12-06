@@ -76,6 +76,31 @@ enum LyricsCenterMetrics {
             : fontSize(emphasis: emphasis, karaoke: karaoke, fontScale: fontScale)
     }
 
+    /// 次要行（译文 / 罗马音）字号：与主行同一口径（返回前量化到 `fontSizeQuantum`）。
+    /// 节点值 = 改前的静态档位，逐帧只在节点之间插值：
+    ///   译文 1.0 → 16 / 0.66 → 14 / 0.20 及更远 → 13（跟唱 16 / 14）；
+    ///   罗马音整体小一档：14 / 12 / 11（跟唱 14 / 12）；
+    ///   阅读态：译文 14 / 罗马音 12（正常大小那一档），不随距离分级。
+    /// 为什么量化（2026-12-06 真机复测）：文案行同样逐帧插值 → 每个小数各建一份字体 / 字形缓存，
+    /// 主行量化后仍在涨（TFPFont 86 → 112、CGFont 54 → 67）就是这条漏网。
+    static func secondaryFontSize(
+        emphasis: Double,
+        karaoke: Bool,
+        reading: Bool,
+        fontScale: CGFloat,
+        roman: Bool
+    ) -> CGFloat {
+        if reading { return quantizedFontSize((roman ? 12 : 14) * fontScale) }
+        let table: [(Double, Double)]
+        switch (karaoke, roman) {
+        case (true, false): table = [(1.0, 16), (0.66, 14)]
+        case (true, true): table = [(1.0, 14), (0.66, 12)]
+        case (false, false): table = [(1.0, 16), (0.66, 14), (0.20, 13)]
+        case (false, true): table = [(1.0, 14), (0.66, 12), (0.20, 11)]
+        }
+        return quantizedFontSize(CGFloat(lerp(emphasis, table)))
+    }
+
     /// 行上下内边距（点，不乘 fontScale）：普通分段线性插值 1.0 → 24 / 0.66 及更远 → 16；跟唱 18。
     static func verticalPadding(emphasis: Double, karaoke: Bool) -> CGFloat {
         guard !karaoke else { return 18 }
