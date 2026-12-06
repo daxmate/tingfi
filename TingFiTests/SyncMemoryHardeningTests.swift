@@ -12,6 +12,9 @@
 //
 
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#endif
 import Testing
 
 @testable import TingFi
@@ -95,6 +98,78 @@ struct SyncMemoryHardeningTests {
 
         #expect(try decoder.feed(bytes) == [frame])
         #expect(decoder.bufferedCount == 0)
+    }
+
+    // MARK: - 容量回归守卫（2026-12-06 mem-guard）
+
+    /// 拼帧缓冲的 capacity 只允许「一帧」级别，不随会话累计入站流量增长。
+    ///
+    /// 回归背景：旧实现用 `buffer.removeFirst()` 消费帧，头部空间永不回收；
+    /// 后续 append 不断向后扩容 → 真机会话里出现 200MB / 70MB 的 `__DataStorage` 块。
+    /// 修复改为 `removeAll(keepingCapacity: true)`；本测试守住这个**性质**：
+    /// 喂满 300 帧（300MiB）后容量仍停在单帧上界附近，与累计字节无关。
+    @Test("缓冲容量不随累计入站流量增长（拼帧不得线性膨胀）")
+    func bufferedCapacityDoesNotGrowWithTraffic() throws {
+        let payloadSize = 1 << 20 // 1MiB
+        let frame = SyncFrame(type: .fileChunk, payload: Data(repeating: 0x5A, count: payloadSize))
+        let frameBytes = try frame.encode()
+        let frameLength = frameBytes.count
+        // 协议单帧硬上限（16MiB payload + 10B 帧头）+ 256KiB 扩容余量。
+        let capacityUpperBound = SyncFrameDecoder.maxFrameSize + 256 * 1024
+
+        var decoder = SyncFrameDecoder()
+        var baselineCapacity = 0
+
+        // 1) 小流量基线：10 帧。
+        for index in 1 ... 10 {
+            #expect(try decoder.feed(frameBytes) == [frame])
+            #expect(decoder.bufferedCount == 0)
+            if index == 10 { baselineCapacity = decoder.bufferedCapacity }
+        }
+        // 基线必须真的持有过一整帧的容量（否则容量断言会退化成恒真）。
+        #expect(baselineCapacity >= payloadSize)
+        #expect(baselineCapacity <= capacityUpperBound)
+
+        // 2) 大流量：继续喂到累计 300 帧（约 300MiB），每帧解完缓冲必须归零。
+        let footprintBefore = Self.footprint()
+        var peakCapacity = baselineCapacity
+        for _ in 11 ... 300 {
+            #expect(try decoder.feed(frameBytes) == [frame])
+            #expect(decoder.bufferedCount == 0)
+            peakCapacity = max(peakCapacity, decoder.bufferedCapacity)
+        }
+        let footprintAfter = Self.footprint()
+        print("[mem-guard] baseline(10帧)=\(baselineCapacity) final(300帧)=\(decoder.bufferedCapacity) peak=\(peakCapacity) frame=\(frameLength) footprintΔ=\((footprintAfter - footprintBefore) / 1024 / 1024)MiB")
+
+        // 3) 性质断言：容量不随累计字节线性增长。
+        //    (a) 解码器底层存储：300 帧与 10 帧的容量差 ≤ 一帧长度。
+        #expect(decoder.bufferedCapacity - baselineCapacity <= frameLength)
+        //    (b) 真实后果：喂 300MiB 的常驻内存增量必须远小于流量本身（旧实现
+        //        removeFirst 实测每帧换新存储、累计留下 ~290MiB）。Data 的 capacity
+        //        在 iOS SDK 不可见，故用进程驻留内存兜底断言这条性质。
+        #expect(footprintBefore > 0)
+        #expect(footprintAfter - footprintBefore < 64 * 1024 * 1024)
+        // 数字只作上界：全程容量不得超过协议单帧上界 + 余量。
+        #expect(peakCapacity <= capacityUpperBound)
+
+        // 4) 释放路径：release() 归还容量，之后仍能正常解码（不把 decoder 弄坏）。
+        decoder.release()
+        #expect(decoder.bufferedCount == 0)
+        #expect(decoder.bufferedCapacity == 0)
+        #expect(try decoder.feed(frameBytes) == [frame])
+        #expect(decoder.bufferedCount == 0)
+    }
+
+    /// 进程当前驻留内存（phys_footprint，字节）。用于「缓冲不随流量增长」的兜底断言。
+    private static func footprint() -> Int {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) { pointer in
+            pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { rebounded in
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), rebounded, &count)
+            }
+        }
+        return result == KERN_SUCCESS ? Int(info.phys_footprint) : 0
     }
 
     // MARK: - 会话层：失败即释放

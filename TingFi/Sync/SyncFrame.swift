@@ -31,6 +31,9 @@
 //  SyncPeerLibraryClient 消费，见 SyncPeerLibraryModels.swift）。
 
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#endif
 
 /// 帧协议错误。
 enum SyncFrameError: Error, Equatable, Sendable {
@@ -195,11 +198,34 @@ struct SyncFrameDecoder {
     /// 剩余缓冲字节数（诊断/测试用）。
     var bufferedCount: Int { buffer.count }
 
+    /// 诊断用：拼帧缓冲底层存储的**已分配字节数**（capacity 的等价观测值）。
+    ///
+    /// Swift 的 `Data` 在 iOS SDK 上不暴露 `capacity`（属 Foundation 内部实现），
+    /// 这里取底层 malloc 块的 `malloc_size`；缓冲为空时保留最近一次观测值。
+    /// 用于回归守卫断言「容量不随累计入站流量增长」；勿在业务逻辑里读。
+    var bufferedCapacity: Int { observedCapacity }
+
+    /// 最近一次在缓冲非空时观测到的底层存储字节数（见 bufferedCapacity）。
+    private var observedCapacity = 0
+
     /// 释放拼帧缓冲（会话关闭 / 传输失败 / 协议错误时显式调用）。
     /// 幂等；调用后 bufferedCount == 0，下一次 feed 从空缓冲重新开始。
     mutating func release() {
         buffer = Data()
         expectedPayloadLength = nil
+        observedCapacity = 0
+    }
+
+    /// 观测底层存储大小（仅在 buffer 非空、地址有效时更新；取最大值避免抖动）。
+    private mutating func noteObservedCapacity() {
+        #if canImport(Darwin)
+        guard !buffer.isEmpty else { return }
+        let size = buffer.withUnsafeMutableBytes { raw -> Int in
+            guard let base = raw.baseAddress else { return 0 }
+            return malloc_size(base)
+        }
+        if size > observedCapacity { observedCapacity = size }
+        #endif
     }
 
     // MARK: - 内部
@@ -216,6 +242,7 @@ struct SyncFrameDecoder {
                     let take = min(missing, chunk.distance(from: index, to: end))
                     let next = chunk.index(index, offsetBy: take)
                     buffer.append(chunk[index ..< next])
+                    noteObservedCapacity()
                     index = next
                     if buffer.count - SyncFrame.headerLength < expected { break }
                 }
@@ -229,6 +256,7 @@ struct SyncFrameDecoder {
             let take = min(SyncFrame.headerLength - buffer.count, chunk.distance(from: index, to: end))
             let next = chunk.index(index, offsetBy: take)
             buffer.append(chunk[index ..< next])
+            noteObservedCapacity()
             index = next
             if buffer.count < SyncFrame.headerLength { break }
             expectedPayloadLength = try Self.validateHeaderLocked(buffer)
