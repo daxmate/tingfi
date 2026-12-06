@@ -157,6 +157,15 @@ struct LyricsSearchTests {
 
     @Test("负面缓存：全链路无歌词后写标记；再次获取直接返回 nil 不重走链路")
     func negativeCacheRecordedAndHit() async {
+        // 全局槽锁：LyricsManagerCacheTests.makeDirs() 也改同一个静态槽，
+        // Swift Testing 只保证套件内部串行，跨套件不互斥就会互相踩。
+        await LyricsCacheSlotGate.shared.lock()
+        let previousCacheOverride = LyricsManager.lyricsCacheDirectoryOverride
+        defer {
+            LyricsManager.lyricsCacheDirectoryOverride = previousCacheOverride
+            LyricsCacheSlotGate.shared.unlock()
+        }
+
         // 独立缓存目录（避免污染 App 沙盒 / 与其他用例串扰）
         let cacheDir = tempDir.appendingPathComponent("tracks", isDirectory: true)
         try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
@@ -179,6 +188,15 @@ struct LyricsSearchTests {
 
     @Test("负面缓存：手动指定歌词后清除标记（恢复自动时不再被旧负面缓存挡住）")
     func negativeCacheClearedByManualLyrics() async {
+        // 全局槽锁：LyricsManagerCacheTests.makeDirs() 也改同一个静态槽，
+        // Swift Testing 只保证套件内部串行，跨套件不互斥就会互相踩。
+        await LyricsCacheSlotGate.shared.lock()
+        let previousCacheOverride = LyricsManager.lyricsCacheDirectoryOverride
+        defer {
+            LyricsManager.lyricsCacheDirectoryOverride = previousCacheOverride
+            LyricsCacheSlotGate.shared.unlock()
+        }
+
         let cacheDir = tempDir.appendingPathComponent("tracks", isDirectory: true)
         try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
         LyricsManager.lyricsCacheDirectoryOverride = cacheDir

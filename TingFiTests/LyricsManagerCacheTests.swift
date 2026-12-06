@@ -68,7 +68,7 @@ struct LyricsManagerCacheTests {
 
     @Test("getLyrics：aligned 与当前歌词文本不一致 → 丢弃旧 aligned，返回新歌词")
     func staleAlignedIsDropped() async throws {
-        let dirs = try makeDirs()
+        let dirs = try await makeDirs()
         defer { dirs.restore() }
         let stableId = "aligned-stale-\(UUID().uuidString)"
         let track = makeTrack(stableId: stableId)
@@ -92,7 +92,7 @@ struct LyricsManagerCacheTests {
 
     @Test("getLyrics：aligned 与当前歌词同文 → 仍优先返回 aligned（legacy hash=nil）")
     func sameTextAlignedStaysPreferred() async throws {
-        let dirs = try makeDirs()
+        let dirs = try await makeDirs()
         defer { dirs.restore() }
         let stableId = "aligned-same-\(UUID().uuidString)"
         let track = makeTrack(stableId: stableId)
@@ -162,13 +162,21 @@ struct LyricsManagerCacheTests {
     /// 注入临时目录（不污染 App 沙盒），返回恢复闭包。
     /// 注意：不在此注入 LyricsManager.manualLyricsDirectoryOverride——该缝全局共享，
     /// 本套件并不使用手动歌词，注入会污染并行套件 LyricsSearchTests。
-    private func makeDirs() throws -> (root: URL, restore: () -> Void) {
+    private func makeDirs() async throws -> (root: URL, restore: () -> Void) {
+        // 先拿进程级槽锁：lyricsCacheDirectoryOverride 是全局静态槽，
+        // LyricsSearchTests 也会改它；Swift Testing 只保证套件内部串行。
+        await LyricsCacheSlotGate.shared.lock()
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("lyrics-aligned-tests-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(
-            at: root.appendingPathComponent("cache", isDirectory: true),
-            withIntermediateDirectories: true
-        )
+        do {
+            try FileManager.default.createDirectory(
+                at: root.appendingPathComponent("cache", isDirectory: true),
+                withIntermediateDirectories: true
+            )
+        } catch {
+            LyricsCacheSlotGate.shared.unlock()
+            throw error
+        }
         let oldCache = LyricsManager.lyricsCacheDirectoryOverride
         let oldAligned = AlignedLyricsStore.directoryOverride
         LyricsManager.lyricsCacheDirectoryOverride = root.appendingPathComponent("cache", isDirectory: true)
@@ -177,6 +185,49 @@ struct LyricsManagerCacheTests {
             LyricsManager.lyricsCacheDirectoryOverride = oldCache
             AlignedLyricsStore.directoryOverride = oldAligned
             try? FileManager.default.removeItem(at: root)
+            LyricsCacheSlotGate.shared.unlock()
         })
+    }
+}
+
+/// 进程级互斥：`LyricsManager.lyricsCacheDirectoryOverride` 是全局静态槽，
+/// LyricsSearchTests 与 LyricsManagerCacheTests 都会改它；Swift Testing 只保证套件内部串行，
+/// 跨套件仍并行 → 不互斥就会互相踩（2026-12-06 CI 实测：标记文件被对方恢复闭包删掉）。
+final class LyricsCacheSlotGate: @unchecked Sendable {
+    static let shared = LyricsCacheSlotGate()
+
+    private let lock = NSLock()
+    /// true = 已有持有者。等待者排队；unlock() 时把所有权直接转交给队首，中途不放开 isHeld，
+    /// 避免新来的调用者插队。
+    private var isHeld = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    /// 等待并持有槽锁；无竞争时立即 resume。
+    func lock() async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            lock.lock()
+            if isHeld {
+                // 排队：所有权稍后由 unlock() 转交，此处不 resume
+                waiters.append(continuation)
+                lock.unlock()
+            } else {
+                isHeld = true
+                lock.unlock()
+                continuation.resume()
+            }
+        }
+    }
+
+    /// 同步释放（供 `defer` 使用）：队首存在则所有权直接转交，只有队列空时才真正解锁。
+    func unlock() {
+        lock.lock()
+        if waiters.isEmpty {
+            isHeld = false
+            lock.unlock()
+        } else {
+            let next = waiters.removeFirst()
+            lock.unlock()
+            next.resume()
+        }
     }
 }
