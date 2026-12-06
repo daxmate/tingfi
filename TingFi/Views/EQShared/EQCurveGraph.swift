@@ -12,6 +12,17 @@
 import SwiftUI
 
 /// 曲线坐标换算（对数 x 轴、线性 y 轴）。
+///
+/// ⚠️ 与 `EQ10BandCurveGraph` 里的内联算式在真实输入（frequencies 非空、有序、落在频段内）
+/// 下逐位一致，但内联版有三处本类型表达不了的语义，所以两处实现暂不合并：
+/// 1. `logSpan` 有 **0.001 地板**：span < 0.001 时内联版把整段挤在 `minX`；
+///    本类型直接除以 `log10(maxFrequency) - log10(minFrequency)`，频率相等会除零得到 `NaN`
+///    （实测横向偏 39.68px）。
+/// 2. 内联版**不做频率 clamp**：越界/乱序频率会线性外推；本类型会夹到
+///    `[minFrequency, maxFrequency]`。
+/// 3. 内联版频率缺失（空数组）时用 `?? 31` / `?? 16_000` 兜底；本类型没有兜底。
+///
+/// 结论：**因此两处实现暂不合并**，改动任一处前必须先决定这三条语义取哪边。
 struct EQCurveScale {
     let minFrequency: Double
     let maxFrequency: Double
@@ -144,6 +155,8 @@ struct EQCurveGraph: View {
 }
 
 /// 10 段图形 EQ 的只读曲线（固定频点，对数 x 轴、线性 y 轴，0dB 中线高亮）。
+/// 这里的坐标映射是内联实现，与 `EQCurveScale` 的语义差异（0.001 地板 / 不做 clamp /
+/// 频率缺失兜底）见 `EQCurveScale` 上方注释；两者暂不合并。
 struct EQ10BandCurveGraph: View {
     let frequencies: [Double]
     let gains: [Double]
