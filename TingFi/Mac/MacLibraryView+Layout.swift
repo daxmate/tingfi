@@ -48,12 +48,10 @@ extension MacLibraryView {
                 // 三栏时 detail（播放区）吸收多余宽度，内容列保留 600 上限
                 .navigationSplitViewColumnWidth(min: 320, ideal: 420, max: 600)
         } detail: {
-            MacPlayerView(
-                track: player.currentTrack,
+            // 只建薄壳，不在这里读 playbackTime（4Hz 订阅见 MacPlayerDetailHost）。
+            MacPlayerDetailHost(
+                player: player,
                 artistName: currentArtistName,
-                isPlaying: player.isPlaying,
-                duration: player.duration,
-                playbackTime: player.progress.playbackTime,
                 onPlayPause: togglePlayPause,
                 onNext: { Task { await player.nextTrack(autoplay: true) } },
                 onPrevious: { Task { await player.previousTrack(autoplay: true) } },
@@ -102,5 +100,42 @@ extension MacLibraryView {
         contentList
             .scrollContentBackground(isWindowGlassActive ? .hidden : .automatic)
             .alternatingRowBackgrounds(isWindowGlassActive ? .disabled : .automatic)
+    }
+}
+
+// MARK: - 右栏播放区薄壳
+
+/// 三栏版式右栏的播放页薄壳（2026-12-06 播放期内存优化）。
+///
+/// 为什么需要这层壳：PlaybackProgress 是独立 @Observable（PlayerEngine.progress 标了
+/// @ObservationIgnored），playbackTime 每 0.25s 变一次。原先
+/// MacLibraryView.threeColumnLayout 直接在 body 里读 player.progress.playbackTime
+/// ⇒ **整个 NavigationSplitView（侧栏 + 列表 + 详情）每 0.25s 重算一次 body**，
+/// 播放中堆里堆积 PropertyList.Element / AnyTrackedValue（实测 2.3MB + 2.7MB 量级）。
+/// 读取下推到本壳后，4Hz 失效只波及本壳与内部 MacPlayerView，侧栏/列表不参与。
+///
+/// 口径：视觉与交互零变化 —— 内部仍是原 MacPlayerView，参数逐项原样传；
+/// 本文件只多一层 SwiftUI 视图值，不新增状态、不改布局。
+struct MacPlayerDetailHost: View {
+    /// 播放引擎引用（可观察；本壳 body 读 progress.playbackTime 才建立订阅）
+    let player: PlayerEngine
+    let artistName: String?
+    let onPlayPause: () -> Void
+    let onNext: () -> Void
+    let onPrevious: () -> Void
+    let onSeek: (TimeInterval) -> Void
+
+    var body: some View {
+        MacPlayerView(
+            track: player.currentTrack,
+            artistName: artistName,
+            isPlaying: player.isPlaying,
+            duration: player.duration,
+            playbackTime: player.progress.playbackTime,
+            onPlayPause: onPlayPause,
+            onNext: onNext,
+            onPrevious: onPrevious,
+            onSeek: onSeek
+        )
     }
 }
