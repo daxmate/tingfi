@@ -207,6 +207,25 @@ if [ "${QQPLAYER_NO_LOCK:-0}" != "1" ]; then
   trap 'rmdir "$LOCK_DIR" 2>/dev/null || true; exit 130' INT TERM
 fi
 
+# ---- 覆盖率口径对齐（2026-12-06）----
+# 为什么：CI 显式传 `-enableCodeCoverage YES`，本脚本原先不传 → 本地 test 的覆盖率
+# 读数取决于 scheme 默认值 + 上一轮 profraw 残留，同一份代码两次可差 2pt（实测 66.52% vs
+# 64.10%，差异集中在 App 启动路径）。本地与 CI 必须同一把尺：只在 test 子命令补该参数，
+# build 不加（不拖慢日常构建）；调用方自己已传则不重复追加。
+if [ "${1:-}" = "test" ]; then
+  COVERAGE_FLAG_SET=0
+  for ARG in "$@"; do
+    case "$ARG" in
+      -enableCodeCoverage|-enableCodeCoverage=*) COVERAGE_FLAG_SET=1 ;;
+    esac
+  done
+  if [ "$COVERAGE_FLAG_SET" = "0" ]; then
+    # bash 3.2（macOS /bin/bash）下 set -u + 空数组展开会报 unbound，故先判长度再追加。
+    set -- "$@" -enableCodeCoverage YES
+    echo "▶︎ 覆盖率：test 子命令自动补 -enableCodeCoverage YES（与 CI 同口径）"
+  fi
+fi
+
 echo "▶︎ 共享 SPM 缓存：$SHARED_SPM"
 echo "▶︎ DerivedData：$DERIVED_DATA"
 echo "▶︎ 命令：xcodebuild $*"

@@ -48,16 +48,18 @@ private final class FrameBox: @unchecked Sendable {
 struct SyncPeerLibraryTests {
     /// 「附带超时」：只用来兜住真挂死，**不是被测语义**（被测语义由「抛出的错误类型 / 返回值」锁定）。
     ///
-    /// 为什么是 300s（CI 实况，2026-09-21 取证 main `f1b61ff` 的 run 35541908374）：
-    ///   - attempt 1：端到端用例（原 `timeout: 3`）在回环会话上抛 `.timeout`（单用例 53.4s）；
-    ///   - attempt 2：失败路径用例（原 `timeout: 30`）被超时抢在 `cancel()` 之前，断言变成
-    ///     `.timeout == .cancelled`（单用例 86.3s）；
-    ///   - attempt 3：同 commit 原样重跑通过 → 这两次红是**时序假信号**（慢 runner 打穿附带上限），
-    ///     不是产品行为回归。
-    /// 取 300s：≥2× 最坏观测单用例耗时（~107s），慢机器打不穿；真挂死仍会收敛（不悬挂）。
+    /// 取值依据（2026-12-06 实测 `-only-testing:TingFiTests/SyncPeerLibraryTests`）：
+    ///   11 个用例全部在本机 0.23s 内跑完，最慢用例 0.084s（另有一个故意等 0.2s 超时的负向用例）。
+    ///   取 10s ≈ 100 倍余量：这是内存会话夹具的**故障上限，不是网络超时**；比正常耗时高一个
+    ///   数量级即可。真挂死 10s 内收敛，不会像此前 300s 那样把根因埋进 5 分钟等待。
+    ///
+    /// 历史（为什么曾经是 300s，2026-09-21 取证 main `f1b61ff` 的 run 35541908374）：
+    ///   当时 attempt 1 端到端用例单跑 53.4s、attempt 2 失败路径用例 86.3s，均被原上限打穿成
+    ///   时序假信号，故取 300s（≥2× 最坏观测）。**10s 的已知边界**：若将来换到会被整机卡顿
+    ///   拖慢的托管 runner，单用例可能重新顶穿 10s → 假红。届时先看单用例耗时再决定是否回抬。
     /// ⚠️ **故意测超时**的用例不走本常量（如 `clientTimesOutWhenPeerSilent` 的 `timeout: 0.2`，
     /// 断言 `.timeout` 恰为该路径 —— 改它就是删信号）。
-    private static let incidentalTimeout: TimeInterval = 300
+    private static let incidentalTimeout: TimeInterval = 10
 
     // MARK: - 夹具
 
