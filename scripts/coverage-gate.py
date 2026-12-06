@@ -3,8 +3,10 @@
 
 口径（完整说明见 docs/coverage-gate.md）：
 
-1. 总行覆盖率 = xccov 报告里「产品 target」的 coveredLines / executableLines 之和。
+1. 总行覆盖率 = xccov 报告里「产品 target」逐文件累加的 coveredLines / executableLines。
    测试 bundle（*.xctest）不计入——测试代码写多写少不该改变产品覆盖率。
+   路径含 /Views/ 的文件（SwiftUI 视图层）既不计分子也不计分母：View 只做布局与文案
+   拼装，单测覆盖不到渲染，靠真机验收（--exclude-path 可改，默认 DEFAULT_EXCLUDE_PATH_SEGMENTS）。
    低于 scripts/coverage-baseline.json 的 totalLineCoverage（只降不升）→ 退出 1。
 2. diff 覆盖率 = git diff -U0 <base>...HEAD 限定 TingFi/Services/** 与 TingFi/Sync/**，
    「新增且可执行」的行中，执行次数 > 0 的占比；低于 diffThreshold（默认 60%）→ 退出 1。
@@ -45,6 +47,9 @@ from pathlib import Path
 
 DEFAULT_BASELINE = Path(__file__).resolve().parent / "coverage-baseline.json"
 DEFAULT_PRODUCT_TARGET = "TingFi.app"
+# 总覆盖率排除的路径片段（归一后两端带 /）。View 层只做布局与文案拼装，单测无法覆盖
+# 渲染，用真机验收；纯逻辑已抽到 Views/ 之外或已单独测试。规则只在这里定义一处。
+DEFAULT_EXCLUDE_PATH_SEGMENTS = ("/Views/",)
 DIFF_PATHS = ("TingFi/Services", "TingFi/Sync")
 EPS = 1e-9
 HUNK_RE = re.compile(r"^@@ -[0-9]+(?:,[0-9]+)? [+]([0-9]+)(?:,([0-9]+))? @@")
@@ -114,8 +119,42 @@ def _counts(obj: dict) -> tuple[int, int] | None:
     return None
 
 
-def _files_counts(target: dict) -> tuple[int, int] | None:
+def normalize_exclude_segments(segments) -> tuple[str, ...]:
+    """路径片段归一：统一斜杠、两端补 "/"、去重保序。
+
+    归一后可以安全用子串匹配："/Views/" 只命中名为 Views 的目录，
+    不会误伤 "SomeViews/"。空值忽略。
+    """
+    out: list[str] = []
+    for raw in segments or ():
+        seg = str(raw).strip().replace("\\", "/")
+        if not seg:
+            continue
+        if not seg.startswith("/"):
+            seg = "/" + seg
+        if not seg.endswith("/"):
+            seg += "/"
+        if seg not in out:
+            out.append(seg)
+    return tuple(out)
+
+
+def _is_excluded_path(path: str, exclude_segments: tuple[str, ...]) -> bool:
+    if not exclude_segments:
+        return False
+    normalized = "/" + str(path).replace("\\", "/").lstrip("/")
+    return any(seg in normalized for seg in exclude_segments)
+
+
+def _files_counts(target: dict, exclude_segments: tuple[str, ...] = ()
+                  ) -> tuple[int, int, int, int, int] | None:
+    """逐文件累加，返回 (covered, executable, 计入文件数, 排除文件数, 排除可执行行数)。
+
+    被排除的文件（路径命中 exclude_segments）两边都不计，所以排除后覆盖率反映的是
+    真正被单测覆盖的代码。没有任何可统计文件时返回 None（由调用方决定 fallback）。
+    """
     covered = executable = 0
+    included_files = excluded_files = excluded_executable = 0
     found = False
     for entry in target.get("files") or []:
         if not isinstance(entry, dict):
@@ -123,10 +162,17 @@ def _files_counts(target: dict) -> tuple[int, int] | None:
         pair = _counts(entry)
         if pair is None:
             continue
+        found = True
+        if _is_excluded_path(str(entry.get("path") or ""), exclude_segments):
+            excluded_files += 1
+            excluded_executable += pair[1]
+            continue
         covered += pair[0]
         executable += pair[1]
-        found = True
-    return (covered, executable) if found else None
+        included_files += 1
+    if not found:
+        return None
+    return covered, executable, included_files, excluded_files, excluded_executable
 
 
 def _is_product_target(target: dict, product_target: str) -> bool:
@@ -138,7 +184,8 @@ def _is_product_target(target: dict, product_target: str) -> bool:
     return path.endswith("/" + product_target + "/" + product_target.rsplit(".", 1)[0])
 
 
-def total_coverage(report: dict, product_target: str = DEFAULT_PRODUCT_TARGET
+def total_coverage(report: dict, product_target: str = DEFAULT_PRODUCT_TARGET,
+                   exclude_segments: tuple[str, ...] = DEFAULT_EXCLUDE_PATH_SEGMENTS
                    ) -> tuple[int, int, list[str], str]:
     targets = [t for t in report.get("targets") or [] if isinstance(t, dict)]
     product = [t for t in targets if _is_product_target(t, product_target)]
@@ -150,15 +197,53 @@ def total_coverage(report: dict, product_target: str = DEFAULT_PRODUCT_TARGET
         )
 
     covered = executable = 0
+    included_files = excluded_files = excluded_executable = 0
+    per_file = True
     for target in product:
-        pair = _counts(target) or _files_counts(target)
-        if pair is None:
-            raise GateError(f"产品 target {product_target!r} 缺可执行行数据")
-        covered += pair[0]
-        executable += pair[1]
+        stats = _files_counts(target, exclude_segments)
+        if stats is None:
+            # 极旧/合成报告没有逐文件数据：只有在不排除任何路径时才允许退回 target 合计，
+            # 否则排除规则无法生效，宁可 fail-closed 也不能假装排除了 Views。
+            per_file = False
+            pair = _counts(target)
+            if pair is None:
+                raise GateError(f"产品 target {product_target!r} 缺可执行行数据")
+            covered += pair[0]
+            executable += pair[1]
+            continue
+        target_covered, target_executable, inc, exc, exc_lines = stats
+        covered += target_covered
+        executable += target_executable
+        included_files += inc
+        excluded_files += exc
+        excluded_executable += exc_lines
+
+    if per_file:
+        if included_files == 0:
+            raise GateError(
+                f"产品 target {product_target!r} 下所有文件都被排除"
+                f"（{excluded_files} 个文件 / {excluded_executable} 可执行行，规则："
+                f"{'、'.join(exclude_segments) or '无'}）；覆盖率不能静默变成 0"
+            )
+        source = f"product target，逐文件累加；计入 {included_files} 个文件"
+        if excluded_files:
+            source += (
+                f"；排除 {excluded_files} 个文件 / {excluded_executable} 可执行行"
+                f"（路径含 {'、'.join(exclude_segments)}）"
+            )
+        else:
+            source += "；未排除任何文件"
+    else:
+        if exclude_segments:
+            raise GateError(
+                f"产品 target {product_target!r} 缺逐文件覆盖数据，"
+                f"无法按 {', '.join(exclude_segments)} 排除，不能给出准确分母"
+            )
+        source = "product target（target 级合计，无逐文件数据）"
+
     if executable <= 0:
-        raise GateError(f"产品 target {product_target!r} 的 executableLines 为 0")
-    return covered, executable, [product_target], "product target"
+        raise GateError(f"产品 target {product_target!r} 排除后没有可执行行（executableLines ≤ 0）")
+    return covered, executable, [product_target], source
 
 
 # ---------------------------------------------------------------- 逐行覆盖
@@ -405,9 +490,13 @@ def diff_added_lines(repo: Path, base: str) -> dict[str, list[int]]:
 
 def measure(report: dict, repo: Path, base: str, threshold: float,
             xcresult: str, baseline_total: float, product_target: str,
-            tolerance: float) -> tuple[bool, bool]:
+            tolerance: float,
+            exclude_segments: tuple[str, ...] = DEFAULT_EXCLUDE_PATH_SEGMENTS
+            ) -> tuple[bool, bool]:
     """返回 (total_ok, diff_ok)；输入问题抛 GateError。"""
-    covered, executable, names, source = total_coverage(report, product_target)
+    covered, executable, names, source = total_coverage(
+        report, product_target, exclude_segments
+    )
     current = covered / executable * 100.0
     scope = f"，targets：{', '.join(names)}" if names else ""
     print(f"总行覆盖率：{current:.2f}%（{covered}/{executable} 行，{source}{scope}）")
@@ -467,7 +556,8 @@ def run_gate(args: argparse.Namespace) -> int:
 
     repo = Path(args.repo).resolve()
     total_ok, diff_ok = measure(report, repo, args.base, threshold,
-                                args.xcresult, baseline_total, args.product_target, tolerance)
+                                args.xcresult, baseline_total, args.product_target, tolerance,
+                                args.exclude_segments)
 
     if args.print_current:
         print("（--print-current：仅测量/打印，不判定，也不影响退出码）")
@@ -489,12 +579,21 @@ def main(argv: list[str] | None = None) -> int:
                         help="测试 result bundle（用于 xccov 取逐行执行次数）")
     parser.add_argument("--product-target", default=DEFAULT_PRODUCT_TARGET,
                         help="只计入该产品 target 的总覆盖（默认 TingFi.app）")
+    parser.add_argument("--exclude-path", action="append", default=None, metavar="SEGMENT",
+                        help="总覆盖率排除的路径片段，可重复（默认 /Views/；"
+                             "指定后覆盖默认值，如 --exclude-path TingFi/Views）")
     parser.add_argument("--repo", default=".", help="仓库根（默认当前目录）")
     parser.add_argument("--print-current", action="store_true",
                         help="只测量/打印当前值，不判定（校准用，CI 禁用）")
     parser.add_argument("--selftest", action="store_true",
                         help="用合成数据自证判据（不需要模拟器）")
     args = parser.parse_args(argv)
+
+    args.exclude_segments = (
+        normalize_exclude_segments(args.exclude_path)
+        if args.exclude_path is not None
+        else DEFAULT_EXCLUDE_PATH_SEGMENTS
+    )
 
     if args.selftest:
         return selftest()
@@ -520,6 +619,10 @@ def _capture(argv: list[str]) -> tuple[int, str]:
 
 
 def _report_json(app_covered: int, app_executable: int, files: list[dict]) -> dict:
+    # 产品 target 的合计以逐文件累加为准（与真实 xccov 报告一致）；files 为空时才用入参。
+    if files:
+        app_covered = sum(int(entry.get("coveredLines") or 0) for entry in files)
+        app_executable = sum(int(entry.get("executableLines") or 0) for entry in files)
     ratio = app_covered / app_executable if app_executable else 0.0
     return {
         "coveredLines": app_covered,
@@ -704,13 +807,13 @@ def selftest() -> int:
             return path
 
         # Foo.swift 共 15 行；1-5 是基线，6-15 是本次新增。
-        pass_report = write_report("pass.json", 40, 100, [1] * 15)
-        low_report = write_report("low.json", 30, 100, [1] * 15)
-        diff_bad = write_report("diff-bad.json", 40, 100,
+        pass_report = write_report("pass.json", 15, 15, [1] * 15)
+        low_report = write_report("low.json", 2, 15, [1, 1] + [0] * 13)
+        diff_bad = write_report("diff-bad.json", 10, 15,
                                 [1] * 5 + [1, 1, 1, 1, 1, 0, 0, 0, 0, 0])
-        diff_good = write_report("diff-good.json", 40, 100,
+        diff_good = write_report("diff-good.json", 13, 15,
                                  [1] * 5 + [1, 1, 1, 1, 1, 1, 1, 0, 0, 0])
-        zero_counts = write_report("zero.json", 40, 100, [0] * 15)
+        zero_counts = write_report("zero.json", 0, 15, [0] * 15)
 
         def argv(report: Path, sha: str = "", extra: list[str] | None = None) -> list[str]:
             return ["--report", str(report), "--baseline", str(baseline),
@@ -718,13 +821,13 @@ def selftest() -> int:
 
         print("1) 总覆盖达标 → 绿；SPM 包低覆盖不得稀释产品 target")
         code, out = _capture(argv(pass_report))
-        expect("总覆盖 40.00% ≥ 基线 39.00%，GRDB 不计入", code, 0, out)
+        expect("总覆盖 100.00% ≥ 基线 39.00%，GRDB 不计入", code, 0, out)
 
         print("2) 总覆盖低于基线 → 红")
         code, out = _capture(argv(low_report))
-        expect("总覆盖 30.00% < 基线 39.00% 必须红", code, 1, out, "低于基线")
+        expect("总覆盖 13.33% < 基线 39.00% 必须红", code, 1, out, "低于基线")
 
-        print("3) 测试 bundle 不计入：30% 产品覆盖不得被 100% 测试 target 稀释成 53%")
+        print("3) 测试 bundle 不计入：13% 产品覆盖不得被 100% 测试 target 稀释")
         code, _ = _capture(argv(low_report))
         expect("测试 target 已被排除", code, 1)
 
@@ -794,6 +897,32 @@ def selftest() -> int:
         code, out = _capture(["--report", str(top_only), "--baseline", str(baseline),
                               "--base", "", "--repo", str(repo)])
         expect("缺产品 target → 红", code, 1, out, "找不到产品 target")
+
+        print("14) 排除 Views：View 文件既不计分子也不计分母")
+        views_dir = repo / "TingFi" / "Views"
+        views_dir.mkdir(parents=True)
+        view_file = views_dir / "DummyView.swift"
+        view_file.write_text("let view = 0" + nl, encoding="utf-8")
+        mixed = base / "mixed.json"
+        mixed.write_text(json.dumps(_report_json(0, 0, [
+            _file_entry(foo, [1] * 15),
+            _file_entry(view_file, [0] * 10),
+        ])), encoding="utf-8")
+        code, out = _capture(argv(mixed))
+        expect("Views 的 10 行被排除，分母只剩 15 行", code, 0, out, "计入 1 个文件")
+        expect("排除统计打印在日志里", code, 0, out, "排除 1 个文件 / 10 可执行行")
+        expect("排除后覆盖率为 100.00%", code, 0, out, "100.00%")
+
+        only_views = base / "only-views.json"
+        only_views.write_text(json.dumps(_report_json(0, 0, [
+            _file_entry(view_file, [0] * 10),
+        ])), encoding="utf-8")
+        code, out = _capture(argv(only_views))
+        expect("所有文件都被排除 → 红，不静默变 0", code, 1, out, "都被排除")
+
+        code, out = _capture(argv(mixed, "", ["--exclude-path", "TingFi/Views",
+                                              "--exclude-path", "/TingFi/Services"]))
+        expect("--exclude-path 归一并可重复（两段都命中 → 红）", code, 1, out, "都被排除")
     except GateError as exc:
         print(f"❌ selftest 环境异常：{exc}")
         return 1

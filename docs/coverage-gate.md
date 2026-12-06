@@ -18,6 +18,13 @@ CI 的 Swift job 在跑完单元测试后执行 `scripts/coverage-gate.py`，把
   （GRDB / SFBAudioEngine 等）、三个 appex 扩展与 `*.xctest`。
   测试代码写多写少不该抬高或稀释产品覆盖率；三方框架的低覆盖也不该把产品覆盖率拖到个位数。
   2026-12-05 CI 首跑实证：把全部 target 相加会把 TingFi.app 的 38.9% 稀释成 8.1%，所以必须按 target 名过滤。
+- **为什么排除 `TingFi/Views/`**（2026-12-06 用户拍板）：产品 target 内**逐文件累加**，
+  路径含 `/Views/` 的文件**既不计分子也不计分母**。View 层只做布局与文案拼装，
+  单测无法覆盖 SwiftUI 渲染，靠真机验收；纯逻辑已经抽到 `Views/` 之外或单独测试，
+  留在分母里只会让「视图数量」稀释真实逻辑覆盖率（变更前 Views 占 41,510/109,755 行、覆盖仅 4.46%）。
+  排除规则只定义在 `coverage-gate.py` 的 `DEFAULT_EXCLUDE_PATH_SEGMENTS`，
+  可用 `--exclude-path`（可重复，指定后覆盖默认值）调整。日志会打印计入/排除的文件数与行数。
+  排除后若产品 target 下所有文件都被排除、或可执行行为 0，闸门**报错退出**，不会静默变成 0。
 - **噪声容差**：基线文件里的 `tolerancePoints`（当前 1.0）吸收 CI/本地测量差异；
   实际值 ≥ 基线 − 容差即通过，但日志会打印真实差值。容差不是降基线，超过容差仍红。
 - **可执行行**：以 xccov 的 `executableLines` 为准；缺这个字段时用 `coveredLines / lineCoverage` 反推。
@@ -35,6 +42,8 @@ CI 的 Swift job 在跑完单元测试后执行 `scripts/coverage-gate.py`，把
 
 ## 如何读失败日志
 
+- `总行覆盖率：xx.xx%（n/m 行，product target，逐文件累加；计入 X 个文件；排除 Y 个文件 / Z 可执行行…）`
+  先核对 X / Y / Z 是否与预期一致（口径突然变化通常是构建配置问题）。
 - `总行覆盖率：xx.xx%（n/m 行…）` + `❌ 总行覆盖率低于基线` → 产品覆盖掉了，
   先看这次改动是否删了测试或新增大量未覆盖代码。
 - `· TingFi/Services/Foo.swift: 3/10 可执行新增行命中` + `❌ diff 覆盖率` → 新增代码缺测试。
@@ -72,4 +81,4 @@ python3 scripts/coverage-gate.py --selftest
 
 `--print-current` 只测量、打印，不判定（CI 禁用，否则等于关闸）。
 `--selftest` 用 /tmp 合成仓库与合成 JSON 自证判据：达标绿 / 总覆盖红 / diff 红绿 /
-无 diff 绿 / base 不可用 SKIP / 坏输入 fail-closed。
+无 diff 绿 / base 不可用 SKIP / 坏输入 fail-closed / Views 排除与全排除报错。
