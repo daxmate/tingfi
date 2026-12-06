@@ -9,6 +9,14 @@ import Foundation
 import GRDB
 import Observation
 
+/// EQ 下发观察者缝（仅测试用）：只记录「下发了几次、参数是多少」。
+/// 生产路径仍走 `SFBAudioEngineManager.shared`，本协议不替换它。
+@MainActor
+protocol EQLiveApplying {
+    func updateEQSettings()
+    func setGlobalGain(_ dB: Float)
+}
+
 @MainActor
 @Observable
 class EQManager {
@@ -77,11 +85,18 @@ class EQManager {
     var currentEQGains: [Double] { eqGains }
     var currentEQBandwidths: [Double] { eqBandwidths }
 
-    @ObservationIgnored let databaseManager = DatabaseManager.shared
+    @ObservationIgnored let databaseManager: DatabaseManager
     @ObservationIgnored private var audioEngine: AVAudioEngine?
     @ObservationIgnored private var eqNode: AVAudioUnitEQ?
 
-    private init() {
+    /// 观察者缝：非 nil 时在既有 SFBAudioEngine 下发之外再通知一次（仅测试用）。
+    /// 生产恒为 nil，故与改动前的行为完全一致。
+    @ObservationIgnored var eqSink: (any EQLiveApplying)?
+
+    /// Test seam：注入内存库以便单测 DB 预设路径；生产调用方一律走默认 `.shared`，
+    /// 行为与改动前（写死 `DatabaseManager.shared`）相同。
+    init(databaseManager: DatabaseManager = .shared) {
+        self.databaseManager = databaseManager
         loadSettings()
         loadPresets()
     }
@@ -238,6 +253,8 @@ class EQManager {
             eqNode?.globalGain = Float(effectiveGlobalGainDB)
 
             SFBAudioEngineManager.shared.updateEQSettings()
+            eqSink?.setGlobalGain(Float(effectiveGlobalGainDB))
+            eqSink?.updateEQSettings()
             AppLog.info(.general, "🚫 EQ disabled - all bands bypassed")
             return
         case .preset:
@@ -246,6 +263,7 @@ class EQManager {
 
         guard let preset = currentPreset else {
             SFBAudioEngineManager.shared.updateEQSettings()
+            eqSink?.updateEQSettings()
             return
         }
 
@@ -294,6 +312,8 @@ class EQManager {
         eqNode?.globalGain = globalGainFloat
 
         SFBAudioEngineManager.shared.updateEQSettings()
+        eqSink?.setGlobalGain(globalGainFloat)
+        eqSink?.updateEQSettings()
     }
 }
 
@@ -382,6 +402,8 @@ extension EQManager {
             // 同上：EQ 关闭仍保留 ReplayGain 偏移
             eqNode?.globalGain = Float(effectiveGlobalGainDB)
             SFBAudioEngineManager.shared.updateEQSettings()
+            eqSink?.setGlobalGain(Float(effectiveGlobalGainDB))
+            eqSink?.updateEQSettings()
             AppLog.info(.general, "🚫 EQ disabled - all bands bypassed")
             return
         }

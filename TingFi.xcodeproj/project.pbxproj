@@ -360,6 +360,8 @@
 		C83D64953985433494B9D828 /* DatabaseReplayGainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 779517A9E3F64137877A2D1C /* DatabaseReplayGainTests.swift */; };
 		207A538A1B324A088AC257D5 /* NowPlayingInfoBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C0B651EC6A4452D8272839D /* NowPlayingInfoBuilderTests.swift */; };
 		287B216713FC452186EB7F86 /* SyncBrowserReplyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38A668DDDCC3450DBA3B1D9D /* SyncBrowserReplyTests.swift */; };
+		514A015F7F1946429C777FC4 /* EQManagerPresetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97EACA30A07B44F1A62B76E3 /* EQManagerPresetTests.swift */; };
+		1F23E7C1C69C4DDFA98B7E52 /* EQManagerGainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A6050F48B534C00B95C82CB /* EQManagerGainTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -775,6 +777,8 @@
 		779517A9E3F64137877A2D1C /* DatabaseReplayGainTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DatabaseReplayGainTests.swift; sourceTree = "<group>"; };
 		3C0B651EC6A4452D8272839D /* NowPlayingInfoBuilderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NowPlayingInfoBuilderTests.swift; sourceTree = "<group>"; };
 		38A668DDDCC3450DBA3B1D9D /* SyncBrowserReplyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncBrowserReplyTests.swift; sourceTree = "<group>"; };
+		97EACA30A07B44F1A62B76E3 /* EQManagerPresetTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EQManagerPresetTests.swift; sourceTree = "<group>"; };
+		6A6050F48B534C00B95C82CB /* EQManagerGainTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EQManagerGainTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2020,6 +2024,8 @@
 				779517A9E3F64137877A2D1C /* DatabaseReplayGainTests.swift */,
 				3C0B651EC6A4452D8272839D /* NowPlayingInfoBuilderTests.swift */,
 				38A668DDDCC3450DBA3B1D9D /* SyncBrowserReplyTests.swift */,
+				97EACA30A07B44F1A62B76E3 /* EQManagerPresetTests.swift */,
+				6A6050F48B534C00B95C82CB /* EQManagerGainTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2720,6 +2726,8 @@
 				C83D64953985433494B9D828 /* DatabaseReplayGainTests.swift in Sources */,
 				207A538A1B324A088AC257D5 /* NowPlayingInfoBuilderTests.swift in Sources */,
 				287B216713FC452186EB7F86 /* SyncBrowserReplyTests.swift in Sources */,
+				514A015F7F1946429C777FC4 /* EQManagerPresetTests.swift in Sources */,
+				1F23E7C1C69C4DDFA98B7E52 /* EQManagerGainTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
