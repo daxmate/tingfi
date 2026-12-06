@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-06T08:52:53Z",
+  "updated_at": "2026-12-06T08:54:06Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -7826,9 +7826,9 @@
     },
     "TingFi/Services/DSQSharedMigrator.swift": {
       "role": "index",
-      "sha256": "db168af84e262058e7b5bfbb355c2d20764d0c29bc92bde94a563d62aba8d704",
-      "size": 17171,
-      "normalized_sha256": "db168af84e262058e7b5bfbb355c2d20764d0c29bc92bde94a563d62aba8d704"
+      "sha256": "e278c6b0eaf33a0ef0bff8336a68bd248c9fc0b2a034bfd11c3245d06b1621d9",
+      "size": 18489,
+      "normalized_sha256": "e278c6b0eaf33a0ef0bff8336a68bd248c9fc0b2a034bfd11c3245d06b1621d9"
     },
     "TingFi/Services/DSQSharedPaths.swift": {
       "role": "index",
@@ -10964,9 +10964,9 @@
     },
     "TingFiTests/DSQSharedMigratorTests.swift": {
       "role": "index",
-      "sha256": "34dccdc915a91df95c5a3390f76fa23eea127500f88283210a0e1d8ed2675da6",
-      "size": 23091,
-      "normalized_sha256": "34dccdc915a91df95c5a3390f76fa23eea127500f88283210a0e1d8ed2675da6"
+      "sha256": "61406d51c567e782db6b5361e53fd932ef84a0e591aa1132c4c495a1a2ab43b6",
+      "size": 28049,
+      "normalized_sha256": "61406d51c567e782db6b5361e53fd932ef84a0e591aa1132c4c495a1a2ab43b6"
     },
     "TingFiTests/DangerousOperatorContractTests.swift": {
       "role": "index",
@@ -12686,9 +12686,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "f6eb574783561c09f442fe1e10632fc9bb1a0509dbf9fd11356ff280e837d9e0",
-      "size": 597204,
-      "normalized_sha256": "f6eb574783561c09f442fe1e10632fc9bb1a0509dbf9fd11356ff280e837d9e0"
+      "sha256": "5d34cb0ad0a1f9e0e3af57a8f08ae2e39279003990c1b64df1d1593f3a2dc47a",
+      "size": 597369,
+      "normalized_sha256": "5d34cb0ad0a1f9e0e3af57a8f08ae2e39279003990c1b64df1d1593f3a2dc47a"
     },
     "aoci.meta.txt": {
       "role": "index",
