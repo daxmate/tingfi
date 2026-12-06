@@ -47,6 +47,12 @@ class PlayerEngine: NSObject {
     /// 只由测试写入（赋替身后 defer 还原）；生产实例永远为 nil。
     @ObservationIgnored var queueSeam: (any PlaybackQueueServing)?
 
+    #if os(iOS)
+        /// 播放清理出口的注入缝（S3）。nil = 生产路径：三个出口落回引擎自身。
+        /// 只由测试写入；生产实例永远为 nil。
+        @ObservationIgnored var teardownSeam: (any PlaybackTeardownServing)?
+    #endif
+
     var currentTrack: Track? {
         didSet {
             currentTrackSubject.send(currentTrack)

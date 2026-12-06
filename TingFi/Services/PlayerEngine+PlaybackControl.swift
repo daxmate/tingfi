@@ -12,6 +12,25 @@
 #if os(iOS)
     import AVFoundation
     import Foundation
+
+    /// 播放清理出口的注入缝（S3，仅 iOS）。
+    ///
+    /// `cleanupCurrentPlayback` 的「停表 / 清解码源 / 停 SFB」三个出口收成协议，
+    /// 其余清理出口（`cancelPendingCompletions` / `stopAllCrossfadeDecks`）复用 S2 的
+    /// `PlaybackQueueServing`。生产 conformance = 引擎自身（`teardownSeam` 为 nil 时
+    /// `(teardownSeam ?? self)` 直达原方法），零胶水、零行为变化。
+    @MainActor
+    protocol PlaybackTeardownServing: AnyObject {
+        func stopPlaybackTimer()
+        func clearDecodedPlayback()
+        func stopSFBAudio()
+    }
+
+    extension PlayerEngine: PlaybackTeardownServing {
+        /// 生产实现：原样转调 SFB 管理器（cleanup 之外的调用方不变）。
+        func stopSFBAudio() { sfbAudioManager.stop() }
+    }
+
     extension PlayerEngine {
         func setPlaybackRate(_ rate: Double) {
             // 决策上收纯函数（PlaybackQueuePlans.PlaybackRatePlan，有单测）：这里只落状态。
@@ -396,16 +415,16 @@
             gaplessScheduled = false
             nextTimelineStartSampleTime = nil
         }
-        private func cleanupCurrentPlayback(resetTime: Bool = false) async {
+        func cleanupCurrentPlayback(resetTime: Bool = false) async {
             AppLog.info(.general, "🧹 Cleaning up current playback")
 
             cancelEngineConfigurationRecovery()
             // Stopping AVAudioPlayerNode invokes outstanding completion handlers.
             // Invalidate them first so an old phone/CarPlay selection cannot be
             // mistaken for a natural track end while the replacement loads.
-            cancelPendingCompletions()
+            (queueSeam ?? self).cancelPendingCompletions()
             // 解码路由：释放上一首的解码源（流水线已随代次作废）。
-            clearDecodedPlayback()
+            (teardownSeam ?? self).clearDecodedPlayback()
 
             // Stop accessing security-scoped resource if any
             if let securedURL = currentSecurityScopedURL {
@@ -415,15 +434,15 @@
             }
 
             // Stop timer first
-            stopPlaybackTimer()
+            (teardownSeam ?? self).stopPlaybackTimer()
 
             // Stop appropriate audio engine
             if usingSFBEngine {
                 AppLog.info(.general, "🛑 Stopping SFBAudioEngine")
-                sfbAudioManager.stop()
+                (teardownSeam ?? self).stopSFBAudio()
             } else {
                 // Stop both crossfade decks
-                stopAllCrossfadeDecks()
+                (queueSeam ?? self).stopAllCrossfadeDecks()
             }
 
             // NEVER deactivate session during cleanup - this causes 30-second suspension on iOS 18
