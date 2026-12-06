@@ -26,6 +26,9 @@ extension MacLyricsView {
             karaoke: karaoke.isKaraokeOn,
             fontScale: fontScale
         )
+        // 阅读态（用户拍板 2026-10-12）：普通模式用户手动滚动后，整页关距离分级「灰度」+ 正常字号，
+        // 直到回中（isFollowing 恢复 true）。跟唱模式不受影响（reading 恒 false）。
+        let reading = !karaoke.isKaraokeOn && !isFollowing
         return GeometryReader { geometry in
             let centerInset = measuredInset ?? LyricsCenterMetrics.topInset(
                 viewportHeight: geometry.size.height,
@@ -62,16 +65,36 @@ extension MacLyricsView {
 
                             // 保持普通 VStack（非 LazyVStack）：iOS 注释写明 LazyVStack 下
                             // scrollTo 未实例化行有已知失败风险，自动滚动可靠性优先。
-                            ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+                            // 不建下标数组（改前每帧 `Array(lines.enumerated())` 是一次 O(n) 分配）：
+                            // 直接遍历 `lines.indices`，id = 行号（与原 `\.offset` 语义一致）。
+                            // 每行输入未变时 `LyricRow` 的 `.equatable()` 短路 → 不重算 body / 不重新布局。
+                            ForEach(lines.indices, id: \.self) { index in
                                 let isActive = activeIndex == index
                                 let distance = activeIndex.map { abs(index - $0) } ?? 99
-                                lyricLineView(
-                                    line: line,
-                                    isActive: isActive,
-                                    distance: distance,
+                                LyricRow(
+                                    line: lines[index],
                                     index: index,
-                                    viewportHeight: geometry.size.height
+                                    isActive: isActive,
+                                    emphasis: emphasisValue(isActive: isActive, distance: distance),
+                                    reading: reading,
+                                    karaoke: karaoke.isKaraokeOn,
+                                    fontScale: fontScale,
+                                    showRoman: showRoman,
+                                    showTranslation: showTranslation,
+                                    viewportHeight: geometry.size.height,
+                                    abA: karaoke.abLoop?.a,
+                                    abB: karaoke.abLoop?.b,
+                                    probe: centerProbe,
+                                    onTap: {
+                                        if karaoke.isKaraokeOn {
+                                            karaoke.clickLine(index: index)
+                                        } else {
+                                            isFollowing = true
+                                            karaoke.seekToLyricLine(index)
+                                        }
+                                    }
                                 )
+                                .equatable()
                             }
 
                             Spacer()
@@ -291,134 +314,6 @@ extension MacLyricsView {
         case 2: return 0.40
         case 3: return 0.20
         default: return 0.08
-        }
-    }
-
-    /// 行内几何探针：写入实测偏移（供落定后重锚判定）。
-    private func recordCenter(
-        _ rowProxy: GeometryProxy,
-        viewportHeight: CGFloat,
-        isActive: Bool
-    ) {
-        guard isActive else { return }
-        // 实测整行 frame（含 padding / 译文 / 罗马音）：占位与诊断都用它，不再靠档位公式估算
-        let frame = rowProxy.frame(in: .named(LyricsCenterMetrics.coordinateSpaceName))
-        centerProbe.delta = frame.midY - viewportHeight / 2
-        centerProbe.rowHeight = frame.height
-    }
-
-    private func lyricLineView(
-        line: LyricsLine,
-        isActive: Bool,
-        distance: Int,
-        index: Int,
-        viewportHeight: CGFloat
-    ) -> some View {
-        let emphasis = emphasisValue(isActive: isActive, distance: distance)
-        let isKaraoke = karaoke.isKaraokeOn
-        // 阅读态（用户拍板 2026-10-12）：普通模式用户手动滚动后，整页关距离分级「灰度」+ 正常字号，
-        // 直到回中（isFollowing 恢复 true）。跟唱模式不受影响（reading 恒 false）。
-        let reading = !isKaraoke && !isFollowing
-        return VStack(spacing: DesignTokens.space4) {
-            Text(line.displayText)
-                .lineLimit(3)
-                .fixedSize(horizontal: false, vertical: true)
-                .multilineTextAlignment(.center)
-                .modifier(
-                    LyricLineEmphasis(
-                        emphasis: emphasis,
-                        accent: appAccentColor,
-                        fontScale: fontScale,
-                        karaoke: isKaraoke,
-                        reading: reading
-                    )
-                )
-
-            if showRoman, let roman = line.displayRoman, !roman.isEmpty {
-                Text(roman)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .multilineTextAlignment(.center)
-                    .modifier(
-                        LyricTranslationEmphasis(
-                            emphasis: emphasis,
-                            accent: appAccentColor,
-                            fontScale: fontScale,
-                            karaoke: isKaraoke,
-                            reading: reading,
-                            tier: .roman
-                        )
-                    )
-            }
-
-            if showTranslation, let translation = line.displayTranslation, !translation.isEmpty {
-                Text(translation)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .multilineTextAlignment(.center)
-                    .modifier(
-                        LyricTranslationEmphasis(
-                            emphasis: emphasis,
-                            accent: appAccentColor,
-                            fontScale: fontScale,
-                            karaoke: isKaraoke,
-                            reading: reading
-                        )
-                    )
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, DesignTokens.space32)
-        // 垂直 padding 在动画修饰符**内层** → 随 emphasis 逐帧插值（视觉要求：行高平滑变化）。
-        // 居中不靠冻结布局，而靠「滚动时机 + 落定后重锚」（见 onChange(activeIndex)）。
-        .padding(.vertical, LyricLineEmphasis.linePadding(emphasis, karaoke: isKaraoke))
-        .id(index)
-        .scaleEffect(LyricLineEmphasis.lineScale(emphasis, karaoke: isKaraoke, reading: reading), anchor: .center)
-        .opacity(LyricLineEmphasis.lineOpacity(emphasis, karaoke: isKaraoke, reading: reading))
-        // 行强调由播放 tick 驱动的 body 重算得出（不是用户事件）→ 靠 .animation(value:) 触发，
-        // 与滚屏共用同一条曲线（不要再套 withAnimation）
-        .animation(Self.lyricAnimation, value: emphasis)
-        .background(
-            GeometryReader { rowProxy in
-                Color.clear
-                    .onAppear {
-                        recordCenter(rowProxy, viewportHeight: viewportHeight, isActive: isActive)
-                    }
-                    .onChange(
-                        of: rowProxy.frame(in: .named(LyricsCenterMetrics.coordinateSpaceName)).midY
-                    ) { _, _ in
-                        recordCenter(rowProxy, viewportHeight: viewportHeight, isActive: isActive)
-                    }
-                    // 行「变高亮」本身就是几何可能变化的时刻（字号 / padding 档位变了），
-                    // 只靠 midY onChange 会漏掉「本轮刚成为高亮行」这一拍 → docked 模式下一条日志都没有。
-                    .onChange(of: isActive) { _, active in
-                        guard active else { return }
-                        recordCenter(rowProxy, viewportHeight: viewportHeight, isActive: true)
-                    }
-            }
-        )
-        .contentShape(Rectangle())
-        // 单击行：跟唱模式 = 跳转 / 等选终点 = 设 B（决策统一走 KaraokeController.clickLine）；
-        // 普通模式 = 跳到该行播放（KaraokeController.seekToLyricLine）并恢复自动跟随。
-        // 普通 onTapGesture：页面级 highPriorityGesture 双击（放大）优先，
-        // 单击等双击窗口判定失败后触发（与 iOS 结构一致）
-        .onTapGesture {
-            if karaoke.isKaraokeOn {
-                karaoke.clickLine(index: index)
-            } else {
-                isFollowing = true
-                karaoke.seekToLyricLine(index)
-            }
-        }
-        // 对齐 iOS LyricsView：AB 激活时端点行加 accentColor 小圆点
-        .overlay(alignment: .trailing) {
-            if let ab = karaoke.abLoop, karaoke.isKaraokeOn,
-               index == ab.a || index == ab.b {
-                Circle()
-                    .fill(appAccentColor)
-                    .frame(width: 7, height: 7)
-                    .padding(.trailing, DesignTokens.space24)
-            }
         }
     }
 

@@ -170,8 +170,8 @@ struct LyricLineEmphasis: ViewModifier, Animatable {
         guard !karaoke else { return .clear }
         return accent.opacity(0.5 * Double(lyricEmphasisProgress(emphasis)))
     }
-}
 
+}
 /// 译文行强调：与主行同一套路（节点值照旧：当前 16 / 距离 1 14 / 更远 13；
 /// 跟唱 当前 16 / 其余 14），字号与颜色都按 emphasis 插值、字号 ×fontScale。
 /// 整行透明度/缩放仍由行容器统一施加。
@@ -271,5 +271,167 @@ struct LyricTranslationEmphasis: ViewModifier, Animatable {
             with: accent.opacity(0.95),
             fraction: fraction
         )
+    }
+}
+
+// MARK: - 单行歌词（值类型 + Equatable）
+
+/// 单行歌词视图（从 `MacLyricsView.lyricLineView` 抽出为独立值类型）。
+///
+/// 为什么需要（2026-12-07，第三轮内存/CPU 瘦身）：播放 tick 以 4Hz 驱动 `MacLyricsView.body`
+/// 重算，每拍都会把全部 N 行重新求值并重新布局；但每拍真正变化的只有「当前行 + 相邻几行」。
+/// 父视图用 `LyricRow(...).equatable()` 包一层 → 输入完全未变的行**跳过 body 与布局**
+/// （`_EquatableView` 只在 `==` 为 false 时才求值）。
+///
+/// 不变式：`==` 必须覆盖**全部影响渲染的输入**（单测 `LyricRowEquatableTests` 锁住）。
+/// 新增渲染输入字段时同步进 `==`，否则该字段变化会被静默吞掉。
+/// 引用 / 闭包（`probe`、`onTap`）不参与比较：它们不改变任何像素，且引用本身在父视图生命周期内稳定。
+struct LyricRow: View, Equatable {
+    let line: LyricsLine
+    let index: Int
+    let isActive: Bool
+    /// 行强调度（0…1）：由父视图按 `MacLyricsView.emphasisValue` 同一公式算好，这里只透传，不改公式。
+    let emphasis: Double
+    /// 阅读态（普通模式手动滚动后）：关距离分级灰度 + 正常字号（口径同父视图）
+    let reading: Bool
+    /// 跟唱模式（影响字号表 / 颜色 / padding / 阴影 / AB 端点圆点）
+    let karaoke: Bool
+    let fontScale: CGFloat
+    let showRoman: Bool
+    let showTranslation: Bool
+    /// 视口高度：只给高亮行几何探针算「中心 − 视口中心」用
+    let viewportHeight: CGFloat
+    /// AB 循环端点（无 AB 时 nil；`a` 恒有值、`b` 等选终点时为 nil）
+    let abA: Int?
+    let abB: Int?
+    /// 高亮行居中探针（引用类型：几何回调写、滚动回调读）—— 不参与相等比较
+    let probe: LyricsCenterMetrics.Probe
+    /// 点击行（跟唱 = 跳句 / 设 AB 终点；普通 = 跳转并恢复跟随）—— 不参与相等比较
+    let onTap: () -> Void
+
+    /// App 强调色（与父视图同源：都读环境值，不进 `==`）
+    @Environment(\.appAccentColor) private var accent
+
+    /// 相等 = 全部影响渲染的输入未变。
+    /// 逐个比较**源字段**（而不是派生 Color —— `Color` 相等语义不适合当渲染事实）。
+    nonisolated static func == (lhs: LyricRow, rhs: LyricRow) -> Bool {
+        lhs.line == rhs.line
+            && lhs.index == rhs.index
+            && lhs.isActive == rhs.isActive
+            && lhs.emphasis == rhs.emphasis
+            && lhs.reading == rhs.reading
+            && lhs.karaoke == rhs.karaoke
+            && lhs.fontScale == rhs.fontScale
+            && lhs.showRoman == rhs.showRoman
+            && lhs.showTranslation == rhs.showTranslation
+            && lhs.viewportHeight == rhs.viewportHeight
+            && lhs.abA == rhs.abA
+            && lhs.abB == rhs.abB
+    }
+
+    var body: some View {
+        VStack(spacing: DesignTokens.space4) {
+            Text(line.displayText)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.center)
+                .modifier(
+                    LyricLineEmphasis(
+                        emphasis: emphasis,
+                        accent: accent,
+                        fontScale: fontScale,
+                        karaoke: karaoke,
+                        reading: reading
+                    )
+                )
+
+            if showRoman, let roman = line.displayRoman, !roman.isEmpty {
+                Text(roman)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.center)
+                    .modifier(
+                        LyricTranslationEmphasis(
+                            emphasis: emphasis,
+                            accent: accent,
+                            fontScale: fontScale,
+                            karaoke: karaoke,
+                            reading: reading,
+                            tier: .roman
+                        )
+                    )
+            }
+
+            if showTranslation, let translation = line.displayTranslation, !translation.isEmpty {
+                Text(translation)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.center)
+                    .modifier(
+                        LyricTranslationEmphasis(
+                            emphasis: emphasis,
+                            accent: accent,
+                            fontScale: fontScale,
+                            karaoke: karaoke,
+                            reading: reading
+                        )
+                    )
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, DesignTokens.space32)
+        // 垂直 padding 在动画修饰符**内层** → 随 emphasis 逐帧插值（视觉要求：行高平滑变化）。
+        .padding(.vertical, LyricLineEmphasis.linePadding(emphasis, karaoke: karaoke))
+        .id(index)
+        .scaleEffect(LyricLineEmphasis.lineScale(emphasis, karaoke: karaoke, reading: reading), anchor: .center)
+        .opacity(LyricLineEmphasis.lineOpacity(emphasis, karaoke: karaoke, reading: reading))
+        // 行强调由播放 tick 驱动的 body 重算得出（不是用户事件）→ 靠 .animation(value:) 触发，
+        // 与滚屏共用同一条曲线（不要再套 withAnimation）
+        .animation(MacLyricsView.lyricAnimation, value: emphasis)
+        .background(
+            GeometryReader { rowProxy in
+                Color.clear
+                    .onAppear {
+                        recordCenter(rowProxy)
+                    }
+                    .onChange(
+                        of: rowProxy.frame(in: .named(LyricsCenterMetrics.coordinateSpaceName)).midY
+                    ) { _, _ in
+                        recordCenter(rowProxy)
+                    }
+                    // 行「变高亮」本身就是几何可能变化的时刻（字号 / padding 档位变了），
+                    // 只靠 midY onChange 会漏掉「本轮刚成为高亮行」这一拍 → docked 模式下一条日志都没有。
+                    .onChange(of: isActive) { _, active in
+                        guard active else { return }
+                        recordCenter(rowProxy)
+                    }
+            }
+        )
+        .contentShape(Rectangle())
+        // 单击行：跟唱模式 = 跳转 / 等选终点 = 设 B（决策统一走 KaraokeController.clickLine）；
+        // 普通模式 = 跳到该行播放（KaraokeController.seekToLyricLine）并恢复自动跟随。
+        // 普通 onTapGesture：页面级 highPriorityGesture 双击（放大）优先，
+        // 单击等双击窗口判定失败后触发（与 iOS 结构一致）
+        .onTapGesture {
+            onTap()
+        }
+        // 对齐 iOS LyricsView：AB 激活时端点行加 accentColor 小圆点
+        .overlay(alignment: .trailing) {
+            if karaoke, let a = abA, index == a || index == abB {
+                Circle()
+                    .fill(accent)
+                    .frame(width: 7, height: 7)
+                    .padding(.trailing, DesignTokens.space24)
+            }
+        }
+    }
+
+    /// 行内几何探针：写入实测偏移（供落定后重锚判定）。
+    private func recordCenter(_ rowProxy: GeometryProxy) {
+        guard isActive else { return }
+        // 实测整行 frame（含 padding / 译文 / 罗马音）：占位与诊断都用它，不再靠档位公式估算
+        let frame = rowProxy.frame(in: .named(LyricsCenterMetrics.coordinateSpaceName))
+        probe.delta = frame.midY - viewportHeight / 2
+        probe.rowHeight = frame.height
     }
 }
