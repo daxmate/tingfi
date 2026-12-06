@@ -91,80 +91,15 @@ extension ArtworkManager {
             DispatchQueue.global(qos: .utility).async {
                 do {
                     let data = try Data(contentsOf: url, options: .mappedIfSafe)
-
-                    if data.count < 42 {
-                        continuation.resume(returning: nil)
-                        return
-                    }
-
-                    var offset = 4
-
-                    while offset < data.count {
-                        let blockHeader = data[offset]
-                        let isLast = (blockHeader & 0x80) != 0
-                        let blockType = blockHeader & 0x7F
-
-                        offset += 1
-
-                        guard offset + 3 <= data.count else { break }
-
-                        let blockSize = Int(data[offset]) << 16 | Int(data[offset + 1]) << 8 | Int(data[offset + 2])
-                        offset += 3
-
-                        if blockType == 6 { // PICTURE block
-                            if let image = Self.parseFlacPictureBlock(data: data, offset: offset, size: blockSize) {
-                                continuation.resume(returning: image)
-                                return
-                            }
-                        }
-
-                        offset += blockSize
-
-                        if isLast { break }
-                    }
-
-                    continuation.resume(returning: nil)
-
+                    // 解析统一交给 FLACPictureParser（严格：校验 fLaC magic 与每个块的声明长度）
+                    let image = FLACPictureParser.pictureImageData(inFLACFile: data).flatMap(ArtworkImage.init(data:))
+                    continuation.resume(returning: image)
                 } catch {
                     AppLog.error(.general, "Failed to extract FLAC artwork: \(error)")
                     continuation.resume(returning: nil)
                 }
             }
         }
-    }
-
-    private nonisolated static func parseFlacPictureBlock(data: Data, offset: Int, size: Int) -> ArtworkImage? {
-        var pos = offset
-
-        // Skip picture type (4 bytes)
-        pos += 4
-
-        guard pos + 4 <= data.count else { return nil }
-
-        // Get MIME type length
-        let mimeLength = Int(data[pos]) << 24 | Int(data[pos + 1]) << 16 | Int(data[pos + 2]) << 8 | Int(data[pos + 3])
-        pos += 4 + mimeLength
-
-        guard pos + 4 <= data.count else { return nil }
-
-        // Get description length
-        let descLength = Int(data[pos]) << 24 | Int(data[pos + 1]) << 16 | Int(data[pos + 2]) << 8 | Int(data[pos + 3])
-        pos += 4 + descLength
-
-        // Skip width, height, color depth, indexed colors (16 bytes total)
-        pos += 16
-
-        guard pos + 4 <= data.count else { return nil }
-
-        // Get picture data length
-        let pictureLength = Int(data[pos]) << 24 | Int(data[pos + 1]) << 16 | Int(data[pos + 2]) << 8 | Int(data[pos + 3])
-        pos += 4
-
-        guard pos + pictureLength <= data.count else { return nil }
-
-        // Extract picture data
-        let pictureData = data.subdata(in: pos ..< pos + pictureLength)
-        return ArtworkImage(data: pictureData)
     }
 
     // MARK: - M4A/AAC Artwork Extraction

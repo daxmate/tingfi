@@ -148,107 +148,14 @@ extension ArtworkManager {
 
         AppLog.info(.general, "🎨 Found METADATA_BLOCK_PICTURE in \(filename), size: \(pictureBlockData.count) bytes")
 
-        // Parse FLAC picture block structure
-        return parseFLACPictureBlock(data: pictureBlockData, filename: filename)
-    }
-
-    // Parse FLAC picture block structure (RFC 9639)
-    private nonisolated func parseFLACPictureBlock(data: Data, filename: String) -> ArtworkImage? {
-        var offset = 0
-
-        guard data.count >= 32 else {
-            AppLog.warn(.general, "⚠️ METADATA_BLOCK_PICTURE too small: \(filename)")
+        // Parse FLAC picture block structure（统一严格解析器：越界/截断一律 nil）
+        guard let imageData = FLACPictureParser.pictureImageData(inPictureBody: pictureBlockData),
+              let image = ArtworkImage(data: imageData) else {
+            AppLog.warn(.general, "⚠️ Invalid METADATA_BLOCK_PICTURE payload in: \(filename)")
             return nil
         }
-
-        // Read picture type (32 bits, big-endian)
-        let pictureType = readBigEndianUInt32(from: data, offset: offset)
-        offset += 4
-        if AppLog.isEnabled(.debug, .general) { AppLog.debug(.general, "🖼️ Picture type: \(pictureType)") }
-
-        // Read MIME type length (32 bits, big-endian)
-        let mimeLength = Int(readBigEndianUInt32(from: data, offset: offset))
-        offset += 4
-
-        guard offset + mimeLength <= data.count else {
-            AppLog.warn(.general, "⚠️ Invalid MIME type length in: \(filename)")
-            return nil
-        }
-
-        // Read MIME type string
-        let mimeData = data.subdata(in: offset ..< offset + mimeLength)
-        let mimeType = String(data: mimeData, encoding: .utf8) ?? ""
-        offset += mimeLength
-        if AppLog.isEnabled(.debug, .general) { AppLog.debug(.general, "🖼️ MIME type: \(mimeType)") }
-
-        // Read description length (32 bits, big-endian)
-        guard offset + 4 <= data.count else {
-            AppLog.warn(.general, "⚠️ Not enough data for description length field")
-            return nil
-        }
-        let descLength = Int(readBigEndianUInt32(from: data, offset: offset))
-        offset += 4
-        if AppLog.isEnabled(.debug, .general) { AppLog.debug(.general, "🖼️ Description length: \(descLength)") }
-
-        // Skip description
-        guard offset + descLength <= data.count else {
-            AppLog.warn(.general, "⚠️ Invalid description length")
-            return nil
-        }
-        offset += descLength
-
-        // Skip width, height, color depth, number of colors (4 × 32 bits = 16 bytes)
-        guard offset + 16 <= data.count else {
-            AppLog.warn(.general, "⚠️ Not enough data for image dimensions")
-            return nil
-        }
-        offset += 16
-
-        // Read picture data length (32 bits, big-endian)
-        guard offset + 4 <= data.count else {
-            AppLog.warn(.general, "⚠️ Not enough data for picture length field")
-            return nil
-        }
-        let pictureLength = Int(readBigEndianUInt32(from: data, offset: offset))
-        offset += 4
-
-        if AppLog.isEnabled(.debug, .general) { AppLog.debug(.general, "🖼️ Picture data length field: \(pictureLength) bytes") }
-        if AppLog.isEnabled(.debug, .general) { AppLog.debug(.general, "🖼️ Current offset: \(offset), Total data size: \(data.count), Remaining: \(data.count - offset)") }
-
-        // Extract picture data - use remaining data if length field is incorrect
-        let actualPictureLength: Int
-        if offset + pictureLength <= data.count {
-            actualPictureLength = pictureLength
-        } else {
-            // Length field is wrong - just use all remaining data
-            actualPictureLength = data.count - offset
-            AppLog.warn(.general, "⚠️ Picture length field incorrect, using all remaining \(actualPictureLength) bytes")
-        }
-
-        // Extract picture data
-        let pictureData = data.subdata(in: offset ..< offset + actualPictureLength)
-
-        if let image = ArtworkImage(data: pictureData) {
-            AppLog.info(.general, "✅ Successfully extracted \(mimeType) artwork from Vorbis comments: \(filename)")
-            return image
-        } else {
-            AppLog.warn(.general, "⚠️ Could not create ArtworkImage from picture data in: \(filename)")
-            return nil
-        }
-    }
-
-    // Read 32-bit big-endian unsigned integer
-    private nonisolated func readBigEndianUInt32(from data: Data, offset: Int) -> UInt32 {
-        guard offset >= 0 && offset + 4 <= data.count else {
-            return 0
-        }
-
-        let byte0 = UInt32(data[offset]) << 24
-        let byte1 = UInt32(data[offset + 1]) << 16
-        let byte2 = UInt32(data[offset + 2]) << 8
-        let byte3 = UInt32(data[offset + 3])
-
-        return byte0 | byte1 | byte2 | byte3
+        AppLog.info(.general, "✅ Extracted artwork from METADATA_BLOCK_PICTURE: \(filename)")
+        return image
     }
 
     // Read 32-bit little-endian unsigned integer (for Vorbis comments)

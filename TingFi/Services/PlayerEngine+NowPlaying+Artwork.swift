@@ -231,8 +231,9 @@
                 // Read FLAC file directly to extract embedded artwork
                 let data = try Data(contentsOf: url, options: .mappedIfSafe)
 
-                // Look for FLAC PICTURE metadata block
-                if let artwork = extractFLACPictureBlock(from: data) {
+                // Look for FLAC PICTURE metadata block（统一严格解析器）
+                if let pictureData = FLACPictureParser.pictureImageData(inFLACFile: data),
+                   let artwork = UIImage(data: pictureData) {
                     AppLog.info(.general, "🎨 Found artwork in FLAC PICTURE block")
 
                     let processedImage = self.normalizedArtworkImage(artwork)
@@ -249,107 +250,6 @@
                 AppLog.error(.general, "❌ Direct FLAC metadata reading failed: \(error)")
                 return nil
             }
-        }
-
-        private nonisolated func extractFLACPictureBlock(from data: Data) -> UIImage? {
-            // FLAC file format: 4-byte signature "fLaC" followed by metadata blocks
-
-            guard data.count > 4 else { return nil }
-
-            // Check for FLAC signature
-            let signature = data.subdata(in: 0 ..< 4)
-            guard signature == Data([0x66, 0x4C, 0x61, 0x43]) else { // "fLaC"
-                AppLog.warn(.general, "⚠️ Invalid FLAC signature")
-                return nil
-            }
-
-            var offset = 4
-
-            // Parse metadata blocks
-            while offset < data.count - 4 {
-                // Read metadata block header (4 bytes)
-                let blockHeader = data.subdata(in: offset ..< (offset + 4))
-
-                let isLastBlock = (blockHeader[0] & 0x80) != 0
-                let blockType = blockHeader[0] & 0x7F
-
-                // Block length (24-bit big-endian)
-                let blockLength = Int(blockHeader[1]) << 16 | Int(blockHeader[2]) << 8 | Int(blockHeader[3])
-
-                offset += 4
-
-                // Check if this is a PICTURE block (type 6)
-                if blockType == 6 {
-                    AppLog.info(.general, "🖼️ Found FLAC PICTURE block at offset \(offset), length: \(blockLength)")
-
-                    guard offset + blockLength <= data.count else {
-                        AppLog.error(.general, "❌ PICTURE block extends beyond file")
-                        break
-                    }
-
-                    let pictureBlockData = data.subdata(in: offset ..< (offset + blockLength))
-
-                    if let image = parseFLACPictureBlock(data: pictureBlockData) {
-                        return image
-                    }
-                }
-
-                // Move to next block
-                offset += blockLength
-
-                if isLastBlock {
-                    break
-                }
-            }
-
-            return nil
-        }
-
-        private nonisolated func parseFLACPictureBlock(data: Data) -> UIImage? {
-            guard data.count >= 32 else { return nil }
-
-            var offset = 0
-
-            // Picture type (4 bytes) - skip
-            offset += 4
-
-            // MIME type length (4 bytes, big-endian)
-            let mimeTypeLength = Int(data[offset]) << 24 | Int(data[offset + 1]) << 16 | Int(data[offset + 2]) << 8 | Int(data[offset + 3])
-            offset += 4
-
-            guard offset + mimeTypeLength <= data.count else { return nil }
-
-            // MIME type string - skip
-            offset += mimeTypeLength
-
-            // Description length (4 bytes, big-endian)
-            guard offset + 4 <= data.count else { return nil }
-            let descriptionLength = Int(data[offset]) << 24 | Int(data[offset + 1]) << 16 | Int(data[offset + 2]) << 8 | Int(data[offset + 3])
-            offset += 4
-
-            // Description string - skip
-            offset += descriptionLength
-
-            // Width (4 bytes) - skip
-            offset += 4
-            // Height (4 bytes) - skip
-            offset += 4
-            // Color depth (4 bytes) - skip
-            offset += 4
-            // Number of colors (4 bytes) - skip
-            offset += 4
-
-            // Picture data length (4 bytes, big-endian)
-            guard offset + 4 <= data.count else { return nil }
-            let pictureDataLength = Int(data[offset]) << 24 | Int(data[offset + 1]) << 16 | Int(data[offset + 2]) << 8 | Int(data[offset + 3])
-            offset += 4
-
-            // Picture data
-            guard offset + pictureDataLength <= data.count else { return nil }
-            let pictureData = data.subdata(in: offset ..< (offset + pictureDataLength))
-
-            // Create UIImage from picture data
-            return UIImage(data: pictureData)
         }
 
         /// 真封面到位后补发。走**唯一发布入口**（重建完整字典），不再做
