@@ -309,7 +309,7 @@ struct LyricTranslationEmphasis: ViewModifier, Animatable {
 /// 父视图用 `LyricRow(...).equatable()` 包一层 → 输入完全未变的行**跳过 body 与布局**
 /// （`_EquatableView` 只在 `==` 为 false 时才求值）。
 ///
-/// 不变式：`==` 必须覆盖**全部影响渲染的输入**（单测 `LyricRowEquatableTests` 锁住）。
+/// 不变式：`==` 必须覆盖**全部影响渲染的输入**（形状契约 `LyricRowEquatableContractTests` 锁住）。
 /// 新增渲染输入字段时同步进 `==`，否则该字段变化会被静默吞掉。
 /// 引用 / 闭包（`probe`、`onTap`）不参与比较：它们不改变任何像素，且引用本身在父视图生命周期内稳定。
 struct LyricRow: View, Equatable {
@@ -330,16 +330,18 @@ struct LyricRow: View, Equatable {
     /// AB 循环端点（无 AB 时 nil；`a` 恒有值、`b` 等选终点时为 nil）
     let abA: Int?
     let abB: Int?
+    /// App 强调色（父视图读环境值后显式传入，并参与 `==`）。
+    /// 为什么必须进 `==`：`.equatable()` 的短路只看视图值；若行内自读环境，用户换主题色时
+    /// 视图值仍相等 → 该行可能不重建，颜色停留在旧主题（真实可触发的视觉回归）。
+    let accent: Color
     /// 高亮行居中探针（引用类型：几何回调写、滚动回调读）—— 不参与相等比较
     let probe: LyricsCenterMetrics.Probe
     /// 点击行（跟唱 = 跳句 / 设 AB 终点；普通 = 跳转并恢复跟随）—— 不参与相等比较
     let onTap: () -> Void
 
-    /// App 强调色（与父视图同源：都读环境值，不进 `==`）
-    @Environment(\.appAccentColor) private var accent
-
     /// 相等 = 全部影响渲染的输入未变。
-    /// 逐个比较**源字段**（而不是派生 Color —— `Color` 相等语义不适合当渲染事实）。
+    /// 逐个比较**源字段**：`accent` 是环境源值（必须比较），而不是 Emphasis 里混出的派生 Color
+    /// （派生的混色不参与视图值相等，也不该拿它当渲染事实）。
     nonisolated static func == (lhs: LyricRow, rhs: LyricRow) -> Bool {
         lhs.line == rhs.line
             && lhs.index == rhs.index
@@ -353,6 +355,7 @@ struct LyricRow: View, Equatable {
             && lhs.viewportHeight == rhs.viewportHeight
             && lhs.abA == rhs.abA
             && lhs.abB == rhs.abB
+            && lhs.accent == rhs.accent
     }
 
     var body: some View {

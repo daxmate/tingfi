@@ -71,28 +71,13 @@ extension MacLyricsView {
                             ForEach(lines.indices, id: \.self) { index in
                                 let isActive = activeIndex == index
                                 let distance = activeIndex.map { abs(index - $0) } ?? 99
-                                LyricRow(
+                                lyricRow(
                                     line: lines[index],
                                     index: index,
                                     isActive: isActive,
-                                    emphasis: emphasisValue(isActive: isActive, distance: distance),
+                                    distance: distance,
                                     reading: reading,
-                                    karaoke: karaoke.isKaraokeOn,
-                                    fontScale: fontScale,
-                                    showRoman: showRoman,
-                                    showTranslation: showTranslation,
-                                    viewportHeight: geometry.size.height,
-                                    abA: karaoke.abLoop?.a,
-                                    abB: karaoke.abLoop?.b,
-                                    probe: centerProbe,
-                                    onTap: {
-                                        if karaoke.isKaraokeOn {
-                                            karaoke.clickLine(index: index)
-                                        } else {
-                                            isFollowing = true
-                                            karaoke.seekToLyricLine(index)
-                                        }
-                                    }
+                                    viewportHeight: geometry.size.height
                                 )
                                 .equatable()
                             }
@@ -303,6 +288,49 @@ extension MacLyricsView {
             Color.clear,
         ]
         return top ? stops : stops.reversed()
+    }
+
+    /// 构造单行视图。
+    /// 为什么单独成函数（2026-12-07）：15 个参数的 `LyricRow(...)` + 内联点击闭包直接写在
+    /// `ForEach` body 里时，Release(-O, swift 6) 会报
+    /// 「the compiler is unable to type-check this expression in reasonable time」；
+    /// 拆成带显式返回类型的成员函数后类型推导量骤降（行为完全不变）。
+    private func lyricRow(
+        line: LyricsLine,
+        index: Int,
+        isActive: Bool,
+        distance: Int,
+        reading: Bool,
+        viewportHeight: CGFloat
+    ) -> LyricRow {
+        LyricRow(
+            line: line,
+            index: index,
+            isActive: isActive,
+            emphasis: emphasisValue(isActive: isActive, distance: distance),
+            reading: reading,
+            karaoke: karaoke.isKaraokeOn,
+            fontScale: fontScale,
+            showRoman: showRoman,
+            showTranslation: showTranslation,
+            viewportHeight: viewportHeight,
+            abA: karaoke.abLoop?.a,
+            abB: karaoke.abLoop?.b,
+            // 强调色显式传入（参与 LyricRow.==）：换主题色时父视图重算 → 行必重建
+            accent: appAccentColor,
+            probe: centerProbe,
+            onTap: { handleRowTap(index: index) }
+        )
+    }
+
+    /// 单击行：跟唱 = 跳句 / 等选终点 = 设 B；普通 = 跳到该行播放并恢复自动跟随。
+    private func handleRowTap(index: Int) {
+        if karaoke.isKaraokeOn {
+            karaoke.clickLine(index: index)
+        } else {
+            isFollowing = true
+            karaoke.seekToLyricLine(index)
+        }
     }
 
     /// 行强调度（0…1）：非跟唱按与当前行的距离取档（档位值 = 改前的静态值），跟唱统一 1.0 / 0.66。
