@@ -250,7 +250,7 @@ class PlayerEngine: NSObject {
         }
     #endif
     @ObservationIgnored var hasSetupRemoteCommands = false
-    @ObservationIgnored nonisolated(unsafe) var hasSetupAudioSessionNotifications = false
+    @ObservationIgnored var hasSetupAudioSessionNotifications = false
     @ObservationIgnored var backgroundCheckTimer: Timer?
 
     // Artwork caching

@@ -20,7 +20,7 @@
 import Foundation
 @preconcurrency import GRDB
 
-final class DeviceStore: @unchecked Sendable {
+final class DeviceStore: Sendable {
     private let database: DatabaseManager
 
     init(database: DatabaseManager = .shared) {

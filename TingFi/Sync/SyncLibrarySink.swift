@@ -24,7 +24,7 @@ protocol SyncLibrarySyncSink: Sendable {
 
 /// 生产实现：入库复用 LibraryIndexer 既有入口。
 /// **无删除出口**（§6 语义修订 2026-09-10：删除不传播）。
-final class LibraryIndexerSyncSink: SyncLibrarySyncSink, @unchecked Sendable {
+final class LibraryIndexerSyncSink: SyncLibrarySyncSink, Sendable {
     func indexLandedFile(at url: URL) {
         Task { @MainActor in
             _ = await LibraryIndexer.shared.processExternalFile(url)

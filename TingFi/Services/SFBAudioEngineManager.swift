@@ -18,7 +18,7 @@ import SFBAudioEngine
     import UIKit
 #endif
 
-private struct AVAudioUnitEQBox: @unchecked Sendable {
+private struct AVAudioUnitEQBox: Sendable {
     let node: AVAudioUnitEQ
 }
 

@@ -8,7 +8,7 @@
 
 import Foundation
 
-class StateManager: @unchecked Sendable {
+final class StateManager: Sendable {
     static let shared = StateManager()
 
     private init() {

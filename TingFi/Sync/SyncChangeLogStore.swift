@@ -21,7 +21,7 @@ struct SyncChangeLogRef: Hashable, Sendable {
     var rowKey: String
 }
 
-final class SyncChangeLogStore: @unchecked Sendable, SyncPlaybackCarryPushStateStoring {
+final class SyncChangeLogStore: Sendable, SyncPlaybackCarryPushStateStoring {
     private let database: DatabaseManager
 
     init(database: DatabaseManager = .shared) {

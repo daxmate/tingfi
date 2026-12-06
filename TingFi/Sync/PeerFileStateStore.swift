@@ -22,7 +22,7 @@ import Foundation
 @preconcurrency import GRDB
 
 /// 台账（`sync_peer_file_state`）存储层：生产用 `.shared`，测试注入内存库。
-final class PeerFileStateStore: @unchecked Sendable {
+final class PeerFileStateStore: Sendable {
     private let database: DatabaseManager
 
     init(database: DatabaseManager = .shared) {

@@ -62,7 +62,7 @@ struct SyncPendingChangeRow: Codable, FetchableRecord, PersistableRecord, Equata
 
 // MARK: - 挂起存储
 
-final class SyncChangeLogPendingStore: @unchecked Sendable {
+final class SyncChangeLogPendingStore: Sendable {
     private let database: DatabaseManager
 
     init(database: DatabaseManager = .shared) {
