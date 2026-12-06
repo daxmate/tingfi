@@ -237,6 +237,30 @@ struct AudioSessionEventsTests {
         #expect(!engine.wasPlayingBeforeInterruption)
     }
 
+    @Test("中断结束：playbackTime 已冻结 → 恢复前用 lastKnown 修正位置（不从 0 重来）")
+    func interruptionEndedCorrectsFrozenPosition() async {
+        let (engine, deps) = makeEngine()
+        engine.isAudioSessionInterrupted = true
+        engine.wasPlayingBeforeInterruption = true
+        engine.isPlaying = false
+        engine.playbackState = .paused
+        // 后台 0.25s UI timer 不跑 → playbackTime 冻在 0.3s，而引擎缓存的位置是 95s。
+        engine.playbackTime = 0.3
+        engine.playbackTimeUpdatedAt = Date().addingTimeInterval(-30)
+        engine.lastKnownPlaybackPosition = 95
+        engine.lastKnownPlaybackPositionUpdatedAt = Date()
+
+        postInterruption(
+            type: .ended,
+            options: AVAudioSession.InterruptionOptions.shouldResume.rawValue
+        )
+        let resumed = await AsyncWait.until { deps.calls.contains("ensureColdStart") }
+        #expect(resumed)
+
+        // 挡的是 2026-08-30 的真机缺陷：冻结的 playbackTime 被当成恢复起点 → 从头播。
+        #expect(engine.playbackTime == 95, "恢复前必须用新鲜且明显更大的 lastKnown 修正位置")
+    }
+
     // MARK: - 路由变化 / 拔耳机
 
     @Test("拔耳机：掉回扬声器时置设备丢失，随后 .ended 即使带 shouldResume 也不恢复")
@@ -383,5 +407,171 @@ struct AudioSessionEventsTests {
         // 挡的是「只清 id 不清图」：MPMediaItemArtwork 仍被强引用，内存压力不降。
         #expect(cleared)
         #expect(engine.cachedArtwork == nil)
+    }
+
+    // MARK: - 中断结束：其余「不许恢复」的判据（R3-A）
+
+    @Test("中断结束：中断前不是播放态（用户手动暂停）→ 即使带 shouldResume 也不恢复")
+    func interruptionEndedAfterManualPauseDoesNotResume() async {
+        let (engine, deps) = makeEngine()
+        engine.isAudioSessionInterrupted = true
+        // 用户在被中断前就已手动暂停：wasPlayingBefore = false。
+        engine.wasPlayingBeforeInterruption = false
+        engine.isPlaying = false
+        engine.playbackState = .paused
+        engine.playbackTime = 18
+
+        postInterruption(
+            type: .ended,
+            options: AVAudioSession.InterruptionOptions.shouldResume.rawValue
+        )
+        try? await Task.sleep(for: .milliseconds(200))
+
+        // 挡的是「只看 shouldResume 不看中断前状态」：用户主动暂停的歌被系统自己放起来。
+        #expect(deps.calls.isEmpty, "中断前未在播时不得进入 play() 出口")
+        #expect(!engine.isPlaying)
+        #expect(engine.playbackState == .paused)
+        #expect(engine.playbackTime == 18, "不恢复时也必须保留暂停位置")
+    }
+
+    @Test("中断结束：状态已是 playing（别处已恢复）→ 不重复 play")
+    func interruptionEndedWhenAlreadyPlayingDoesNotDoublePlay() async {
+        let (engine, deps) = makeEngine()
+        engine.isAudioSessionInterrupted = true
+        engine.wasPlayingBeforeInterruption = true
+        // 另一条恢复路径已把状态拉回播放中：resumeAllowed 要求 state == .paused。
+        engine.isPlaying = true
+        engine.playbackState = .playing
+
+        postInterruption(
+            type: .ended,
+            options: AVAudioSession.InterruptionOptions.shouldResume.rawValue
+        )
+        try? await Task.sleep(for: .milliseconds(200))
+
+        // 挡的是「重复进 play()」：双份排段 → 同一片段播两遍 / 位置错乱。
+        #expect(deps.calls.isEmpty)
+        // 当前实现：非恢复分支一律把状态收敛到暂停（不留下「playing 但没在播」的幻觉态）。
+        #expect(engine.playbackState == .paused)
+    }
+
+    @Test("中断开始（SFB 引擎）：走 SFB 停引擎分支，状态归暂停")
+    func interruptionBeganStopsSFBEngine() async {
+        let (engine, _) = makeEngine()
+        engine.usingSFBEngine = true
+        engine.isPlaying = true
+        engine.playbackState = .playing
+        engine.playbackTime = 12
+        engine.lastKnownPlaybackPosition = 12
+        engine.lastKnownPlaybackPositionUpdatedAt = Date()
+
+        postInterruption(type: .began)
+
+        let settled = await AsyncWait.until { engine.isAudioSessionInterrupted }
+        #expect(settled)
+        // 挡的是「只停原生引擎、SFB 引擎继续占着硬件」：通话中音乐继续出声。
+        #expect(!engine.isPlaying)
+        #expect(engine.playbackState == .paused)
+        #expect(engine.wasPlayingBeforeInterruption)
+    }
+
+    @Test("中断开始：本来就没在播 → 只置中断位，不记「中断前在播」")
+    func interruptionBeganWhenPausedKeepsPosition() async {
+        let (engine, _) = makeEngine()
+        engine.isPlaying = false
+        engine.playbackState = .paused
+        engine.playbackTime = 33
+
+        postInterruption(type: .began)
+
+        let settled = await AsyncWait.until { engine.isAudioSessionInterrupted }
+        #expect(settled)
+        // 挡的是「无条件记 wasPlayingBefore」：手动暂停的歌在中断结束后自己响。
+        #expect(!engine.wasPlayingBeforeInterruption)
+        #expect(!engine.isPlaying)
+        #expect(engine.playbackTime == 33, "暂停中的位置不得被中断清零")
+    }
+
+    // MARK: - 引擎重配：合并窗的取消与跳过条件（R3-A）
+
+    @Test("引擎重配：合并窗内被取消 → 不重起播放，任务标记复位")
+    func engineConfigurationChangeCancelledBeforeRecovery() async {
+        let (engine, deps) = makeEngine()
+        engine.playbackTime = 30
+        engine.isPlaying = true
+        engine.playbackState = .playing
+
+        NotificationCenter.default.post(
+            name: .AVAudioEngineConfigurationChange,
+            object: engine.audioEngine
+        )
+        let scheduled = await AsyncWait.until { engine.engineConfigurationRecoveryTask != nil }
+        #expect(scheduled)
+
+        // 切歌/停止会在合并窗内取消恢复任务（cancelEngineConfigurationRecovery）。
+        engine.cancelEngineConfigurationRecovery()
+        try? await Task.sleep(for: .milliseconds(400))
+
+        // 挡的是「取消后照样 play()」：用户已切走的歌在 150ms 后又被拉起来。
+        #expect(deps.calls.isEmpty)
+        #expect(engine.playbackState == .playing)
+        #expect(engine.engineConfigurationRecoveryTask == nil)
+    }
+
+    @Test("引擎重配：SFB 引擎与未播放时都不登记恢复任务")
+    func engineConfigurationChangeSkipsSFBAndIdle() async {
+        let (sfbEngine, sfbDeps) = makeEngine()
+        sfbEngine.usingSFBEngine = true
+        sfbEngine.isPlaying = true
+        sfbEngine.playbackState = .playing
+
+        NotificationCenter.default.post(
+            name: .AVAudioEngineConfigurationChange,
+            object: sfbEngine.audioEngine
+        )
+        try? await Task.sleep(for: .milliseconds(300))
+        // 挡的是「SFB 自管引擎却被当成原生引擎重起」：双引擎抢音频硬件。
+        #expect(sfbEngine.engineConfigurationRecoveryTask == nil)
+        #expect(sfbDeps.calls.isEmpty)
+
+        let (idleEngine, idleDeps) = makeEngine()
+        idleEngine.isPlaying = false
+        idleEngine.playbackState = .paused
+
+        NotificationCenter.default.post(
+            name: .AVAudioEngineConfigurationChange,
+            object: idleEngine.audioEngine
+        )
+        try? await Task.sleep(for: .milliseconds(300))
+        // 挡的是「没在播也重起」：暂停中的歌被硬件通知自己播起来。
+        #expect(idleEngine.engineConfigurationRecoveryTask == nil)
+        #expect(idleDeps.calls.isEmpty)
+        #expect(idleEngine.playbackState == .paused)
+    }
+
+    @Test("引擎重配：合并窗内曲目已换 → 放弃恢复（不为旧曲排段）")
+    func engineConfigurationChangeAbortsWhenTrackChanged() async {
+        let (engine, deps) = makeEngine()
+        let original = Track(stableId: "cov-r3a-a", title: "A", path: "/tmp/cov-r3a-a.flac")
+        engine.currentTrack = original
+        engine.isPlaying = true
+        engine.playbackState = .playing
+        engine.playbackTime = 30
+
+        NotificationCenter.default.post(
+            name: .AVAudioEngineConfigurationChange,
+            object: engine.audioEngine
+        )
+        let scheduled = await AsyncWait.until { engine.engineConfigurationRecoveryTask != nil }
+        #expect(scheduled)
+
+        // 合并窗内切到另一首：恢复任务必须按「代际 + 曲目」放弃。
+        engine.currentTrack = Track(stableId: "cov-r3a-b", title: "B", path: "/tmp/cov-r3a-b.flac")
+        try? await Task.sleep(for: .milliseconds(400))
+
+        // 挡的是「按旧曲恢复」：切歌后把上一首重新排进引擎 → 双曲混播。
+        #expect(deps.calls.isEmpty)
+        #expect(engine.playbackState == .playing)
+        #expect(engine.currentTrack?.stableId == "cov-r3a-b")
     }
 }

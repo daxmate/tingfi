@@ -190,4 +190,138 @@ struct NowPlayingInfoBuilderTests {
         // 挡的是：切空队列 / 停播后锁屏仍显示上一首且能点播。
         #expect(cleared)
     }
+
+    // MARK: - 封面尺寸与来源判定（R3-A）
+
+    /// 造一张指定尺寸的真图封面（artworkSide 走 requestHandler 取回捕获图）。
+    private func makeArtwork(width: CGFloat, height: CGFloat) -> MPMediaItemArtwork {
+        let image = UIGraphicsImageRenderer(size: CGSize(width: width, height: height)).image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        return MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+    }
+
+    @Test("artworkSide：非方图取宽度、空图时为 0（诊断不能靠猜）")
+    func artworkSideMeasuresRealImage() {
+        // 挡的是：用 boundsSize / 高度代替真实图宽 → 日志里的 side 与实际上屏尺寸对不上，
+        // 真机排查「车机封面被裁」时被误导。
+        #expect(PlayerEngine.artworkSide(makeArtwork(width: 300, height: 200)) == 300)
+        #expect(PlayerEngine.artworkSide(makeArtwork(width: 128, height: 128)) == 128)
+
+        // 空图（0×0）：requestHandler 本身不返回 nil，解码失败在上游已变成空图/占位图。
+        let emptyArtwork = MPMediaItemArtwork(boundsSize: CGSize(width: 64, height: 64)) { _ in UIImage() }
+        // 挡的是：拿不到真图时按 boundsSize 报尺寸（假数据掩盖「封面解码失败」）。
+        #expect(PlayerEngine.artworkSide(emptyArtwork) == 0)
+    }
+
+    @Test("字典：带封面时 artwork 键连同其余固定键一起写入（整份重建，不是补丁）")
+    func dictionaryIncludesArtworkKey() {
+        var fields = makeFields()
+        let artwork = makeArtwork(width: 64, height: 64)
+        fields.artwork = artwork
+
+        let info = NowPlayingInfoBuilder.dictionary(fields)
+
+        // 挡的是：补发封面时只改 artwork 键、把 title/时长丢掉（2026-11-19 CarPlay 空白）。
+        #expect(info[MPMediaItemPropertyArtwork] != nil)
+        #expect(info.count == 10, "固定 6 键 + 可选 4 键（artist/queueIndex/trackNumber/artwork）")
+        #expect(info[MPMediaItemPropertyTitle] as? String == "标题")
+        #expect(info[MPMediaItemPropertyPlaybackDuration] as? TimeInterval == 245)
+    }
+
+    @Test("发布封面判定：缓存命中走 cached，并把这张记成「上一曲封面」")
+    func resolveArtworkPrefersCached() {
+        let engine = makeEngine()
+        let track = Track(stableId: "cov-r3a-cached", title: "Cached", path: "/tmp/c.flac")
+        let artwork = makeArtwork(width: 96, height: 96)
+        engine.cachedArtwork = artwork
+        engine.cachedArtworkTrackId = track.stableId
+
+        let resolution = engine.resolveArtworkForPublication(track: track)
+
+        // 挡的是：本曲封面已在内存却回退占位图（锁屏闪一下灰块）。
+        #expect(resolution.source == .cached)
+        #expect(ObjectIdentifier(resolution.artwork) == ObjectIdentifier(artwork))
+        // 命中缓存必须刷新 lastResolvedArtwork，下一首切歌时才有兜底图可用。
+        #expect(engine.lastResolvedArtwork.map(ObjectIdentifier.init) == ObjectIdentifier(artwork))
+    }
+
+    @Test("发布封面判定：本曲确无内嵌封面 → 占位图，绝不借用上一曲封面")
+    func resolveArtworkUsesPlaceholderWhenNoEmbeddedArt() {
+        let engine = makeEngine()
+        let previous = makeArtwork(width: 80, height: 80)
+        engine.lastResolvedArtwork = previous
+        // hasEmbeddedArt = false：本曲本来就没封面，timedOut 语义不成立。
+        let track = Track(stableId: "cov-r3a-plain", title: "Plain", path: "/tmp/p.flac")
+
+        let resolution = engine.resolveArtworkForPublication(track: track)
+
+        // 挡的是：把上一首封面永久钉在本曲上（锁屏/CarPlay 显示错封面）。
+        #expect(resolution.source == .placeholder)
+        #expect(!resolution.timedOut)
+        #expect(ObjectIdentifier(resolution.artwork) == ObjectIdentifier(PlayerEngine.placeholderArtwork))
+    }
+
+    @Test("发布封面判定：本曲有内嵌封面但真图未到 → 上一曲封面兜底，等真图补发")
+    func resolveArtworkFallsBackToPreviousWhileLoading() {
+        let engine = makeEngine()
+        let previous = makeArtwork(width: 80, height: 80)
+        engine.lastResolvedArtwork = previous
+        let track = Track(stableId: "cov-r3a-art", title: "Art", path: "/tmp/a.flac", hasEmbeddedArt: true)
+
+        let resolution = engine.resolveArtworkForPublication(track: track)
+
+        // 挡的是：超时直接上占位图（本曲确有过封面，用上一曲图比灰块更连贯）。
+        #expect(resolution.source == .previousTrack)
+        #expect(resolution.timedOut)
+        #expect(ObjectIdentifier(resolution.artwork) == ObjectIdentifier(previous))
+    }
+
+    @Test("切歌清理：清缓存与在途任务，但保留上一曲封面（发布兜底要用）")
+    func resetCachesKeepsPreviousArtwork() {
+        let engine = makeEngine()
+        let previous = makeArtwork(width: 72, height: 72)
+        engine.cachedArtwork = makeArtwork(width: 72, height: 72)
+        engine.cachedArtworkTrackId = "cov-r3a-old"
+        engine.lastResolvedArtwork = previous
+        let generationBefore = engine.artworkLoadGeneration
+
+        engine.resetNowPlayingCachesForTrackChange()
+
+        // 挡的是：切歌时把「上一曲封面」一起清掉 → 新曲真图未到时锁屏空白。
+        #expect(engine.cachedArtworkTrackId == nil)
+        #expect(engine.cachedArtwork == nil)
+        #expect(engine.lastResolvedArtwork.map(ObjectIdentifier.init) == ObjectIdentifier(previous))
+        // 代际必须 +1：旧曲迟到的封面结果要能按代际丢弃。
+        #expect(engine.artworkLoadGeneration == generationBefore + 1)
+    }
+
+    @Test("首次发布等待：本曲封面已在缓存 → 立即返回，不再起解析任务")
+    func awaitFirstArtworkReturnsImmediatelyWhenCached() async {
+        let engine = makeEngine()
+        let track = Track(stableId: "cov-r3a-fast", title: "Fast", path: "/tmp/f.flac")
+        engine.currentTrack = track
+        engine.cachedArtwork = makeArtwork(width: 64, height: 64)
+        engine.cachedArtworkTrackId = track.stableId
+
+        await engine.awaitFirstArtworkForCurrentTrack()
+
+        // 挡的是：命中缓存仍起后台解析 → 每次发布都重解一遍大图（首播卡顿）。
+        #expect(engine.artworkLoadTask == nil)
+        #expect(engine.artworkLoadTaskTrackId == nil)
+    }
+
+    @Test("后台挂起：isInBackground 时不启动 UI 定时器（防后台重绘被 watchdog 杀）")
+    func startPlaybackTimerSkippedInBackground() {
+        let engine = makeEngine()
+        engine.isPlaying = true
+
+        engine.suspendUITimersForBackground()
+        engine.startPlaybackTimer()
+
+        // 挡的是：后台仍起 0.25s SwiftUI 重绘定时器 → CPU 尖峰被系统杀掉。
+        #expect(engine.isInBackground)
+        #expect(engine.playbackTimer == nil)
+    }
 }
