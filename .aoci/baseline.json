@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-06T03:55:47Z",
+  "updated_at": "2026-12-06T03:58:22Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -5984,9 +5984,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "400876e0522ac5a03ade755bd8c34c6cc8a6bbc3108c7776e349d2e6955ab612",
-      "size": 257139,
-      "normalized_sha256": "400876e0522ac5a03ade755bd8c34c6cc8a6bbc3108c7776e349d2e6955ab612"
+      "sha256": "2c139524b98138b80c244045541e41e7cd2107d26304440b293e1cf050c92866",
+      "size": 258231,
+      "normalized_sha256": "2c139524b98138b80c244045541e41e7cd2107d26304440b293e1cf050c92866"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -11292,6 +11292,12 @@
       "size": 7145,
       "normalized_sha256": "b12c49866ba3b2791d85b0274e5dc9e4a8989d21a9fefa54222bb5addbba4a7b"
     },
+    "TingFiTests/LibraryIndexerParsingTests.swift": {
+      "role": "index",
+      "sha256": "a2c06b60dc6ac58d2eea6fe5327790c8fa3a50fb5ac39b787803ed5038d08741",
+      "size": 7712,
+      "normalized_sha256": "a2c06b60dc6ac58d2eea6fe5327790c8fa3a50fb5ac39b787803ed5038d08741"
+    },
     "TingFiTests/LibraryLayoutMigrationTests.swift": {
       "role": "index",
       "sha256": "5772d5f49c77b66526863067e7de1e1f64f7cd8b959015584901763111f832bf",
@@ -11399,6 +11405,12 @@
       "sha256": "31a083b4d03b6d82bd03f73ff5d614c389c1e0651fd02e4629c4c900863f3a2b",
       "size": 7504,
       "normalized_sha256": "31a083b4d03b6d82bd03f73ff5d614c389c1e0651fd02e4629c4c900863f3a2b"
+    },
+    "TingFiTests/LyricsParsingEdgeCaseTests.swift": {
+      "role": "index",
+      "sha256": "aabb0fea5cb8a0ed25a5416ba180daaf5f593df3b348e968430f2443abd445ac",
+      "size": 16081,
+      "normalized_sha256": "aabb0fea5cb8a0ed25a5416ba180daaf5f593df3b348e968430f2443abd445ac"
     },
     "TingFiTests/LyricsSearchCacheTests.swift": {
       "role": "index",
@@ -12554,9 +12566,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "11177e7c3dfcec01533da3ad7c4f70ceb9ecb0e460fd0be894ab30ec0fbb8852",
-      "size": 582335,
-      "normalized_sha256": "11177e7c3dfcec01533da3ad7c4f70ceb9ecb0e460fd0be894ab30ec0fbb8852"
+      "sha256": "83d18fe173c483c90651fe3cda71beb4ff3ec14d427912ee386a291097e2b909",
+      "size": 583658,
+      "normalized_sha256": "83d18fe173c483c90651fe3cda71beb4ff3ec14d427912ee386a291097e2b909"
     },
     "aoci.meta.txt": {
       "role": "index",
