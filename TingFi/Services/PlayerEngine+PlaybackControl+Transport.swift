@@ -14,6 +14,23 @@
 #if os(iOS)
     import AVFoundation
     import Foundation
+
+    /// pause / stop 的持久化与播放历史出口（Q7 传输依赖的**加法面**）。
+    ///
+    /// 为什么不并进 `PlaybackTelemetryPublishing`：该协议被两处既有测试替身
+    /// （`PlayerEngineTransportTests` / `AudioSessionEventsTests`）实现，它们只覆盖 play()
+    /// 需要的面；加必选成员会逼改既有测试文件（本批明确不改）。单独成协议后，
+    /// 替身按需实现，生产侧由 `PlayerEngine` 提供（见文件末尾 conformance）。
+    @MainActor
+    protocol PlaybackPauseStopPublishing: AnyObject {
+        /// 播放历史：暂停（累计时长、保持会话）。
+        func recordPlaybackPaused(track: Track?, at position: TimeInterval)
+        /// 播放历史：结束（结算并关闭会话）。
+        func recordPlaybackEnded(track: Track?, at position: TimeInterval)
+        /// 播放器状态落库（UserDefaults + 跨端续播位置）。
+        func savePlayerState()
+    }
+
     extension PlayerEngine {
         /// 无当前曲目时先补冷启动装配/状态恢复，再决定重入 play() 还是报可见错误。
         /// 不能静默 return：车机上没有任何日志可看，用户只会觉得按钮坏了。
@@ -325,6 +342,8 @@
         }
 
         func pause(fromControlCenter: Bool = false) {
+            let deps = transportDependencies
+            let pauseStop = pauseStopTelemetry
             AppLog.info(.general, "⏸️ pause() called - usingSFBEngine: \(usingSFBEngine)")
 
             // Delegate to SFBAudioEngine if it's handling this track
@@ -336,15 +355,15 @@
                     sfbAudioManager.pause()
                     isPlaying = false
                     playbackState = .paused
-                    stopPlaybackTimer()
+                    deps.telemetry.stopPlaybackTimer()
                     // Let the app suspend while paused - see the note in the native
                     // pause path below.
-                    stopSilentPlaybackForPause()
-                    endBackgroundMonitoring()
+                    deps.telemetry.stopSilentPlaybackForPause()
+                    deps.telemetry.endBackgroundMonitoring()
                     AppLog.info(.general, "✅ SFBAudioEngine paused")
-                    PlayHistoryRecorder.shared.playbackPaused(track: currentTrack, at: nowPlayingElapsedTime())
-                    updateNowPlayingInfoEnhanced()
-                    updateWidgetData()
+                    pauseStop.recordPlaybackPaused(track: currentTrack, at: deps.telemetry.nowPlayingElapsedTime())
+                    deps.telemetry.updateNowPlayingInfoEnhanced()
+                    deps.telemetry.updateWidgetData()
                     return
                 }
                 AppLog.warn(.general, "⚠️ SFBAudioEngine player unavailable in CarPlay — falling back to native pause")
@@ -378,14 +397,14 @@
             // Update state
             isPlaying = false
             playbackState = .paused
-            stopPlaybackTimer()
-            PlayHistoryRecorder.shared.playbackPaused(track: currentTrack, at: playbackTime)
+            deps.telemetry.stopPlaybackTimer()
+            pauseStop.recordPlaybackPaused(track: currentTrack, at: playbackTime)
 
             AppLog.info(.general, "🔄 Paused audio engine - stored position: \(playbackTime)s")
 
             // Update Now Playing info with enhanced approach
-            updateNowPlayingInfoEnhanced()
-            updateWidgetData()
+            deps.telemetry.updateNowPlayingInfoEnhanced()
+            deps.telemetry.updateWidgetData()
 
             // Release everything that keeps the process awake. A paused player has
             // no reason to stay resident: the lock screen and Control Center are
@@ -394,11 +413,11 @@
             // near-silent buffer here purely to dodge suspension, which pinned the
             // audio route awake indefinitely and kept every timer below alive -
             // the app effectively never slept after a pause.
-            stopSilentPlaybackForPause()
-            endBackgroundMonitoring()
+            deps.telemetry.stopSilentPlaybackForPause()
+            deps.telemetry.endBackgroundMonitoring()
 
             // Save state when pausing
-            savePlayerState()
+            pauseStop.savePlayerState()
         }
 
         @inline(__always)
@@ -409,9 +428,11 @@
         }
 
         func stop() {
+            let deps = transportDependencies
+            let pauseStop = pauseStopTelemetry
             // Play history: settle any open session (stop from background uses the
             // live render position, which the foreground timer does not refresh).
-            PlayHistoryRecorder.shared.playbackEnded(track: currentTrack, at: isPlaying ? nowPlayingElapsedTime() : playbackTime)
+            pauseStop.recordPlaybackEnded(track: currentTrack, at: isPlaying ? deps.telemetry.nowPlayingElapsedTime() : playbackTime)
             cancelEngineConfigurationRecovery()
             cancelPendingCompletions()
             clearDecodedPlayback()
@@ -427,14 +448,14 @@
                 currentSecurityScopedURL = nil
                 AppLog.info(.general, "🔓 Stopped accessing security-scoped resource on stop")
             }
-            stopPlaybackTimer()
+            deps.telemetry.stopPlaybackTimer()
 
             // Stop all background monitoring and silent playback
-            stopSilentPlaybackForPause()
-            endBackgroundMonitoring()
+            deps.telemetry.stopSilentPlaybackForPause()
+            deps.telemetry.endBackgroundMonitoring()
 
             // Update Now Playing info to show stopped state (but keep track info)
-            updateNowPlayingInfoEnhanced()
+            deps.telemetry.updateNowPlayingInfoEnhanced()
 
             // Don't clear remote commands during track transitions - keep Control Center connected
             // Remote commands should only be cleared when the app is truly shutting down
@@ -446,7 +467,7 @@
             AppLog.info(.general, "🎧 Keeping audio session active to maintain Control Center connection")
 
             // Save state when stopping
-            savePlayerState()
+            pauseStop.savePlayerState()
         }
     }
 
@@ -468,6 +489,25 @@
     extension PlayerEngine: PlaybackTelemetryPublishing {
         func recordPlaybackBegan(track: Track?, at position: TimeInterval) {
             PlayHistoryRecorder.shared.playbackBegan(track: track, at: position)
+        }
+    }
+
+    extension PlayerEngine: PlaybackPauseStopPublishing {
+        func recordPlaybackPaused(track: Track?, at position: TimeInterval) {
+            PlayHistoryRecorder.shared.playbackPaused(track: track, at: position)
+        }
+
+        func recordPlaybackEnded(track: Track?, at position: TimeInterval) {
+            PlayHistoryRecorder.shared.playbackEnded(track: track, at: position)
+        }
+        // savePlayerState() 已由 +StatePersistence 提供（同模块同签名），无需胶水。
+    }
+
+    private extension PlayerEngine {
+        /// pause/stop 专属出口解析：注入的 telemetry 替身实现该面就用它，否则回落引擎自身。
+        /// 生产 = 引擎自身（与注入前逐字一致）；只实现 play() 面的既有替身不受影响。
+        var pauseStopTelemetry: any PlaybackPauseStopPublishing {
+            (transportDependencies.telemetry as? any PlaybackPauseStopPublishing) ?? self
         }
     }
 

@@ -87,33 +87,36 @@ extension LibraryIndexer {
     }
 
     /// 分片：跨文件可见（原 private）
-    func processLegacySharedFiles(from sharedContainer: URL) async {
+    /// - Parameter fileManager: 注入缝（测试用；生产默认 `.default`，行为不变）。
+    ///   同时用作 Documents 根解析（`LibraryRoot.plannedDirectoryURL`）与文件 IO。
+    func processLegacySharedFiles(from sharedContainer: URL, fileManager: FileManager = .default) async {
+        let fm = fileManager
         // 共享容器（App Group）自己的 Documents/Music 布局——与曲库根无关，名字取同一常量。
         let sharedMusicURL = sharedContainer
             .appendingPathComponent("Documents")
             .appendingPathComponent(LibraryRoot.musicDirectoryName)
         // 目标 = 曲库根（`Documents/Music`），经 LibraryRoot 单一入口派生。
-        guard let localMusicURL = LibraryRoot.plannedDirectoryURL(LibraryRoot.musicDirectoryName) else {
+        guard let localMusicURL = LibraryRoot.plannedDirectoryURL(LibraryRoot.musicDirectoryName, fileManager: fm) else {
             AppLog.error(.general, "❌ Failed to resolve local Music directory (Documents unavailable)")
             return
         }
 
         // Create local Music directory if it doesn't exist
         do {
-            try FileManager.default.createDirectory(at: localMusicURL, withIntermediateDirectories: true, attributes: nil)
+            try fm.createDirectory(at: localMusicURL, withIntermediateDirectories: true, attributes: nil)
         } catch {
             AppLog.error(.general, "❌ Failed to create local Music directory: \(error)")
             return
         }
 
         // Check if shared Music directory exists
-        guard FileManager.default.fileExists(atPath: sharedMusicURL.path) else {
+        guard fm.fileExists(atPath: sharedMusicURL.path) else {
             AppLog.info(.general, "📁 No shared Music directory found")
             return
         }
 
         do {
-            let sharedFiles = try FileManager.default.contentsOfDirectory(at: sharedMusicURL, includingPropertiesForKeys: nil)
+            let sharedFiles = try fm.contentsOfDirectory(at: sharedMusicURL, includingPropertiesForKeys: nil)
             let audioFiles = sharedFiles.filter { url in
                 let ext = url.pathExtension.lowercased()
                 return ext == "mp3" || ext == "flac" || ext == "wav"
@@ -125,17 +128,17 @@ extension LibraryIndexer {
                 let localDestination = localMusicURL.appendingPathComponent(audioFile.lastPathComponent)
 
                 // Skip if file already exists in local directory
-                if FileManager.default.fileExists(atPath: localDestination.path) {
+                if fm.fileExists(atPath: localDestination.path) {
                     if AppLog.isEnabled(.debug, .general) { AppLog.debug(.general, "⏭️ File already exists locally: \(audioFile.lastPathComponent)") }
                     continue
                 }
 
                 do {
-                    try FileManager.default.copyItem(at: audioFile, to: localDestination)
+                    try fm.copyItem(at: audioFile, to: localDestination)
                     if AppLog.isEnabled(.debug, .general) { AppLog.debug(.general, "✅ Copied legacy file to Documents/Music: \(audioFile.lastPathComponent)") }
 
                     // Remove from shared container after successful copy
-                    try FileManager.default.removeItem(at: audioFile)
+                    try fm.removeItem(at: audioFile)
                     if AppLog.isEnabled(.debug, .general) { AppLog.debug(.general, "🗑️ Removed legacy file from shared container: \(audioFile.lastPathComponent)") }
 
                 } catch {
