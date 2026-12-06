@@ -369,6 +369,8 @@
 		4357828CE0934A7585F42A4A /* PlayerEngineQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0823121291814C3683212D84 /* PlayerEngineQueueTests.swift */; };
 		172C59A390AC497BBAA94BAA /* PlaybackControlTeardownTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2AA0887E39C47108C7EA1BE /* PlaybackControlTeardownTests.swift */; };
 		FD544109E5BA40568F115A2E /* PlaybackLoadTrackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A514014F4A1A4171A1528BB6 /* PlaybackLoadTrackTests.swift */; };
+		9D0C00E36007469D95C53126 /* AudioMetadataDSDTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EC60E2F52434E6BB38E7D37 /* AudioMetadataDSDTests.swift */; };
+		CB4FC8C230D449D882018BD2 /* DSQSharedMigratorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0552E9BDA5774D50B7514A5B /* DSQSharedMigratorTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -793,6 +795,8 @@
 		0823121291814C3683212D84 /* PlayerEngineQueueTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlayerEngineQueueTests.swift; sourceTree = "<group>"; };
 		E2AA0887E39C47108C7EA1BE /* PlaybackControlTeardownTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackControlTeardownTests.swift; sourceTree = "<group>"; };
 		A514014F4A1A4171A1528BB6 /* PlaybackLoadTrackTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackLoadTrackTests.swift; sourceTree = "<group>"; };
+		8EC60E2F52434E6BB38E7D37 /* AudioMetadataDSDTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AudioMetadataDSDTests.swift; sourceTree = "<group>"; };
+		0552E9BDA5774D50B7514A5B /* DSQSharedMigratorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DSQSharedMigratorTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2049,6 +2053,8 @@
 				0823121291814C3683212D84 /* PlayerEngineQueueTests.swift */,
 				E2AA0887E39C47108C7EA1BE /* PlaybackControlTeardownTests.swift */,
 				A514014F4A1A4171A1528BB6 /* PlaybackLoadTrackTests.swift */,
+				8EC60E2F52434E6BB38E7D37 /* AudioMetadataDSDTests.swift */,
+				0552E9BDA5774D50B7514A5B /* DSQSharedMigratorTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2758,6 +2764,8 @@
 				4357828CE0934A7585F42A4A /* PlayerEngineQueueTests.swift in Sources */,
 				172C59A390AC497BBAA94BAA /* PlaybackControlTeardownTests.swift in Sources */,
 				FD544109E5BA40568F115A2E /* PlaybackLoadTrackTests.swift in Sources */,
+				9D0C00E36007469D95C53126 /* AudioMetadataDSDTests.swift in Sources */,
+				CB4FC8C230D449D882018BD2 /* DSQSharedMigratorTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
