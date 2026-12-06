@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-06T04:45:03Z",
+  "updated_at": "2026-12-06T04:46:35Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -10772,27 +10772,27 @@
     },
     "TingFiSiriTests/BaseTestCase.swift": {
       "role": "index",
-      "sha256": "f4e85ce88ea515d399bb49d8832a2e70be6e2930dd5befbed138b5df37f98fc9",
-      "size": 3789,
-      "normalized_sha256": "f4e85ce88ea515d399bb49d8832a2e70be6e2930dd5befbed138b5df37f98fc9"
+      "sha256": "c23c8db651c833347f92bc121db198407f3fa9ce86597385066a23e98f773268",
+      "size": 5441,
+      "normalized_sha256": "c23c8db651c833347f92bc121db198407f3fa9ce86597385066a23e98f773268"
     },
     "TingFiSiriTests/EntityQueryTests.swift": {
       "role": "index",
-      "sha256": "5cf747fac71de8ee0a8d31fb0922f54a5a3595200ce08ef6f8b81f619734837b",
-      "size": 1306,
-      "normalized_sha256": "5cf747fac71de8ee0a8d31fb0922f54a5a3595200ce08ef6f8b81f619734837b"
+      "sha256": "603c9b0c0c607c26fbc1b659f779c15d896bd1c1d628b32ea793b10c800a4abf",
+      "size": 1634,
+      "normalized_sha256": "603c9b0c0c607c26fbc1b659f779c15d896bd1c1d628b32ea793b10c800a4abf"
     },
     "TingFiSiriTests/IntentExecutionTests.swift": {
       "role": "index",
-      "sha256": "e769d37ef4f9172ba30ddd560d5821b6dc6ab7b2ef5a258963f9803ddca263e7",
-      "size": 3144,
-      "normalized_sha256": "e769d37ef4f9172ba30ddd560d5821b6dc6ab7b2ef5a258963f9803ddca263e7"
+      "sha256": "ba0535cf3eca39821be5a1d0dd022674591502c3e1d78f134a74b05647df45b2",
+      "size": 4005,
+      "normalized_sha256": "ba0535cf3eca39821be5a1d0dd022674591502c3e1d78f134a74b05647df45b2"
     },
     "TingFiSiriTests/SpotlightTests.swift": {
       "role": "index",
-      "sha256": "55635efea11d18ed48789eaab048dc357e8db885f0e939d1b721065c1ea5d566",
-      "size": 1067,
-      "normalized_sha256": "55635efea11d18ed48789eaab048dc357e8db885f0e939d1b721065c1ea5d566"
+      "sha256": "04d43959b759c9513bd2caca930800a48ba8b1d81c7440fc351efb73691aded4",
+      "size": 1167,
+      "normalized_sha256": "04d43959b759c9513bd2caca930800a48ba8b1d81c7440fc351efb73691aded4"
     },
     "TingFiTests/ActionButtonStyleTests.swift": {
       "role": "index",
@@ -12614,9 +12614,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "191e1d56d13fbb566ebbad5458c6e762dd32415a422298b00f2d557a44836238",
-      "size": 588551,
-      "normalized_sha256": "191e1d56d13fbb566ebbad5458c6e762dd32415a422298b00f2d557a44836238"
+      "sha256": "7a28d8824a1726ac41d2e6fcb284e1f87a0d9016bb5803de4029e56e8b4a1e66",
+      "size": 588980,
+      "normalized_sha256": "7a28d8824a1726ac41d2e6fcb284e1f87a0d9016bb5803de4029e56e8b4a1e66"
     },
     "aoci.meta.txt": {
       "role": "index",

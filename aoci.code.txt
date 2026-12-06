@@ -803,10 +803,10 @@ ArtworkBlurBackground.swift[AU6S]: F:播放页封面毛玻璃背景（双端共�
 PlayerSurfaceStyle.swift[AU6T]: F:播放页表面样式环境值 + 玻璃面板修饰器：PlayerSurfaceStyle 给主/次文字、未高亮歌词、进度底轨四色；GlassPanelBackground = ultraThinMaterial + 6% 白叠层 + 1px 高光描边，降低透明度时退化为黑 28% | R:- | A:PlayerSurfaceStyle,EnvironmentValues.playerSurfaceStyle,GlassPanelBackground | S:播放页只在这一个环境值里决定文字亮度并顶层注入一次，子视图不许自己读毛玻璃开关（否则开关第二实现会散落各视图）；默认值 .fallback 保证未注入时观感不变
 
 ===/<repository>/TingFiSiriTests/===
-BaseTestCase.swift[TQ4S]: F:Siri 真机测试共享基类：经 AppIntentsTesting 暴露 intents/entities/enums 类型化访问器，曲库为空时优雅跳过 | R:code:TingFi/AppIntents/AppIntentsDependencies.swift | A:BaseTestCase,entitiesWithRetry,indexedSongs,requireAnySong | S:SiriTests 不在 CI/本地编译，仅由 siri-tests-guard.py 结构守护
-EntityQueryTests.swift[TD4T]: F:Siri 实体查询测试：歌曲/专辑/艺术家/歌单的字符串查询执行与 identifier 往返 | R:code:TingFi/AppIntents/IntentEntityStore.swift | A:EntityQueryTests,testSongStringQueryExecutes,testSongIdentifierQueryRoundTrip | S:-
-IntentExecutionTests.swift[TB4T]: F:Siri 意图执行测试：恢复播放、收藏当前曲、播放、下一首插入、收藏往返、加入歌单、生成混音 | R:code:TingFi/AppIntents/IntentPlaybackService.swift | A:IntentExecutionTests,testResumePlayback,testPlaySong,testGenerateMix | S:-
-SpotlightTests.swift[TD4T]: F:Spotlight 索引测试：清空后重新索引的往返（复用 IntentEntityStore 实体） | R:code:TingFi/AppIntents/SpotlightLibraryIndexer.swift | A:SpotlightTests,testClearAndReindexRoundTrip | S:-
+BaseTestCase.swift[TQ4S]: F:Siri 真机测试共享基类：经 AppIntentsTesting 暴露 intents/entities/enums 类型化访问器，曲库为空时优雅跳过 | R:code:TingFi/AppIntents/AppIntentsDependencies.swift | A:BaseTestCase,entitiesWithRetry,indexedSongs,requireAnySong | S:LinkServices XPC 中断（LNConnectionError/XPCConnectionInterrupted）一律重试一次，断言失败与 App 抛错照旧红，不得放宽匹配以免掩盖真回归
+EntityQueryTests.swift[TD4T]: F:Siri 实体查询测试：歌曲/专辑/艺术家/歌单的字符串查询执行与 identifier 往返 | R:code:TingFi/AppIntents/IntentEntityStore.swift | A:EntityQueryTests,testSongStringQueryExecutes,testSongIdentifierQueryRoundTrip | S:整例包在 retryingOnServiceInterruption 内，只为吸收服务层 XPC 抖动，失败判据不变
+IntentExecutionTests.swift[TB4T]: F:Siri 意图执行测试：恢复播放、收藏当前曲、播放、下一首插入、收藏往返、加入歌单、生成混音 | R:code:TingFi/AppIntents/IntentPlaybackService.swift | A:IntentExecutionTests,testResumePlayback,testPlaySong,testGenerateMix | S:整例包在 retryingOnServiceInterruption 内；加入歌单只吞 alreadyInPlaylist，其余错误（含 XPC）必须上抛给重试
+SpotlightTests.swift[TD4T]: F:Spotlight 索引测试：清空后重新索引的往返（复用 IntentEntityStore 实体） | R:code:TingFi/AppIntents/SpotlightLibraryIndexer.swift | A:SpotlightTests,testClearAndReindexRoundTrip | S:整例包在 retryingOnServiceInterruption 内；清理+重建本身可重入，重试不改变断言
 
 ===/<repository>/TingFiTests/===
 ActionButtonStyleTests.swift[TQ4T]: F:动作条外观模型单测 4 条：无持久值默认图标、非法原始值回落图标、合法值解析三档、@AppStorage 同键写读往返 | R:code:TingFi/Services/ActionButtonStyle.swift | A:ActionButtonStyleTests | S:用独立 UserDefaults suite，不污染标准域；非法持久值必须回落而非崩溃
