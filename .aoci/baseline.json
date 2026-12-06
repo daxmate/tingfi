@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-06T08:54:06Z",
+  "updated_at": "2026-12-06T09:26:30Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -10136,9 +10136,9 @@
     },
     "TingFi/Views/EQShared/EQCurveGraph.swift": {
       "role": "index",
-      "sha256": "4395d02686ed977f3a28d457ff624e89d9a334910b9f969b874b5c55e0fc3320",
-      "size": 8230,
-      "normalized_sha256": "4395d02686ed977f3a28d457ff624e89d9a334910b9f969b874b5c55e0fc3320"
+      "sha256": "c3f5d11fec3a6806a5303454d91ee17639dca852a7e8880467cfcd7eba20b5dd",
+      "size": 9255,
+      "normalized_sha256": "c3f5d11fec3a6806a5303454d91ee17639dca852a7e8880467cfcd7eba20b5dd"
     },
     "TingFi/Views/EQShared/EQEditorSections.swift": {
       "role": "index",
@@ -12686,9 +12686,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "5d34cb0ad0a1f9e0e3af57a8f08ae2e39279003990c1b64df1d1593f3a2dc47a",
-      "size": 597369,
-      "normalized_sha256": "5d34cb0ad0a1f9e0e3af57a8f08ae2e39279003990c1b64df1d1593f3a2dc47a"
+      "sha256": "9d708a2bc70ca1fbf087e3e71091db1aa7adad05a583176535b6e7d1d084f97a",
+      "size": 597670,
+      "normalized_sha256": "9d708a2bc70ca1fbf087e3e71091db1aa7adad05a583176535b6e7d1d084f97a"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -12722,9 +12722,9 @@
     },
     "docs/coverage-gate.md": {
       "role": "index",
-      "sha256": "f4d86293dd4ee68cdc407e5f8c2acbfbd4082b1a3ca45c0e79c5e828f8c5d463",
-      "size": 4771,
-      "normalized_sha256": "f4d86293dd4ee68cdc407e5f8c2acbfbd4082b1a3ca45c0e79c5e828f8c5d463"
+      "sha256": "9d507cf1d3df386aa0c68a6bb6de89fbaa7ab1ae94eedf7f06c380d2cf60fede",
+      "size": 5850,
+      "normalized_sha256": "9d507cf1d3df386aa0c68a6bb6de89fbaa7ab1ae94eedf7f06c380d2cf60fede"
     },
     "docs/lan-sync-design.md": {
       "role": "index",
@@ -12884,15 +12884,15 @@
     },
     "scripts/coverage-baseline.json": {
       "role": "index",
-      "sha256": "cdc959c99b537c81f18cab466a9bddf93d483c14dd5bab9393c2e7e2cba8830d",
-      "size": 863,
-      "normalized_sha256": "cdc959c99b537c81f18cab466a9bddf93d483c14dd5bab9393c2e7e2cba8830d"
+      "sha256": "be46c16d30deacfa0b665d47b9a7e1a9a5d9809fa643f2d33cb197b2fdc5da5e",
+      "size": 995,
+      "normalized_sha256": "be46c16d30deacfa0b665d47b9a7e1a9a5d9809fa643f2d33cb197b2fdc5da5e"
     },
     "scripts/coverage-gate.py": {
       "role": "index",
-      "sha256": "e2ed6de13442c36ef393ddf126912c87b6d10e93544547ab06043d5d91c67db3",
-      "size": 34468,
-      "normalized_sha256": "e2ed6de13442c36ef393ddf126912c87b6d10e93544547ab06043d5d91c67db3"
+      "sha256": "4c624fd834491f23256b178bccedbfec2197bf55042905cb16ba23d07ae20c79",
+      "size": 40850,
+      "normalized_sha256": "4c624fd834491f23256b178bccedbfec2197bf55042905cb16ba23d07ae20c79"
     },
     "scripts/detect-device-test.py": {
       "role": "index",
