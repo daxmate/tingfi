@@ -80,13 +80,20 @@ struct PlaylistDetailScreen: View {
                                 .fill(Color.gray.opacity(0.2))
                                 .frame(width: 250, height: 250)
 
-                            // Show custom cover if available, otherwise show auto-generated mashup
-                            if let customCover = customCoverImage {
-                                Image(uiImage: customCover)
-                                    .resizable().scaledToFill()
-                                    .frame(width: 250, height: 250)
-                                    .clipShape(RoundedRectangle(cornerRadius: DesignTokens.radius12))
-                            } else if tracks.count >= 4 {
+                            // 封面布局判定在纯函数里（详情页与列表卡片共用一套规则）；这里只渲染结果。
+                            switch PlaylistCoverLayout.decide(
+                                customCover: customCoverImage != nil,
+                                trackCount: tracks.count
+                            ) {
+                            case .custom:
+                                // decide(.custom) 保证非 nil；if let 只为解包
+                                if let customCover = customCoverImage {
+                                    Image(uiImage: customCover)
+                                        .resizable().scaledToFill()
+                                        .frame(width: 250, height: 250)
+                                        .clipShape(RoundedRectangle(cornerRadius: DesignTokens.radius12))
+                                }
+                            case .quad:
                                 // 2x2 mashup for 4+ songs
                                 VStack(spacing: DesignTokens.space2) {
                                     HStack(spacing: DesignTokens.space2) {
@@ -100,10 +107,10 @@ struct PlaylistDetailScreen: View {
                                 }
                                 .frame(width: 250, height: 250)
                                 .clipShape(RoundedRectangle(cornerRadius: DesignTokens.radius12))
-                            } else if !tracks.isEmpty {
+                            case .single:
                                 // Single artwork for 1-3 songs
                                 artworkView(at: 0, size: 250)
-                            } else {
+                            case .empty:
                                 // Default icon for empty playlist
                                 Image(systemName: "music.note.list")
                                     .font(.system(size: DesignTokens.font50))
@@ -271,12 +278,14 @@ struct PlaylistDetailScreen: View {
                             .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
                         }
                         .onMove(perform: sortSpec.field == .manualOrder ? { source, destination in
-                            guard let playlistId = playlist.id else { return }
+                            guard let playlistId = playlist.id,
+                                  let sourceIndex = source.first,
+                                  let destinationIndex = QueueMovePlan.insertionIndex(
+                                      source: sourceIndex,
+                                      destination: destination,
+                                      count: sortedTracks.count
+                                  ) else { return }
                             do {
-                                // Calculate actual destination index
-                                let sourceIndex = source.first ?? 0
-                                let destinationIndex = sourceIndex < destination ? destination - 1 : destination
-
                                 try appCoordinator.reorderPlaylistItems(
                                     playlistId: playlistId,
                                     from: sourceIndex,

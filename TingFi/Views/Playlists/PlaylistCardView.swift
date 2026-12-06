@@ -91,14 +91,21 @@ struct PlaylistCardView: View {
                 }
 
                 // Artwork content - same in both edit and normal mode
-                // Show custom cover if available, otherwise show auto-generated mashup
-                if let customCover = customCoverImage {
-                    Image(uiImage: customCover)
-                        .resizable().scaledToFill()
-                        .frame(maxWidth: .infinity)
-                        .aspectRatio(1, contentMode: .fit)
-                        .clipped()
-                } else if allTracks.count >= 4 {
+                // 封面布局判定在纯函数里（与详情页共用一套规则）；这里只渲染结果。
+                switch PlaylistCoverLayout.decide(
+                    customCover: customCoverImage != nil,
+                    trackCount: allTracks.count
+                ) {
+                case .custom:
+                    // decide(.custom) 保证非 nil；if let 只为解包
+                    if let customCover = customCoverImage {
+                        Image(uiImage: customCover)
+                            .resizable().scaledToFill()
+                            .frame(maxWidth: .infinity)
+                            .aspectRatio(1, contentMode: .fit)
+                            .clipped()
+                    }
+                case .quad:
                     // 2x2 mashup for 4+ songs
                     GeometryReader { geometry in
                         let size = (geometry.size.width - 2) / 2
@@ -113,12 +120,12 @@ struct PlaylistCardView: View {
                             }
                         }
                     }
-                } else if !allTracks.isEmpty {
+                case .single:
                     // Single artwork for 1-3 songs
                     GeometryReader { geometry in
                         artworkView(at: 0, size: geometry.size.width)
                     }
-                } else {
+                case .empty:
                     // Default icon for empty playlist
                     Image(systemName: "music.note.list")
                         .font(.system(size: DesignTokens.font40))

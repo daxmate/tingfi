@@ -371,6 +371,7 @@
 		FD544109E5BA40568F115A2E /* PlaybackLoadTrackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A514014F4A1A4171A1528BB6 /* PlaybackLoadTrackTests.swift */; };
 		9D0C00E36007469D95C53126 /* AudioMetadataDSDTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EC60E2F52434E6BB38E7D37 /* AudioMetadataDSDTests.swift */; };
 		CB4FC8C230D449D882018BD2 /* DSQSharedMigratorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0552E9BDA5774D50B7514A5B /* DSQSharedMigratorTests.swift */; };
+		2A2321741FA94362B3E5FD6F /* QueueViewPlansTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7004A3D6D99349219F319C6E /* QueueViewPlansTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -797,6 +798,7 @@
 		A514014F4A1A4171A1528BB6 /* PlaybackLoadTrackTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackLoadTrackTests.swift; sourceTree = "<group>"; };
 		8EC60E2F52434E6BB38E7D37 /* AudioMetadataDSDTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AudioMetadataDSDTests.swift; sourceTree = "<group>"; };
 		0552E9BDA5774D50B7514A5B /* DSQSharedMigratorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DSQSharedMigratorTests.swift; sourceTree = "<group>"; };
+		7004A3D6D99349219F319C6E /* QueueViewPlansTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = QueueViewPlansTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2055,6 +2057,7 @@
 				A514014F4A1A4171A1528BB6 /* PlaybackLoadTrackTests.swift */,
 				8EC60E2F52434E6BB38E7D37 /* AudioMetadataDSDTests.swift */,
 				0552E9BDA5774D50B7514A5B /* DSQSharedMigratorTests.swift */,
+				7004A3D6D99349219F319C6E /* QueueViewPlansTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2766,6 +2769,7 @@
 				FD544109E5BA40568F115A2E /* PlaybackLoadTrackTests.swift in Sources */,
 				9D0C00E36007469D95C53126 /* AudioMetadataDSDTests.swift in Sources */,
 				CB4FC8C230D449D882018BD2 /* DSQSharedMigratorTests.swift in Sources */,
+				2A2321741FA94362B3E5FD6F /* QueueViewPlansTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

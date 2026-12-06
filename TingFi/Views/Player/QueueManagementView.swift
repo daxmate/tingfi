@@ -115,33 +115,21 @@ struct QueueManagementView: View {
     }
 
     private func moveItems(from source: IndexSet, to destination: Int) {
-        // Get the source index (should be only one item)
-        guard let sourceIndex = source.first else { return }
-
-        // Calculate the actual destination index
-        let actualDestination = sourceIndex < destination ? destination - 1 : destination
-
-        // Create new queue with the move applied
-        var newQueue = playerEngine.playbackQueue
-        let movedTrack = newQueue.remove(at: sourceIndex)
-        newQueue.insert(movedTrack, at: actualDestination)
-
-        // Calculate new current index
-        var newCurrentIndex = playerEngine.currentIndex
-        if sourceIndex == playerEngine.currentIndex {
-            // The currently playing track was moved
-            newCurrentIndex = actualDestination
-        } else if sourceIndex < playerEngine.currentIndex && actualDestination >= playerEngine.currentIndex {
-            // Track moved from before current to after current
-            newCurrentIndex -= 1
-        } else if sourceIndex > playerEngine.currentIndex && actualDestination <= playerEngine.currentIndex {
-            // Track moved from after current to before current
-            newCurrentIndex += 1
-        }
+        // 落点 + 当前曲追踪全在纯函数里（单测锁索引数学）；这里只套用结果。
+        guard let sourceIndex = source.first,
+              let plan = QueueMovePlan.move(
+                  source: sourceIndex,
+                  destination: destination,
+                  currentIndex: playerEngine.currentIndex,
+                  count: playerEngine.playbackQueue.count
+              ) else { return }
 
         // Update synchronously - SwiftUI List expects data to match immediately after onMove
+        var newQueue = playerEngine.playbackQueue
+        let movedTrack = newQueue.remove(at: sourceIndex)
+        newQueue.insert(movedTrack, at: plan.movedTo)
         playerEngine.playbackQueue = newQueue
-        playerEngine.currentIndex = newCurrentIndex
+        playerEngine.currentIndex = plan.newCurrentIndex
         loadArtistNameCache()
     }
 

@@ -332,31 +332,21 @@ extension PlayerView {
 
     private func getNextTrack() -> Track? {
         let queue = playerEngine.playbackQueue
-        let currentIndex = playerEngine.currentIndex
-
-        guard !queue.isEmpty else { return nil }
-
-        if currentIndex < queue.count - 1 {
-            // Normal next track
-            return queue[currentIndex + 1]
-        } else {
-            // Wraparound to first track
-            return queue[0]
-        }
+        // 邻居下标（含首尾环绕）在纯函数里判定：空队列 / 单曲 / 越界 → 没有邻居。
+        guard let index = QueueNeighbor.next(
+            currentIndex: playerEngine.currentIndex,
+            count: queue.count
+        ) else { return nil }
+        return queue[index]
     }
 
     private func getPreviousTrack() -> Track? {
         let queue = playerEngine.playbackQueue
-        let currentIndex = playerEngine.currentIndex
-
-        guard !queue.isEmpty else { return nil }
-
-        if currentIndex > 0 {
-            // Normal previous track
-            return queue[currentIndex - 1]
-        } else {
-            // Wraparound to last track
-            return queue[queue.count - 1]
-        }
+        // 邻居下标（含首尾环绕）在纯函数里判定：空队列 / 单曲 / 越界 → 没有邻居。
+        guard let index = QueueNeighbor.previous(
+            currentIndex: playerEngine.currentIndex,
+            count: queue.count
+        ) else { return nil }
+        return queue[index]
     }
 }
