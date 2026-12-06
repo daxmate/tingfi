@@ -47,6 +47,7 @@ private final class LoadHarness: PlaybackTrackSourceServing,
         case cleanupClearDecoded
         case cleanupStopTimer
         case cleanupStopDecks
+        case cleanupStopSFB
         case resolveBookmark(String)
         case startSecurityScope(String)
         case stopSecurityScope(String)
@@ -222,7 +223,7 @@ private final class LoadHarness: PlaybackTrackSourceServing,
         enter(.cleanupStopTimer)
     }
     func clearDecodedPlayback() { calls.append(.cleanupClearDecoded) }
-    func stopSFBAudio() { calls.append(.cleanupStopDecks) }
+    func stopSFBAudio() { calls.append(.cleanupStopSFB) }
 
     // MARK: - PlaybackTelemetryPublishing + PlaybackPauseStopPublishing
 
@@ -482,6 +483,71 @@ struct PlaybackLoadTrackTests {
         #expect(history < cleanup)
     }
 
+    @Test("上一首从 SFB 来：换 native 前复位会话与引擎，清理走 SFB 停播")
+    func switchingFromSFBResetsSessionAndEngine() async throws {
+        let f = try LoadFixture()
+        let url = try f.makeWAV(named: "from-sfb.wav")
+        f.harness.openNativeResult = try AVAudioFile(forReading: url)
+        f.engine.usingSFBEngine = true
+
+        let ok = await f.engine.loadTrack(f.track("s4-from-sfb", at: url))
+
+        #expect(ok)
+        #expect(!f.engine.usingSFBEngine)
+        #expect(f.contains(.cleanupStopSFB))
+        #expect(f.contains(.resetSessionForNative))
+        #expect(f.contains(.resetEngineForNative))
+        // DoP 配置不兼容：复位必须发生在按格式配置会话之前
+        let reset = try #require(f.harness.calls.firstIndex(of: .resetSessionForNative))
+        let configure = try #require(f.harness.calls.firstIndex(of: .configureSession(8000)))
+        #expect(reset < configure)
+    }
+
+    @Test("解码路由准备失败：错误可见、不把解码源留在属性上")
+    func decodedPreparationFailureIsVisible() async throws {
+        let f = try LoadFixture()
+        let url = f.dir.appendingPathComponent("decoded.ogg")
+        f.harness.fileExistsResult = true
+        let track = f.track("s4-decoded", at: url)
+
+        let ok = await f.engine.loadTrack(track)
+
+        #expect(!ok)
+        #expect(f.contains(.prepareDecoded(url.path)))
+        #expect(f.engine.playbackErrorMessage != nil)
+        #expect(f.engine.decodedSource == nil)
+        #expect(!f.engine.usingSFBEngine)
+    }
+
+    @Test("bookmark 文件无法开启安全作用域：按文件不可用处理")
+    func bookmarkWithoutSecurityScopeFails() async throws {
+        let f = try LoadFixture()
+        let url = try f.makeWAV(named: "scope.wav")
+        f.harness.bookmarkURL = url
+        f.harness.startScopeResult = false
+        let track = f.track("s4-scope", at: url)
+
+        let ok = await f.engine.loadTrack(track)
+
+        #expect(!ok)
+        #expect(f.contains(.startSecurityScope(url.path)))
+        #expect(!f.contains(.fileExists(url.path))) // 在存在性检查之前就失败
+        #expect(f.engine.playbackErrorMessage != nil)
+    }
+
+    @Test("生产 witness：文件系统三出口直连原实现")
+    func productionSourceWitnessForwardsToFileManager() throws {
+        let f = try LoadFixture()
+        let url = try f.makeWAV(named: "witness.wav")
+
+        #expect(f.engine.fileExists(atPath: url.path))
+        #expect(!f.engine.fileExists(atPath: url.path + ".missing"))
+        // 其余两个出口在非 security-scoped 文件上返回值/效果依系统而定：这里只锁「能直连不崩」。
+        _ = f.engine.startAccessingSecurityScopedResource(url)
+        f.engine.stopAccessingSecurityScopedResource(url)
+        f.engine.removeFileProtection(at: url)
+    }
+
     // MARK: - 代次 guard（await 边界上新载入开始 → 旧载入必须原地退出）
 
     @Test("guard#1 cleanup 之后：旧载入不开始解析来源")
@@ -528,6 +594,23 @@ struct PlaybackLoadTrackTests {
         #expect(!ok)
         #expect(f.engine.audioFile == nil)
         #expect(!f.contains(.ensureSession))
+    }
+
+    @Test("guard#4 SFB 载入被顶掉：停掉 SFB 引擎后退出，不置 usingSFBEngine")
+    func staleLoadStopsAfterSFBLoad() async throws {
+        let f = try LoadFixture()
+        let url = f.dir.appendingPathComponent("g4.dsf")
+        f.harness.fileExistsResult = true
+        let track = f.track("s4-g4", at: url)
+
+        let ok = await f.bumpWhileSuspended(.sfbLoad) {
+            await f.engine.loadTrack(track)
+        }
+
+        #expect(!ok)
+        #expect(f.contains(.sfbStop))
+        #expect(!f.engine.usingSFBEngine)
+        #expect(!f.contains(.remoteCommands))
     }
 
     @Test("guard#5 SFB 载入之后：不发布新曲、不装远端命令")
