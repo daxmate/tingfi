@@ -636,8 +636,9 @@ struct DSQSharedMigratorTests {
         // 真机路径：源父目录只读，copy 成功、unlink 源失败。
         let readOnlyParent = sandbox.path("ro-src-parent")
         try FileManager.default.createDirectory(at: readOnlyParent, withIntermediateDirectories: true)
-        let source = readOnlyParent.appendingPathComponent("model.json")
-        try Fx.writeFile(source, bytes: 2)
+        // 源必须是目录（真实迁移单位是 Models 目录），否则 copyItem 会把 dst/Models 变成文件。
+        let source = readOnlyParent.appendingPathComponent("Models")
+        try Fx.writeFile(source.appendingPathComponent("model.json"), bytes: 2)
         let destination = sandbox.path("dst", "Models")
         let marker = Fx.marker(in: sandbox)
 
@@ -651,10 +652,11 @@ struct DSQSharedMigratorTests {
 
         #expect(Fx.outcomes(report) == [.failed])
         #expect(!report.succeeded)
-        // 源仍在，副本也必须在：旧实现会删副本 → 两边同时残缺。
+        // removeItem 对目录是递归删除：可写的子项已被删掉，最后删目录本身才失败。
+        // 所以源只剩空壳（Models 目录在、内容没了）——这正是本用例存在的理由：
+        // 数据安全必须由「副本完整保留」保证，而不是靠源原样还在。
         #expect(Fx.exists(source))
-        let sourceBytes = try Data(contentsOf: source)
-        #expect(sourceBytes.count == 2)
+        #expect(Fx.contents(source) == [])
         #expect(Fx.contents(destination) == ["model.json"])
         #expect(try DSQSharedMigrator.measure(destination)
             == DSQSharedMigrator.Measurement(files: 1, bytes: 2))
