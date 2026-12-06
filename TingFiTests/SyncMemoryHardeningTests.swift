@@ -12,12 +12,11 @@
 //
 
 import Foundation
-#if canImport(Darwin)
-import Darwin
-#endif
 import Testing
-
 @testable import TingFi
+#if canImport(Darwin)
+    import Darwin
+#endif
 
 struct SyncMemoryHardeningTests {
     // MARK: - 工具
@@ -119,14 +118,22 @@ struct SyncMemoryHardeningTests {
 
         var decoder = SyncFrameDecoder()
         var baselineCapacity = 0
+        var baselineAddress = 0
 
         // 1) 小流量基线：10 帧。
+        var storageAddresses = Set<Int>()
         for index in 1 ... 10 {
-            #expect(try decoder.feed(frameBytes) == [frame])
+            // mutating 调用留在 #expect 之外：宏对表达式的包装可能临时持有 decoder 副本，
+            // 让 Data 多一个引用，进而影响观察到的存储地址。
+            let frames = try decoder.feed(frameBytes)
+            #expect(frames == [frame])
             #expect(decoder.bufferedCount == 0)
+            storageAddresses.insert(decoder.bufferedStorageAddress)
+            if index == 1 { baselineAddress = decoder.bufferedStorageAddress }
             if index == 10 { baselineCapacity = decoder.bufferedCapacity }
         }
-        // 基线必须真的持有过一整帧的容量（否则容量断言会退化成恒真）。
+        // 基线必须真的持有过一整帧（否则容量/地址断言会退化成恒真）。
+        #expect(baselineAddress != 0)
         #expect(baselineCapacity >= payloadSize)
         #expect(baselineCapacity <= capacityUpperBound)
 
@@ -134,23 +141,27 @@ struct SyncMemoryHardeningTests {
         let footprintBefore = Self.footprint()
         var peakCapacity = baselineCapacity
         for _ in 11 ... 300 {
-            #expect(try decoder.feed(frameBytes) == [frame])
+            let frames = try decoder.feed(frameBytes)
+            #expect(frames == [frame])
             #expect(decoder.bufferedCount == 0)
             peakCapacity = max(peakCapacity, decoder.bufferedCapacity)
+            storageAddresses.insert(decoder.bufferedStorageAddress)
         }
         let footprintAfter = Self.footprint()
-        print("[mem-guard] baseline(10帧)=\(baselineCapacity) final(300帧)=\(decoder.bufferedCapacity) peak=\(peakCapacity) frame=\(frameLength) footprintΔ=\((footprintAfter - footprintBefore) / 1024 / 1024)MiB")
 
         // 3) 性质断言：容量不随累计字节线性增长。
-        //    (a) 解码器底层存储：300 帧与 10 帧的容量差 ≤ 一帧长度。
+        //    (a) 底层存储必须被复用：300 帧最多只出现 2 个地址（允许一次性的 COW 换块），
+        //        不得每帧换新分配。旧实现每帧都换新地址（macOS Foundation 实测 300 帧
+        //        留下 ~245MiB；iOS 运行时逐帧换地址）。
+        #expect(storageAddresses.count <= 2)
+        //    (b) 观测到的存储字节数与 10 帧基线差 ≤ 一帧长度。
         #expect(decoder.bufferedCapacity - baselineCapacity <= frameLength)
-        //    (b) 真实后果：喂 300MiB 的常驻内存增量必须远小于流量本身（旧实现
-        //        removeFirst 实测每帧换新存储、累计留下 ~290MiB）。Data 的 capacity
-        //        在 iOS SDK 不可见，故用进程驻留内存兜底断言这条性质。
+        //    数字只作上界：全程不得超过协议单帧上界 + 余量。
+        #expect(peakCapacity <= capacityUpperBound)
+        //    (c) 兜底：喂 300MiB 的常驻内存增量必须远小于流量本身（旧实现
+        //        macOS Foundation 实测 +245MiB；iOS 运行时 +12MiB）。
         #expect(footprintBefore > 0)
         #expect(footprintAfter - footprintBefore < 64 * 1024 * 1024)
-        // 数字只作上界：全程容量不得超过协议单帧上界 + 余量。
-        #expect(peakCapacity <= capacityUpperBound)
 
         // 4) 释放路径：release() 归还容量，之后仍能正常解码（不把 decoder 弄坏）。
         decoder.release()

@@ -32,7 +32,7 @@
 
 import Foundation
 #if canImport(Darwin)
-import Darwin
+    import Darwin
 #endif
 
 /// 帧协议错误。
@@ -208,23 +208,30 @@ struct SyncFrameDecoder {
     /// 最近一次在缓冲非空时观测到的底层存储字节数（见 bufferedCapacity）。
     private var observedCapacity = 0
 
+    /// 诊断用：拼帧缓冲**最近一次**持有的底层存储地址（0 = 尚未分配）。
+    /// `removeAll(keepingCapacity: true)` 复用同一块存储时保持不变；
+    /// 每帧换新存储（旧实现 `removeFirst` 的写法）则每帧都变——「容量不增长」的观测点。
+    private(set) var bufferedStorageAddress: Int = 0
+
     /// 释放拼帧缓冲（会话关闭 / 传输失败 / 协议错误时显式调用）。
     /// 幂等；调用后 bufferedCount == 0，下一次 feed 从空缓冲重新开始。
     mutating func release() {
         buffer = Data()
         expectedPayloadLength = nil
         observedCapacity = 0
+        bufferedStorageAddress = 0
     }
 
     /// 观测底层存储大小（仅在 buffer 非空、地址有效时更新；取最大值避免抖动）。
     private mutating func noteObservedCapacity() {
         #if canImport(Darwin)
-        guard !buffer.isEmpty else { return }
-        let size = buffer.withUnsafeMutableBytes { raw -> Int in
-            guard let base = raw.baseAddress else { return 0 }
-            return malloc_size(base)
-        }
-        if size > observedCapacity { observedCapacity = size }
+            guard !buffer.isEmpty else { return }
+            buffer.withUnsafeMutableBytes { raw in
+                guard let base = raw.baseAddress else { return }
+                bufferedStorageAddress = Int(bitPattern: base)
+                let size = malloc_size(base)
+                if size > observedCapacity { observedCapacity = size }
+            }
         #endif
     }
 
