@@ -6,7 +6,8 @@
 //  在 /tmp 下造真实源/目标目录，断言 Report 的 outcome 分布 **以及** 文件系统终态
 //  （文件在/不在、是不是 symlink、marker 有没有落盘），不只断言文本。
 //  覆盖：dry-run、同卷 move、跨卷 copy、marker 幂等、目标三态（absent/空/非空）、
-//  部分失败回滚（move 与 copy 两路）、marker 写失败回滚、源已是 symlink、
+//  部分失败回滚（move 与 copy 两路，含「回滚把副本搬回源」以及源被占用/搬回失败时保留副本）、
+//  marker 写失败回滚、源已是 symlink、
 //  源=目标、源缺失、不留 symlink、symlink 失败只警告、跨卷删源失败还原、measure 统计。
 //
 
@@ -95,6 +96,19 @@ struct DSQSharedMigratorTests {
 
         static func marker(in sandbox: Sandbox) -> URL {
             sandbox.path(DSQSharedMigrator.markerFileName)
+        }
+    }
+
+    /// 只在「回滚搬回失败」用例里用：目标路径命中前缀时让 moveItem 抛错
+    /// （模拟权限不足 / 目标目录消失）。生产代码不需要为此加 seam。
+    private final class BlockedMoveFileManager: FileManager {
+        var blockedDestinationPrefix = ""
+
+        override func moveItem(at srcURL: URL, to dstURL: URL) throws {
+            if !blockedDestinationPrefix.isEmpty, dstURL.path.hasPrefix(blockedDestinationPrefix) {
+                throw CocoaError(.fileWriteNoPermission)
+            }
+            try super.moveItem(at: srcURL, to: dstURL)
         }
     }
 
@@ -346,7 +360,7 @@ struct DSQSharedMigratorTests {
         #expect(!Fx.exists(marker))
     }
 
-    @Test func partialFailureAfterCrossVolumeCopyLosesMigratedSource() throws {
+    @Test func partialFailureAfterCrossVolumeCopyRestoresMigratedSource() throws {
         let sandbox = try Sandbox()
         defer { sandbox.clean() }
 
@@ -368,14 +382,101 @@ struct DSQSharedMigratorTests {
         )
 
         #expect(Fx.outcomes(report) == [.copied, .failed])
-        // ⚠️ 现行实现的真实终态：跨卷 copy 在 perform 里**已删源**，而 rollback 对 .copied
-        // 只删目标副本 → 源与副本同时消失（数据丢失）。本用例锁住当前行为，
-        // 生产修复（rollback 应把副本移回源）超出本任务范围，已单独登记。
-        #expect(!Fx.exists(source1))
+        // 跨卷 copy 已在 perform 里删源，回滚必须把副本**搬回源位置**
+        // （旧实现只删副本 → 源与副本同时消失 = 用户丢歌）。
+        #expect(Fx.isDirectory(source1))
+        #expect(!Fx.isSymlink(source1))
+        #expect(Fx.contents(source1) == ["a.bin"])
+        let restored = try Data(contentsOf: source1.appendingPathComponent("a.bin"))
+        #expect(restored.count == 2)
+        let measured = try DSQSharedMigrator.measure(source1)
+        #expect(measured == DSQSharedMigrator.Measurement(files: 1, bytes: 2))
+        // 目标侧无残留
         #expect(!Fx.exists(destination1))
+        // 失败项源原样保留
         #expect(Fx.isDirectory(source2))
         #expect(Fx.contents(source2) == ["b.bin"])
         #expect(!Fx.exists(marker))
+        // 「已回滚 N 项」必须真的插值出数字，而不是字面量 (applied.count)。
+        #expect(report.warnings.count == 1)
+        #expect(report.warnings.contains { $0.contains("已回滚 1 项") })
+    }
+
+    @Test func rollbackKeepsCopyWhenSourcePathIsOccupied() throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.clean() }
+
+        // A：跨卷 copy 成功后删源。
+        let source1 = sandbox.path("src1", "A")
+        try Fx.writeFile(source1.appendingPathComponent("a.bin"), bytes: 2)
+        let destination1 = sandbox.path("dst1", "A")
+
+        // B：目标落在 A 的源路径下 —— A 删源后 B 的 createDirectory 会把 A 的源路径重建出来，
+        // 使回滚 A 时「源已被占用」。
+        let sourceB = sandbox.path("srcB", "B.bin")
+        try Fx.writeFile(sourceB, bytes: 2)
+        let destinationB = Fx.path(source1, "sub", "B")
+
+        // C：目标父路径被普通文件占住 → perform 必然抛错，触发整批回滚。
+        let blocker = sandbox.path("blocker")
+        try Fx.writeFile(blocker, bytes: 1)
+        let sourceC = sandbox.path("srcC", "C.bin")
+        try Fx.writeFile(sourceC, bytes: 2)
+        let destinationC = sandbox.path("blocker", "sub", "C")
+
+        let report = DSQSharedMigrator().run(
+            items: [
+                Fx.item("a", source1, destination1),
+                Fx.item("b", sourceB, destinationB),
+                Fx.item("c", sourceC, destinationC),
+            ],
+            markerURL: Fx.marker(in: sandbox),
+            options: DSQSharedMigrator.Options(dryRun: false, sameVolume: { _, _ in false })
+        )
+
+        #expect(Fx.outcomes(report) == [.copied, .copied, .failed])
+        // 不覆盖：源路径仍是 B 建出来的目录（只有 sub），没有写回 a.bin。
+        #expect(Fx.isDirectory(source1))
+        #expect(Fx.contents(source1) == ["sub"])
+        // 不删除：副本保留在目标侧，数据没丢；B 自己的副本照常搬回。
+        #expect(Fx.contents(destination1) == ["a.bin"])
+        #expect(Fx.exists(sourceB))
+        #expect(report.warnings.contains { $0.contains("已被占用") })
+        #expect(report.warnings.contains { $0.contains("已回滚 2 项") })
+    }
+
+    @Test func rollbackKeepsCopyWhenRestoreIsBlocked() throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.clean() }
+
+        let source1 = sandbox.path("src1", "A")
+        try Fx.writeFile(source1.appendingPathComponent("a.bin"), bytes: 2)
+        let destination1 = sandbox.path("dst1", "A")
+
+        let blocker = sandbox.path("blocker")
+        try Fx.writeFile(blocker, bytes: 1)
+        let source2 = sandbox.path("src2", "B")
+        try Fx.writeFile(source2.appendingPathComponent("b.bin"), bytes: 2)
+        let destination2 = sandbox.path("blocker", "sub", "B")
+
+        // 回滚搬回源时抛错（模拟权限不足 / 目标目录消失）。iOS 目标没有 Process/ACL，
+        // 而 POSIX 0500 会连 perform 里「删源」一起禁掉，故按目标路径注入 moveItem 失败。
+        let fm = BlockedMoveFileManager()
+        fm.blockedDestinationPrefix = sandbox.path("src1").path
+
+        let report = DSQSharedMigrator(fileManager: fm).run(
+            items: [Fx.item("a", source1, destination1), Fx.item("b", source2, destination2)],
+            markerURL: Fx.marker(in: sandbox),
+            options: DSQSharedMigrator.Options(dryRun: false, sameVolume: { _, _ in false })
+        )
+
+        #expect(Fx.outcomes(report) == [.copied, .failed])
+        // 源不丢：搬回失败后副本必须留在目标侧（绝不为了「干净」删掉）。
+        #expect(!Fx.exists(source1))
+        #expect(Fx.contents(destination1) == ["a.bin"])
+        let measured = try DSQSharedMigrator.measure(destination1)
+        #expect(measured == DSQSharedMigrator.Measurement(files: 1, bytes: 2))
+        #expect(report.warnings.contains { $0.contains("搬回失败") })
     }
 
     @Test func markerWriteFailureRollsBackAndReportsFailure() throws {

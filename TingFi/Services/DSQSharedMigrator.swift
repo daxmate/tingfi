@@ -219,7 +219,7 @@ struct DSQSharedMigrator {
                     message: outcome == .moved ? "已 moveItem" : "已 copy → 校验 → 删源"
                 ))
             } catch {
-                rollback(applied)
+                let rollbackWarnings = rollback(applied)
                 let failed = ItemReport(
                     name: entry.item.name,
                     outcome: .failed,
@@ -241,7 +241,7 @@ struct DSQSharedMigrator {
                     dryRun: false,
                     markerURL: markerURL,
                     items: reports,
-                    warnings: ["迁移失败，已回滚 (applied.count) 项"]
+                    warnings: ["迁移失败，已回滚 \(applied.count) 项"] + rollbackWarnings
                 )
             }
         }
@@ -250,7 +250,7 @@ struct DSQSharedMigrator {
         do {
             try writeMarker(at: markerURL, items: items)
         } catch {
-            rollback(applied)
+            let rollbackWarnings = rollback(applied)
             reports = reports.map { report in
                 guard [.moved, .copied].contains(report.outcome) else { return report }
                 return ItemReport(
@@ -265,7 +265,7 @@ struct DSQSharedMigrator {
                 dryRun: false,
                 markerURL: markerURL,
                 items: reports,
-                warnings: ["marker 写入失败：\(error.localizedDescription)"]
+                warnings: ["marker 写入失败：\(error.localizedDescription)"] + rollbackWarnings
             )
         }
 
@@ -328,7 +328,13 @@ struct DSQSharedMigrator {
         return sameVolume ? .moved : .copied
     }
 
-    private func rollback(_ applied: [(item: Item, outcome: Outcome)]) {
+    /// 回滚已应用的项（逆序）。
+    ///
+    /// `.copied`（跨卷）的源已在 `perform` 里删除，因此**只能把目标副本搬回源位置**；
+    /// 删副本会让源与副本同时消失（用户丢歌）。搬回前确认源仍为空，源被占用或
+    /// 搬回失败时**保留副本**并记 warning——绝不覆盖、绝不删除。
+    private func rollback(_ applied: [(item: Item, outcome: Outcome)]) -> [String] {
+        var warnings: [String] = []
         for entry in applied.reversed() {
             switch entry.outcome {
             case .moved:
@@ -336,11 +342,28 @@ struct DSQSharedMigrator {
                     try? fileManager.moveItem(at: entry.item.destination, to: entry.item.source)
                 }
             case .copied:
-                try? fileManager.removeItem(at: entry.item.destination)
+                let source = entry.item.source
+                let destination = entry.item.destination
+                guard !fileManager.fileExists(atPath: source.path) else {
+                    warnings.append("回滚跳过：源路径已被占用，保留副本 \(destination.path)")
+                    continue
+                }
+                do {
+                    try fileManager.createDirectory(
+                        at: source.deletingLastPathComponent(),
+                        withIntermediateDirectories: true
+                    )
+                    try fileManager.moveItem(at: destination, to: source)
+                } catch {
+                    warnings.append(
+                        "回滚搬回失败，保留副本 \(destination.path) → \(source.path)：\(error.localizedDescription)"
+                    )
+                }
             default:
                 break
             }
         }
+        return warnings
     }
 
     // MARK: - 辅助
