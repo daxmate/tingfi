@@ -73,8 +73,8 @@ private final class LoadHarness: PlaybackTrackSourceServing,
 
     /// 「模拟新载入开始」可在哪些边界注入：同步出口 = 立即顶掉代次；async 出口 = 用 gate 挂起。
     enum Stage {
-        case cleanupStopTimer, resolveBookmark, removeFileProtection, openNative,
-             sfbLoad, sfbDuration, configureSession, awaitArtwork, skipSilence
+        case cleanupStopTimer, resolveBookmark, startSecurityScope, removeFileProtection,
+             openNative, sfbLoad, sfbDuration, configureSession, awaitArtwork, skipSilence
     }
 
     private(set) var calls: [Call] = []
@@ -124,6 +124,7 @@ private final class LoadHarness: PlaybackTrackSourceServing,
 
     func startAccessingSecurityScopedResource(_ url: URL) -> Bool {
         calls.append(.startSecurityScope(url.path))
+        enter(.startSecurityScope)
         return startScopeResult
     }
 
@@ -550,7 +551,7 @@ struct PlaybackLoadTrackTests {
 
     // MARK: - 代次 guard（await 边界上新载入开始 → 旧载入必须原地退出）
 
-    @Test("guard#1 cleanup 之后：旧载入不开始解析来源")
+    @Test("代次 guard 1/10（cleanup 之后）：旧载入不开始解析来源")
     func staleLoadStopsAfterCleanup() async throws {
         let f = try LoadFixture()
         let url = try f.makeWAV(named: "g1.wav")
@@ -565,7 +566,7 @@ struct PlaybackLoadTrackTests {
         #expect(!f.contains(.resolveBookmark("s4-g1")))
     }
 
-    @Test("guard#2 bookmark 之后：新代次取消在途载入，不往下走")
+    @Test("代次 guard 2/10（bookmark 解析之后）：新代次取消在途载入，不往下走")
     func staleLoadStopsAfterBookmark() async throws {
         let f = try LoadFixture()
         let url = try f.makeWAV(named: "g2.wav")
@@ -582,7 +583,23 @@ struct PlaybackLoadTrackTests {
         #expect(!f.contains(.ensureSession))
     }
 
-    @Test("guard#3 打开 native 文件之后：旧文件不写回 audioFile")
+    @Test("代次 guard 3/10（bookmark 分支之后）：旧载入不碰文件存在性/路由")
+    func staleLoadStopsAfterBookmarkBranch() async throws {
+        let f = try LoadFixture()
+        let url = try f.makeWAV(named: "g3.wav")
+        f.harness.openNativeResult = try AVAudioFile(forReading: url)
+        f.harness.bookmarkURL = url
+        f.harness.bumpStages = [.startSecurityScope]
+
+        let ok = await f.engine.loadTrack(f.track("s4-g3", at: url))
+
+        #expect(!ok)
+        #expect(f.contains(.startSecurityScope(url.path)))
+        #expect(!f.contains(.removeFileProtection(url.path)))
+        #expect(!f.contains(.openNative(url.path)))
+    }
+
+    @Test("代次 guard 5/10（打开 native 文件之后）：旧文件不写回 audioFile")
     func staleLoadStopsAfterOpenNative() async throws {
         let f = try LoadFixture()
         let url = try f.makeWAV(named: "g3.wav")
@@ -596,7 +613,7 @@ struct PlaybackLoadTrackTests {
         #expect(!f.contains(.ensureSession))
     }
 
-    @Test("guard#4 SFB 载入被顶掉：停掉 SFB 引擎后退出，不置 usingSFBEngine")
+    @Test("代次 guard 4/10（SFB 载入之后）：停掉 SFB 引擎后退出，不置 usingSFBEngine")
     func staleLoadStopsAfterSFBLoad() async throws {
         let f = try LoadFixture()
         let url = f.dir.appendingPathComponent("g4.dsf")
@@ -613,7 +630,7 @@ struct PlaybackLoadTrackTests {
         #expect(!f.contains(.remoteCommands))
     }
 
-    @Test("guard#5 SFB 载入之后：不发布新曲、不装远端命令")
+    @Test("代次 guard 7/10（路由 switch 之后）：不发布新曲、不装远端命令")
     func staleLoadStopsBeforePublishing() async throws {
         let f = try LoadFixture()
         let url = f.dir.appendingPathComponent("g5.dsf")
@@ -632,7 +649,7 @@ struct PlaybackLoadTrackTests {
         #expect(f.engine.playbackState == .loading)
     }
 
-    @Test("guard#6 会话配置之后：不发布 Now Playing")
+    @Test("代次 guard 8/10（会话配置之后）：不发布 Now Playing")
     func staleLoadStopsAfterSessionSetup() async throws {
         let f = try LoadFixture()
         let url = try f.makeWAV(named: "g6.wav")
@@ -648,7 +665,7 @@ struct PlaybackLoadTrackTests {
         #expect(f.engine.playbackState == .loading)
     }
 
-    @Test("guard#7 首图等待之后：不做跳静音起播")
+    @Test("代次 guard 9/10（首图等待之后）：不做跳静音起播")
     func staleLoadStopsAfterArtwork() async throws {
         let f = try LoadFixture()
         let url = try f.makeWAV(named: "g7.wav")
@@ -664,7 +681,7 @@ struct PlaybackLoadTrackTests {
         #expect(!f.contains(.nowPlaying))
     }
 
-    @Test("guard#8 跳静音之后：不发布 Now Playing、不置播放态")
+    @Test("代次 guard 10/10（跳静音之后）：不发布 Now Playing、不置播放态")
     func staleLoadStopsAfterSkipSilence() async throws {
         let f = try LoadFixture()
         let url = try f.makeWAV(named: "g8.wav")
