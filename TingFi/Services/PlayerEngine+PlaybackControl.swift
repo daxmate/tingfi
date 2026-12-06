@@ -14,15 +14,17 @@
     import Foundation
     extension PlayerEngine {
         func setPlaybackRate(_ rate: Double) {
+            // 决策上收纯函数（PlaybackQueuePlans.PlaybackRatePlan，有单测）：这里只落状态。
+            let plan = PlaybackRatePlan(rate: rate, usingSFBEngine: usingSFBEngine)
             currentPlaybackRate = rate
             // rate == 1.0 时 bypass timePitch：AVAudioUnitTimePitch 从非 1.0 切回 1.0 时
             // phase-vocoder 窗口状态残留，rate=1.0 仍走 DSP → 持续失真
             // （2026-08-31 用户实测 0.7→1.0 声音失真）。1.0 本就不需要变速处理，
             // bypass 直通最干净；非 1.0 时恢复 DSP。
-            timePitchNode.auAudioUnit.shouldBypassEffect = (rate == 1.0)
+            timePitchNode.auAudioUnit.shouldBypassEffect = plan.bypassTimePitch
             // engine 未 setup 时设属性也安全：attach 后生效
             timePitchNode.rate = Float(rate)
-            if usingSFBEngine {
+            if plan.resetKaraokeForSFB {
                 // SFB 引擎不支持变速：UI 立即复位显示（否则显示倍速档但实际没变速，
                 // 2026-08-29 审计 #7）。currentPlaybackRate 保留用户值：切回 native 曲目时恢复。
                 AppLog.warn(.general, "⚠️ SFBAudioEngine 暂不支持倍速（Opus/DSD 不变速）——复位跟唱倍速显示")

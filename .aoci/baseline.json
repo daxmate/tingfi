@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-06T05:40:56Z",
+  "updated_at": "2026-12-06T06:19:58Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -5984,9 +5984,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "4ac91aa43bbda5675a9d021cf106d1990552d55536a355c537669121ed4465e7",
-      "size": 263093,
-      "normalized_sha256": "4ac91aa43bbda5675a9d021cf106d1990552d55536a355c537669121ed4465e7"
+      "sha256": "309858d4d5e128c29ca71a0375985ceff83372c10395d76e6e37ba9e2aad1487",
+      "size": 263660,
+      "normalized_sha256": "309858d4d5e128c29ca71a0375985ceff83372c10395d76e6e37ba9e2aad1487"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -8772,6 +8772,12 @@
       "size": 1959,
       "normalized_sha256": "cce70accca365ab34b87591aaa4cd7d6dbc26a63e0f4a92ea7de28359e4fd3a0"
     },
+    "TingFi/Services/PlaybackQueuePlans.swift": {
+      "role": "index",
+      "sha256": "7ba5556b5203a2608ebadce44dbcd1ce4e83cade2abe7df6ca711941e954d9db",
+      "size": 6064,
+      "normalized_sha256": "7ba5556b5203a2608ebadce44dbcd1ce4e83cade2abe7df6ca711941e954d9db"
+    },
     "TingFi/Services/PlaybackRouter.swift": {
       "role": "index",
       "sha256": "2eb2bfe6fa7f6de1764f527d74dd2c121359ac59107ec449e19a0ca83c1d60aa",
@@ -8888,15 +8894,15 @@
     },
     "TingFi/Services/PlayerEngine+PlaybackControl.swift": {
       "role": "index",
-      "sha256": "1e80eedb70f7948d85ec842673f0c8dff6c0bdd3315bf59fd9b9e60800f89f9e",
-      "size": 23141,
-      "normalized_sha256": "1e80eedb70f7948d85ec842673f0c8dff6c0bdd3315bf59fd9b9e60800f89f9e"
+      "sha256": "21a8ea8a81adf7ade6ccc7447c57eff202e3d62f3a2bd75a6d01e3177ee23720",
+      "size": 23355,
+      "normalized_sha256": "21a8ea8a81adf7ade6ccc7447c57eff202e3d62f3a2bd75a6d01e3177ee23720"
     },
     "TingFi/Services/PlayerEngine+Queue.swift": {
       "role": "index",
-      "sha256": "7cf4c2fa6d573e2880f14b4f060ac1cedb1368419bbb781483c3c2ae9d172b55",
-      "size": 19900,
-      "normalized_sha256": "7cf4c2fa6d573e2880f14b4f060ac1cedb1368419bbb781483c3c2ae9d172b55"
+      "sha256": "ee7b88b2536df2e62c8804fa53786022a30af52eff0908979291a1aded4792b2",
+      "size": 21071,
+      "normalized_sha256": "ee7b88b2536df2e62c8804fa53786022a30af52eff0908979291a1aded4792b2"
     },
     "TingFi/Services/PlayerEngine+SFB.swift": {
       "role": "index",
@@ -11820,6 +11826,12 @@
       "size": 6642,
       "normalized_sha256": "dec098b3a9069d7af9e4c7e2a42c88f22f2109a1890aa84c330779e7bb829f87"
     },
+    "TingFiTests/PlaybackQueuePlansTests.swift": {
+      "role": "index",
+      "sha256": "8c827362a85ba55c0f01d3acb3caac5aa5fb2149023696c5d9edda5c397eb7a8",
+      "size": 11723,
+      "normalized_sha256": "8c827362a85ba55c0f01d3acb3caac5aa5fb2149023696c5d9edda5c397eb7a8"
+    },
     "TingFiTests/PlaybackSourceRouteTests.swift": {
       "role": "index",
       "sha256": "a05ffcf7372db3dc0f62ed4418bb62928366ce012863735d012df451303dc893",
@@ -12632,9 +12644,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "d5e6887ae0a4fff132f148e2a0d5cb73767266d4029cd08c468a6b353f44c7a1",
-      "size": 591269,
-      "normalized_sha256": "d5e6887ae0a4fff132f148e2a0d5cb73767266d4029cd08c468a6b353f44c7a1"
+      "sha256": "632858790efc65959d4ade36a9124ee7c52057e44cddf98f9ed52fa9b2169c2b",
+      "size": 592483,
+      "normalized_sha256": "632858790efc65959d4ade36a9124ee7c52057e44cddf98f9ed52fa9b2169c2b"
     },
     "aoci.meta.txt": {
       "role": "index",

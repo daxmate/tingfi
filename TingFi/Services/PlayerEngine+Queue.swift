@@ -76,8 +76,10 @@ extension PlayerEngine {
         // Restore player state on first interaction if not already done
         await ensurePlayerStateRestored()
 
-        playbackQueue = queue.isEmpty ? [track] : queue
-        currentIndex = playbackQueue.firstIndex(where: { $0.stableId == track.stableId }) ?? 0
+        // 决策上收纯函数（PlaybackQueuePlans.QueueReplacePlan，有单测）：这里只落状态。
+        let replacePlan = QueueReplacePlan.make(track: track, queue: queue, isShuffled: isShuffled)
+        playbackQueue = replacePlan.replacedQueue
+        currentIndex = replacePlan.currentIndex
 
         // Explicitly set the current track to ensure UI synchronization
         currentTrack = track
@@ -90,20 +92,25 @@ extension PlayerEngine {
         // 开着随机时，新队列也按随机顺序播（锚 = 用户点的那首；`originalQueue` 仍记**列表原顺序**，
         // 关随机可原样恢复）。2026-09-20 审计：此前 `playTrack` 直接覆盖队列、完全不看 `isShuffled`
         // ⇒ 「开着随机从列表点歌 = 顺序播放」——与真机反馈的随机失效同属一条语义。
-        if isShuffled {
+        // 随机标记由计划带出；shuffle 必须留在 currentTrack / normalize 之后，锚才是用户点的歌。
+        if replacePlan.shouldShuffleAfterReplace {
             shuffleQueue()
         }
 
         let loaded = await loadTrack(track)
         guard loaded else { return }
 
-        if usingSFBEngine && isPlaying {
+        switch QueueAdvancePlan.make(autoplayRequested: true, usingSFBEngine: usingSFBEngine, isPlaying: isPlaying) {
+        case .resumeSFB:
             playbackState = .playing
             startPlaybackTimer()
             updateNowPlayingInfoEnhanced()
             updateWidgetData()
-        } else {
+        case .playNow:
             play()
+        case .markPausedOnly:
+            // playTrack 恒为「接播请求」（autoplayRequested: true），计划不会返回该分支。
+            break
         }
     }
 
@@ -115,23 +122,24 @@ extension PlayerEngine {
         let shouldAutoplay = autoplay ?? isPlaying
 
         // 手动 next：能淡化就走固定 0.4s 短淡化；任何条件不满足都回退原路径。
-        if shouldAutoplay, await attemptManualCrossfade(targetIndex: (currentIndex + 1) % playbackQueue.count) {
+        if shouldAutoplay, await attemptManualCrossfade(
+            targetIndex: QueueTargetIndex.next(queueCount: playbackQueue.count, currentIndex: currentIndex)
+        ) {
             return
         }
 
-        currentIndex = (currentIndex + 1) % playbackQueue.count
+        currentIndex = QueueTargetIndex.next(queueCount: playbackQueue.count, currentIndex: currentIndex)
         let next = playbackQueue[currentIndex]
         let loaded = await loadTrack(next, preservePlaybackTime: false)
         guard loaded else { return }
 
-        if shouldAutoplay {
-            if usingSFBEngine && isPlaying {
-                playbackState = .playing
-                startPlaybackTimer()
-            } else {
-                play()
-            }
-        } else {
+        switch QueueAdvancePlan.make(autoplayRequested: shouldAutoplay, usingSFBEngine: usingSFBEngine, isPlaying: isPlaying) {
+        case .resumeSFB:
+            playbackState = .playing
+            startPlaybackTimer()
+        case .playNow:
+            play()
+        case .markPausedOnly:
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.cancelPendingCompletions()
@@ -153,7 +161,7 @@ extension PlayerEngine {
 
         let wasPlaying = autoplay ?? isPlaying
 
-        if playbackTime > 3.0 {
+        if QueueTargetIndex.previousShouldRestartCurrent(elapsed: playbackTime) {
             await seek(to: 0)
             if !wasPlaying {
                 await MainActor.run {
@@ -168,7 +176,7 @@ extension PlayerEngine {
 
         // 回到上一首 = 用户换曲：取消「播完当前曲停」（>3s 回开头不算换曲，见上面的提前返回）。
         externalTrackSelectionObserver?()
-        let targetIndex = currentIndex > 0 ? currentIndex - 1 : playbackQueue.count - 1
+        let targetIndex = QueueTargetIndex.previous(queueCount: playbackQueue.count, currentIndex: currentIndex)
         if wasPlaying, await attemptManualCrossfade(targetIndex: targetIndex) {
             return
         }
@@ -177,17 +185,16 @@ extension PlayerEngine {
         let loaded = await loadTrack(prev, preservePlaybackTime: false)
         guard loaded else { return }
 
-        if wasPlaying {
-            await MainActor.run {
-                if usingSFBEngine && isPlaying {
-                    playbackState = .playing
-                    startPlaybackTimer()
-                } else {
-                    play()
-                }
-            }
-        } else {
-            await MainActor.run {
+        // 判定必须在同一个 MainActor 跳点内求值：原实现是在 `await MainActor.run` 花括号里读
+        // usingSFBEngine / isPlaying（loadTrack 之后的那次刷新），挪到跳点之前会提前读一个状态。
+        await MainActor.run {
+            switch QueueAdvancePlan.make(autoplayRequested: wasPlaying, usingSFBEngine: usingSFBEngine, isPlaying: isPlaying) {
+            case .resumeSFB:
+                playbackState = .playing
+                startPlaybackTimer()
+            case .playNow:
+                play()
+            case .markPausedOnly:
                 cancelPendingCompletions()
                 stopAllCrossfadeDecks()
                 isPlaying = false
@@ -206,8 +213,12 @@ extension PlayerEngine {
     }
 
     func insertNext(_ track: Track) {
-        let insertIndex = currentIndex + 1
-        playbackQueue.insert(track, at: min(insertIndex, playbackQueue.count))
+        // 插入点上收纯函数（PlaybackQueuePlans.QueueInsertion，有单测）。
+        let insertIndex = QueueInsertion.indexAfterCurrent(
+            currentIndex: currentIndex,
+            queueCount: playbackQueue.count
+        )
+        playbackQueue.insert(track, at: insertIndex)
         // 插到当前曲目之后 = 「下一首」换了 ⇒ 已预载/已排段的无缝下一首必须作废
         invalidatePreloadedNextAfterQueueChange()
     }
@@ -447,20 +458,19 @@ extension PlayerEngine {
             // 随机期间增删队列（addToQueue/insertNext 只改 playbackQueue）的曲目
             // 按 stableId 差集补回队尾，否则关闭随机时这些曲目消失
             // （2026-08-29 审计 #5）。
-            let restoredIds = Set(restoredQueue.map { $0.stableId })
-            let additions = playbackQueue.filter { !restoredIds.contains($0.stableId) }
-            let mergedQueue = restoredQueue + additions
+            // 差集补尾 + 当前曲定位上收纯函数（PlaybackQueuePlans.QueueRestorePlan，有单测）。
+            let restorePlan = QueueRestorePlan.make(
+                restoredQueue: restoredQueue,
+                currentQueue: playbackQueue,
+                currentStableId: currentTrack?.stableId,
+                currentIndex: currentIndex
+            )
 
-            // Find current track in merged queue
-            if let currentTrack = self.currentTrack,
-               let mergedIndex = mergedQueue.firstIndex(where: { $0.stableId == currentTrack.stableId }) {
-                playbackQueue = mergedQueue
-                currentIndex = mergedIndex
-                AppLog.info(.general, "🔀 Original queue restored, current track at index \(mergedIndex)" +
-                    (additions.isEmpty ? "" : ", \(additions.count) shuffled-era additions kept"))
-            } else {
-                playbackQueue = mergedQueue
-                currentIndex = min(currentIndex, max(0, mergedQueue.count - 1))
+            playbackQueue = restorePlan.merged
+            currentIndex = restorePlan.currentIndex
+            if restorePlan.didLocateCurrentTrack {
+                AppLog.info(.general, "🔀 Original queue restored, current track at index \(restorePlan.currentIndex)" +
+                    (restorePlan.additionsCount == 0 ? "" : ", \(restorePlan.additionsCount) shuffled-era additions kept"))
             }
         } catch {
             AppLog.error(.general, "❌ Failed to restore original queue: \(error)")
