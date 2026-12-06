@@ -317,45 +317,24 @@ extension LyricsView {
         }
     }
 
+    /// 距离分级的唯一实现：`LyricsLineEmphasis`（数值表见该文件，**不许在本文件再写 if 链**）。
+    private func emphasis(distance: Int, isActive: Bool, reading: Bool) -> LyricsLineEmphasis.Style {
+        LyricsLineEmphasis.evaluate(
+            distance: distance,
+            isActive: isActive,
+            isReading: reading,
+            karaokeOn: karaoke.isKaraokeOn
+        )
+    }
+
     private func lineColor(distance: Int, isActive: Bool, reading: Bool) -> Color {
-        if karaoke.isKaraokeOn {
-            // 跟唱：当前句主题色，其余正常可见
-            return isActive ? accentColor : .primary.opacity(0.8)
-        }
-        if reading {
-            // 阅读态：全亮、不分级（当前行 accent + 加粗高亮，其余 primary）
-            return isActive ? accentColor : .primary
-        }
-        if isActive {
-            // 当前句用设置中的主题色
-            return accentColor
-        } else if distance <= 1 {
-            return .primary.opacity(0.75)
-        } else if distance <= 2 {
-            return .primary.opacity(0.4)
-        } else {
-            return .primary.opacity(0.18)
-        }
+        let style = emphasis(distance: distance, isActive: isActive, reading: reading)
+        // 当前句用设置中的主题色；其余正文色按档位淡出
+        return style.role == .accent ? accentColor : .primary.opacity(style.opacity)
     }
 
     private func lineOpacity(distance: Int, isActive: Bool, reading: Bool) -> Double {
-        if karaoke.isKaraokeOn {
-            return isActive ? 1.0 : 0.8 // 跟唱：整屏可见，不强淡出
-        }
-        if reading {
-            return 1.0 // 阅读态：整行全亮（关灰度）
-        }
-        if isActive {
-            return 1.0
-        } else if distance <= 1 {
-            return 0.9
-        } else if distance <= 2 {
-            return 0.6
-        } else if distance <= 3 {
-            return 0.3
-        } else {
-            return 0.15  // Show distant lines dimly instead of hiding
-        }
+        emphasis(distance: distance, isActive: isActive, reading: reading).rowOpacity
     }
 
     // MARK: - Plain Lyrics
