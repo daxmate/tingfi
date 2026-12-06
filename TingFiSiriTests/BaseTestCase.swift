@@ -12,6 +12,46 @@
 import AppIntentsTesting
 import XCTest
 
+/// Retry policy for the App Intents test suite.
+///
+/// On the self-hosted runner a contended simulator host makes LinkServices
+/// answer with `LNConnectionErrorCodeOperationFailure` (timeout) or
+/// `XPCConnectionInterrupted`. Those never originate in the app, so one retry
+/// removes the noise without weakening a single assertion: XCTAssert failures
+/// are not thrown, and app-thrown errors fail the match and propagate as-is.
+enum ServiceRetry {
+    /// Delay before the single retry. Overridable so the policy itself can be
+    /// tested without paying the real backoff.
+    static let defaultDelay: UInt64 = 3_000_000_000
+
+    static func run(
+        delayNanoseconds: UInt64 = defaultDelay,
+        _ body: () async throws -> Void
+    ) async throws {
+        do {
+            try await body()
+        } catch {
+            guard isServiceInterruption(error) else { throw error }
+            print("⚠️ App Intents service interruption, retrying once: \(error)")
+            try await Task.sleep(nanoseconds: delayNanoseconds)
+            try await body()
+        }
+    }
+
+    /// Conservative matcher: only LinkServices / XPC transport failures. It
+    /// reads the rendered description because LinkServices surfaces its
+    /// `LNConnectionErrorCode` in localized text rather than a stable domain.
+    static func isServiceInterruption(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        if nsError.domain == NSCocoaErrorDomain, nsError.code == 4097 {
+            return true // NSXPCConnectionInterrupted
+        }
+        let rendered = String(describing: error) + " " + nsError.domain
+        return rendered.contains("LNConnectionError")
+            || rendered.contains("XPCConnectionInterrupted")
+    }
+}
+
 class BaseTestCase: XCTestCase {
     @MainActor
     let app = XCUIApplication()
@@ -108,35 +148,11 @@ class BaseTestCase: XCTestCase {
 
     /// Runs `body`, retrying it once when it failed because the App Intents
     /// service dropped the XPC connection instead of because TingFi
-    /// misbehaved. On the self-hosted runner a contended simulator host makes
-    /// LinkServices answer with `LNConnectionErrorCodeOperationFailure`
-    /// (timeout) or `XPCConnectionInterrupted`; those never originate in the
-    /// app, so one retry removes the noise without weakening a single
-    /// assertion — XCTAssert failures and app-thrown errors still fail here.
+    /// misbehaved. See `ServiceRetry` for the matching rules.
     func retryingOnServiceInterruption(
         _ body: () async throws -> Void
     ) async throws {
-        do {
-            try await body()
-        } catch {
-            guard Self.isServiceInterruption(error) else { throw error }
-            print("⚠️ App Intents service interruption, retrying once: \(error)")
-            try await Task.sleep(nanoseconds: 3_000_000_000)
-            try await body()
-        }
-    }
-
-    /// Conservative matcher: only LinkServices / XPC transport failures. It
-    /// reads the rendered description because LinkServices surfaces its
-    /// `LNConnectionErrorCode` in localized text rather than a stable domain.
-    static func isServiceInterruption(_ error: Error) -> Bool {
-        let nsError = error as NSError
-        if nsError.domain == NSCocoaErrorDomain, nsError.code == 4097 {
-            return true // NSXPCConnectionInterrupted
-        }
-        let rendered = String(describing: error) + " " + nsError.domain
-        return rendered.contains("LNConnectionError")
-            || rendered.contains("XPCConnectionInterrupted")
+        try await ServiceRetry.run(body)
     }
 
     /// Returns Spotlight-indexed songs, forcing a reindex once if the index
