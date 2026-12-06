@@ -116,7 +116,7 @@ final class SyncBrowser: @unchecked Sendable {
     }
 
     /// DNS-SD 回调（已在 `queue` 上）：维护发现集 → 排序后通知调用方。
-    fileprivate func handleBrowseReply(
+    func handleBrowseReply(
         flags: DNSServiceFlags,
         errorCode: DNSServiceErrorType,
         serviceName: UnsafePointer<CChar>?,

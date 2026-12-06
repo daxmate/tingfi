@@ -356,6 +356,10 @@
 		BC2F47EEFD97405FBBE7CFB4 /* PlayHistoryDurationRepairTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE87C86A55954FDD83401086 /* PlayHistoryDurationRepairTests.swift */; };
 		271636D9DB8544339B7EB628 /* LyricsParsingEdgeCaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1E85696FE2F422FAC281435 /* LyricsParsingEdgeCaseTests.swift */; };
 		93DCEFC7B0744B2485E69A84 /* LibraryIndexerParsingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CE65536DD6C43BFAA7C5FA6 /* LibraryIndexerParsingTests.swift */; };
+		AA422BE4E91D4590A8953223 /* AudioSessionEventsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88E0338D4DC14775BD3EB290 /* AudioSessionEventsTests.swift */; };
+		C83D64953985433494B9D828 /* DatabaseReplayGainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 779517A9E3F64137877A2D1C /* DatabaseReplayGainTests.swift */; };
+		207A538A1B324A088AC257D5 /* NowPlayingInfoBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C0B651EC6A4452D8272839D /* NowPlayingInfoBuilderTests.swift */; };
+		287B216713FC452186EB7F86 /* SyncBrowserReplyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38A668DDDCC3450DBA3B1D9D /* SyncBrowserReplyTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -767,6 +771,10 @@
 		FE87C86A55954FDD83401086 /* PlayHistoryDurationRepairTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlayHistoryDurationRepairTests.swift; sourceTree = "<group>"; };
 		C1E85696FE2F422FAC281435 /* LyricsParsingEdgeCaseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricsParsingEdgeCaseTests.swift; sourceTree = "<group>"; };
 		4CE65536DD6C43BFAA7C5FA6 /* LibraryIndexerParsingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryIndexerParsingTests.swift; sourceTree = "<group>"; };
+		88E0338D4DC14775BD3EB290 /* AudioSessionEventsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AudioSessionEventsTests.swift; sourceTree = "<group>"; };
+		779517A9E3F64137877A2D1C /* DatabaseReplayGainTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DatabaseReplayGainTests.swift; sourceTree = "<group>"; };
+		3C0B651EC6A4452D8272839D /* NowPlayingInfoBuilderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NowPlayingInfoBuilderTests.swift; sourceTree = "<group>"; };
+		38A668DDDCC3450DBA3B1D9D /* SyncBrowserReplyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncBrowserReplyTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2008,6 +2016,10 @@
 				FE87C86A55954FDD83401086 /* PlayHistoryDurationRepairTests.swift */,
 				C1E85696FE2F422FAC281435 /* LyricsParsingEdgeCaseTests.swift */,
 				4CE65536DD6C43BFAA7C5FA6 /* LibraryIndexerParsingTests.swift */,
+				88E0338D4DC14775BD3EB290 /* AudioSessionEventsTests.swift */,
+				779517A9E3F64137877A2D1C /* DatabaseReplayGainTests.swift */,
+				3C0B651EC6A4452D8272839D /* NowPlayingInfoBuilderTests.swift */,
+				38A668DDDCC3450DBA3B1D9D /* SyncBrowserReplyTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2704,6 +2716,10 @@
 				BC2F47EEFD97405FBBE7CFB4 /* PlayHistoryDurationRepairTests.swift in Sources */,
 				271636D9DB8544339B7EB628 /* LyricsParsingEdgeCaseTests.swift in Sources */,
 				93DCEFC7B0744B2485E69A84 /* LibraryIndexerParsingTests.swift in Sources */,
+				AA422BE4E91D4590A8953223 /* AudioSessionEventsTests.swift in Sources */,
+				C83D64953985433494B9D828 /* DatabaseReplayGainTests.swift in Sources */,
+				207A538A1B324A088AC257D5 /* NowPlayingInfoBuilderTests.swift in Sources */,
+				287B216713FC452186EB7F86 /* SyncBrowserReplyTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
