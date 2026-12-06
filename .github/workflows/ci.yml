@@ -65,6 +65,62 @@ jobs:
       - name: Check docs reference existing paths
         run: python3 scripts/check-doc-references.py
 
+  duplicate-code:
+    name: Duplicate code (report-only)
+    # 重复代码观察期（2026-12-06 用户拍板）：jscpd 5.4.3 精确克隆扫描，参数固定
+    # min-tokens 50 / min-lines 5 / pattern TingFi/**/*.swift（见 scripts/run-dup-check.sh）。
+    # 统计口径（scripts/dup-gate.py）：macOS↔iOS 对称视图 —— 一对 clone 恰好一侧在
+    # TingFi/Mac/ 下 —— 计为「平台双胞胎」排除；同文件 / 普通跨文件照常计入。
+    # 当前：总重复 2.54%，排除双胞胎后的门禁口径 1.78%。
+    # **本 job 只报告、绝不阻塞**：用户尚未批准 enforce，故 job 级与扫描步骤都
+    # continue-on-error —— 失败（npm 抖动 / 阈值）只报警，不影响 PR 与 main 的红绿。
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Clear stale git locks
+        shell: bash
+        run: |
+          ws="${GITHUB_WORKSPACE:-$PWD}"
+          rm -f "$ws/.git/index.lock" "$ws/.git/shallow.lock" "$ws/.git/HEAD.lock" "$ws/.git/config.lock" 2>/dev/null || true
+      - id: checkout
+        uses: actions/checkout@v7
+        continue-on-error: true
+      - name: Retry checkout (transient git error)
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
+
+      # 口径自测（纯 stdlib python，秒级，不装任何东西）：双胞胎排除 / 同文件计入 /
+      # 超基线红 / 新 clone 红。先跑它，逻辑坏了不必等 npm。
+      - name: Gate logic self-test
+        run: python3 scripts/dup-gate.py --selftest
+
+      - name: Scan duplicates (report-only, never blocks)
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          bash scripts/run-dup-check.sh --report-only 2>&1 | tee /tmp/dup-gate.log
+
+      - name: Write step summary
+        if: always()
+        run: |
+          {
+            echo "## Duplicate code (report-only, non-blocking)"
+            echo ""
+            if [ -f /tmp/dup-gate.log ]; then
+              echo '```'
+              tail -n 20 /tmp/dup-gate.log
+              echo '```'
+            else
+              echo "⚠️ 没有扫描输出（jscpd 未运行）。"
+            fi
+            LINE="$(grep '^DUP-GATE:' /tmp/dup-gate.log 2>/dev/null | tail -1 || true)"
+            if [ -n "$LINE" ]; then
+              echo ""
+              echo "**$LINE**"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
   aoci-coverage:
     name: AOCI coverage (index aligned with code)
     # 覆盖度门禁（2026-12-02 用户拍板）：上面的 hygiene 查「结构位」（段根 / 引用格式），

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-06T10:26:36Z",
+  "updated_at": "2026-12-06T10:36:52Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -17,9 +17,9 @@
     },
     ".github/workflows/ci.yml": {
       "role": "index",
-      "sha256": "5f9d126dfc924dcc15f8e65227692bbe8ee9045b30e10f946b9f05864b23a5a5",
-      "size": 43964,
-      "normalized_sha256": "5f9d126dfc924dcc15f8e65227692bbe8ee9045b30e10f946b9f05864b23a5a5"
+      "sha256": "b91e3bd69cf44ca4e05fd228c96fa22d0a5c7007a957d550e46bb6b3eae77b2f",
+      "size": 46412,
+      "normalized_sha256": "b91e3bd69cf44ca4e05fd228c96fa22d0a5c7007a957d550e46bb6b3eae77b2f"
     },
     ".gitignore": {
       "role": "index",
@@ -5924,9 +5924,9 @@
     },
     "README.md": {
       "role": "index",
-      "sha256": "e76fd297b1396189fb4aca72d2ef73e98dbbf675dfa86fc34a49ed0df63c0b4e",
-      "size": 42823,
-      "normalized_sha256": "e76fd297b1396189fb4aca72d2ef73e98dbbf675dfa86fc34a49ed0df63c0b4e"
+      "sha256": "17194ea5acaa6f256edc894422827cc1a19ecec3e468a334521d23e11b788c27",
+      "size": 42956,
+      "normalized_sha256": "17194ea5acaa6f256edc894422827cc1a19ecec3e468a334521d23e11b788c27"
     },
     "Share/Base.lproj/MainInterface.storyboard": {
       "role": "index",
@@ -12722,9 +12722,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "4af45fa2540c1e433e437a0082813a86634d4bcc2617d28f55821fd697380e4c",
-      "size": 602775,
-      "normalized_sha256": "4af45fa2540c1e433e437a0082813a86634d4bcc2617d28f55821fd697380e4c"
+      "sha256": "5b118c639a1cf48daa465a0df6df8e1cfaaacb2861e2e4be327ed7ebecc0a4ac",
+      "size": 604343,
+      "normalized_sha256": "5b118c639a1cf48daa465a0df6df8e1cfaaacb2861e2e4be327ed7ebecc0a4ac"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -12966,11 +12966,23 @@
       "size": 13656,
       "normalized_sha256": "2511edf10bb662d8f98e2c3c00d32034f64b17b2a25a8bc6b63be23e03a6ff56"
     },
+    "scripts/dup-baseline.json": {
+      "role": "index",
+      "sha256": "3e9dfc5bfaa2dfa0894ed1f2b2016163c807e17498a5856a7af1166654e6ffbc",
+      "size": 5684,
+      "normalized_sha256": "3e9dfc5bfaa2dfa0894ed1f2b2016163c807e17498a5856a7af1166654e6ffbc"
+    },
     "scripts/dup-detector/selftest/main.swift": {
       "role": "index",
       "sha256": "414cfc47710551159214f2a29201e6a56c34460981817ef6785e926dfb56ba2d",
       "size": 4494,
       "normalized_sha256": "414cfc47710551159214f2a29201e6a56c34460981817ef6785e926dfb56ba2d"
+    },
+    "scripts/dup-gate.py": {
+      "role": "index",
+      "sha256": "574088808562b423982111b129b2249bafe1ff75640a0f025f6682c02f62f0d1",
+      "size": 19974,
+      "normalized_sha256": "574088808562b423982111b129b2249bafe1ff75640a0f025f6682c02f62f0d1"
     },
     "scripts/gen-character-maps.sh": {
       "role": "index",
@@ -13097,6 +13109,12 @@
       "sha256": "972950a0ae8ab8be1adc9eab1750da6bc8dda2b48254e1c58fde561256232fec",
       "size": 650,
       "normalized_sha256": "972950a0ae8ab8be1adc9eab1750da6bc8dda2b48254e1c58fde561256232fec"
+    },
+    "scripts/run-dup-check.sh": {
+      "role": "index",
+      "sha256": "6e0ed3ecd28b90f64218c8fb4ea1c1369da7d9707c163e7e054a24533ef0b465",
+      "size": 2240,
+      "normalized_sha256": "6e0ed3ecd28b90f64218c8fb4ea1c1369da7d9707c163e7e054a24533ef0b465"
     },
     "scripts/run-dup-detector-tests.sh": {
       "role": "index",
