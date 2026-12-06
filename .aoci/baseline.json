@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-06T04:46:35Z",
+  "updated_at": "2026-12-06T04:51:57Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -10772,9 +10772,9 @@
     },
     "TingFiSiriTests/BaseTestCase.swift": {
       "role": "index",
-      "sha256": "c23c8db651c833347f92bc121db198407f3fa9ce86597385066a23e98f773268",
-      "size": 5441,
-      "normalized_sha256": "c23c8db651c833347f92bc121db198407f3fa9ce86597385066a23e98f773268"
+      "sha256": "0da981c7479ee063511899fb7226da47b64ce9d6a626852e1e7536623bcb214c",
+      "size": 5936,
+      "normalized_sha256": "0da981c7479ee063511899fb7226da47b64ce9d6a626852e1e7536623bcb214c"
     },
     "TingFiSiriTests/EntityQueryTests.swift": {
       "role": "index",
@@ -10787,6 +10787,12 @@
       "sha256": "ba0535cf3eca39821be5a1d0dd022674591502c3e1d78f134a74b05647df45b2",
       "size": 4005,
       "normalized_sha256": "ba0535cf3eca39821be5a1d0dd022674591502c3e1d78f134a74b05647df45b2"
+    },
+    "TingFiSiriTests/ServiceRetryTests.swift": {
+      "role": "index",
+      "sha256": "be9c9803b018989001f3c7a8ac18cc22f8c28c671d868b0bb9d02a06c53f39ff",
+      "size": 2847,
+      "normalized_sha256": "be9c9803b018989001f3c7a8ac18cc22f8c28c671d868b0bb9d02a06c53f39ff"
     },
     "TingFiSiriTests/SpotlightTests.swift": {
       "role": "index",
@@ -12614,9 +12620,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "7a28d8824a1726ac41d2e6fcb284e1f87a0d9016bb5803de4029e56e8b4a1e66",
-      "size": 588980,
-      "normalized_sha256": "7a28d8824a1726ac41d2e6fcb284e1f87a0d9016bb5803de4029e56e8b4a1e66"
+      "sha256": "0b454e227cfe47733e457dc4cd0f6457c39e59c3f879771b969b41cc5d89a2ec",
+      "size": 589629,
+      "normalized_sha256": "0b454e227cfe47733e457dc4cd0f6457c39e59c3f879771b969b41cc5d89a2ec"
     },
     "aoci.meta.txt": {
       "role": "index",
