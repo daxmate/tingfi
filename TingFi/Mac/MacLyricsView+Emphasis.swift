@@ -76,7 +76,9 @@ struct LyricLineEmphasis: ViewModifier, Animatable {
                 )
             )
             .foregroundColor(mainColor)
-            .shadow(color: shadowColor, radius: shadowRadius)
+            // 空阴影不进修饰符：radius 0 / clear 时挂的是「不产生任何像素」的图层参数，
+            // 每行最多 3 个、每拍都参与合成树；不挂与挂透明阴影逐像素一致（见 LyricGlowShadow）。
+            .modifier(LyricGlowShadow(radius: shadowRadius, color: shadowColor, enabled: drawsShadow))
     }
 
     /// 插值字体：emphasis 逐帧传入（`LyricsCenterMetrics.fontSize` 是分段线性插值），
@@ -171,7 +173,31 @@ struct LyricLineEmphasis: ViewModifier, Animatable {
         return accent.opacity(0.5 * Double(lyricEmphasisProgress(emphasis)))
     }
 
+    /// 是否真的需要 `.shadow`：radius 量化后为 0（emphasis ≤ 0.66 段）或颜色 clear（跟唱）时
+    /// 阴影不产生任何可见像素 —— 直接不挂修饰符。判据只读本类已有的两个派生值，不改公式。
+    private var drawsShadow: Bool {
+        guard !karaoke, shadowRadius > 0 else { return false }
+        return lyricEmphasisProgress(emphasis) > 0
+    }
 }
+
+/// 条件挂载的 `.shadow`：`enabled == false` 时渲染结果与「挂一个透明空阴影」逐像素一致
+/// （radius 0 不模糊、颜色 clear 不着色），但不再给每行每帧留一份阴影合成参数。
+struct LyricGlowShadow: ViewModifier {
+    let radius: CGFloat
+    let color: Color
+    let enabled: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if enabled {
+            content.shadow(color: color, radius: radius)
+        } else {
+            content
+        }
+    }
+}
+
 /// 译文行强调：与主行同一套路（节点值照旧：当前 16 / 距离 1 14 / 更远 13；
 /// 跟唱 当前 16 / 其余 14），字号与颜色都按 emphasis 插值、字号 ×fontScale。
 /// 整行透明度/缩放仍由行容器统一施加。
@@ -388,25 +414,13 @@ struct LyricRow: View, Equatable {
         // 行强调由播放 tick 驱动的 body 重算得出（不是用户事件）→ 靠 .animation(value:) 触发，
         // 与滚屏共用同一条曲线（不要再套 withAnimation）
         .animation(MacLyricsView.lyricAnimation, value: emphasis)
-        .background(
-            GeometryReader { rowProxy in
-                Color.clear
-                    .onAppear {
-                        recordCenter(rowProxy)
-                    }
-                    .onChange(
-                        of: rowProxy.frame(in: .named(LyricsCenterMetrics.coordinateSpaceName)).midY
-                    ) { _, _ in
-                        recordCenter(rowProxy)
-                    }
-                    // 行「变高亮」本身就是几何可能变化的时刻（字号 / padding 档位变了），
-                    // 只靠 midY onChange 会漏掉「本轮刚成为高亮行」这一拍 → docked 模式下一条日志都没有。
-                    .onChange(of: isActive) { _, active in
-                        guard active else { return }
-                        recordCenter(rowProxy)
-                    }
+        // 几何探针**只挂高亮行**：非高亮行的读数本来就被 recordCenter 的 `guard isActive` 丢弃，
+        // 却仍要为每行实例化一个 GeometryReader 并监听 midY。高亮切换时探针挂载即 onAppear 记录一次。
+        .background {
+            if isActive {
+                ActiveRowCenterProbe(probe: probe, viewportHeight: viewportHeight)
             }
-        )
+        }
         .contentShape(Rectangle())
         // 单击行：跟唱模式 = 跳转 / 等选终点 = 设 B（决策统一走 KaraokeController.clickLine）；
         // 普通模式 = 跳到该行播放（KaraokeController.seekToLyricLine）并恢复自动跟随。
@@ -425,11 +439,33 @@ struct LyricRow: View, Equatable {
             }
         }
     }
+}
 
-    /// 行内几何探针：写入实测偏移（供落定后重锚判定）。
-    private func recordCenter(_ rowProxy: GeometryProxy) {
-        guard isActive else { return }
-        // 实测整行 frame（含 padding / 译文 / 罗马音）：占位与诊断都用它，不再靠档位公式估算
+// MARK: - 高亮行几何探针
+
+/// 高亮行几何探针：写入实测偏移 / 行高（供「落定后重锚」判定与诊断）。
+///
+/// 只在 `isActive` 时由 `LyricRow` 挂载 —— 非高亮行完全不实例化 `GeometryReader`。
+/// 语义与改前 `MacLyricsView.recordCenter` 完全一致：仍然写 `probe.delta` / `probe.rowHeight`，
+/// 仍然在 onAppear（= 行首次出现 / 刚变高亮时探针挂载）与 midY 变化时记录。
+struct ActiveRowCenterProbe: View {
+    let probe: LyricsCenterMetrics.Probe
+    let viewportHeight: CGFloat
+
+    var body: some View {
+        GeometryReader { rowProxy in
+            Color.clear
+                .onAppear { record(rowProxy) }
+                .onChange(
+                    of: rowProxy.frame(in: .named(LyricsCenterMetrics.coordinateSpaceName)).midY
+                ) { _, _ in
+                    record(rowProxy)
+                }
+        }
+    }
+
+    /// 实测整行 frame（含 padding / 译文 / 罗马音）：占位与诊断都用它，不再靠档位公式估算。
+    private func record(_ rowProxy: GeometryProxy) {
         let frame = rowProxy.frame(in: .named(LyricsCenterMetrics.coordinateSpaceName))
         probe.delta = frame.midY - viewportHeight / 2
         probe.rowHeight = frame.height
