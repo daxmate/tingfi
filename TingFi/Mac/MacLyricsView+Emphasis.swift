@@ -81,13 +81,16 @@ struct LyricLineEmphasis: ViewModifier, Animatable {
 
     /// 插值字体：emphasis 逐帧传入（`LyricsCenterMetrics.fontSize` 是分段线性插值），
     /// 字重不可插值 → 按阈值切换；`reading` 时字号固定为正常大小那一档。
+    @MainActor
     static func lineFont(
         emphasis: Double,
         karaoke: Bool,
         reading: Bool,
         fontScale: CGFloat
     ) -> Font {
-        .system(
+        // 走 `CachedFont`（@MainActor，TingFiMac target only）：同一 size + weight 复用同一个
+        // `Font` 值，避免每次 SwiftUI 重建再生成一份字体（2026-12-05 逐帧开销背景）。
+        CachedFont.system(
             size: LyricsCenterMetrics.fontSize(
                 emphasis: emphasis,
                 karaoke: karaoke,
@@ -155,9 +158,12 @@ struct LyricLineEmphasis: ViewModifier, Animatable {
     }
 
     /// 阴影：只有 0.66 → 1.0 段出现（1.0 → 半径 20 / accent 0.5，节点之下 → 0 / clear）
+    /// 阴影半径量化到 1pt 整数档：原值逐帧插值 20 → 0（连续小数）→ 量化后 21 个整数档；
+    /// 两端 20 / 0 保持不变。阴影是渲染参数，与字号解耦，1pt 档视觉无差别。
     private var shadowRadius: CGFloat {
         guard !karaoke else { return 0 }
-        return CGFloat(lyricLerp(emphasis, [(1.0, 20), (0.66, 0)]))
+        let radius = lyricLerp(emphasis, [(1.0, 20), (0.66, 0)])
+        return radius.rounded()
     }
 
     private var shadowColor: Color {
@@ -206,6 +212,7 @@ struct LyricTranslationEmphasis: ViewModifier, Animatable {
     }
 
     /// 插值字体：emphasis 逐帧传入（字号表按分段线性插值）。
+    @MainActor
     static func font(
         emphasis: Double,
         karaoke: Bool,
@@ -213,7 +220,8 @@ struct LyricTranslationEmphasis: ViewModifier, Animatable {
         fontScale: CGFloat,
         tier: Tier
     ) -> Font {
-        .system(size: fontSize(
+        // 同主行：走 `CachedFont` 复用同一 `Font` 值。
+        CachedFont.system(size: fontSize(
             emphasis: emphasis,
             karaoke: karaoke,
             reading: reading,

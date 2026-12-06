@@ -42,19 +42,38 @@ enum LyricsCenterMetrics {
     /// 居中几何测量用的命名坐标空间。
     static let coordinateSpaceName = "lyrics"
 
+    /// 字号量化步长（pt）。
+    ///
+    /// 为什么需要（2026-12-06 实测）：CoreText 对**每个唯一字号**各缓存一份字体与字形轮廓
+    /// （TFPFont / CGFont / cacheStrike / THVARTable），进程级不回收；而高亮字号是逐帧连续插值的
+    /// 小数，macOS 全屏歌词播放 11 分钟 CGPath 1,978 → 13,836（约 1,078/分钟）。
+    /// 量化到 0.5pt 的整数倍 → 唯一字号数被「档位跨度 / 0.5」封顶，缓存条目随之有界。
+    /// 0.5pt 在 16–26pt 区间内肉眼不可辨，视觉只表现为档位之间少几次分档。
+    static let fontSizeQuantum: CGFloat = 0.5
+
+    /// 量化到 `fontSizeQuantum` 的整数倍（乘完 fontScale 之后调用，保证输出全是步长整数倍）。
+    static func quantizedFontSize(_ value: CGFloat) -> CGFloat {
+        let quantum = fontSizeQuantum
+        return (value / quantum).rounded() * quantum
+    }
+
     /// 高亮行字号（× fontScale）：分段线性插值（节点 = 改前的静态档位值）。
     /// 普通 1.0 → 26 / 0.66 → 19 / 0.40 及更远 → 16；跟唱 1.0 → 22 / 0.66 及更远 → 19。
     /// ⚠️ 逐帧插值是视觉要求（高亮行平滑放大 / 缩小），居中靠滚动时机 + 落定后重锚。
+    /// 返回前量化到 `fontSizeQuantum`（见该常量：封顶 CoreText 的字体 / 字形缓存条目）。
     static func fontSize(emphasis: Double, karaoke: Bool, fontScale: CGFloat) -> CGFloat {
         let base = karaoke
             ? lerp(emphasis, [(1.0, 22), (0.66, 19)])
             : lerp(emphasis, [(1.0, 26), (0.66, 19), (0.40, 16)])
-        return CGFloat(base) * fontScale
+        return quantizedFontSize(CGFloat(base) * fontScale)
     }
 
     /// 阅读态（普通模式手动滚动后）字号 = 正常大小下一档（19），不随距离分级。
+    /// 同样量化（fontScale 非整数时 19 × scale 会落在步长之间）。
     static func fontSize(emphasis: Double, karaoke: Bool, reading: Bool, fontScale: CGFloat) -> CGFloat {
-        reading ? 19 * fontScale : fontSize(emphasis: emphasis, karaoke: karaoke, fontScale: fontScale)
+        reading
+            ? quantizedFontSize(19 * fontScale)
+            : fontSize(emphasis: emphasis, karaoke: karaoke, fontScale: fontScale)
     }
 
     /// 行上下内边距（点，不乘 fontScale）：普通分段线性插值 1.0 → 24 / 0.66 及更远 → 16；跟唱 18。

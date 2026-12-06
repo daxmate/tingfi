@@ -36,17 +36,18 @@ struct LyricsCenterMetricsFontSizeTests {
         #expect(LyricsCenterMetrics.fontSize(emphasis: 0.66, karaoke: true, fontScale: 1.0) == 19)
     }
 
-    @Test("字号 × fontScale：1.0 / 1.33")
+    @Test("字号 × fontScale：1.0 / 1.33（量化到 0.5pt）")
     func scaled() {
         #expect(LyricsCenterMetrics.fontSize(emphasis: 1.0, karaoke: false, fontScale: 1.0) == 26)
-        #expect(abs(LyricsCenterMetrics.fontSize(emphasis: 1.0, karaoke: false, fontScale: 1.33) - 34.58) < 0.001)
-        #expect(LyricsCenterMetrics.fontSize(emphasis: 1.0, karaoke: false, fontScale: 1.33) == 26 * 1.33)
+        // 26 × 1.33 = 34.58 → 量化到最近的 0.5 整数倍 = 34.5
+        #expect(LyricsCenterMetrics.fontSize(emphasis: 1.0, karaoke: false, fontScale: 1.33) == 34.5)
     }
 
-    @Test("阅读态字号 = 正常大小下一档（19）× fontScale")
+    @Test("阅读态字号 = 正常大小下一档（19）× fontScale（量化到 0.5pt）")
     func readingTier() {
         #expect(LyricsCenterMetrics.fontSize(emphasis: 1.0, karaoke: false, reading: true, fontScale: 1.0) == 19)
-        #expect(LyricsCenterMetrics.fontSize(emphasis: 0.66, karaoke: false, reading: true, fontScale: 1.33) == 19 * 1.33)
+        // 19 × 1.33 = 25.27 → 量化 = 25.5
+        #expect(LyricsCenterMetrics.fontSize(emphasis: 0.66, karaoke: false, reading: true, fontScale: 1.33) == 25.5)
     }
 }
 
@@ -104,5 +105,83 @@ struct LyricsCenterMetricsTopInsetTests {
     func tinyViewport() {
         #expect(LyricsCenterMetrics.topInset(viewportHeight: 80, rowHalfHeight: 40) == 0)
         #expect(LyricsCenterMetrics.topInset(viewportHeight: 60, rowHalfHeight: 40) == 0)
+    }
+}
+
+
+// MARK: - 字号量化（2026-12-06：封顶 CoreText 字体 / 字形缓存）
+
+struct LyricsCenterMetricsFontQuantizationTests {
+    /// 端点必须保持：量化不得把现有静态档位挪走（fontScale = 1.0 时档位本身就是 0.5 的整数倍）。
+    @Test("端点保持：普通 1.0 → 26 / 0.66 → 19 / 0.40 → 16；跟唱 1.0 → 22 / 0.66 → 19（fontScale 1.0）")
+    func endpointsPreserved() {
+        #expect(LyricsCenterMetrics.fontSize(emphasis: 1.0, karaoke: false, fontScale: 1.0) == 26)
+        #expect(LyricsCenterMetrics.fontSize(emphasis: 0.66, karaoke: false, fontScale: 1.0) == 19)
+        #expect(LyricsCenterMetrics.fontSize(emphasis: 0.40, karaoke: false, fontScale: 1.0) == 16)
+        #expect(LyricsCenterMetrics.fontSize(emphasis: 1.0, karaoke: true, fontScale: 1.0) == 22)
+        #expect(LyricsCenterMetrics.fontSize(emphasis: 0.66, karaoke: true, fontScale: 1.0) == 19)
+        // 阅读态同样落在 19
+        #expect(LyricsCenterMetrics.fontSize(emphasis: 1.0, karaoke: false, reading: true, fontScale: 1.0) == 19)
+    }
+
+    /// fontScale 非整数时端点会落在步长之间：先乘 fontScale 再量化（任务口径），
+    /// 因此偏移不超过半个步长（0.25pt）。
+    @Test("端点 × fontScale 1.3：乘完再量化，偏移 ≤ 0.25pt")
+    func endpointsScaled() {
+        let quantum = LyricsCenterMetrics.fontSizeQuantum
+        let cases: [(Double, Bool, CGFloat)] = [
+            (1.0, false, 26 * 1.3),
+            (0.66, false, 19 * 1.3),
+            (0.40, false, 16 * 1.3),
+            (1.0, true, 22 * 1.3),
+            (0.66, true, 19 * 1.3),
+        ]
+        for (emphasis, karaoke, raw) in cases {
+            let size = LyricsCenterMetrics.fontSize(emphasis: emphasis, karaoke: karaoke, fontScale: 1.3)
+            #expect(abs(size - raw) <= quantum / 2 + 1e-9)
+        }
+    }
+
+    /// 量化不只在端点成立：任意 emphasis × 任意 fontScale 的输出都必须是步长整数倍。
+    @Test("任意 emphasis / fontScale 的输出都是 fontSizeQuantum 的整数倍")
+    func alwaysQuantized() {
+        let quantum = LyricsCenterMetrics.fontSizeQuantum
+        for fontScale in [1.0, 1.3, 0.87, 1.15] as [CGFloat] {
+            for step in 0 ... 100 {
+                let emphasis = Double(step) / 100
+                for karaoke in [false, true] {
+                    for reading in [false, true] {
+                        let size = LyricsCenterMetrics.fontSize(
+                            emphasis: emphasis,
+                            karaoke: karaoke,
+                            reading: reading,
+                            fontScale: fontScale
+                        )
+                        let steps = size / quantum
+                        #expect(abs(steps - steps.rounded()) < 1e-6, "emphasis=\(emphasis) scale=\(fontScale) size=\(size)")
+                    }
+                }
+            }
+        }
+    }
+
+    /// 有界性（本次 bug 的回归防线）：CoreText 对**每个唯一字号**缓存一份字体 + 字形轮廓，
+    /// 进程级不回收。修复前字号逐帧连续插值 → 唯一值无界（实测 11 分钟 +1,078 个 CGPath/分钟）；
+    /// 量化后唯一值数 = 字号跨度 / 步长 + 1：
+    ///   普通 16…26 跨 10pt → 上限 21；跟唱 19…22 跨 3pt → 上限 7。
+    /// 这条断言钉的就是「CoreText 缓存条目上限」，不是视觉。
+    @Test("有界性：emphasis 0→1 扫 1000 步，唯一字号数 ≤ 21（跟唱 ≤ 7）")
+    func uniqueFontSizesBounded() {
+        var normal = Set<CGFloat>()
+        var karaoke = Set<CGFloat>()
+        for step in 0 ... 1000 {
+            let emphasis = Double(step) / 1000
+            normal.insert(LyricsCenterMetrics.fontSize(emphasis: emphasis, karaoke: false, fontScale: 1.0))
+            karaoke.insert(LyricsCenterMetrics.fontSize(emphasis: emphasis, karaoke: true, fontScale: 1.0))
+        }
+        // 16…26 每 0.5pt 一档 = 21 个（量化后的硬上限；修复前为 1001 个连续值）
+        #expect(normal.count <= 21)
+        #expect(normal.count == 21)
+        #expect(karaoke.count <= 7)
     }
 }
