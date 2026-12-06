@@ -266,6 +266,70 @@ extension DatabaseManager {
         ) {
             LegacyTrackMigrationGate.markCompleted()
         }
+
+        // 存量播放时长一次性封顶（2026-12-06）：旧记账把暂停空闲计入时长，
+        // 存量行明显超过曲目本身。本方法自开事务，必须在上面的事务之外执行；
+        // 失败只记警告、不阻断启动（完成门未置位，下次启动重试，封顶幂等）。
+        do {
+            try repairInflatedPlayHistoryDurationsIfNeeded()
+        } catch {
+            AppLog.warn(.migration, "⚠️ 播放时长修复失败（下次启动重试）：\(error)")
+        }
+    }
+
+    /// 历史播放时长一次性封顶：把超过「曲目时长 × 1.1」的存量行压到上限，
+    /// 同一事务内为受影响行写 sync outbox（跨端一致），事务提交后才置完成门。
+    ///
+    /// internal 供测试直接调用；defaults 可注入独立 suite。
+    func repairInflatedPlayHistoryDurationsIfNeeded(defaults: UserDefaults = .standard) throws {
+        guard !PlayHistoryDurationClampGate.isCompleted(defaults: defaults) else { return }
+
+        var clampedCount = 0
+        try write { db in
+            // 孤儿历史（track 不存在）与曲目时长缺失的行无从判断，不参与封顶。
+            let rows = try Row.fetchAll(db, sql: """
+            SELECT ph.id, ph.track_stable_id, ph.played_at, ph.play_duration_ms, t.duration_ms
+            FROM play_history ph
+            JOIN track t ON t.stable_id = ph.track_stable_id
+            WHERE t.duration_ms IS NOT NULL AND t.duration_ms > 0
+              AND ph.play_duration_ms > t.duration_ms * \(PlayHistoryDurationCap.numerator) / \(PlayHistoryDurationCap.denominator)
+            """)
+
+            for row in rows {
+                guard let id: Int64 = row["id"],
+                      let currentMs: Int64 = row["play_duration_ms"],
+                      let trackDurationMs: Int64 = row["duration_ms"],
+                      let clamped = PlayHistoryDurationCap.clamped(
+                          currentMs: currentMs,
+                          trackDurationMs: trackDurationMs
+                      )
+                else { continue }
+
+                try db.execute(
+                    sql: "UPDATE play_history SET play_duration_ms = ? WHERE id = ?",
+                    arguments: [clamped, id]
+                )
+                let snapshot = SyncPlayHistorySnapshot(
+                    trackStableId: row["track_stable_id"],
+                    playedAt: row["played_at"],
+                    playDurationMs: clamped
+                )
+                try SyncChangeLogStore.record(
+                    db,
+                    entity: .playHistory,
+                    rowKey: snapshot.rowKey,
+                    op: .upsert,
+                    payloadJSON: try SyncSnapshotCodec.encode(snapshot)
+                )
+                clampedCount += 1
+            }
+        }
+
+        // 整个事务提交成功后才置门；0 行受影响也置门（避免每次启动重复扫描）。
+        PlayHistoryDurationClampGate.markCompleted(defaults: defaults)
+        if clampedCount > 0 {
+            AppLog.info(.migration, "🧹 播放时长修复：封顶 \(clampedCount) 条历史会话")
+        }
     }
 
     /// 一次性清理「子文件夹当作歌单」遗留 schema（幂等）。步骤与顺序：

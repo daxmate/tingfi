@@ -106,3 +106,43 @@ struct IdentityCensus: Equatable, Sendable {
             + "danglingFavorite=\(danglingFavorite) danglingItem=\(danglingItem)"
     }
 }
+
+// MARK: - 历史播放时长封顶（一次性修复，2026-12-06）
+
+/// 「历史播放时长按曲目时长 × 1.1 封顶」一次性修复的完成门。
+///
+/// 背景：旧记账在暂停 → 切歌/停止时把暂停空闲时间也计入上一首时长，
+/// 存量行因此明显超过曲目本身长度。修复只跑一次；成功后置位，失败
+/// （事务未提交）不置位，下次启动重试（封顶幂等）。
+enum PlayHistoryDurationClampGate {
+    static let completionKey = "database.playHistoryDurationClamp.v1"
+
+    static func isCompleted(defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: completionKey)
+    }
+
+    static func markCompleted(defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: completionKey)
+    }
+}
+
+/// 播放时长封顶计算的唯一实现（纯函数，生产迁移与测试共用）。
+///
+/// 口径：曲目实际时长 × 1.1（用户拍板；近似修正，接受极少数单曲循环
+/// 超长会话被低估）。整数运算避免浮点边界抖动。
+enum PlayHistoryDurationCap {
+    static let numerator: Int64 = 11
+    static let denominator: Int64 = 10
+
+    /// 封顶上限；曲目时长缺失/非正 → nil（无从判断，保持原值）。
+    static func cap(trackDurationMs: Int64?) -> Int64? {
+        guard let trackDurationMs, trackDurationMs > 0 else { return nil }
+        return trackDurationMs * numerator / denominator
+    }
+
+    /// 需要封顶时返回新时长，否则 nil（未超限 / 无封顶上限）。
+    static func clamped(currentMs: Int64, trackDurationMs: Int64?) -> Int64? {
+        guard let limit = cap(trackDurationMs: trackDurationMs) else { return nil }
+        return currentMs > limit ? limit : nil
+    }
+}
