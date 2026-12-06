@@ -60,4 +60,37 @@ struct ArtworkCacheCostTests {
         let tiny = makeImage(width: 1, height: 1)
         #expect(ArtworkManager.decodedByteCost(of: tiny) >= 1)
     }
+
+    /// iOS 侧有一种 UIImage **没有** CGImage：以 CIImage 为后端（`UIImage(ciImage:)`）。
+    /// 此时 cost 必须走回落口径 `size × scale` 的平方 × 4，而不是返回 0
+    /// （0 会让 NSCache 完全不计额度，totalCostLimit 再次形同虚设）。
+    @Test("无 CGImage（CIImage 后端）时回落 size × scale 的平方 × 4")
+    func costFallsBackWithoutCGImage() throws {
+        let image = UIImage(ciImage: CIImage(color: .red).cropped(to: CGRect(x: 0, y: 0, width: 8, height: 8)))
+
+        // 前提核对：只有真的没有 CGImage，这条用例才落在回落分支上
+        #expect(image.cgImage == nil)
+        #expect(image.size == CGSize(width: 8, height: 8))
+        #expect(image.scale == 1)
+
+        let expected = Int(image.size.width * image.scale * image.size.height * image.scale * 4)
+        #expect(expected == 8 * 8 * 4) // 256：像素数 × RGBA8
+        #expect(ArtworkManager.decodedByteCost(of: image) == expected)
+        #expect(ArtworkManager.decodedByteCost(of: image) >= 1)
+    }
+
+    /// 生产入口本身（`getThumbnail` 的两条路径都只调它）：入共享缩略图缓存，
+    /// 覆盖「实例方法 → 静态实现」这层转接。
+    @Test("实例入口 storeThumbnail 把图写入共享缩略图缓存")
+    @MainActor
+    func storeThumbnailWritesSharedCache() {
+        let manager = ArtworkManager.shared
+        let image = makeImage(width: 32, height: 24)
+        let key = "thumb-instance-\(UUID().uuidString)" as NSString
+
+        manager.storeThumbnail(image, forKey: key)
+
+        #expect(manager.thumbnailCache.object(forKey: key) === image)
+        manager.thumbnailCache.removeObject(forKey: key)
+    }
 }

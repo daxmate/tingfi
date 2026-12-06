@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-06T15:05:33Z",
+  "updated_at": "2026-12-06T15:17:45Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -10892,9 +10892,9 @@
     },
     "TingFiTests/ArtworkCacheCostTests.swift": {
       "role": "index",
-      "sha256": "a13d0db11df2cc48fe73e49605a30e90d5f2aa46ea343cdc9bc4e1171334ff60",
-      "size": 2664,
-      "normalized_sha256": "a13d0db11df2cc48fe73e49605a30e90d5f2aa46ea343cdc9bc4e1171334ff60"
+      "sha256": "563726f9fce50d6671d24bf303fc0b238348ae5982d6e353ef241234a87afb80",
+      "size": 4381,
+      "normalized_sha256": "563726f9fce50d6671d24bf303fc0b238348ae5982d6e353ef241234a87afb80"
     },
     "TingFiTests/ArtworkCacheEncodingTests.swift": {
       "role": "index",
@@ -12728,9 +12728,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "2e2327e92230885e66d0226c6bb64921aa7ba32145e84005dd0686f4461618bb",
-      "size": 606504,
-      "normalized_sha256": "2e2327e92230885e66d0226c6bb64921aa7ba32145e84005dd0686f4461618bb"
+      "sha256": "c19e0508db0a782b2a702fd3fbc28920c31f75cd04ceacbf6d4786881786a6f7",
+      "size": 606688,
+      "normalized_sha256": "c19e0508db0a782b2a702fd3fbc28920c31f75cd04ceacbf6d4786881786a6f7"
     },
     "aoci.meta.txt": {
       "role": "index",
