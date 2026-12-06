@@ -26,9 +26,7 @@ extension MacLyricsView {
             karaoke: karaoke.isKaraokeOn,
             fontScale: fontScale
         )
-        // 阅读态（用户拍板 2026-10-12）：普通模式用户手动滚动后，整页关距离分级「灰度」+ 正常字号，
-        // 直到回中（isFollowing 恢复 true）。跟唱模式不受影响（reading 恒 false）。
-        let reading = !karaoke.isKaraokeOn && !isFollowing
+        // 阅读态（reading）在 `lyricRow` 内按同一表达式求值（减少本函数传参，见该函数注释）。
         return GeometryReader { geometry in
             let centerInset = measuredInset ?? LyricsCenterMetrics.topInset(
                 viewportHeight: geometry.size.height,
@@ -76,7 +74,6 @@ extension MacLyricsView {
                                     index: index,
                                     isActive: isActive,
                                     distance: distance,
-                                    reading: reading,
                                     viewportHeight: geometry.size.height
                                 )
                                 .equatable()
@@ -300,10 +297,14 @@ extension MacLyricsView {
         index: Int,
         isActive: Bool,
         distance: Int,
-        reading: Bool,
         viewportHeight: CGFloat
     ) -> LyricRow {
-        LyricRow(
+        // 阅读态（用户拍板 2026-10-12）：普通模式用户手动滚动后，整页关距离分级「灰度」+ 正常字号，
+        // 直到回中（isFollowing 恢复 true）。跟唱模式不受影响（reading 恒 false）。
+        // 在这里求值而不是由 `syncedView` 传参：同一表达式、同一时刻（父视图 body 求值期），
+        // 同时把该函数的参数降到 5 个（swiftlint function_parameter_count）。
+        let reading = !karaoke.isKaraokeOn && !isFollowing
+        return LyricRow(
             line: line,
             index: index,
             isActive: isActive,
