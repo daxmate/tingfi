@@ -31,6 +31,109 @@
         func stopSFBAudio() { sfbAudioManager.stop() }
     }
 
+    /// 载入链「曲目来源」出口的注入缝（S4，仅 iOS）。
+    ///
+    /// `performLoadTrack` 的 bookmark 解析、security-scoped 资源、文件存在性 / 文件保护、
+    /// native 直开与解码源准备都落在这条协议上。生产 conformance = 引擎自身
+    /// （`loadSourceSeam` 为 nil 时 `(loadSourceSeam ?? self)` 直达原方法 / 单例），零行为变化。
+    @MainActor
+    protocol PlaybackTrackSourceServing: AnyObject {
+        func resolveBookmarkForTrack(_ track: Track) async -> URL?
+        func startAccessingSecurityScopedResource(_ url: URL) -> Bool
+        func stopAccessingSecurityScopedResource(_ url: URL)
+        func fileExists(atPath path: String) -> Bool
+        /// 去掉文件保护（原 `try? setAttributes([.protectionKey: .none])` 段，失败静默）。
+        func removeFileProtection(at url: URL)
+        /// S3 起 internal 的原生直读实现即 witness（qos 保留原签名）。
+        func openNativeAudioFile(at url: URL, qos: DispatchQoS.QoSClass) async throws -> AVAudioFile
+        /// 解码路由的「只准备、不落地」出口（原样返回 source / format / duration）。
+        func prepareDecodedSource(
+            at url: URL,
+            track: Track,
+            wasUsingSFBEngine: Bool
+        ) async throws -> (source: DecodedTrackSource, format: AVAudioFormat, duration: TimeInterval)
+    }
+
+    extension PlayerEngine: PlaybackTrackSourceServing {
+        func resolveBookmarkForTrack(_ track: Track) async -> URL? {
+            await LibraryIndexer.shared.resolveBookmarkForTrack(track)
+        }
+
+        func startAccessingSecurityScopedResource(_ url: URL) -> Bool {
+            url.startAccessingSecurityScopedResource()
+        }
+
+        func stopAccessingSecurityScopedResource(_ url: URL) {
+            url.stopAccessingSecurityScopedResource()
+        }
+
+        func fileExists(atPath path: String) -> Bool {
+            FileManager.default.fileExists(atPath: path)
+        }
+
+        func removeFileProtection(at url: URL) {
+            try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.none],
+                                                   ofItemAtPath: url.path)
+        }
+        // openNativeAudioFile / prepareDecodedSource：既有 internal 实现即 witness，无需胶水。
+    }
+
+    /// 载入链「引擎交接」出口的注入缝（S4，仅 iOS）。
+    ///
+    /// SFB 起停与读回、SFB→native 的会话 / 引擎复位、native 会话按格式配置。
+    /// 生产 conformance = 引擎自身（`engineHandoffSeam` 为 nil 时落回原方法 / 管理器）。
+    @MainActor
+    protocol PlaybackEngineHandoffServing: AnyObject {
+        func sfbLoadAndPlay(url: URL) async throws
+        func sfbStop()
+        var sfbDuration: TimeInterval { get }
+        var sfbIsPlaying: Bool { get }
+        func configureAudioSession(for format: AVAudioFormat) async
+        func resetAudioSessionForNative() async
+        func resetAudioEngineForNative()
+    }
+
+    extension PlayerEngine: PlaybackEngineHandoffServing {
+        func sfbLoadAndPlay(url: URL) async throws {
+            try await sfbAudioManager.loadAndPlay(url: url)
+        }
+
+        func sfbStop() { sfbAudioManager.stop() }
+
+        var sfbDuration: TimeInterval { sfbAudioManager.duration }
+        var sfbIsPlaying: Bool { sfbAudioManager.isPlaying }
+        // configureAudioSession / resetAudioSessionForNative / resetAudioEngineForNative：
+        // 既有 internal 实现即 witness，无需胶水。
+    }
+
+    /// 载入链「收尾 / 装配」出口的注入缝（S4，仅 iOS）。
+    ///
+    /// 换曲时的淡化收尾、封面门控、跳静音起播、跟唱复位。生产 conformance = 引擎自身
+    /// （`loadFinishingSeam` 为 nil 时落回原方法 / KaraokeController）。
+    @MainActor
+    protocol PlaybackLoadFinishingServing: AnyObject {
+        func cancelCrossfade(restoreGain: Bool)
+        func awaitFirstArtworkForCurrentTrack() async
+        func applySkipSilenceStartIfNeeded(track: Track, url: URL) async
+        func karaokeResetForNewTrack()
+    }
+
+    extension PlayerEngine: PlaybackLoadFinishingServing {
+        /// 生产实现：原样转调跟唱控制器（performLoadTrack 之外的调用方不变）。
+        func karaokeResetForNewTrack() { KaraokeController.shared.resetForNewTrack() }
+        // cancelCrossfade / awaitFirstArtworkForCurrentTrack / applySkipSilenceStartIfNeeded：
+        // 既有 internal 实现即 witness，无需胶水。
+    }
+
+    private extension PlayerEngine {
+        /// 历史结算出口：注入的 telemetry 若实现 `PlaybackPauseStopPublishing` 就用它，
+        /// 否则落回引擎自身（与 pause / stop 的 `pauseStopTelemetry` 同判据；那个是别的
+        /// 文件私有，这里按同一口径单独留一份）。生产 = 引擎自身 → PlayHistoryRecorder.shared。
+        var loadHistorySink: any PlaybackPauseStopPublishing {
+            (transportDependencies.telemetry as? any PlaybackPauseStopPublishing) ?? self
+        }
+    }
+
     extension PlayerEngine {
         func setPlaybackRate(_ rate: Double) {
             // 决策上收纯函数（PlaybackQueuePlans.PlaybackRatePlan，有单测）：这里只落状态。
@@ -90,13 +193,15 @@
             AppLog.info(.general, "🔄 Starting load process for: \(track.title)")
 
             // 切歌：清 AB 行号（保留跟唱模式/速度/单句循环）
-            KaraokeController.shared.resetForNewTrack()
+            (loadFinishingSeam ?? self).karaokeResetForNewTrack()
 
             // 换曲前先收掉交叉淡化（出曲尾音不再保留）。
-            cancelCrossfade(restoreGain: false)
+            (loadFinishingSeam ?? self).cancelCrossfade(restoreGain: false)
             // Play history: settle the outgoing session before the engine is torn
             // down, while the live position is still readable.
-            PlayHistoryRecorder.shared.playbackEnded(track: currentTrack, at: nowPlayingElapsedTime())
+            // 出口走既有注入（Q7/PauseStop），位置取注入的 telemetry（生产 = 引擎自身）。
+            loadHistorySink.recordPlaybackEnded(track: currentTrack,
+                                                at: transportDependencies.telemetry.nowPlayingElapsedTime())
 
             // Stop current playback and clean up
             await cleanupCurrentPlayback(resetTime: !preservePlaybackTime)
@@ -124,7 +229,7 @@
             do {
                 // Stop accessing previous security-scoped resource if any
                 if let previousURL = currentSecurityScopedURL {
-                    previousURL.stopAccessingSecurityScopedResource()
+                    (loadSourceSeam ?? self).stopAccessingSecurityScopedResource(previousURL)
                     currentSecurityScopedURL = nil
                     AppLog.info(.general, "🔓 Stopped accessing previous security-scoped resource")
                 }
@@ -132,7 +237,7 @@
                 // Check if this is an external file with a bookmark (file may have moved)
                 var url: URL
 
-                if let resolvedURL = await LibraryIndexer.shared.resolveBookmarkForTrack(track) {
+                if let resolvedURL = await (loadSourceSeam ?? self).resolveBookmarkForTrack(track) {
                     guard isCurrentLoad(generation) else { return false }
 
                     // Bookmark found and resolved - use the current location
@@ -140,7 +245,7 @@
                     url = resolvedURL
 
                     // Start accessing security-scoped resource for external files
-                    guard url.startAccessingSecurityScopedResource() else {
+                    guard (loadSourceSeam ?? self).startAccessingSecurityScopedResource(url) else {
                         AppLog.error(.general, "❌ Failed to start accessing security-scoped resource")
                         throw PlayerError.fileNotFound
                     }
@@ -156,10 +261,9 @@
                 guard isCurrentLoad(generation) else { return false }
 
                 // Remove file protection to prevent background stalls
-                try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.none],
-                                                       ofItemAtPath: url.path)
+                (loadSourceSeam ?? self).removeFileProtection(at: url)
 
-                guard FileManager.default.fileExists(atPath: url.path) else {
+                guard (loadSourceSeam ?? self).fileExists(atPath: url.path) else {
                     // D3 打点：失败分支不再只有 fileNotFound —— 把库内 path 原文、当前
                     // Documents 前缀与存在性结果一起落盘，重装类问题好一眼定位。
                     // 2026-09-22 曲库文件夹化：打点补全**绝对 URL + 相对路径 + 曲库根**
@@ -187,9 +291,9 @@
                     do {
                         try Task.checkCancellation()
                         // Delegate to SFBAudioEngine（B1b 起只剩 DSD：dsf/dff）
-                        try await sfbAudioManager.loadAndPlay(url: url)
+                        try await (engineHandoffSeam ?? self).sfbLoadAndPlay(url: url)
                         guard isCurrentLoad(generation) else {
-                            sfbAudioManager.stop()
+                            (engineHandoffSeam ?? self).sfbStop()
                             return false
                         }
                         usingSFBEngine = true
@@ -205,8 +309,8 @@
                         // Note: SFBAudioEngine now handles its own native EQ setup
 
                         // Sync duration from SFB engine
-                        duration = sfbAudioManager.duration
-                        isPlaying = sfbAudioManager.isPlaying
+                        duration = (engineHandoffSeam ?? self).sfbDuration
+                        isPlaying = (engineHandoffSeam ?? self).sfbIsPlaying
                         AppLog.info(.general, "🔄 PlayerEngine duration synced from SFBAudioEngine: \(duration)s")
 
                         AppLog.info(.general, "✅ Delegated to SFBAudioEngine: \(url.lastPathComponent)")
@@ -228,7 +332,8 @@
                         audioFile = preloadedAudioFile
                         AppLog.info(.general, "⚡ Using preloaded native audio file: \(url.lastPathComponent)")
                     } else {
-                        let loadedAudioFile = try await openNativeAudioFile(at: url, qos: .userInitiated)
+                        let loadedAudioFile = try await (loadSourceSeam ?? self)
+                            .openNativeAudioFile(at: url, qos: .userInitiated)
                         guard isCurrentLoad(generation) else { return false }
                         audioFile = loadedAudioFile
                     }
@@ -244,7 +349,7 @@
                     // 否则 play() 会误以为还在 native 文件上。
                     audioFile = nil
                     // 只准备、不落地：旧载入被取消时不能把解码源留在属性上。
-                    let prepared = try await prepareDecodedSource(
+                    let prepared = try await (loadSourceSeam ?? self).prepareDecodedSource(
                         at: url, track: track, wasUsingSFBEngine: wasUsingSFBEngine
                     )
                     guard isCurrentLoad(generation) else { return false }
@@ -280,17 +385,17 @@
                     // XPC calls plus a full engine rebuild per song - the main
                     // source of UI freezes when starting a song.
                     if wasUsingSFBEngine {
-                        await resetAudioSessionForNative()
-                        resetAudioEngineForNative()
+                        await (engineHandoffSeam ?? self).resetAudioSessionForNative()
+                        (engineHandoffSeam ?? self).resetAudioEngineForNative()
                     }
 
                     // Activate the final route before building the graph. In a
                     // CarPlay launch, the inactive session can still report the
                     // phone speaker's format; constructing against that format and
                     // then activating CarPlay can crash AVAudioEngine.
-                    ensureAudioSessionSetup()
+                    transportDependencies.audioSession.ensureAudioSessionSetup()
                     do {
-                        try activateAudioSession()
+                        try transportDependencies.audioSession.activateAudioSession()
                     } catch {
                         AppLog.warn(.general, "⚠️ Could not activate native audio session before graph setup: \(error)")
                     }
@@ -298,33 +403,33 @@
                     // 用上方 guard 绑定的局部 audioFile，不用属性强解包：中间隔了
                     // await resetAudioSessionForNative()，并发 loadTrack 失败路径可能把
                     // 属性置 nil（2026-08-29 审计 #2）。
-                    await configureAudioSession(for: audioFile.processingFormat)
-                    ensureAudioEngineSetup(with: audioFile.processingFormat)
+                    await (engineHandoffSeam ?? self).configureAudioSession(for: audioFile.processingFormat)
+                    transportDependencies.audioGraph.ensureAudioEngineSetup(with: audioFile.processingFormat)
                 }
 
                 guard isCurrentLoad(generation) else { return false }
 
                 // Ensure remote commands are set up for Control Center
-                ensureRemoteCommandsSetup()
+                transportDependencies.telemetry.ensureRemoteCommandsSetup()
 
                 // Force immediate Control Center update with new track info and reset timing.
                 // 首次发布前有界等封面（≤500ms）：CarPlay 多数只在元数据变化时读一次，
                 // 先发无图信息再补图 = 一路空白。超时则用兜底图先发，真图到位后走补发。
-                await awaitFirstArtworkForCurrentTrack()
+                await (loadFinishingSeam ?? self).awaitFirstArtworkForCurrentTrack()
                 guard isCurrentLoad(generation) else { return false }
                 // 切曲跳静音（默认关）：只调本曲起播位置；SFB 引擎在 loadAndPlay 内已起播，跳过。
                 if !preservePlaybackTime, !usingSFBEngine, decodedSource == nil {
                     // 解码路由与迁移前的 SFB 行为对齐：不走 native 的跳静音起播调整。
-                    await applySkipSilenceStartIfNeeded(track: track, url: url)
+                    await (loadFinishingSeam ?? self).applySkipSilenceStartIfNeeded(track: track, url: url)
                     guard isCurrentLoad(generation) else { return false }
                 }
                 lastControlCenterUpdate = 0
-                updateNowPlayingInfoEnhanced()
+                transportDependencies.telemetry.updateNowPlayingInfoEnhanced()
 
                 playbackState = usingSFBEngine && isPlaying ? .playing : .stopped
                 if usingSFBEngine && isPlaying {
-                    startPlaybackTimer()
-                    updateWidgetData()
+                    transportDependencies.telemetry.startPlaybackTimer()
+                    transportDependencies.telemetry.updateWidgetData()
                 }
                 isLoadingTrack = false
                 return true

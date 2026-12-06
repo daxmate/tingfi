@@ -51,6 +51,16 @@ class PlayerEngine: NSObject {
         /// 播放清理出口的注入缝（S3）。nil = 生产路径：三个出口落回引擎自身。
         /// 只由测试写入；生产实例永远为 nil。
         @ObservationIgnored var teardownSeam: (any PlaybackTeardownServing)?
+
+        /// 载入链「曲目来源」出口的注入缝（S4）。nil = 生产路径：落回引擎自身。
+        /// 只由测试写入；生产实例永远为 nil。
+        @ObservationIgnored var loadSourceSeam: (any PlaybackTrackSourceServing)?
+
+        /// 载入链「引擎交接」出口的注入缝（S4）。nil = 生产路径：落回引擎自身。
+        @ObservationIgnored var engineHandoffSeam: (any PlaybackEngineHandoffServing)?
+
+        /// 载入链「收尾/装配」出口的注入缝（S4）。nil = 生产路径：落回引擎自身。
+        @ObservationIgnored var loadFinishingSeam: (any PlaybackLoadFinishingServing)?
     #endif
 
     var currentTrack: Track? {

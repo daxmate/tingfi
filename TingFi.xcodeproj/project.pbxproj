@@ -368,6 +368,7 @@
 		067FE970B2CB48F68BB1B3FE /* PlaybackQueuePlansTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FABCB39F13B2474CACDADD09 /* PlaybackQueuePlansTests.swift */; };
 		4357828CE0934A7585F42A4A /* PlayerEngineQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0823121291814C3683212D84 /* PlayerEngineQueueTests.swift */; };
 		172C59A390AC497BBAA94BAA /* PlaybackControlTeardownTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2AA0887E39C47108C7EA1BE /* PlaybackControlTeardownTests.swift */; };
+		FD544109E5BA40568F115A2E /* PlaybackLoadTrackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A514014F4A1A4171A1528BB6 /* PlaybackLoadTrackTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -791,6 +792,7 @@
 		FABCB39F13B2474CACDADD09 /* PlaybackQueuePlansTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackQueuePlansTests.swift; sourceTree = "<group>"; };
 		0823121291814C3683212D84 /* PlayerEngineQueueTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlayerEngineQueueTests.swift; sourceTree = "<group>"; };
 		E2AA0887E39C47108C7EA1BE /* PlaybackControlTeardownTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackControlTeardownTests.swift; sourceTree = "<group>"; };
+		A514014F4A1A4171A1528BB6 /* PlaybackLoadTrackTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackLoadTrackTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2046,6 +2048,7 @@
 				FABCB39F13B2474CACDADD09 /* PlaybackQueuePlansTests.swift */,
 				0823121291814C3683212D84 /* PlayerEngineQueueTests.swift */,
 				E2AA0887E39C47108C7EA1BE /* PlaybackControlTeardownTests.swift */,
+				A514014F4A1A4171A1528BB6 /* PlaybackLoadTrackTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2754,6 +2757,7 @@
 				067FE970B2CB48F68BB1B3FE /* PlaybackQueuePlansTests.swift in Sources */,
 				4357828CE0934A7585F42A4A /* PlayerEngineQueueTests.swift in Sources */,
 				172C59A390AC497BBAA94BAA /* PlaybackControlTeardownTests.swift in Sources */,
+				FD544109E5BA40568F115A2E /* PlaybackLoadTrackTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
