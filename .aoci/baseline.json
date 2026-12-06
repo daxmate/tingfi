@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-06T05:28:18Z",
+  "updated_at": "2026-12-06T05:40:56Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -12632,9 +12632,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "56dc6924d9d75ac7430c76ea33d9f1f865fc43e3f6f965e17b5a6061d69997b4",
-      "size": 591262,
-      "normalized_sha256": "56dc6924d9d75ac7430c76ea33d9f1f865fc43e3f6f965e17b5a6061d69997b4"
+      "sha256": "d5e6887ae0a4fff132f148e2a0d5cb73767266d4029cd08c468a6b353f44c7a1",
+      "size": 591269,
+      "normalized_sha256": "d5e6887ae0a4fff132f148e2a0d5cb73767266d4029cd08c468a6b353f44c7a1"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -12830,9 +12830,9 @@
     },
     "scripts/coverage-baseline.json": {
       "role": "index",
-      "sha256": "25ae539c7d6f4f5e68ed0743263c69f66e36aa53debfd09186ca67ed6566aa4b",
-      "size": 711,
-      "normalized_sha256": "25ae539c7d6f4f5e68ed0743263c69f66e36aa53debfd09186ca67ed6566aa4b"
+      "sha256": "48018add0be65ad62c8f07920d2c021a61d320af2eceef5a21c1ce64f41d5039",
+      "size": 839,
+      "normalized_sha256": "48018add0be65ad62c8f07920d2c021a61d320af2eceef5a21c1ce64f41d5039"
     },
     "scripts/coverage-gate.py": {
       "role": "index",
