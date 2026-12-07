@@ -280,6 +280,11 @@ jobs:
       - name: Device detection self-test
         run: python3 scripts/detect-device-test.py
 
+      # flake salvage 脚本自测（纯 stdlib，约 0.2s）：解析器一旦退化成「永远解析不到失败用例」，
+      # salvage 会静默失效、假红照旧 —— 故把 selftest 放进 CI（同上面判据自测的做法）。
+      - name: Flake salvage self-test
+        run: python3 scripts/ci-test-retry.py --selftest
+
       - name: Lint (swiftlint)
         run: swiftlint lint
 
@@ -305,6 +310,10 @@ jobs:
       # （本机已验证等价命令：iPhone 17 Pro 上 xcodebuild test 全绿，9 tests / 2 suites）
       - name: Test (xcodebuild test, iOS simulator)
         id: test
+        # continue-on-error：单个用例抖动不再让整条 job 立刻红。step 的 outcome 仍是 failure，
+        # 由下面「Retry failed tests (flake salvage)」整轮重跑、「Fail if unresolved tests」
+        # 决定最终红绿；恢复的用例会打 ::warning title=Flaky test:: 注解（不静默）。
+        continue-on-error: true
         run: |
           set -o pipefail
           # 用 UDID 而不是设备名：同名设备（含已删运行时的僵尸设备）会让 xcodebuild 抽错，报 Invalid connectionUUID。
@@ -314,6 +323,8 @@ jobs:
             exit 1
           fi
           echo "Using simulator: $DEVICE"
+          # 供 flake salvage 步骤复用同一个 UDID（重跑不能再抽一次，可能抽到另一个设备）
+          echo "device=$DEVICE" >> "$GITHUB_OUTPUT"
           # 自托管 runner 的 job 临时目录可能残留上一轮同名 result bundle；
           # xcodebuild 遇到已存在的 -resultBundlePath 会直接失败。
           rm -rf "$RUNNER_TEMP/tingfi-tests.xcresult"
@@ -334,11 +345,73 @@ jobs:
             $SPM_ARGS \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/xcodebuild-ios.log
 
+      # ── flake salvage（2026-12-07 用户要求「先做 CI 中的 flake」）─────────────
+      # 首跑失败不再直接判 job 红：解析失败用例 -> **整轮重跑**（同一套参数）-> 只有仍失败才红。
+      # 分类：recovered = 首跑失败 − 重跑失败；stillFailing = 重跑失败集（重跑新增的失败一并算红）。
+      # 恢复的用例打 ::warning title=Flaky test:: 注解（不静默）。脚本自测：
+      # python3 scripts/ci-test-retry.py --selftest
+      #
+      # ⚠️ 为什么整轮重跑而不是按用例重跑（2026-12-07 实测，Xcode 27.2 + Swift Testing）：
+      #   xcodebuild test -only-testing:TingFiTests/ActionButtonStyleTests/defaultsToIcon()
+      #     -> Executed 0 tests（退出码仍是 0 = 假绿）
+      #   xcodebuild test -only-testing:TingFiTests/CarPlayLyricsTests/currentLineTextPicksActiveLine()
+      #     -> Executed 0 tests
+      #   xcodebuild -enumerate-tests 给的是 TingFi/TingFiTests/Suite/case()：
+      #     带 plan 前缀直接 exit 70，带 bundle 前缀仍是 0 执行。
+      # 所以 base 命令原样执行（其中 -only-testing:TingFiTests 是 CI 实测跑全量的），
+      # 且脚本必须校验「重跑真的执行了测试」，否则 exit 1 —— 绝不把 0 执行当恢复。
+      - name: Retry failed tests (flake salvage)
+        id: salvage
+        if: steps.test.outcome == 'failure'
+        run: |
+          set -o pipefail
+          # 复用 Test 步骤解析出的 UDID，避免重跑抽到另一个模拟器
+          DEVICE="${{ steps.test.outputs.device }}"
+          if [ -z "$DEVICE" ]; then
+            echo "::error title=Flake salvage::Test 步骤未产出模拟器 UDID，无法精确重跑"
+            exit 1
+          fi
+          # 重跑参数必须与上面的 Test 步骤保持一致（改一处须同步改另一处）。
+          SPM_ARGS="-skipPackageUpdates"
+          if [ "$RUNNER_ENVIRONMENT" = "self-hosted" ]; then
+            SPM_ARGS="-clonedSourcePackagesDirPath $HOME/spm-cache/tingfi/SourcePackagesShared $SPM_ARGS"
+          fi
+          # 重跑日志写独立文件（脚本内为 $RUNNER_TEMP/xcodebuild-retry-N.log），
+          # 不动 /tmp/xcodebuild-ios.log —— 零警告步骤读的是首跑日志，追加会让口径失真。
+          python3 scripts/ci-test-retry.py \
+            --result "$RUNNER_TEMP/tingfi-tests.xcresult" \
+            --log /tmp/xcodebuild-ios.log \
+            --report "$RUNNER_TEMP/flake-report.json" \
+            --github-output "$GITHUB_OUTPUT" \
+            --summary-file "$GITHUB_STEP_SUMMARY" \
+            --annotations \
+            --initial-failed \
+            --max-attempts 1 \
+            -- xcodebuild test \
+              -project TingFi.xcodeproj \
+              -scheme TingFi \
+              -destination "platform=iOS Simulator,id=$DEVICE" \
+              -derivedDataPath build/DerivedData \
+              -only-testing:TingFiTests \
+              -enableCodeCoverage YES \
+              $SPM_ARGS \
+              CODE_SIGNING_ALLOWED=NO
+
+      # 唯一决定 swift job 红绿的地方。salvage 非 success（仍有失败 / 无法判定用例 /
+      # 重试命令本身出错）一律红——「证明不了恢复」按失败算，绝不静默变绿。
+      - name: Fail if unresolved tests
+        if: steps.test.outcome == 'failure' && steps.salvage.outcome != 'success'
+        run: |
+          echo "::error title=Tests failed::重试后仍有失败（或重试无法证明已恢复）——见 Step summary / flake-report artifact"
+          exit 1
+
       # 覆盖率闸门（2026-12-05 Q5）：总行覆盖只降不升 + Services/Sync 新增行 diff 覆盖 >= 60%。
       # 口径 / 基线更新 / 校准流程见 docs/coverage-gate.md；基线值只在 scripts/coverage-baseline.json。
       # 测试红时 job 已红，本步不再制造第二条噪声（if: always() + 显式看 outcome）。
       - name: Coverage gate (xccov + baseline)
-        if: always() && steps.test.outcome == 'success'
+        # flake 恢复（salvage 判定全部恢复）时仍需量覆盖率；口径不变（xccov + 同一基线），
+        # 只是结果包换成重试产出的那个（首跑失败时覆盖数据可能只覆盖部分用例）。
+        if: always() && (steps.test.outcome == 'success' || steps.salvage.outputs.all-recovered == 'true')
         env:
           # push: 上一个提交（新分支/首推为全 0 → 脚本打印 SKIP，只查总覆盖）；
           # PR: 目标分支 sha；workflow_dispatch: 空 → 同样 SKIP diff。
@@ -346,6 +419,13 @@ jobs:
         run: |
           set -euo pipefail
           RESULT="$RUNNER_TEMP/tingfi-tests.xcresult"
+          # 覆盖率口径不变：优先用首跑结果包（它覆盖了所有跑到过的用例；重试包只有被重跑的那几个，
+          # 直接拿来测总覆盖会假性变低）。只有首跑结果包缺失时才退回重试包。
+          SALVAGE_RESULT="${{ steps.salvage.outputs.last-result }}"
+          if [ ! -d "$RESULT" ] && [ -n "$SALVAGE_RESULT" ] && [ -d "$SALVAGE_RESULT" ]; then
+            RESULT="$SALVAGE_RESULT"
+            echo "首跑结果包缺失，覆盖率改用重试结果包：$RESULT"
+          fi
           REPORT="$RUNNER_TEMP/coverage-report.json"
           if [ ! -d "$RESULT" ]; then
             echo "❌ 未生成 xcresult（$RESULT）：覆盖率无法测量，按失败处理" | tee -a /tmp/coverage-gate.log
@@ -386,6 +466,45 @@ jobs:
             exit 1
           fi
           echo "✅ 无源码/工程级编译警告"
+
+      # 测试结果可视化（2026-12-07）：不论红绿都把「首跑结果 / flake 恢复 / 仍失败」写进
+      # Step Summary，并把 flake-report.json 当 artifact 留档（小文件，缺失不报错）。
+      # 失败时的可见性：Test 步骤 annotation（失败用例）+ 本步 summary（全清单）+
+      # salvage 步骤的 Flaky test warning（恢复的用例）。
+      - name: Publish test summary
+        if: always()
+        env:
+          TEST_OUTCOME: ${{ steps.test.outcome }}
+          SALVAGE_OUTCOME: ${{ steps.salvage.outcome }}
+        run: |
+          {
+            echo "## Swift tests (iOS simulator)"
+            echo ""
+            echo "- Test step: ${TEST_OUTCOME:-not-run}"
+            if [ -n "${SALVAGE_OUTCOME:-}" ]; then
+              echo "- Flake salvage: ${SALVAGE_OUTCOME}"
+            fi
+            if [ -d "$RUNNER_TEMP/tingfi-tests.xcresult" ]; then
+              echo ""
+              echo "<details><summary>xcresult summary</summary>"
+              echo ""
+              echo '```json'
+              xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/tingfi-tests.xcresult" --format json 2>/dev/null | head -c 4000 || echo "（summary 读取失败）"
+              echo ""
+              echo '```'
+              echo ""
+              echo "</details>"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload flake report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flake-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/flake-report.json
+          if-no-files-found: ignore
+          retention-days: 7
 
   # 本地同步 harness（无模拟器 · swiftc 直编）
   #
@@ -797,6 +916,11 @@ jobs:
           PROBE
 
       - name: Test (xcodebuild test, TingFiSiri scheme, iOS simulator)
+        id: test
+        # continue-on-error：「App not present」/ AppIntents 注册抖动不再直接判红，
+        # 交给下面 salvage 步骤重跑一次；最终红绿由「Fail if unresolved tests」决定。
+        # （probe 判定不兼容时本步整个跳过 -> outcome=skipped，后续 salvage/fail 也跳过。）
+        continue-on-error: true
         if: steps.probe.outputs.compatible == 'true'
         run: |
           set -o pipefail
@@ -809,19 +933,107 @@ jobs:
             exit 1
           fi
           echo "Using simulator: $DEVICE"
+          # 供 flake salvage 复用同一个 UDID
+          echo "device=$DEVICE" >> "$GITHUB_OUTPUT"
+          # 安装态预检（2026-12-07）：Siri 集成的常见假红是「App not present」——多数是
+          # 模拟器 boot 没完成就起测。bootstatus -b 会按需启动并等到就绪；超时只 warning
+          # 不阻断（真实故障仍由测试本身报红，不能让预检自己变成新的假红源）。
+          xcrun simctl bootstatus "$DEVICE" -b >/dev/null 2>&1 \
+            || echo "::warning title=Simulator boot::bootstatus 未在限时内就绪，继续尝试测试"
           # SPM：只用 Package.resolved 版本，禁止联网更新；自托管复用持久包目录（首次从 SwiftPM 全局缓存克隆）
           SPM_ARGS="-skipPackageUpdates"
           if [ "$RUNNER_ENVIRONMENT" = "self-hosted" ]; then
             SPM_ARGS="-clonedSourcePackagesDirPath $HOME/spm-cache/tingfi/SourcePackagesShared $SPM_ARGS"
           fi
+          # 自托管 runner 的 job 临时目录可能残留上一轮同名 result bundle
+          rm -rf "$RUNNER_TEMP/tingfi-siri-tests.xcresult"
           # tee 落盘供下一步零容忍警告检测；pipefail 保证 xcodebuild 失败不被管道吞掉
           xcodebuild test \
             -project TingFi.xcodeproj \
             -scheme TingFiSiri \
             -destination "platform=iOS Simulator,id=$DEVICE" \
             -derivedDataPath build/DerivedDataSiri \
+            -resultBundlePath "$RUNNER_TEMP/tingfi-siri-tests.xcresult" \
             $SPM_ARGS \
             2>&1 | tee /tmp/xcodebuild-siri.log   # 不能加 CODE_SIGNING_ALLOWED=NO：跳过重签名会让 AppIntentsTesting 报 803（Customer build）
+
+      # ── flake salvage（Siri 版，2026-12-07）───────────────────────────────
+      # 与 swift job 同一套脚本：整轮重跑（per-test -only-testing 在本项目工具链下不生效，
+      # 见 swift job 那段实测说明），跑绿即记为 flake，仍红才判红。
+      # TingFiSiriTests 的常见假红是整包不产出用例结果（「App not present」/ AppIntents
+      # 注册抖动）→ 加 --rerun-all-on-parse-failure：解析不到具体用例时也允许整轮重跑一次。
+      - name: Retry failed tests (flake salvage)
+        id: salvage
+        if: steps.probe.outputs.compatible == 'true' && steps.test.outcome == 'failure'
+        run: |
+          set -o pipefail
+          DEVICE="${{ steps.test.outputs.device }}"
+          if [ -z "$DEVICE" ]; then
+            echo "::error title=Flake salvage::Test 步骤未产出模拟器 UDID，无法重跑"
+            exit 1
+          fi
+          SPM_ARGS="-skipPackageUpdates"
+          if [ "$RUNNER_ENVIRONMENT" = "self-hosted" ]; then
+            SPM_ARGS="-clonedSourcePackagesDirPath $HOME/spm-cache/tingfi/SourcePackagesShared $SPM_ARGS"
+          fi
+          # 参数与上面的 Test 步骤一致（同样不加 CODE_SIGNING_ALLOWED=NO，原因见那行注释）。
+          python3 scripts/ci-test-retry.py \
+            --result "$RUNNER_TEMP/tingfi-siri-tests.xcresult" \
+            --log /tmp/xcodebuild-siri.log \
+            --report "$RUNNER_TEMP/flake-report-siri.json" \
+            --github-output "$GITHUB_OUTPUT" \
+            --summary-file "$GITHUB_STEP_SUMMARY" \
+            --annotations \
+            --initial-failed \
+            --max-attempts 1 \
+            --rerun-all-on-parse-failure \
+            -- xcodebuild test \
+              -project TingFi.xcodeproj \
+              -scheme TingFiSiri \
+              -destination "platform=iOS Simulator,id=$DEVICE" \
+              -derivedDataPath build/DerivedDataSiri \
+              $SPM_ARGS
+
+      - name: Fail if unresolved tests
+        if: steps.probe.outputs.compatible == 'true' && steps.test.outcome == 'failure' && steps.salvage.outcome != 'success'
+        run: |
+          echo "::error title=Siri tests failed::重试后仍未通过（或重试无法证明已恢复）——见 Step summary / flake-report-siri artifact"
+          exit 1
+
+      - name: Publish test summary
+        if: always() && steps.probe.outputs.compatible == 'true'
+        env:
+          TEST_OUTCOME: ${{ steps.test.outcome }}
+          SALVAGE_OUTCOME: ${{ steps.salvage.outcome }}
+        run: |
+          {
+            echo "## Siri tests (iOS simulator)"
+            echo ""
+            echo "- Test step: ${TEST_OUTCOME:-not-run}"
+            if [ -n "${SALVAGE_OUTCOME:-}" ]; then
+              echo "- Flake salvage: ${SALVAGE_OUTCOME}"
+            fi
+            if [ -d "$RUNNER_TEMP/tingfi-siri-tests.xcresult" ]; then
+              echo ""
+              echo "<details><summary>xcresult summary</summary>"
+              echo ""
+              echo '```json'
+              xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/tingfi-siri-tests.xcresult" --format json 2>/dev/null | head -c 4000 || echo "（summary 读取失败）"
+              echo ""
+              echo '```'
+              echo ""
+              echo "</details>"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload flake report (siri)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flake-report-siri-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/flake-report-siri.json
+          if-no-files-found: ignore
+          retention-days: 7
 
       # 编译警告零容忍：口径与 Swift job 一致，target 名单换成 TingFi / TingFiSiriTests。
       # if: always()（构建失败时也把警告一并报出来，不被单一红灯掩盖）。
