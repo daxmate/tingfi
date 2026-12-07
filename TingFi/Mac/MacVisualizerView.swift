@@ -35,6 +35,8 @@ struct MacVisualizerView: View {
     /// 当前强调色：统一读 App 根注入的环境值（由 `AccentInjector` 提供，换色即时跟随）。
     /// 不要再自读 `MacAppearance.currentAccentColor` + 自带 onReceive——那是第二条刷新路径。
     @Environment(\.appAccentColor) private var appAccentColor
+    /// 订阅门（视图生命周期 × 窗口可见性）；普通引用类型，见类型注释。
+    @State private var gate = MacSpectrumObservationGate()
 
     var body: some View {
         Group {
@@ -47,9 +49,25 @@ struct MacVisualizerView: View {
                 Canvas { context, size in
                     drawBars(levels: levels, accent: accent, in: &context, size: size)
                 }
+                // 每帧只让频谱自己这一块失效（2026-12-07）：drawingGroup 把 Canvas 光栅化成
+                // 独立图层，避免 15fps 的属性更新沿 layer 树把整窗标记失效——实测播放中
+                // 「Owned physical footprint (unmapped) (graphics)」85–89MB 即这条路径的代价。
+                .drawingGroup()
+                // 确定尺寸来自父布局（播放区 420×44）：不给无界 proposal，
+                // 避免光栅缓冲区随窗口尺寸放大。
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .onAppear { analyzer.setObserved(true) }.onDisappear { analyzer.setObserved(false) } // 可见性门控（无观察者不发布）
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // 可见性门控：订阅开关 = onAppear ∧ 窗口实际可见（最小化 / 被遮挡 / orderOut 都算不可见）。
+        .background {
+            MacWindowVisibilityProbe { visible in gate.windowVisibilityChanged(visible) }
+        }
+        .onAppear {
+            gate.bind(analyzer)
+            gate.setAppeared(true)
+        }
+        .onDisappear { gate.setAppeared(false) }
     }
 
     private func drawBars(levels: [Float], accent: Color, in context: inout GraphicsContext, size: CGSize) {
@@ -67,5 +85,44 @@ struct MacVisualizerView: View {
             let opacity = 0.35 + 0.65 * min(1, Double(level) * 1.4)
             context.fill(path, with: .color(accent.opacity(opacity)))
         }
+    }
+}
+
+/// 频谱订阅门：视图生命周期（onAppear/onDisappear）× 窗口可见性的合成。
+///
+/// 为什么用普通引用类型而不是 `@State Bool`：窗口探针的回调发生在 SwiftUI 更新周期内，
+/// 在那里写 SwiftUI 状态会触发「Modifying state during view update」。
+/// `setObserved` 幂等且不发布，按需调用即可。
+@MainActor
+final class MacSpectrumObservationGate {
+    private weak var analyzer: MacSpectrumAnalyzer?
+    private var isAppeared = false
+    /// 探针尚未回报时按可见处理：拿不到窗口不能把频谱框死（`viewDidMoveToWindow` 会立即回报）。
+    private var isWindowVisible = true
+    /// 上次真正写给 analyzer 的值（去重，避免重复调用）。
+    private var applied: Bool?
+
+    nonisolated init() {}
+
+    func bind(_ analyzer: MacSpectrumAnalyzer) {
+        self.analyzer = analyzer
+        apply()
+    }
+
+    func setAppeared(_ appeared: Bool) {
+        isAppeared = appeared
+        apply()
+    }
+
+    func windowVisibilityChanged(_ visible: Bool) {
+        isWindowVisible = visible
+        apply()
+    }
+
+    private func apply() {
+        let observed = isAppeared && isWindowVisible
+        guard observed != applied else { return }
+        applied = observed
+        analyzer?.setObserved(observed)
     }
 }

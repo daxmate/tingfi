@@ -378,6 +378,9 @@
 		7D14EADAADAB4E40AA7CB377 /* SyncPairOutcomePresenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABFBCBD73F3B41A9ABD658F5 /* SyncPairOutcomePresenterTests.swift */; };
 		7EC56C2A86CF47DC8E0E948C /* LyricsCenterMetricsColorQuantumTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C47FA53E5A454BE9BABCCE19 /* LyricsCenterMetricsColorQuantumTests.swift */; };
 		CCA9CC75DABC4C3A86C1B95D /* ArtworkCacheLimitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA3D4DF775DF4AF8BD280BF9 /* ArtworkCacheLimitTests.swift */; };
+		23A7EEA834EB42F4A388A5AC /* MacWindowVisibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BF90677885A4FAF803DE81E /* MacWindowVisibility.swift */; };
+		D38DABC19A884CC3BC9EA749 /* MemoryReliefPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 936D05C389FC426A830151CB /* MemoryReliefPolicy.swift */; };
+		89F1181145E54F7F8FBFF7DE /* MacVisualizerMemoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CE39BD8DF124ED297D1D671 /* MacVisualizerMemoryTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -811,6 +814,9 @@
 		ABFBCBD73F3B41A9ABD658F5 /* SyncPairOutcomePresenterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncPairOutcomePresenterTests.swift; sourceTree = "<group>"; };
 		C47FA53E5A454BE9BABCCE19 /* LyricsCenterMetricsColorQuantumTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricsCenterMetricsColorQuantumTests.swift; sourceTree = "<group>"; };
 		BA3D4DF775DF4AF8BD280BF9 /* ArtworkCacheLimitTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ArtworkCacheLimitTests.swift; sourceTree = "<group>"; };
+		4BF90677885A4FAF803DE81E /* MacWindowVisibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacWindowVisibility.swift; path = "TingFi/Mac/MacWindowVisibility.swift"; sourceTree = SOURCE_ROOT; };
+		936D05C389FC426A830151CB /* MemoryReliefPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MemoryReliefPolicy.swift; path = "TingFi/Services/MemoryReliefPolicy.swift"; sourceTree = SOURCE_ROOT; };
+		4CE39BD8DF124ED297D1D671 /* MacVisualizerMemoryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacVisualizerMemoryTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -865,6 +871,7 @@
 				Mac/MacMainWindowRegistration.swift,
 				Mac/MacMainWindowResolver.swift,
 				Mac/MacManualEQEditorView.swift,
+				Mac/MacMemoryRelief.swift,
 				"Mac/MacOnlineSearchView+HistoryResults.swift",
 				"Mac/MacOnlineSearchView+ResultRow.swift",
 				"Mac/MacOnlineSearchView+SearchDownload.swift",
@@ -943,6 +950,7 @@
 				Mac/MacWindowFrameAnchor.swift,
 				Mac/MacWindowGlass.swift,
 				Mac/MacWindowGlassChrome.swift,
+				Mac/MacWindowVisibility.swift,
 				Mac/SyncDataPane.swift,
 				Mac/SyncDevicePane.swift,
 				Mac/SyncHostCenter.swift,
@@ -1049,10 +1057,12 @@
 				Mac/MacLegacyAppCleanup.swift,
 				Mac/MacLibraryBackupActions.swift,
 				Mac/MacM3UActions.swift,
+				Mac/MacMemoryRelief.swift,
 				Mac/MacSidebarSelectionStyle.swift,
 				Mac/MacTrackFilterMenu.swift,
 				"Mac/MacTrackListView+Filter.swift",
 				Mac/MacTrackTableRow.swift,
+				Mac/MacWindowVisibility.swift,
 				Mac/Update/SparkleUpdater.swift,
 				Models/TrackFiltering.swift,
 				Models/TrackSorting.swift,
@@ -1071,6 +1081,7 @@
 				Services/EQ/EQActivation.swift,
 				Services/EQ/EQBandMath.swift,
 				Services/FLACPictureParser.swift,
+				Services/MemoryReliefPolicy.swift,
 				Services/PlaybackQueuePlans.swift,
 				Views/EQShared/EQCurveGraph.swift,
 				Views/EQShared/EQEditorSections.swift,
@@ -2131,6 +2142,9 @@
 				B4D8CA6967394515AE431156 /* MacEQEditorModelTests.swift */,
 				EBC6ABDBA65D4FA683CE7706 /* GraphicEQEditorModel.swift */,
 				DF64FA73E3A14FA3A35E3B2A /* ManualEQEditorModel.swift */,
+				4BF90677885A4FAF803DE81E /* MacWindowVisibility.swift */,
+				936D05C389FC426A830151CB /* MemoryReliefPolicy.swift */,
+				4CE39BD8DF124ED297D1D671 /* MacVisualizerMemoryTests.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -2855,6 +2869,9 @@
 				107B3010FA6942BD9D92E65B /* MacEQEditorModelTests.swift in Sources */,
 				A06BBE918FA34BD49F0600C4 /* GraphicEQEditorModel.swift in Sources */,
 				678691234B6E401F969D4158 /* ManualEQEditorModel.swift in Sources */,
+				23A7EEA834EB42F4A388A5AC /* MacWindowVisibility.swift in Sources */,
+				D38DABC19A884CC3BC9EA749 /* MemoryReliefPolicy.swift in Sources */,
+				89F1181145E54F7F8FBFF7DE /* MacVisualizerMemoryTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

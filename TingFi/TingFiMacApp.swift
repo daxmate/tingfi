@@ -240,6 +240,10 @@ struct TingFiMacApp: App {
             // 主窗身份登记：把所在 NSWindow 交给 DesktopWindowsManager（弱引用 + 稳定 identifier）。
             // 窗口标题随产品显示名变（2026-11-24 改「婷听 / TingFi」），不再参与主窗查找。
             .background { MacMainWindowRegistration() }
+            // 内存归还（2026-12-07）：主窗不可见 / 播放停止时清封面缓存 + 归还 malloc 空闲页。
+            // 两个探针都挂在主窗根，判据在共享纯策略 / 可见性纯函数里（可单测）。
+            .background { MacMainWindowMemoryReliefProbe() }
+            .background { MacPlaybackMemoryReliefProbe() }
             // 工具栏背景跟随整窗玻璃（唯一落点仍在这里，只是值由条件给出）：
             //   玻璃生效 → .hidden：窗底模糊封面一直铺到标题栏背后（整窗一块）；
             //   否则     → .visible：macOS 26 (Tahoe) 上 unified 工具栏默认透明，sidebar
