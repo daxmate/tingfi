@@ -16,14 +16,23 @@
             setupAudioSessionNotifications()
         }
 
+        /// 注销全部已注册的音频会话通知观察者（注入替身的注销出口；生产 deinit
+        /// 仍直连系统中心，因为 deinit 无法访问 MainActor 隔离的注入点）。
+        func removeAudioSessionNotificationObservers() {
+            let center = audioSessionNotifications
+            for observer in notificationObservers {
+                center.removeObserver(observer)
+            }
+            notificationObservers.removeAll()
+        }
+
         private func setupAudioSessionNotifications() {
+            let center = audioSessionNotifications
             // Audio-session notifications are not guaranteed to arrive on the
             // main queue. An Objective-C selector targeting this @MainActor class
             // traps in _dispatch_assert_queue_fail before Swift can hop actors.
-            let interruptionObserver = NotificationCenter.default.addObserver(
-                forName: AVAudioSession.interruptionNotification,
-                object: nil,
-                queue: nil
+            let interruptionObserver = center.addObserver(
+                forName: AVAudioSession.interruptionNotification
             ) { @Sendable [weak self] notification in
                 guard let typeValue = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt else {
                     return
@@ -38,10 +47,8 @@
             }
             notificationObservers.append(interruptionObserver)
 
-            let routeObserver = NotificationCenter.default.addObserver(
-                forName: AVAudioSession.routeChangeNotification,
-                object: nil,
-                queue: nil
+            let routeObserver = center.addObserver(
+                forName: AVAudioSession.routeChangeNotification
             ) { @Sendable [weak self] notification in
                 guard let reasonValue = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
                       let reason = AVAudioSession.RouteChangeReason(rawValue: reasonValue) else {
@@ -53,10 +60,8 @@
             }
             notificationObservers.append(routeObserver)
 
-            let mediaServicesObserver = NotificationCenter.default.addObserver(
-                forName: AVAudioSession.mediaServicesWereResetNotification,
-                object: nil,
-                queue: nil
+            let mediaServicesObserver = center.addObserver(
+                forName: AVAudioSession.mediaServicesWereResetNotification
             ) { @Sendable [weak self] _ in
                 Task { @MainActor [weak self] in
                     await self?.processMediaServicesReset()
@@ -71,10 +76,8 @@
             // a main-executor check to its Objective-C entry thunk. AVAudioEngine
             // posts this notification on its private `engine` queue, which traps in
             // _dispatch_assert_queue_fail before a selector method can hop actors.
-            let engineConfigurationObserver = NotificationCenter.default.addObserver(
-                forName: .AVAudioEngineConfigurationChange,
-                object: nil,
-                queue: nil
+            let engineConfigurationObserver = center.addObserver(
+                forName: .AVAudioEngineConfigurationChange
             ) { @Sendable [weak self] notification in
                 guard let changedEngine = notification.object as? AVAudioEngine else { return }
                 let changedEngineID = ObjectIdentifier(changedEngine)
@@ -85,10 +88,8 @@
             notificationObservers.append(engineConfigurationObserver)
 
             // Listen for memory pressure warnings
-            let memoryWarningObserver = NotificationCenter.default.addObserver(
-                forName: UIApplication.didReceiveMemoryWarningNotification,
-                object: nil,
-                queue: nil
+            let memoryWarningObserver = center.addObserver(
+                forName: UIApplication.didReceiveMemoryWarningNotification
             ) { @Sendable [weak self] _ in
                 Task { @MainActor [weak self] in
                     self?.processMemoryWarning()
@@ -97,7 +98,7 @@
             notificationObservers.append(memoryWarningObserver)
         }
 
-        private func processAudioSessionInterruption(typeValue: UInt, optionsValue: UInt?) {
+        func processAudioSessionInterruption(typeValue: UInt, optionsValue: UInt?) {
             guard let type = AVAudioSession.InterruptionType(rawValue: typeValue) else {
                 return
             }
@@ -188,7 +189,7 @@
 
                 // Re-activate our audio session now that the interruption is over
                 do {
-                    try AVAudioSession.sharedInstance().setActive(true, options: [])
+                    try audioSessionDevice.setActive(true, options: [])
                     AppLog.info(.general, "🔊 Audio session re-activated after interruption")
                 } catch {
                     AppLog.warn(.general, "⚠️ Failed to re-activate audio session: \(error)")
@@ -283,7 +284,7 @@
             }
         }
 
-        private func processAudioSessionRouteChange(reason: AVAudioSession.RouteChangeReason) {
+        func processAudioSessionRouteChange(reason: AVAudioSession.RouteChangeReason) {
             // Update CarPlay status when route changes
             sfbAudioManager.updateCarPlayStatus()
 
@@ -294,8 +295,8 @@
                 // channel (Siri, nav voice) and back - that also reports
                 // .oldDeviceUnavailable, but the audio stays on the car, and
                 // pausing there is wrong.
-                let currentOutputs = AVAudioSession.sharedInstance().currentRoute.outputs
-                let fellBackToSpeaker = currentOutputs.isEmpty || currentOutputs.contains { $0.portType == .builtInSpeaker }
+                let currentOutputs = audioSessionDevice.routeOutputPortTypes
+                let fellBackToSpeaker = currentOutputs.isEmpty || currentOutputs.contains(.builtInSpeaker)
                 if fellBackToSpeaker {
                     AppLog.warn(.general, "🎧 Audio device disconnected (fell back to speaker) - pausing playback")
                     // Record this even when playback is already stopped. On iOS 17+
@@ -308,14 +309,14 @@
                         pause()
                     }
                 } else {
-                    AppLog.info(.general, "🎧 Route changed but still on external output (\(currentOutputs.map { $0.portType.rawValue })) - continuing")
+                    AppLog.info(.general, "🎧 Route changed but still on external output (\(currentOutputs.map(\.rawValue))) - continuing")
                 }
             default:
                 break
             }
         }
 
-        private func processEngineConfigurationChange(_ changedEngineID: ObjectIdentifier) {
+        func processEngineConfigurationChange(_ changedEngineID: ObjectIdentifier) {
             // Only react to our own engine - SFBAudioEngine manages its own.
             guard changedEngineID == ObjectIdentifier(audioEngine) else { return }
             guard !usingSFBEngine else { return }
@@ -332,10 +333,11 @@
             guard engineConfigurationRecoveryTask == nil else { return }
             let recoveryLoadGeneration = loadGeneration.current
             let recoveryTrackID = currentTrack?.stableId
+            let work = playbackWork
             engineConfigurationRecoveryTask = Task { @MainActor [weak self] in
                 defer { self?.engineConfigurationRecoveryTask = nil }
                 do {
-                    try await Task.sleep(for: .milliseconds(150))
+                    try await work.sleep(milliseconds: 150)
                 } catch {
                     return
                 }
@@ -366,7 +368,7 @@
             engineConfigurationRecoveryTask = nil
         }
 
-        private func processMemoryWarning() {
+        func processMemoryWarning() {
             AppLog.warn(.general, "⚠️ Memory warning received - cleaning up audio resources")
             MemoryDiagnostics.log("内存警告")
 
