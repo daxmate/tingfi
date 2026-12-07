@@ -27,14 +27,24 @@ extension NSItemProvider {
     /// 本方法只是注册 completion 后挂起等 continuation，不跨执行器，标成 nonsending
     /// 后就不再需要把 provider「送」到并发执行器（Swift 6 的 sending 检查）。
     nonisolated(nonsending) func loadFileURL() async -> URL? {
-        await withCheckedContinuation { continuation in
-            loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
-                if let url = item as? URL {
-                    continuation.resume(returning: url)
-                } else if let data = item as? Data,
-                          let path = String(data: data, encoding: .utf8) {
-                    continuation.resume(returning: URL(fileURLWithPath: path))
+        // provider 不是 Sendable：在进入 completion 前取好诊断字段（纯值类型）。
+        let typeIdentifiers = registeredTypeIdentifiers
+        return await withCheckedContinuation { continuation in
+            loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, error in
+                // 显式解包：直接把 `(any NSSecureCoding)?` 传给 Any 参数会触发隐式强转警告。
+                var resolved: URL?
+                if let item {
+                    resolved = MacDropURLResolver.resolve(item: item)
+                }
+                if let resolved {
+                    continuation.resume(returning: resolved)
                 } else {
+                    // 解析不出时留证据：item 实际类型 + provider 声明的类型，供 scan.log 定位。
+                    let itemType = item.map { String(describing: type(of: $0)) } ?? "nil"
+                    let errorText = error?.localizedDescription ?? "none"
+                    MacScanLogger.log(
+                        "drop: unresolved provider itemType=\(itemType) registeredTypes=\(typeIdentifiers) error=\(errorText)"
+                    )
                     continuation.resume(returning: nil)
                 }
             }
