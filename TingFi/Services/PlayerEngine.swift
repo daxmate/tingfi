@@ -70,6 +70,10 @@ class PlayerEngine: NSObject {
 
         /// Now Playing 家族注入缝（Q7-2 B4）。nil = 生产：系统信息中心 / 遥控命令 / 封面 / 小组件。
         @ObservationIgnored var nowPlayingSeams: NowPlayingInjectionSeams?
+
+        /// 解码播放路径注入缝（Q7-2 B6a）。nil = 生产：系统解码源探测 / 当前 deck 节点。
+        /// 只由测试写入（赋替身后 defer 还原）；生产实例永远为 nil。
+        @ObservationIgnored var decodedPlaybackSeams: DecodedPlaybackSeams?
     #endif
 
     #if os(iOS)
