@@ -56,8 +56,21 @@ class ArtworkManager {
     /// 清理路径据此 fail-safe（未知 ≠ 空，见 `shouldPruneArtworkCache`）。
     @ObservationIgnored var mappingUnreadable = false
 
-    @ObservationIgnored private let maxMemoryCacheItems = 250
-    @ObservationIgnored private let maxMemoryCacheCost = 40 * 1024 * 1024
+    // MARK: - 内存缓存上限（2026-12-07 下调）
+
+    /// 全尺寸封面内存缓存的字节上限（NSCache 的 cost 口径 = 解码后像素字节）。
+    ///
+    /// 2026-12-07 真机取证（xhome）：干净实例稳态 99–118MB，其中本类两处 NSCache 的
+    /// **上限之和本身就是 70MB**（memoryCache 40MB + thumbnailCache 30MB）——
+    /// 上限是硬保留量，上限不降稳态就不会降。现降至 24MB + 12MB = 36MB；
+    /// 单张 1024px 全尺寸封面约 4MB ⇒ 24MB ≈ 6 张全尺寸。
+    static let memoryCacheCostLimit = 24 * 1024 * 1024
+    /// 列表/网格缩略图内存缓存的字节上限。
+    static let thumbnailCacheCostLimit = 12 * 1024 * 1024
+    /// 全尺寸封面缓存的条数上限。
+    static let memoryCacheCountLimit = 150
+    /// 缩略图缓存的条数上限。
+    static let thumbnailCacheCountLimit = 400
 
     private init() {
         // Create artwork cache directory
@@ -70,10 +83,10 @@ class ArtworkManager {
         mappingFileURL = artworkURL.appendingPathComponent(Self.mappingFileName)
         legacyMappingFileURLs = LibraryRoot.legacyArtworkMappingFileURLs()
 
-        memoryCache.countLimit = maxMemoryCacheItems
-        memoryCache.totalCostLimit = maxMemoryCacheCost
-        thumbnailCache.countLimit = 600
-        thumbnailCache.totalCostLimit = 30 * 1024 * 1024
+        memoryCache.countLimit = Self.memoryCacheCountLimit
+        memoryCache.totalCostLimit = Self.memoryCacheCostLimit
+        thumbnailCache.countLimit = Self.thumbnailCacheCountLimit
+        thumbnailCache.totalCostLimit = Self.thumbnailCacheCostLimit
 
         // Create directory if needed
         try? FileManager.default.createDirectory(at: diskCacheURL, withIntermediateDirectories: true)
