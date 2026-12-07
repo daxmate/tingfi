@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-07T05:06:41Z",
+  "updated_at": "2026-12-07T05:15:48Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -10976,9 +10976,9 @@
     },
     "TingFiTests/CarPlayLyricsTests.swift": {
       "role": "index",
-      "sha256": "6c1278316fe9600b378472c55370a3fa8fac89412889f7a427b91c968246627a",
-      "size": 12518,
-      "normalized_sha256": "6c1278316fe9600b378472c55370a3fa8fac89412889f7a427b91c968246627a"
+      "sha256": "e3d1d9ecd4ec5b1091f6a4144e035ea018513a950e956d501c6d9e42cd094a0c",
+      "size": 12851,
+      "normalized_sha256": "e3d1d9ecd4ec5b1091f6a4144e035ea018513a950e956d501c6d9e42cd094a0c"
     },
     "TingFiTests/CarPlayPlayerPageRenderCacheTests.swift": {
       "role": "index",
@@ -12770,9 +12770,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "d99470cfe54c9069e0d6edc5ee6973c816e76bf606722fc6ad5ac2f0533d1a5a",
-      "size": 610880,
-      "normalized_sha256": "d99470cfe54c9069e0d6edc5ee6973c816e76bf606722fc6ad5ac2f0533d1a5a"
+      "sha256": "d54dbee9cc86bf95d769372867dfb2218eaa3cdaa90b9992e47b62a2b45a130e",
+      "size": 611147,
+      "normalized_sha256": "d54dbee9cc86bf95d769372867dfb2218eaa3cdaa90b9992e47b62a2b45a130e"
     },
     "aoci.meta.txt": {
       "role": "index",

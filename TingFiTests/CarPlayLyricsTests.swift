@@ -281,7 +281,12 @@ struct CarPlayLyricsBuilderTests {
     }
 }
 
-/// 「正在播放」标题位覆盖（车载歌词）：决策来自车载层，执行只在元数据构建那一处
+/// 「正在播放」标题位覆盖（车载歌词）：决策来自车载层，执行只在元数据构建那一处。
+///
+/// ⚠️ 必须 `.serialized`：`NowPlayingTitleOverlay.title` 是全进程唯一的事实源，
+/// 本套两个用例都要改它（一个设歌词行、一个设空串）——并行跑时互相覆盖，
+/// 断言会随机红（2026-12-07 CI 实测：`displayTitle` 读到别的用例写的值）。
+@Suite(.serialized)
 struct NowPlayingTitleOverlayTests {
     @Test("无覆盖时回落曲名；有覆盖时用覆盖值")
     func overlayFallsBackToTrackTitle() {
