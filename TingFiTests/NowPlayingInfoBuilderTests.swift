@@ -25,14 +25,36 @@ import UIKit
 @MainActor
 @Suite(.serialized)
 struct NowPlayingInfoBuilderTests {
-    private func makeEngine() -> PlayerEngine {
+    /// 信息中心替身（Q7-2 B4 注入缝）：只记录发布结果，不碰真实 MPNowPlayingInfoCenter。
+    /// 为什么必须注入：真实中心是系统单例，写入到可读回由系统异步落盘；2026-12-07 全量并发
+    /// 测试下 2s 窗口偶发读不到新值，同一条用例连红三次。注入后发布路径原样执行、结果确定。
+    @MainActor
+    final class RecordingInfoCenter: NowPlayingInfoCenterPublishing {
+        private(set) var publishCount = 0
+        var nowPlayingInfo: [String: Any]? {
+            didSet { publishCount += 1 }
+        }
+
+        var playbackState: MPNowPlayingPlaybackState = .unknown
+    }
+
+    private func makeEngine(infoCenter: RecordingInfoCenter? = nil) -> PlayerEngine {
         let stub = RecordingPlaybackStub()
-        return PlayerEngine(dependencies: PlayerEngineDependencies(
+        let engine = PlayerEngine(dependencies: PlayerEngineDependencies(
             audioGraph: stub,
             audioSession: stub,
             telemetry: stub,
             routing: stub
         ))
+        if let infoCenter {
+            engine.nowPlayingSeams = NowPlayingInjectionSeams(
+                infoCenter: infoCenter,
+                remoteCommands: nil,
+                artwork: nil,
+                homeWidget: nil
+            )
+        }
+        return engine
     }
 
     @MainActor
@@ -121,7 +143,8 @@ struct NowPlayingInfoBuilderTests {
 
     @Test("发布（播放中）：曲子信息 + rate=1 + artwork 键必在")
     func publishPlayingIncludesArtwork() async {
-        let engine = makeEngine()
+        let center = RecordingInfoCenter()
+        let engine = makeEngine(infoCenter: center)
         let track = Track(stableId: "np-1", title: "Song", path: "/tmp/np-1.flac")
         engine.currentTrack = track
         engine.duration = 245
@@ -134,23 +157,24 @@ struct NowPlayingInfoBuilderTests {
         engine.updateNowPlayingInfoEnhanced()
 
         let published = await PublishWait.until {
-            MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPMediaItemPropertyTitle] as? String == "Song"
+            center.nowPlayingInfo?[MPMediaItemPropertyTitle] as? String == "Song"
         }
-        #expect(published, "主队列异步发布必须落到 MPNowPlayingInfoCenter")
+        #expect(published, "主队列异步发布必须落到信息中心")
 
-        let info = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
+        let info = center.nowPlayingInfo ?? [:]
         #expect(info[MPMediaItemPropertyPlaybackDuration] as? TimeInterval == 245)
         #expect(info[MPNowPlayingInfoPropertyElapsedPlaybackTime] as? TimeInterval == 12.5)
         #expect(info[MPNowPlayingInfoPropertyPlaybackRate] as? Double == 1.0)
         #expect(info[MPNowPlayingInfoPropertyPlaybackQueueCount] as? Int == 1)
         // 挡的是 2026-11-19 的 CarPlay 空白：任何一次发布都必须带 artwork 键。
         #expect(info[MPMediaItemPropertyArtwork] != nil, "发布必须始终带 artwork 键（无封面用占位图）")
-        #expect(MPNowPlayingInfoCenter.default().playbackState == .playing)
+        #expect(center.playbackState == .playing)
     }
 
     @Test("发布（暂停）：同一份字段重建，rate 归 0、playbackState = paused")
     func publishPausedUpdatesRate() async {
-        let engine = makeEngine()
+        let center = RecordingInfoCenter()
+        let engine = makeEngine(infoCenter: center)
         let track = Track(stableId: "np-2", title: "Paused Song", path: "/tmp/np-2.flac")
         engine.currentTrack = track
         engine.duration = 200
@@ -161,32 +185,33 @@ struct NowPlayingInfoBuilderTests {
         engine.isPlaying = true
         engine.updateNowPlayingInfoEnhanced()
         _ = await PublishWait.until {
-            MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPNowPlayingInfoPropertyPlaybackRate] as? Double == 1.0
+            center.nowPlayingInfo?[MPNowPlayingInfoPropertyPlaybackRate] as? Double == 1.0
         }
 
         engine.isPlaying = false
         engine.updateNowPlayingInfoEnhanced()
 
         let paused = await PublishWait.until {
-            MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPNowPlayingInfoPropertyPlaybackRate] as? Double == 0.0
+            center.nowPlayingInfo?[MPNowPlayingInfoPropertyPlaybackRate] as? Double == 0.0
         }
-        #expect(paused)
-        let info = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
+        #expect(paused, "暂停发布必须整份重建并把 rate 归 0")
+        let info = center.nowPlayingInfo ?? [:]
         // 挡的是：暂停只改 rate 却丢了 title/duration（CarPlay 重读成空白）。
         #expect(info[MPMediaItemPropertyTitle] as? String == "Paused Song")
         #expect(info[MPMediaItemPropertyPlaybackDuration] as? TimeInterval == 200)
         #expect(info[MPNowPlayingInfoPropertyElapsedPlaybackTime] as? TimeInterval == 61)
-        #expect(MPNowPlayingInfoCenter.default().playbackState == .paused)
+        #expect(center.playbackState == .paused)
     }
 
     @Test("发布（无曲目）：主动清空，锁屏不留上一首残影")
     func publishWithoutTrackClearsInfo() async {
-        let engine = makeEngine()
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = [MPMediaItemPropertyTitle: "上一首"]
+        let center = RecordingInfoCenter()
+        let engine = makeEngine(infoCenter: center)
+        center.nowPlayingInfo = [MPMediaItemPropertyTitle: "上一首"]
 
         engine.updateNowPlayingInfoEnhanced()
 
-        let cleared = await PublishWait.until { MPNowPlayingInfoCenter.default().nowPlayingInfo == nil }
+        let cleared = await PublishWait.until { center.nowPlayingInfo == nil }
         // 挡的是：切空队列 / 停播后锁屏仍显示上一首且能点播。
         #expect(cleared)
     }
