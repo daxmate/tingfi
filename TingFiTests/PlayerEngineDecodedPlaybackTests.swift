@@ -454,7 +454,9 @@ struct PlayerEngineDecodedPlaybackTests {
         let deps = RecordingDecodedDependencies()
         let sink = RecordingBufferSink()
         let engine = makeEngine(deps)
-        try attachDecodedSource(to: engine)
+        // 起播点在 3s，源必须长于 3s（10 秒 = 441_000 帧），否则解码器立刻到末尾，
+        // targetDepth = 2 的预灌不可能满足（原用例用默认 1 秒源，断言与数据不自洽）。
+        try attachDecodedSource(to: engine, frameCount: 441_000)
         engine.decodedPlaybackSeams = DecodedPlaybackSeams(bufferSink: { sink })
 
         #expect(engine.startDecodedPlayback(from: 3))
@@ -463,7 +465,11 @@ struct PlayerEngineDecodedPlaybackTests {
         #expect(engine.seekTimeOffset == 3)
         #expect(engine.nodeTimelineStartSampleTime == 0)
         await settle(sink, expected: 2)
-        #expect(sink.buffers.count >= 2)
+        // 3s 起播（132_300 帧）→ 剩 308_700 帧 = 75 块 4096 + 尾块 1500 = 76 块；
+        // 每块排入都带一个完成回调（回调链与块一一对应）。
+        #expect(sink.buffers.count == 76)
+        #expect(sink.handlers.count == 76)
+        #expect(sink.buffers.allSatisfy { $0.format == format })
     }
 
     @Test("引擎未运行：先 startAudioEngine 再排段")
@@ -534,7 +540,8 @@ struct PlayerEngineDecodedPlaybackTests {
         let deps = RecordingDecodedDependencies()
         let sink = RecordingBufferSink()
         let engine = makeEngine(deps)
-        try attachDecodedSource(to: engine)
+        // playbackTime = 5s，默认 1 秒源会被 seek 收敛到末尾 → 只排出 1 块（settle 超时假过）。
+        try attachDecodedSource(to: engine, frameCount: 441_000)
         engine.decodedPlaybackSeams = DecodedPlaybackSeams(bufferSink: { sink })
         engine.playbackState = .paused
         engine.playbackTime = 5
@@ -555,6 +562,9 @@ struct PlayerEngineDecodedPlaybackTests {
         #expect(deps.count("nowPlaying") == 1)
         #expect(deps.count("widget") == 1)
         await settle(sink, expected: 2)
+        // 5s 起播（220_500 帧）→ 剩 220_500 帧 = 53 块 4096 + 尾块 3412 = 54 块。
+        #expect(sink.buffers.count == 54)
+        #expect(sink.handlers.count == 54)
     }
 
     @Test("playDecoded：载入中直接忽略（不碰会话 / 不改播放态）")
