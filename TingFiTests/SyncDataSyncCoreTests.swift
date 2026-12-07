@@ -581,7 +581,11 @@ struct SyncDataSyncCoreTests {
     }
 
     /// 真 UserDefaults 用例的保存/恢复（键名与 `DeleteSettings.load()` 内部一致）。
-    private func withSettingsBackup(_ body: () -> Void) {
+    ///
+    /// 进程级槽锁：FileCleanupManagerTests.withAudioExtensions 也整份备份/恢复同一个键，
+    /// 且它的体是 async（可被插队）→ 不互斥就会互相冲掉对方刚写的设置。
+    private func withSettingsBackup(_ body: () -> Void) async {
+        await DeleteSettingsSlotGate.shared.lock()
         let backup = UserDefaults.standard.data(forKey: "DeleteSettings")
         defer {
             if let backup {
@@ -589,18 +593,19 @@ struct SyncDataSyncCoreTests {
             } else {
                 UserDefaults.standard.removeObject(forKey: "DeleteSettings")
             }
+            DeleteSettingsSlotGate.shared.unlock()
         }
         body()
     }
 
     @Test("开关：旧数据（无 syncPlaybackPositionEnabled）→ true；save/load 往返一致")
-    func playbackPositionSwitchDefaultsOnAndRoundTrips() throws {
+    func playbackPositionSwitchDefaultsOnAndRoundTrips() async throws {
         // 1) 旧设置文件（JSON 里没有这个 key）按「开」兜底（2026-11-25 用户拍板），且不得解码失败
         let legacy = try JSONDecoder().decode(DeleteSettings.self, from: Data("{}".utf8))
         #expect(legacy.syncPlaybackPositionEnabled == true)
 
         // 2) 显式 false / true 都能原样往返（真 UserDefaults；测后恢复原值，不污染其它用例）
-        withSettingsBackup {
+        await withSettingsBackup {
             var settings = DeleteSettings.load()
             settings.syncPlaybackPositionEnabled = false
             settings.save()
@@ -723,7 +728,7 @@ struct SyncDataSyncCoreTests {
     }
 
     @Test("端到端：开关关 → 对端推来的播放位置不计「应用」，计入未支持")
-    func coordinatorCountsUnsupportedPlaybackPosition() throws {
+    func coordinatorCountsUnsupportedPlaybackPosition() async throws {
         let pair = try makePair()
         let responder = makePeer(pair.fixture.clientSession, manager: pair.clientManager, peerID: pair.hostID)
         _ = responder
@@ -734,7 +739,7 @@ struct SyncDataSyncCoreTests {
         try Self.recordPlaybackPosition(pair.clientQueue, rowKey: "client-1", updatedAtMs: 1000)
 
         // 显式置「关」（= 默认值）并在结束后恢复原值：不依赖本机设置、也不污染它
-        withSettingsBackup {
+        await withSettingsBackup {
             var settings = DeleteSettings.load()
             settings.syncPlaybackPositionEnabled = false
             settings.save()

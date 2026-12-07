@@ -71,6 +71,10 @@ private enum CleanupFixture {
         _ extensions: [String],
         _ body: @MainActor () async throws -> Void
     ) async throws {
+        // 进程级槽锁：SyncDataSyncCoreTests.withSettingsBackup 也整份备份/恢复同一个
+        // DeleteSettings 键；Swift Testing 只保证套件内部串行，跨套件并行时对方的恢复
+        // 闭包会把本用例刚写进去的 audioExtensions 冲掉（本套件是 async 体，可被插队）。
+        await DeleteSettingsSlotGate.shared.lock()
         let backup = UserDefaults.standard.data(forKey: settingsKey)
         defer {
             if let backup {
@@ -78,6 +82,7 @@ private enum CleanupFixture {
             } else {
                 UserDefaults.standard.removeObject(forKey: settingsKey)
             }
+            DeleteSettingsSlotGate.shared.unlock()
         }
         var settings = DeleteSettings.load()
         settings.audioExtensions = extensions
@@ -274,5 +279,48 @@ struct FileCleanupManagerTests {
         let favorites = try CleanupFixture.favoriteIds(dbQueue)
         #expect(tracks == ["kept"], "只有正常那条留在曲库：缺失全删 / 格式未收录只移库")
         #expect(favorites == ["disabled", "kept"], "缺失那条连收藏一起清；格式未收录那条的收藏必须留")
+    }
+}
+
+// MARK: - 进程级槽锁
+
+/// 进程级互斥：`DeleteSettings` 整份 Codable 落在 `UserDefaults.standard["DeleteSettings"]`，
+/// 本套件的 `withAudioExtensions` 与 `SyncDataSyncCoreTests` 的 `withSettingsBackup`
+/// 都会「备份 → 改 → 恢复」。Swift Testing 只保证套件内部串行（`.serialized`），
+/// 跨套件仍并行，且本套件体是 async → 不互斥就会互相冲掉对方的设置（2026-12-07 审计）。
+///
+/// 与 `LyricsCacheSlotGate`（LyricsManagerCacheTests.swift）同款：NSLock 守状态 +
+/// 排队 continuation，`unlock()` 把所有权直接转交给队首，避免新来的调用者插队。
+final class DeleteSettingsSlotGate: @unchecked Sendable {
+    static let shared = DeleteSettingsSlotGate()
+
+    private let lock = NSLock()
+    private var isHeld = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func lock() async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            lock.lock()
+            if isHeld {
+                waiters.append(continuation)
+                lock.unlock()
+            } else {
+                isHeld = true
+                lock.unlock()
+                continuation.resume()
+            }
+        }
+    }
+
+    func unlock() {
+        lock.lock()
+        if waiters.isEmpty {
+            isHeld = false
+            lock.unlock()
+        } else {
+            let next = waiters.removeFirst()
+            lock.unlock()
+            next.resume()
+        }
     }
 }
