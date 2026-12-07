@@ -96,6 +96,12 @@
         var audioSession: any PlaybackAudioSessionControlling
         var telemetry: any PlaybackTelemetryPublishing
         var routing: any PlaybackRoutingControlling
+        /// 交叉淡化 / 排段的 deck 出口（Q7-2 B2）。nil = 生产：落回引擎自身节点。
+        var decks: (any PlaybackDeckControlling)?
+        /// 定时器工厂（Q7-2 B2）。nil = 生产：系统定时器。
+        var timers: (any PlaybackTimerScheduling)?
+        /// 时间源（Q7-2 B2）。nil = 生产：Date()。
+        var clock: (any PlaybackClockProviding)?
 
         /// 生产默认实现：四个面全部落回引擎自身（转调原方法，行为零变化）。
         @MainActor
@@ -104,7 +110,8 @@
                 audioGraph: engine,
                 audioSession: engine,
                 telemetry: engine,
-                routing: engine
+                routing: engine,
+                decks: engine
             )
         }
     }

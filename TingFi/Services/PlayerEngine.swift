@@ -47,6 +47,17 @@ class PlayerEngine: NSObject {
     /// 只由测试写入（赋替身后 defer 还原）；生产实例永远为 nil。
     @ObservationIgnored var queueSeam: (any PlaybackQueueServing)?
 
+    /// 交叉淡化 / 排段的 deck 出口注入缝（Q7-2 B2，跨平台）。
+    /// nil = 生产路径：所有 deck 操作落回引擎自身节点（见 +Crossfade 的 conformance）。
+    /// 由 `init(dependencies:)`（iOS 测试入口）写入；生产实例永远为 nil。
+    @ObservationIgnored var crossfadeDeckSeam: (any PlaybackDeckControlling)?
+
+    /// 定时器工厂注入缝（Q7-2 B2）。nil = 生产：系统定时器。
+    @ObservationIgnored var playbackTimerSeam: (any PlaybackTimerScheduling)?
+
+    /// 时间源注入缝（Q7-2 B2）。nil = 生产：Date()。
+    @ObservationIgnored var playbackClockSeam: (any PlaybackClockProviding)?
+
     #if os(iOS)
         /// 播放清理出口的注入缝（S3）。nil = 生产路径：三个出口落回引擎自身。
         /// 只由测试写入；生产实例永远为 nil。
@@ -356,6 +367,9 @@ class PlayerEngine: NSObject {
         convenience init(dependencies: PlayerEngineDependencies) {
             self.init()
             injectedDependencies = dependencies
+            crossfadeDeckSeam = dependencies.decks
+            playbackTimerSeam = dependencies.timers
+            playbackClockSeam = dependencies.clock
         }
     #endif
 

@@ -477,8 +477,6 @@
     // 生产路径的日志、状态写入与调用顺序与注入前逐字一致。
 
     extension PlayerEngine: PlaybackAudioGraphControlling {
-        var isAudioEngineRunning: Bool { audioEngine.isRunning }
-
         func startAudioEngine() throws { try audioEngine.start() }
 
         func playActivePlayerNode() { crossfadeActivePlayerNode.play() }

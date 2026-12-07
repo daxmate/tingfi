@@ -10,6 +10,70 @@
 import AVFoundation
 import Foundation
 
+// MARK: - 注入出口（Q7 第二阶段 B2）
+
+/// 双 deck 音频出口：节点起停 / 排段 / 增益 / node 时间。
+///
+/// 收口原因同 play() 传输层：交叉淡化与 gapless 排段直接操作 AVAudioPlayerNode，
+/// CI 模拟器没有音频设备也造不出已挂载节点 —— 把「节点操作」抽成协议后，测试
+/// 注入替身即可真实执行状态机与分支判定。
+@MainActor
+protocol PlaybackDeckControlling: AnyObject {
+    /// 引擎是否在运行（只读，不启动）。
+    var isAudioEngineRunning: Bool { get }
+    /// 当前出声 deck 的节点是否在播放。
+    var isActiveDeckPlaying: Bool { get }
+    /// 停掉并复位指定 deck。
+    func stopAndResetDeck(_ deck: CrossfadeDeck)
+    /// 播放指定 deck 的节点。
+    func playDeck(_ deck: CrossfadeDeck)
+    /// 在指定 deck 排一段（完成时机 = `.dataPlayedBack`）。
+    func scheduleDeckSegment(
+        _ deck: CrossfadeDeck,
+        file: AVAudioFile,
+        startingFrame: AVAudioFramePosition,
+        frameCount: AVAudioFrameCount,
+        completion: @escaping @Sendable () -> Void
+    )
+    /// 指定 deck 的淡化增益（dB）。
+    func setDeckGain(_ deck: CrossfadeDeck, decibels: Float)
+    /// 指定 deck 已播放秒数（未挂载 / 未运行 = 0）。
+    func deckElapsedSeconds(_ deck: CrossfadeDeck, sampleRate: Double) -> Double
+    /// 当前出声 deck 的采样时间（未挂载 / 未运行 = nil）。
+    func activeDeckSampleTime() -> AVAudioFramePosition?
+}
+
+/// 定时器工厂（淡化监控 / 包络 tick / 后台曲终检查）。
+@MainActor
+protocol PlaybackTimerScheduling {
+    func scheduleRepeating(interval: TimeInterval, fire: @escaping @Sendable @MainActor () -> Void) -> Timer
+}
+
+/// 真实时间源（淡化进度）。
+@MainActor
+protocol PlaybackClockProviding {
+    var now: Date { get }
+}
+
+/// 生产定时器：系统 `Timer`（与原实现同一构造方式）。
+@MainActor
+struct SystemPlaybackTimers: PlaybackTimerScheduling {
+    static let shared = SystemPlaybackTimers()
+
+    func scheduleRepeating(interval: TimeInterval, fire: @escaping @Sendable @MainActor () -> Void) -> Timer {
+        Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { _ in
+            Task { @MainActor in fire() }
+        }
+    }
+}
+
+/// 生产时间源：`Date()`（与原实现逐字一致）。
+@MainActor
+struct SystemPlaybackClock: PlaybackClockProviding {
+    static let shared = SystemPlaybackClock()
+    var now: Date { Date() }
+}
+
 extension PlayerEngine {
     // MARK: - deck 访问
 
@@ -69,7 +133,7 @@ extension PlayerEngine {
             channelCountMatches: file.processingFormat.channelCount == currentFile.processingFormat.channelCount,
             isSingleTrackLoop: isLoopingSong,
             sleepTimerStopsAtTrackEnd: sleepTimerEndOfTrackArmedObserver?() ?? false,
-            engineAvailable: audioEngine.isRunning && audioFile != nil && !usingSFBEngine
+            engineAvailable: deckDependencies.isAudioEngineRunning && audioFile != nil && !usingSFBEngine
         )
     }
 
@@ -93,7 +157,7 @@ extension PlayerEngine {
         guard settings.crossfadeEnabled,
               !usingSFBEngine, decodedSource == nil, // B1b：解码路由不武装淡化
               isPlaying,
-              audioEngine.isRunning,
+              deckDependencies.isAudioEngineRunning,
               let currentFile = audioFile else {
             return false
         }
@@ -159,10 +223,8 @@ extension PlayerEngine {
 
     func startCrossfadeMonitorIfNeeded() {
         guard crossfadeMonitorTimer == nil, crossfadePhase == .armed else { return }
-        crossfadeMonitorTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.checkCrossfadeTrigger()
-            }
+        crossfadeMonitorTimer = timerDependencies.scheduleRepeating(interval: 0.2) { [weak self] in
+            self?.checkCrossfadeTrigger()
         }
     }
 
@@ -180,7 +242,7 @@ extension PlayerEngine {
         }
         guard crossfadePhase == .armed,
               isPlaying,
-              audioEngine.isRunning,
+              deckDependencies.isAudioEngineRunning,
               let plan = crossfadePlan,
               let pending = crossfadePendingTrack,
               let pendingFile = crossfadePendingFile else {
@@ -217,7 +279,7 @@ extension PlayerEngine {
         plan: CrossfadePlan,
         startSeconds: Double
     ) -> Bool {
-        guard audioEngine.isRunning else {
+        guard deckDependencies.isAudioEngineRunning else {
             AppLog.warn(.general, "⚠️ 交叉淡化取消：引擎未运行")
             cancelCrossfade(restoreGain: true)
             return false
@@ -241,20 +303,18 @@ extension PlayerEngine {
 
         let outgoingDeck = crossfadeActiveDeck
         let incomingDeck: CrossfadeDeck = outgoingDeck == .a ? .b : .a
-        let incomingNode = crossfadePlayerNode(for: incomingDeck)
-        incomingNode.stop()
-        incomingNode.reset()
-        crossfadeGainNode(for: incomingDeck).globalGain = CrossfadeEnvelope.silenceDecibels
-        crossfadeGainNode(for: outgoingDeck).globalGain = CrossfadeEnvelope.decibels(forGain: 1)
+        let decks = deckDependencies
+        decks.stopAndResetDeck(incomingDeck)
+        decks.setDeckGain(incomingDeck, decibels: CrossfadeEnvelope.silenceDecibels)
+        decks.setDeckGain(outgoingDeck, decibels: CrossfadeEnvelope.decibels(forGain: 1))
 
         let generation = scheduleGeneration.current
-        incomingNode.scheduleSegment(
-            file,
+        decks.scheduleDeckSegment(
+            incomingDeck,
+            file: file,
             startingFrame: startFrame,
-            frameCount: frameCount,
-            at: nil,
-            completionCallbackType: .dataPlayedBack
-        ) { [weak self] _ in
+            frameCount: frameCount
+        ) { [weak self] in
             Task { @MainActor [weak self] in
                 await self?.crossfadeIncomingSegmentFinished(
                     deck: incomingDeck,
@@ -275,9 +335,9 @@ extension PlayerEngine {
         crossfadePendingFile = file
         crossfadePendingStartSeconds = max(0, startSeconds)
         crossfadeDidCommit = false
-        crossfadeFadeStartedAt = Date()
+        crossfadeFadeStartedAt = clockDependencies.now
 
-        incomingNode.play()
+        decks.playDeck(incomingDeck)
         if crossfadePhase == .armed {
             crossfadeState.handle(.trigger)
         }
@@ -290,10 +350,8 @@ extension PlayerEngine {
 
     private func startCrossfadeTickTimer() {
         crossfadeTickTimer?.invalidate()
-        crossfadeTickTimer = Timer.scheduledTimer(withTimeInterval: 0.03, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.crossfadeTick()
-            }
+        crossfadeTickTimer = timerDependencies.scheduleRepeating(interval: 0.03) { [weak self] in
+            self?.crossfadeTick()
         }
     }
 
@@ -308,7 +366,7 @@ extension PlayerEngine {
             finishCrossfade()
             return
         }
-        let progress = min(1, max(0, Date().timeIntervalSince(startedAt) / fadeSeconds))
+        let progress = min(1, max(0, clockDependencies.now.timeIntervalSince(startedAt) / fadeSeconds))
         applyCrossfadeGains(progress: progress)
         if !crossfadeDidCommit, progress >= CrossfadePlan.commitProgress {
             commitCrossfade()
@@ -326,8 +384,8 @@ extension PlayerEngine {
             + Float(crossfadeOutgoingReplayGainDB - sharedRG)
         let incomingDB = CrossfadeEnvelope.decibels(forGain: gains.incoming)
             + Float(crossfadeIncomingReplayGainDB - sharedRG)
-        crossfadeGainNode(for: crossfadeOutgoingDeck).globalGain = outgoingDB
-        crossfadeGainNode(for: crossfadeIncomingDeck).globalGain = incomingDB
+        deckDependencies.setDeckGain(crossfadeOutgoingDeck, decibels: outgoingDB)
+        deckDependencies.setDeckGain(crossfadeIncomingDeck, decibels: incomingDB)
     }
 
     // MARK: - commit（50%）
@@ -349,13 +407,17 @@ extension PlayerEngine {
         seekTimeOffset = crossfadePendingStartSeconds
         nodeTimelineStartSampleTime = 0
         playbackTime = crossfadePendingStartSeconds
-            + elapsedOfPlayerNode(crossfadePlayerNode(for: crossfadeIncomingDeck), sampleRate: nextFile.processingFormat.sampleRate)
+            + deckDependencies.deckElapsedSeconds(crossfadeIncomingDeck, sampleRate: nextFile.processingFormat.sampleRate)
         audioFile = nextFile
         currentTrack = next
         playbackState = .playing
         isPlaying = true
 
-        PlayHistoryRecorder.shared.playbackBegan(track: next, at: 0)
+        #if os(iOS)
+            transportDependencies.telemetry.recordPlaybackBegan(track: next, at: 0)
+        #else
+            PlayHistoryRecorder.shared.playbackBegan(track: next, at: 0)
+        #endif
         nextAudioFile = nil
         nextTrack = nil
         nextTrackIndex = nil
@@ -366,9 +428,12 @@ extension PlayerEngine {
         #if os(iOS)
             resetNowPlayingCachesForTrackChange()
             lastControlCenterUpdate = 0
+            transportDependencies.telemetry.updateNowPlayingInfoEnhanced()
+            transportDependencies.telemetry.updateWidgetData()
+        #else
+            updateNowPlayingInfoEnhanced()
+            updateWidgetData()
         #endif
-        updateNowPlayingInfoEnhanced()
-        updateWidgetData()
         AppLog.info(.general, "🔀 交叉淡化 commit：切到 \(next.title)（activeDeck=\(crossfadeActiveDeck.rawValue)）")
         return true
     }
@@ -396,11 +461,9 @@ extension PlayerEngine {
             clearCrossfadePending()
             return
         }
-        let outgoingNode = crossfadePlayerNode(for: crossfadeOutgoingDeck)
-        outgoingNode.stop()
-        outgoingNode.reset()
-        crossfadeGainNode(for: crossfadeOutgoingDeck).globalGain = 0
-        crossfadeGainNode(for: crossfadeIncomingDeck).globalGain = 0
+        deckDependencies.stopAndResetDeck(crossfadeOutgoingDeck)
+        deckDependencies.setDeckGain(crossfadeOutgoingDeck, decibels: 0)
+        deckDependencies.setDeckGain(crossfadeIncomingDeck, decibels: 0)
         crossfadeState.reset()
         clearCrossfadePending()
         AppLog.info(.general, "✅ 交叉淡化收尾（activeDeck=\(crossfadeActiveDeck.rawValue)）")
@@ -448,19 +511,15 @@ extension PlayerEngine {
         stopCrossfadeMonitor()
         switch phase {
         case .fading:
-            let incoming = crossfadePlayerNode(for: crossfadeIncomingDeck)
-            incoming.stop()
-            incoming.reset()
+            deckDependencies.stopAndResetDeck(crossfadeIncomingDeck)
         case .committed:
-            let outgoing = crossfadePlayerNode(for: crossfadeOutgoingDeck)
-            outgoing.stop()
-            outgoing.reset()
+            deckDependencies.stopAndResetDeck(crossfadeOutgoingDeck)
         case .preloading, .armed, .idle:
             break
         }
         if restoreGain {
-            deckAGainNode.globalGain = 0
-            deckBGainNode.globalGain = 0
+            deckDependencies.setDeckGain(.a, decibels: 0)
+            deckDependencies.setDeckGain(.b, decibels: 0)
         }
         crossfadeState.reset()
         clearCrossfadePending()
@@ -478,11 +537,9 @@ extension PlayerEngine {
             crossfadeTickTimer?.invalidate()
             crossfadeTickTimer = nil
             stopCrossfadeMonitor()
-            let incoming = crossfadePlayerNode(for: crossfadeIncomingDeck)
-            incoming.stop()
-            incoming.reset()
-            crossfadeGainNode(for: crossfadeIncomingDeck).globalGain = 0
-            crossfadeGainNode(for: crossfadeOutgoingDeck).globalGain = 0
+            deckDependencies.stopAndResetDeck(crossfadeIncomingDeck)
+            deckDependencies.setDeckGain(crossfadeIncomingDeck, decibels: 0)
+            deckDependencies.setDeckGain(crossfadeOutgoingDeck, decibels: 0)
             crossfadeState.handle(.pause)
             crossfadeDidCommit = false
             crossfadeFadeStartedAt = nil
@@ -490,11 +547,9 @@ extension PlayerEngine {
             crossfadeTickTimer?.invalidate()
             crossfadeTickTimer = nil
             stopCrossfadeMonitor()
-            let outgoing = crossfadePlayerNode(for: crossfadeOutgoingDeck)
-            outgoing.stop()
-            outgoing.reset()
-            crossfadeGainNode(for: crossfadeOutgoingDeck).globalGain = 0
-            crossfadeGainNode(for: crossfadeIncomingDeck).globalGain = 0
+            deckDependencies.stopAndResetDeck(crossfadeOutgoingDeck)
+            deckDependencies.setDeckGain(crossfadeOutgoingDeck, decibels: 0)
+            deckDependencies.setDeckGain(crossfadeIncomingDeck, decibels: 0)
             crossfadeState.reset()
             clearCrossfadePending()
         case .idle:
@@ -505,12 +560,10 @@ extension PlayerEngine {
     /// 停掉两个 deck 并复位状态（换曲/停止/重排前的统一入口）。
     func stopAllCrossfadeDecks() {
         cancelCrossfade(restoreGain: false)
-        playerNode.stop()
-        deckBNode.stop()
-        playerNode.reset()
-        deckBNode.reset()
-        deckAGainNode.globalGain = 0
-        deckBGainNode.globalGain = 0
+        deckDependencies.stopAndResetDeck(.a)
+        deckDependencies.stopAndResetDeck(.b)
+        deckDependencies.setDeckGain(.a, decibels: 0)
+        deckDependencies.setDeckGain(.b, decibels: 0)
         crossfadeActiveDeck = .a
     }
 
@@ -529,7 +582,7 @@ extension PlayerEngine {
         guard DeleteSettings.load().crossfadeEnabled,
               isPlaying,
               !usingSFBEngine,
-              audioEngine.isRunning,
+              deckDependencies.isAudioEngineRunning,
               let currentFile = audioFile,
               playbackQueue.indices.contains(targetIndex),
               targetIndex != currentIndex else {
@@ -596,5 +649,66 @@ extension PlayerEngine {
             return 0
         }
         return SilenceSkipPolicy.adjustedStartPosition(start: 0, ranges: ranges)
+    }
+}
+
+// MARK: - 注入出口解析（Q7-2 B2）
+
+extension PlayerEngine {
+    /// 交叉淡化 / 排段实际使用的 deck 出口：注入优先，否则引擎自身。
+    var deckDependencies: any PlaybackDeckControlling { crossfadeDeckSeam ?? self }
+
+    /// 定时器工厂：注入优先，否则系统定时器（构造方式与注入前一致）。
+    var timerDependencies: any PlaybackTimerScheduling { playbackTimerSeam ?? SystemPlaybackTimers.shared }
+
+    /// 时间源：注入优先，否则 `Date()`。
+    var clockDependencies: any PlaybackClockProviding { playbackClockSeam ?? SystemPlaybackClock.shared }
+}
+
+// MARK: - 生产依赖实现（Q7-2 B2）
+
+// 注入前这些 deck 操作本来就写在淡化/排段代码里；这里只做协议转调，
+// 生产路径的节点/增益/时间读取与注入前逐字一致。
+extension PlayerEngine: PlaybackDeckControlling {
+    var isAudioEngineRunning: Bool { audioEngine.isRunning }
+
+    var isActiveDeckPlaying: Bool { crossfadeActivePlayerNode.isPlaying }
+
+    func stopAndResetDeck(_ deck: CrossfadeDeck) {
+        let node = crossfadePlayerNode(for: deck)
+        node.stop()
+        node.reset()
+    }
+
+    func playDeck(_ deck: CrossfadeDeck) {
+        crossfadePlayerNode(for: deck).play()
+    }
+
+    func scheduleDeckSegment(
+        _ deck: CrossfadeDeck,
+        file: AVAudioFile,
+        startingFrame: AVAudioFramePosition,
+        frameCount: AVAudioFrameCount,
+        completion: @escaping @Sendable () -> Void
+    ) {
+        crossfadePlayerNode(for: deck).scheduleSegment(
+            file,
+            startingFrame: startingFrame,
+            frameCount: frameCount,
+            at: nil,
+            completionCallbackType: .dataPlayedBack
+        ) { _ in completion() }
+    }
+
+    func setDeckGain(_ deck: CrossfadeDeck, decibels: Float) {
+        crossfadeGainNode(for: deck).globalGain = decibels
+    }
+
+    func deckElapsedSeconds(_ deck: CrossfadeDeck, sampleRate: Double) -> Double {
+        elapsedOfPlayerNode(crossfadePlayerNode(for: deck), sampleRate: sampleRate)
+    }
+
+    func activeDeckSampleTime() -> AVAudioFramePosition? {
+        currentNodeSampleTime()
     }
 }
