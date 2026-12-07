@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-07T11:32:35Z",
+  "updated_at": "2026-12-07T12:43:34Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -6476,15 +6476,15 @@
     },
     "TingFi/Mac/MacHelpers.swift": {
       "role": "index",
-      "sha256": "8d9359c5f3472fe12e366ed98c274f2236ce89c7b661b6034eb1919f871da44f",
-      "size": 2766,
-      "normalized_sha256": "8d9359c5f3472fe12e366ed98c274f2236ce89c7b661b6034eb1919f871da44f"
+      "sha256": "d420a770e6c273d1bf87ea0d40553b18b77f920840e0f9eecb9118ee66d1f431",
+      "size": 3465,
+      "normalized_sha256": "d420a770e6c273d1bf87ea0d40553b18b77f920840e0f9eecb9118ee66d1f431"
     },
     "TingFi/Mac/MacImportService.swift": {
       "role": "index",
-      "sha256": "5d5e7eff65366d464a9868ca06158e523c295dae4defa9fdf785e9fc22649d57",
-      "size": 6685,
-      "normalized_sha256": "5d5e7eff65366d464a9868ca06158e523c295dae4defa9fdf785e9fc22649d57"
+      "sha256": "21b41742715f3d51c1cd441f84936a7bcb435bf0319d8b8e2807133ed85c669c",
+      "size": 6970,
+      "normalized_sha256": "21b41742715f3d51c1cd441f84936a7bcb435bf0319d8b8e2807133ed85c669c"
     },
     "TingFi/Mac/MacKaraokeControlBar.swift": {
       "role": "index",
@@ -6548,9 +6548,9 @@
     },
     "TingFi/Mac/MacLibraryView+Data.swift": {
       "role": "index",
-      "sha256": "a653a670334a3da8ff3a0a4087271af476cf0017ca9f69325a4a22da4bd689b8",
-      "size": 7013,
-      "normalized_sha256": "a653a670334a3da8ff3a0a4087271af476cf0017ca9f69325a4a22da4bd689b8"
+      "sha256": "c6dd17282735679640e733aa5b4ebbd7caa659b64d18012e249f0d50cd37358e",
+      "size": 7362,
+      "normalized_sha256": "c6dd17282735679640e733aa5b4ebbd7caa659b64d18012e249f0d50cd37358e"
     },
     "TingFi/Mac/MacLibraryView+Layout.swift": {
       "role": "index",
@@ -8624,9 +8624,9 @@
     },
     "TingFi/Services/MacImportNaming.swift": {
       "role": "index",
-      "sha256": "dd73bd53a905c6432baf5ddcff12972c0b93f6fe6a8c903ebc250a129a5bfe3a",
-      "size": 1786,
-      "normalized_sha256": "dd73bd53a905c6432baf5ddcff12972c0b93f6fe6a8c903ebc250a129a5bfe3a"
+      "sha256": "1d15f1c9bc70dddd7560e84722c645f1c5b82d78f8d44f3ab33965acb19f6ebc",
+      "size": 5196,
+      "normalized_sha256": "1d15f1c9bc70dddd7560e84722c645f1c5b82d78f8d44f3ab33965acb19f6ebc"
     },
     "TingFi/Services/MacIndexingGate.swift": {
       "role": "index",
@@ -11660,9 +11660,9 @@
     },
     "TingFiTests/MacImportNamingTests.swift": {
       "role": "index",
-      "sha256": "7e92c70a2687c3d841b6ec4264b9fa89c9a5e85517af79ec9d663ac8a1a789b0",
-      "size": 4096,
-      "normalized_sha256": "7e92c70a2687c3d841b6ec4264b9fa89c9a5e85517af79ec9d663ac8a1a789b0"
+      "sha256": "979f847f0b1a41cd20cb797db3237bf493cecefb20dcf1ff390b7a75776467f9",
+      "size": 8043,
+      "normalized_sha256": "979f847f0b1a41cd20cb797db3237bf493cecefb20dcf1ff390b7a75776467f9"
     },
     "TingFiTests/MacIndexingGateTests.swift": {
       "role": "index",
@@ -12854,9 +12854,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "c77fa4525517a3ad3b060749daa752b045c6ecff2e50eb1b2845fbf6d5a2798b",
-      "size": 621351,
-      "normalized_sha256": "c77fa4525517a3ad3b060749daa752b045c6ecff2e50eb1b2845fbf6d5a2798b"
+      "sha256": "4deab2fc60444325ebb3bafb96dcd4d136605f860b673d7a1b64a2d27880b5f5",
+      "size": 621735,
+      "normalized_sha256": "4deab2fc60444325ebb3bafb96dcd4d136605f860b673d7a1b64a2d27880b5f5"
     },
     "aoci.meta.txt": {
       "role": "index",
