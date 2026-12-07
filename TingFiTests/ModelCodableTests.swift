@@ -100,6 +100,37 @@ struct ModelCodableTests {
         #expect(decoded.roman == "ge n bu n")
     }
 
+    @Test("LyricsLine 旧 JSON（无 charTimings 键）解码为 nil —— 旧缓存 / 局域网同步兼容")
+    func lyricsLineLegacyDecodesCharTimingsNil() throws {
+        let json = #"{"timestamp":12.5,"text":"残酷な天使のように","translation":"就像那残酷的天使一样"}"#
+        let line = try JSONDecoder().decode(LyricsLine.self, from: Data(json.utf8))
+        #expect(line.charTimings == nil)
+    }
+
+    @Test("LyricsLine 含 charTimings 的 JSON round-trip 保持，未知键不炸")
+    func lyricsLineCharTimingsRoundTrip() throws {
+        var line = LyricsLine(timestamp: 1, text: "原文", translation: nil, roman: nil)
+        line.charTimings = [
+            LyricCharTiming(start: 1.0, end: 1.2),
+            LyricCharTiming(start: 1.2, end: 1.4),
+        ]
+        let decoded = try JSONDecoder().decode(LyricsLine.self, from: try JSONEncoder().encode(line))
+        #expect(decoded == line)
+        #expect(decoded.charTimings?.count == 2)
+
+        let withUnknown = #"{"timestamp":1,"text":"原文","charTimings":[{"start":1,"end":1.2}],"futureKey":[1,2]}"#
+        let tolerant = try JSONDecoder().decode(LyricsLine.self, from: Data(withUnknown.utf8))
+        #expect(tolerant.charTimings?.count == 1)
+        #expect(tolerant.charTimings?.first?.end == 1.2)
+    }
+
+    @Test("LyricsLine 无 charTimings 时编码不写该键（旧端读得懂）")
+    func lyricsLineSkipsNilCharTimingsOnEncode() throws {
+        let encoded = try JSONEncoder().encode(LyricsLine(timestamp: 1, text: "原文"))
+        let json = try #require(try JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        #expect(json["charTimings"] == nil)
+    }
+
     @Test("Lyrics 旧 JSON（无 isGenerated）解码为 nil —— 旧端 / 局域网同步兼容")
     func lyricsLegacyJSONDecodesIsGeneratedNil() throws {
         let json = #"{"plainLyrics":"line","syncedLyrics":[],"isInstrumental":false,"source":"lrclib"}"#

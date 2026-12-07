@@ -398,4 +398,85 @@ struct LyricAlignmentServiceTests {
             source: .lrclib
         )
     }
+
+    // MARK: - 逐字时间（charTimings）
+
+    @Test("applying：synced 路径把 charTimings 复制到对应行，未对齐行保持 nil")
+    func applyingCopiesCharTimingsSynced() {
+        let lyrics = syncedLyrics(["第一句", "第二句"])
+        let first = [
+            LyricCharTiming(start: 0.1, end: 0.3),
+            LyricCharTiming(start: 0.3, end: 0.5),
+        ]
+        let aligned = [
+            AlignedLyricLine(
+                index: 0, start: 0.2, end: 1, similarity: 1,
+                isInterpolated: false, charTimings: first
+            ),
+            AlignedLyricLine(index: 1, start: 2, end: 3, similarity: 1, isInterpolated: false),
+        ]
+
+        let updated = LyricAlignmentService.applying(aligned, to: lyrics)
+
+        #expect(updated.syncedLyrics[0].charTimings == first)
+        #expect(updated.syncedLyrics[1].charTimings == nil)
+        #expect(updated.syncedLyrics[0].text == "第一句")
+    }
+
+    @Test("applying：plain 路径重建歌词行时同样复制 charTimings")
+    func applyingCopiesCharTimingsPlain() {
+        let lyrics = plainLyrics("第一句\n第二句")
+        let second = [LyricCharTiming(start: 2.2, end: 2.4)]
+        let aligned = [
+            AlignedLyricLine(index: 0, start: 0, end: 1, similarity: 1, isInterpolated: false),
+            AlignedLyricLine(
+                index: 1, start: 2, end: 3, similarity: 1,
+                isInterpolated: false, charTimings: second
+            ),
+        ]
+
+        let updated = LyricAlignmentService.applying(aligned, to: lyrics)
+
+        #expect(updated.syncedLyrics.count == 2)
+        #expect(updated.syncedLyrics[0].charTimings == nil)
+        #expect(updated.syncedLyrics[1].charTimings == second)
+    }
+
+    @Test("对齐落库：每行 charTimings 数量 == 该行有效字符数，且落在行内")
+    func writesCharTimings() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanup() }
+        let service = makeService(
+            fixture: fixture,
+            tokens: [
+                AsrToken(text: "第一句歌词", start: 0, end: 2),
+                AsrToken(text: "第二句歌词", start: 2, end: 4),
+                AsrToken(text: "第三句歌词", start: 4, end: 6),
+            ]
+        )
+        let lyrics = plainLyrics("第一句歌词\n第二句歌词\n第三句歌词")
+
+        let report = try await service.align(track: fixture.track, currentLyrics: lyrics)
+        #expect(report.didWrite)
+
+        let stored = try #require(try fixture.store.read(forStableId: fixture.track.stableId))
+        #expect(stored.syncedLyrics.count == 3)
+        for (index, line) in stored.syncedLyrics.enumerated() {
+            let expectedCount = LyricAlignmentTextNormalizer.normalizedCharacters(
+                of: line.text,
+                simplifyChinese: false
+            ).count
+            let timings = try #require(line.charTimings)
+            #expect(timings.count == expectedCount)
+            let lineStart = try #require(line.timestamp)
+            let lineEnd = index + 1 < stored.syncedLyrics.count
+                ? (stored.syncedLyrics[index + 1].timestamp ?? lineStart)
+                : lineStart + 2
+            for timing in timings {
+                #expect(timing.start >= lineStart - 0.001)
+                #expect(timing.end <= lineEnd + 0.001)
+                #expect(timing.end - timing.start >= 0.01 - 0.0001)
+            }
+        }
+    }
 }

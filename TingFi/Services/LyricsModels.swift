@@ -7,6 +7,18 @@
 
 import Foundation
 
+/// 单个「有效字符」的演唱时间（秒）。
+///
+/// 有效字符 = 对齐归一化后保留下来的字符（NFKC、小写、只留字母数字、中文繁→简），
+/// 与显示字符串的下标**不是**一回事：渲染侧要先用
+/// `LyricAlignmentTextNormalizer.meaningfulOffsets(in: displayText)` 换成显示字符串偏移。
+struct LyricCharTiming: Codable, Equatable, Sendable {
+    /// 该字符起始时间（秒）。
+    let start: TimeInterval
+    /// 该字符结束时间（秒）。
+    let end: TimeInterval
+}
+
 struct LyricsLine: Equatable, Codable {
     let timestamp: TimeInterval?
     let text: String
@@ -16,6 +28,11 @@ struct LyricsLine: Equatable, Codable {
     /// 仅日语等有罗马音数据的曲目非空 —— 无数据即 nil，UI 不占位。
     /// 可选字段：旧的手动歌词 / 歌词缓存 JSON 无此键（decodeIfPresent 得 nil），向后兼容。
     var roman: String?
+    /// 逐字时间：顺序 = 该行归一化有效字符序号（0..<n），**不是**显示字符串下标；
+    /// 渲染侧用 `LyricAlignmentTextNormalizer.meaningfulOffsets` 对位。
+    /// 可选字段：只有自动对齐产物才有；旧歌词缓存 / 局域网同步对端无此键
+    /// （decodeIfPresent 得 nil），旧端忽略未知键，向后兼容。
+    var charTimings: [LyricCharTiming]?
 }
 
 struct Lyrics: Codable {

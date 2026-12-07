@@ -69,4 +69,37 @@ struct LyricAlignmentTextNormalizerTests {
         )
         #expect(String(characters) == "君の名は永遠に")
     }
+
+    // MARK: - meaningfulOffsets（渲染侧按有效字符序号对位用）
+
+    @Test("meaningfulOffsets：数量与 normalizedCharacters 一致（标点/空白/emoji/繁简/假名）")
+    func meaningfulOffsetsMatchNormalizedCount() {
+        let samples = [
+            "  Hello,  World！！  你好，世界。 ",
+            "爱❤️你🎵（笑）",
+            "ＡＢＣ１２３",
+            "愛與夢想",
+            "君の名は、永遠に",
+            "   …… —— ！？ ",
+            "Mixed 中英 text 123",
+        ]
+        for sample in samples {
+            let display = DisplayScriptNormalizer.display(sample)
+            let offsets = LyricAlignmentTextNormalizer.meaningfulOffsets(in: display)
+            let normalized = LyricAlignmentTextNormalizer.normalizedCharacters(
+                of: sample,
+                simplifyChinese: false
+            )
+            #expect(offsets.count == normalized.count, "样本：\(sample)")
+        }
+    }
+
+    @Test("meaningfulOffsets：下标落在显示串的有效字符上（跳过 emoji/标点）")
+    func meaningfulOffsetsPointAtDisplayCharacters() {
+        let text = "爱❤️你，世界"
+        let offsets = LyricAlignmentTextNormalizer.meaningfulOffsets(in: text)
+        let characters = Array(text)
+        #expect(offsets == [0, 2, 4, 5])
+        #expect(String(offsets.map { characters[$0] }) == "爱你世界")
+    }
 }

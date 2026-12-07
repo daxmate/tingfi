@@ -29,6 +29,24 @@ enum LyricAlignmentTextNormalizer {
         normalizedText(of: text, simplifyChinese: simplifyChinese).filter(isMeaningful)
     }
 
+    /// 有效字符在「显示文本」里的 Character 偏移（下标序 = 该行 normalizedCharacters 的序号）。
+    ///
+    /// 与 `normalizedCharacters` **同口径**（NFKC + 小写 + `isMeaningful`），但按 Character 逐个
+    /// 归一，保证返回的下标能直接索引传入的字符串：渲染侧传入 `DisplayScriptNormalizer.display(text)`，
+    /// 下标就落在屏幕上那串字形上。一个显示字符兼容分解出多个有效字符时（如 ½ → 1⁄2），
+    /// 同一偏移重复出现，保证 count 与 `normalizedCharacters` 一致。
+    /// 契约：`meaningfulOffsets(in: DisplayScriptNormalizer.display(text)).count`
+    /// == `normalizedCharacters(of: text, simplifyChinese: false).count`（见 Normalizer 测试）。
+    static func meaningfulOffsets(in text: String) -> [Int] {
+        var offsets: [Int] = []
+        offsets.reserveCapacity(text.count)
+        for (offset, character) in text.enumerated() {
+            let normalized = normalizedText(of: String(character), simplifyChinese: false)
+            offsets.append(contentsOf: repeatElement(offset, count: normalized.filter(isMeaningful).count))
+        }
+        return offsets
+    }
+
     /// 该字符是否参与匹配（含任一个字母或数字即可）。
     ///
     /// 用 Unicode 通用类别白名单，而不是 CharacterSet.letters：

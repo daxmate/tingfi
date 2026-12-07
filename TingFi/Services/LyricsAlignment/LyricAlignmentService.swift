@@ -139,7 +139,8 @@ actor LyricAlignmentService {
                     start: line.start,
                     end: line.end,
                     similarity: line.similarity,
-                    isInterpolated: line.isInterpolated
+                    isInterpolated: line.isInterpolated,
+                    charTimings: line.charTimings
                 )
             }
             var alignedLyrics = Self.applying(remapped, to: currentLyrics)
@@ -220,15 +221,18 @@ actor LyricAlignmentService {
     static func applying(_ aligned: [AlignedLyricLine], to lyrics: Lyrics) -> Lyrics {
         if !lyrics.syncedLyrics.isEmpty {
             var timestamps = lyrics.syncedLyrics.map(\.timestamp)
+            var charTimings: [Int: [LyricCharTiming]] = [:]
             for line in aligned where timestamps.indices.contains(line.index) {
                 timestamps[line.index] = line.start
+                if let timings = line.charTimings { charTimings[line.index] = timings }
             }
             let updated = lyrics.syncedLyrics.enumerated().map { index, line in
                 LyricsLine(
                     timestamp: timestamps[index],
                     text: line.text,
                     translation: line.translation,
-                    roman: line.roman
+                    roman: line.roman,
+                    charTimings: charTimings[index]
                 )
             }
             return Lyrics(
@@ -242,15 +246,18 @@ actor LyricAlignmentService {
         let plain = plainLines(from: lyrics)
             .filter { !LyricAlignmentTextNormalizer.isNonLyricLine($0) }
         var timestamps = [TimeInterval?](repeating: nil, count: plain.count)
+        var charTimings: [Int: [LyricCharTiming]] = [:]
         for line in aligned where timestamps.indices.contains(line.index) {
             timestamps[line.index] = line.start
+            if let timings = line.charTimings { charTimings[line.index] = timings }
         }
         let rebuilt = plain.enumerated().map { index, text in
             LyricsLine(
                 timestamp: timestamps[index],
                 text: text,
                 translation: nil,
-                roman: nil
+                roman: nil,
+                charTimings: charTimings[index]
             )
         }
         return Lyrics(

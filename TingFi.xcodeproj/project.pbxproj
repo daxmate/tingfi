@@ -1315,6 +1315,7 @@
 				Services/LyricsAlignment/LyricAlignmentService.swift,
 				Services/LyricsAlignment/LyricAlignmentTextNormalizer.swift,
 				Services/LyricsAlignment/LyricAlignmentTypes.swift,
+				Services/LyricsAlignment/LyricCharTimingBuilder.swift,
 				Services/LyricsAlignment/LyricsAlignmentAudioFile.swift,
 				Services/LyricsAlignment/LyricsSpeechEngine.swift,
 				Services/LyricsAlignment/SpeechAssetInstallPlanner.swift,

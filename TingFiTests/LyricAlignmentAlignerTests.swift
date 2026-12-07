@@ -278,4 +278,108 @@ struct LyricAlignmentAlignerTests {
             }
         }
     }
+
+    // MARK: - 逐字时间（charTimings）
+
+    @Test("逐字时间：数量 == 该行有效字符数，全部落在行内，start 单调不减，end > start")
+    func charTimingsRespectLineBounds() throws {
+        let lines = [
+            line("第一句歌词", 0),
+            line("第二句，歌词！", 2),
+            line("第三句歌词", 4),
+        ]
+        let tokens = [
+            token("第一句歌词", 0.2, 1.8),
+            token("第二句歌词", 2.2, 3.6),
+            token("第三句歌词", 4.4, 6),
+        ]
+
+        let result = try LyricAlignmentAligner.align(
+            lines: lines,
+            tokens: tokens,
+            duration: 10,
+            simplifyChinese: false
+        )
+
+        for (index, aligned) in result.lines.enumerated() {
+            let expectedCount = LyricAlignmentTextNormalizer.normalizedCharacters(
+                of: lines[index].text,
+                simplifyChinese: false
+            ).count
+            let timings = try #require(aligned.charTimings)
+            #expect(timings.count == expectedCount)
+            for (offset, timing) in timings.enumerated() {
+                #expect(timing.start >= aligned.start - 0.001)
+                #expect(timing.end <= aligned.end + 0.001)
+                #expect(timing.end - timing.start >= 0.01 - 0.0001)
+                if offset > 0 {
+                    #expect(timing.start >= timings[offset - 1].start - 0.0001)
+                }
+            }
+        }
+    }
+
+    @Test("逐字时间：命中行的逐字时间贴 ASR，且不改变行级结果")
+    func charTimingsFollowAsrTokens() throws {
+        let text = "第一句歌词"
+        let result = try LyricAlignmentAligner.align(
+            lines: [line(text, 0)],
+            tokens: [token(text, 1, 3)],
+            duration: 10,
+            simplifyChinese: false
+        )
+
+        let aligned = result.lines[0]
+        let timings = try #require(aligned.charTimings)
+        #expect(timings.count == 5)
+        // token 内 5 字线性摊派：0.4s/字。
+        #expect(abs(timings[0].start - 1) < 0.01)
+        #expect(abs(timings[4].end - 3) < 0.05)
+        // 行级结果与改动前一致（既有夹具口径）。
+        #expect(abs(aligned.start - 1) < 0.02)
+        #expect(abs(aligned.end - 3) < 0.02)
+        #expect(abs(aligned.similarity - 1) < 0.001)
+        #expect(!aligned.isInterpolated)
+    }
+
+    @Test("逐字时间：整行无命中的插值行按字符数等分，覆盖行首到行尾")
+    func charTimingsSplitEvenlyForInterpolatedLine() throws {
+        let lines = [line("春风吹过山岗", 0), line("夏雨落在窗前", 2), line("秋叶飘零无声", 4)]
+        let tokens = [token("春风吹过山岗", 0, 2), token("秋叶飘零无声", 4, 6)]
+
+        let result = try LyricAlignmentAligner.align(
+            lines: lines,
+            tokens: tokens,
+            duration: 10,
+            simplifyChinese: false
+        )
+
+        let middle = result.lines[1]
+        #expect(middle.isInterpolated)
+        let count = LyricAlignmentTextNormalizer.normalizedCharacters(
+            of: "夏雨落在窗前",
+            simplifyChinese: false
+        ).count
+        let timings = try #require(middle.charTimings)
+        #expect(timings.count == count)
+        let step = (middle.end - middle.start) / Double(count)
+        for (offset, timing) in timings.enumerated() {
+            #expect(abs(timing.start - (middle.start + step * Double(offset))) < 0.001)
+            #expect(abs(timing.end - (middle.start + step * Double(offset + 1))) < 0.001)
+        }
+        #expect(abs((timings.last?.end ?? 0) - middle.end) < 0.001)
+    }
+
+    @Test("逐字时间：无有效字符的行给 nil")
+    func charTimingsNilForPunctuationOnlyLine() throws {
+        let result = try LyricAlignmentAligner.align(
+            lines: [line("第一句歌词", 0), line("…… —— ！？", 2)],
+            tokens: [token("第一句歌词", 0, 2)],
+            duration: 10,
+            simplifyChinese: false
+        )
+
+        #expect(result.lines[1].charTimings == nil)
+        #expect(result.lines[0].charTimings?.isEmpty == false)
+    }
 }

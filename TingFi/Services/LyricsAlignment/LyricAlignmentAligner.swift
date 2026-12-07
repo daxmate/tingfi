@@ -204,6 +204,28 @@ struct LyricAlignmentAligner {
             previousEnd = end
         }
 
+        // 9. 逐字时间：只消费已算好的行级结果与 exact match 配对，不参与行级任何计算。
+        let lineOffsets = lineStartOffsets(lineCharacterCounts)
+        var hitsByLine = [[LyricCharHit]](repeating: [], count: lines.count)
+        for pair in pairs where reference[pair.reference] == asr[pair.asr].character {
+            let line = referenceLine[pair.reference]
+            hitsByLine[line].append(
+                LyricCharHit(
+                    offset: pair.reference - lineOffsets[line],
+                    start: asr[pair.asr].start,
+                    end: asr[pair.asr].end
+                )
+            )
+        }
+        for index in aligned.indices {
+            aligned[index].charTimings = LyricCharTimingBuilder.timings(
+                characterCount: lineCharacterCounts[index],
+                lineStart: aligned[index].start,
+                lineEnd: aligned[index].end,
+                hits: hitsByLine[index]
+            )
+        }
+
         let matchedCharacterTotal = matchedCharacters.reduce(0, +)
         let characterTotal = lineCharacterCounts.reduce(0, +)
         let warningStats = WarningStats(
@@ -427,6 +449,19 @@ struct LyricAlignmentAligner {
             }
             index = last + 1
         }
+    }
+
+    // MARK: - 逐字时间
+
+    /// 每行有效字符在全局 reference 序列里的起始下标。
+    private static func lineStartOffsets(_ counts: [Int]) -> [Int] {
+        var offsets = [Int](repeating: 0, count: counts.count)
+        var running = 0
+        for (index, count) in counts.enumerated() {
+            offsets[index] = running
+            running += count
+        }
+        return offsets
     }
 
     private static func effectiveLimit(

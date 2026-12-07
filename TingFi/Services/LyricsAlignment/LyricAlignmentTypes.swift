@@ -27,6 +27,10 @@ struct AlignedLyricLine: Equatable, Sendable {
     let similarity: Double
     /// 该行时间不是 ASR 直接命中，而是常数偏移 / 邻位插值推出来的。
     let isInterpolated: Bool
+    /// 逐字时间：顺序 = 该行 `normalizedCharacters` 的第 0..<n 个有效字符
+    /// （NFKC / 小写 / 去标点）**不是**显示字符串下标；渲染侧按有效字符序号对位。
+    /// nil = 未生成（旧产物）或该行没有有效字符。
+    var charTimings: [LyricCharTiming]?
 }
 
 /// 一次对齐的统计报告（写库前的可观测结果）。
