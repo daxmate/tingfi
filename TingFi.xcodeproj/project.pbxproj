@@ -385,6 +385,7 @@
 		B2A100000000000000003302 /* MacWindowRestorationPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A100000000000000003301 /* MacWindowRestorationPolicy.swift */; };
 		B2A100000000000000003304 /* MacWindowRestorationPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A100000000000000003303 /* MacWindowRestorationPolicyTests.swift */; };
 		15A05C5201EB45FDBF639118 /* RecommendationV3EngineCoverageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2EDB8FCE1CC4FFCAC5F6321 /* RecommendationV3EngineCoverageTests.swift */; };
+		63631929647C4A9CBF9C86EC /* LibraryIndexerCoverageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4B2E52573074731B6C6944B /* LibraryIndexerCoverageTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -825,6 +826,7 @@
 		B2A100000000000000003301 /* MacWindowRestorationPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacWindowRestorationPolicy.swift; path = "TingFi/Mac/MacWindowRestorationPolicy.swift"; sourceTree = SOURCE_ROOT; };
 		B2A100000000000000003303 /* MacWindowRestorationPolicyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacWindowRestorationPolicyTests.swift; sourceTree = "<group>"; };
 		D2EDB8FCE1CC4FFCAC5F6321 /* RecommendationV3EngineCoverageTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RecommendationV3EngineCoverageTests.swift; sourceTree = "<group>"; };
+		E4B2E52573074731B6C6944B /* LibraryIndexerCoverageTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryIndexerCoverageTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2102,6 +2104,7 @@
 				C47FA53E5A454BE9BABCCE19 /* LyricsCenterMetricsColorQuantumTests.swift */,
 				BA3D4DF775DF4AF8BD280BF9 /* ArtworkCacheLimitTests.swift */,
 				D2EDB8FCE1CC4FFCAC5F6321 /* RecommendationV3EngineCoverageTests.swift */,
+				E4B2E52573074731B6C6944B /* LibraryIndexerCoverageTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2827,6 +2830,7 @@
 				7EC56C2A86CF47DC8E0E948C /* LyricsCenterMetricsColorQuantumTests.swift in Sources */,
 				CCA9CC75DABC4C3A86C1B95D /* ArtworkCacheLimitTests.swift in Sources */,
 				15A05C5201EB45FDBF639118 /* RecommendationV3EngineCoverageTests.swift in Sources */,
+				63631929647C4A9CBF9C86EC /* LibraryIndexerCoverageTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
