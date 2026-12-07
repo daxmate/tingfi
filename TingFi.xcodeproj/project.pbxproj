@@ -396,6 +396,8 @@
 		2DCCA86700914EACA0D07D87 /* SFBGaplessPlansTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 112D545C44F14590B8EBCC59 /* SFBGaplessPlansTests.swift */; };
 		D88980770343462B8A887183 /* LyricGenerationSplitterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D76EAEDE9A56477399799447 /* LyricGenerationSplitterTests.swift */; };
 		3799B6350DF342F8BDB2102A /* LyricGenerationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 112C6F99BC334EBFAED2B0BC /* LyricGenerationServiceTests.swift */; };
+		E3CB4066EAF14D2DAFC58E78 /* LyricsDraftBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BA090BF19F745A0A7D0E90C /* LyricsDraftBuilderTests.swift */; };
+		4271EC93F9CE454B9D863CB6 /* LyricsDraftControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5735868B834242E9BF898E1A /* LyricsDraftControllerTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -847,6 +849,8 @@
 		112D545C44F14590B8EBCC59 /* SFBGaplessPlansTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SFBGaplessPlansTests.swift; sourceTree = "<group>"; };
 		D76EAEDE9A56477399799447 /* LyricGenerationSplitterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricGenerationSplitterTests.swift; sourceTree = "<group>"; };
 		112C6F99BC334EBFAED2B0BC /* LyricGenerationServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricGenerationServiceTests.swift; sourceTree = "<group>"; };
+		9BA090BF19F745A0A7D0E90C /* LyricsDraftBuilderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricsDraftBuilderTests.swift; sourceTree = "<group>"; };
+		5735868B834242E9BF898E1A /* LyricsDraftControllerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricsDraftControllerTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1117,6 +1121,8 @@
 				Services/FLACPictureParser.swift,
 				Services/LyricsGeneration/LyricGenerationService.swift,
 				Services/LyricsGeneration/LyricGenerationSplitter.swift,
+				Services/LyricsGeneration/LyricsDraftBuilder.swift,
+				Services/LyricsGeneration/LyricsDraftController.swift,
 				Services/MemoryReliefPolicy.swift,
 				Services/PlaybackQueuePlans.swift,
 				Services/PlayerEngineDeckServices.swift,
@@ -1594,6 +1600,7 @@
 				Views/Player/KaraokeControlBar.swift,
 				Views/Player/LyricAlignmentProgressSheet.swift,
 				Views/Player/PlayerGestureLogic.swift,
+				Views/Shared/LyricsDraftSheet.swift,
 				Views/Stats/ListeningStatsHistorySection.swift,
 				Views/Stats/ListeningStatsView.swift,
 				Views/Utility/ArtworkBlurBackground.swift,
@@ -2140,6 +2147,8 @@
 				112D545C44F14590B8EBCC59 /* SFBGaplessPlansTests.swift */,
 				D76EAEDE9A56477399799447 /* LyricGenerationSplitterTests.swift */,
 				112C6F99BC334EBFAED2B0BC /* LyricGenerationServiceTests.swift */,
+				9BA090BF19F745A0A7D0E90C /* LyricsDraftBuilderTests.swift */,
+				5735868B834242E9BF898E1A /* LyricsDraftControllerTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2876,6 +2885,8 @@
 				2DCCA86700914EACA0D07D87 /* SFBGaplessPlansTests.swift in Sources */,
 				D88980770343462B8A887183 /* LyricGenerationSplitterTests.swift in Sources */,
 				3799B6350DF342F8BDB2102A /* LyricGenerationServiceTests.swift in Sources */,
+				E3CB4066EAF14D2DAFC58E78 /* LyricsDraftBuilderTests.swift in Sources */,
+				4271EC93F9CE454B9D863CB6 /* LyricsDraftControllerTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

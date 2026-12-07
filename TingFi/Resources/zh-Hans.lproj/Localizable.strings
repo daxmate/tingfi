@@ -1634,3 +1634,21 @@
 "library_playlist_copy_suffix" = "（导入）";
 "playlists_section_smart" = "智能歌单";
 "playlists_section_mine" = "我的歌单";
+
+// MARK: - 自制歌词（lyrics.generate.*）
+"lyrics.generate.action" = "自制歌词";
+"lyrics.generate.title" = "自制歌词";
+"lyrics.generate.subtitle" = "网上没有找到歌词。可以从音频自动生成草稿，或手动粘贴／编辑歌词。";
+"lyrics.generate.auto" = "从音频生成";
+"lyrics.generate.autoHint" = "在本机识别这首歌并生成带时间轴的歌词草稿，需要 iOS/macOS 26 及以上。";
+"lyrics.generate.paste" = "粘贴或编辑歌词";
+"lyrics.generate.placeholder" = "粘贴或输入歌词，每行一句…";
+"lyrics.generate.save" = "保存";
+"lyrics.generate.cancel" = "取消";
+"lyrics.generate.progress" = "正在生成歌词… %d%%";
+"lyrics.generate.charCount" = "%d 字";
+"lyrics.generate.empty" = "歌词不能为空";
+"lyrics.generate.error" = "自制歌词失败";
+"lyrics.generate.savedHint" = "已保存为自制歌词。";
+"lyrics.generate.restoreHint" = "可在歌词搜索页恢复自动获取。";
+"lyrics.generate.sourceLabel" = "自制歌词";

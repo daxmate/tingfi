@@ -17,6 +17,8 @@ struct LyricsView: View {
     let currentTime: TimeInterval
     let isLoading: Bool
     let onClose: () -> Void
+    /// 自制歌词入口（nil = 不显示）：closure 注入，叶子视图不新增服务依赖。
+    var onCreateLyrics: (() -> Void)?
     @State private var scrollTarget: Int?
     /// 分片：跨文件可见（原 private）
     @State var settings = DeleteSettings.load()

@@ -96,6 +96,8 @@ struct MacPlayerView: View {
     @Environment(MacSpectrumAnalyzer.self) var spectrumAnalyzer
     /// 歌词搜索 sheet（手动指定歌词）；由 item 非空驱动，避免 isPresented + 内容判空的空 sheet 竞态
     @State private var lyricsSearchTrack: Track?
+    /// 自制歌词 sheet（生成 / 粘贴草稿）；同样由 item 非空驱动
+    @State private var lyricsDraftTrack: Track?
     /// 播放队列面板（B 组队列排序持久化：可拖排/删除/点行跳转，重排即持久化）
     /// 分片：跨文件可见（原 private）
     @State var showQueuePanel = false
@@ -214,7 +216,11 @@ struct MacPlayerView: View {
                     onAlignTimeline: track != nil ? { startLyricAlignment() } : nil,
                     onRevertTimeline: hasAlignedLyricsTimeline ? { revertLyricAlignment() } : nil,
                     alignTimelineUnavailableReason: alignTimelineUnavailableReason,
-                    hasAlignedTimeline: hasAlignedLyricsTimeline
+                    hasAlignedTimeline: hasAlignedLyricsTimeline,
+                    onCreateLyrics: player.currentTrack == nil ? nil : {
+                        guard let current = player.currentTrack else { return }
+                        lyricsDraftTrack = current
+                    }
                 )
                 // 保险：面板高度已由布局按实测可用空间算好，万一内容仍要画到窗口外，一律裁掉
                 .clipped()
@@ -241,6 +247,10 @@ struct MacPlayerView: View {
         }
         .sheet(isPresented: $showQueuePanel) {
             MacQueuePanelView()
+        }
+        // 自制歌词（iOS 同一份 LyricsDraftSheet + controller/builder）
+        .sheet(item: $lyricsDraftTrack) { track in
+            LyricsDraftSheet(track: track, onSaved: { reloadLyrics() })
         }
         .overlay(alignment: .top) {
             // 播放失败提示（2026-09-12 审计 P8）：载入失败不再静默（Opus/DSD 以前是

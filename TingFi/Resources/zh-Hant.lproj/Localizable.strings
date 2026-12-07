@@ -1954,3 +1954,21 @@
 "library_playlist_copy_suffix" = "（匯入）";
 "playlists_section_smart" = "智慧歌單";
 "playlists_section_mine" = "我的歌單";
+
+// MARK: - 自製歌詞（lyrics.generate.*）
+"lyrics.generate.action" = "自製歌詞";
+"lyrics.generate.title" = "自製歌詞";
+"lyrics.generate.subtitle" = "網路上沒有找到歌詞。可以從音訊自動產生草稿，或手動貼上／編輯歌詞。";
+"lyrics.generate.auto" = "從音訊產生";
+"lyrics.generate.autoHint" = "在本機辨識這首歌並產生含時間軸的歌詞草稿，需要 iOS/macOS 26 以上。";
+"lyrics.generate.paste" = "貼上或編輯歌詞";
+"lyrics.generate.placeholder" = "貼上或輸入歌詞，每行一句…";
+"lyrics.generate.save" = "儲存";
+"lyrics.generate.cancel" = "取消";
+"lyrics.generate.progress" = "正在產生歌詞… %d%%";
+"lyrics.generate.charCount" = "%d 字";
+"lyrics.generate.empty" = "歌詞不能為空";
+"lyrics.generate.error" = "自製歌詞失敗";
+"lyrics.generate.savedHint" = "已儲存為自製歌詞。";
+"lyrics.generate.restoreHint" = "可在歌詞搜尋頁恢復自動取得。";
+"lyrics.generate.sourceLabel" = "自製歌詞";

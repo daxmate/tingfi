@@ -27,6 +27,8 @@ struct LyricsSearchView: View {
     @State private var results: [LyricsSearchCandidate] = []
     @State private var applyingIndex: Int?
     @State private var manualActive = false
+    /// 手动歌词来自「自制歌词」（界面标注来源）
+    @State private var manualIsGenerated = false
     @State private var dragX: CGFloat = 0
     /// 首次进入歌词搜索页的手势提示气泡
     @State private var showHint = false
@@ -92,6 +94,7 @@ struct LyricsSearchView: View {
             }
             Task {
                 manualActive = await services.lyricsManager.hasManualLyrics(for: track)
+                manualIsGenerated = await services.lyricsManager.manualLyrics(for: track)?.isGenerated == true
                 // 预填歌手名（原 init 内同步 DB 读挪到这里；先填再搜，首次自动搜索带歌手过滤）
                 let artistName: String = {
                     guard let artistId = track.artistId,
@@ -230,9 +233,13 @@ struct LyricsSearchView: View {
                 .font(.system(size: DesignTokens.font14))
                 .foregroundColor(accentColor)
 
-            Text(NSLocalizedString("lyrics_search_manual_active", value: "Manual lyrics assigned", comment: ""))
-                .font(.footnote)
-                .foregroundColor(.secondary)
+            Text(
+                manualIsGenerated
+                    ? "lyrics.generate.sourceLabel".localized
+                    : NSLocalizedString("lyrics_search_manual_active", value: "Manual lyrics assigned", comment: "")
+            )
+            .font(.footnote)
+            .foregroundColor(.secondary)
 
             Spacer()
 
@@ -399,6 +406,7 @@ struct LyricsSearchView: View {
                 applyingIndex = nil
                 if let lyrics {
                     manualActive = true
+                    manualIsGenerated = false
                     onApply(lyrics)
                 } else {
                     searchError = NSLocalizedString("lyrics_search_apply_failed", value: "Failed to apply. Please try again", comment: "")

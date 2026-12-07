@@ -1630,3 +1630,21 @@
 "library_playlist_copy_suffix" = "（読み込み）";
 "playlists_section_smart" = "スマートプレイリスト";
 "playlists_section_mine" = "マイプレイリスト";
+
+// MARK: - 自制歌词（lyrics.generate.*）
+"lyrics.generate.action" = "歌詞を作成";
+"lyrics.generate.title" = "歌詞を作成";
+"lyrics.generate.subtitle" = "オンラインで歌詞が見つかりませんでした。音声から下書きを生成するか、歌詞を貼り付けてください。";
+"lyrics.generate.auto" = "音声から生成";
+"lyrics.generate.autoHint" = "この曲を端末上で認識し、タイムライン付きの歌詞下書きを生成します。iOS/macOS 26 以降が必要です。";
+"lyrics.generate.paste" = "歌詞を貼り付け／編集";
+"lyrics.generate.placeholder" = "歌詞を貼り付けるか入力してください（1行ずつ）…";
+"lyrics.generate.save" = "保存";
+"lyrics.generate.cancel" = "キャンセル";
+"lyrics.generate.progress" = "歌詞を生成中… %d%%";
+"lyrics.generate.charCount" = "%d 文字";
+"lyrics.generate.empty" = "歌詞を空にはできません";
+"lyrics.generate.error" = "歌詞を作成できませんでした";
+"lyrics.generate.savedHint" = "自作歌詞として保存しました。";
+"lyrics.generate.restoreHint" = "歌詞検索ページで自動取得に戻せます。";
+"lyrics.generate.sourceLabel" = "自作歌詞";

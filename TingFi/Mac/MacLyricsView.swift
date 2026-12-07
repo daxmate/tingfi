@@ -38,6 +38,8 @@ struct MacLyricsView: View {
     var alignTimelineUnavailableReason: String?
     /// 当前曲目是否已有对齐产物（true = 换带勾图标）
     var hasAlignedTimeline: Bool = false
+    /// 自制歌词入口（nil = 无当前曲目 / 不显示）
+    var onCreateLyrics: (() -> Void)?
 
     /// 分片：跨文件可见（原 private）
     @Environment(KaraokeController.self) var karaoke

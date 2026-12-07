@@ -1625,3 +1625,21 @@
 "library_playlist_copy_suffix" = " (импорт)";
 "playlists_section_smart" = "Умные плейлисты";
 "playlists_section_mine" = "Мои плейлисты";
+
+// MARK: - 自制歌词（lyrics.generate.*）
+"lyrics.generate.action" = "Создать текст песни";
+"lyrics.generate.title" = "Создать текст песни";
+"lyrics.generate.subtitle" = "Текст песни не найден в интернете. Создайте черновик из аудио или вставьте текст вручную.";
+"lyrics.generate.auto" = "Создать из аудио";
+"lyrics.generate.autoHint" = "Распознаёт трек на устройстве и создаёт черновик текста с таймингами. Требуется iOS/macOS 26 или новее.";
+"lyrics.generate.paste" = "Вставить или изменить текст";
+"lyrics.generate.placeholder" = "Вставьте или введите текст, одна строка на строку…";
+"lyrics.generate.save" = "Сохранить";
+"lyrics.generate.cancel" = "Отмена";
+"lyrics.generate.progress" = "Создание текста… %d%%";
+"lyrics.generate.charCount" = "Символов: %d";
+"lyrics.generate.empty" = "Текст песни не может быть пустым";
+"lyrics.generate.error" = "Не удалось создать текст песни";
+"lyrics.generate.savedHint" = "Сохранено как собственный текст.";
+"lyrics.generate.restoreHint" = "Автоматический текст можно вернуть на странице поиска текстов.";
+"lyrics.generate.sourceLabel" = "Собственный текст";

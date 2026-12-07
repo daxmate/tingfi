@@ -194,6 +194,24 @@ extension LyricsView {
                     Text("lyrics_empty_not_found_subtitle".localized)
                         .font(.callout)
                         .foregroundColor(.secondary)
+
+                    // 网上没有歌词时的自制入口（视觉对齐「回到当前行」按钮）
+                    if let onCreateLyrics {
+                        Button(action: onCreateLyrics) {
+                            HStack(spacing: DesignTokens.space4) {
+                                Image(systemName: "square.and.pencil")
+                                Text("lyrics.generate.action".localized)
+                            }
+                            .font(.system(size: DesignTokens.font13, weight: .semibold))
+                            .padding(.horizontal, DesignTokens.space16)
+                            .padding(.vertical, DesignTokens.space8)
+                            .background(Capsule().fill(.ultraThinMaterial))
+                            .overlay(Capsule().stroke(accentColor.opacity(0.35), lineWidth: 1))
+                            .foregroundColor(accentColor)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.top, DesignTokens.space8)
+                    }
                 }
             }
             .padding(DesignTokens.space40)

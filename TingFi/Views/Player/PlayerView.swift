@@ -155,7 +155,8 @@ struct PlayerView: View {
                         withAnimation(.easeOut(duration: 0.26)) {
                             showLyricsSheet = false
                         }
-                    }
+                    },
+                    onLyricsSaved: { loadLyrics() }
                 )
                 .transition(.asymmetric(
                     insertion: .move(edge: .trailing),

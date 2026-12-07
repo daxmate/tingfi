@@ -27,6 +27,8 @@ struct MacLyricsSearchView: View {
     @State private var results: [LyricsSearchCandidate] = []
     @State private var applyingIndex: Int?
     @State private var manualActive = false
+    /// 手动歌词来自「自制歌词」（界面标注来源）
+    @State private var manualIsGenerated = false
     /// 首次进入歌词搜索页的手势提示气泡
     @State private var showHint = false
 
@@ -96,6 +98,7 @@ struct MacLyricsSearchView: View {
             }
             Task {
                 manualActive = await services.lyricsManager.hasManualLyrics(for: track)
+                manualIsGenerated = await services.lyricsManager.manualLyrics(for: track)?.isGenerated == true
                 // 预填歌手名（原 init 内同步 DB 读挪到这里；先填再搜，首次自动搜索带歌手过滤）
                 let artistName: String = {
                     guard let artistId = track.artistId,
@@ -177,7 +180,7 @@ struct MacLyricsSearchView: View {
                 .font(.system(size: DesignTokens.font14))
                 .foregroundColor(appAccentColor)
 
-            Text("lyrics_search_manual_active".localized)
+            Text(manualIsGenerated ? "lyrics.generate.sourceLabel".localized : "lyrics_search_manual_active".localized)
                 .font(.footnote)
                 .foregroundColor(.secondary)
 
@@ -344,6 +347,7 @@ struct MacLyricsSearchView: View {
             applyingIndex = nil
             if let lyrics {
                 manualActive = true
+                manualIsGenerated = false
                 onApply(lyrics)
             } else {
                 searchError = "lyrics_search_apply_failed".localized

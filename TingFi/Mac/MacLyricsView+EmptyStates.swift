@@ -64,6 +64,24 @@ extension MacLyricsView {
                         .foregroundColor(.secondary)
                         .multilineTextAlignment(.center)
                 }
+
+                // 网上没有歌词时的自制入口（极窄档 < 200pt 不加，保持布局）
+                if kind == .notFound, let onCreateLyrics {
+                    Button(action: onCreateLyrics) {
+                        HStack(spacing: DesignTokens.space4) {
+                            Image(systemName: "square.and.pencil")
+                            Text("lyrics.generate.action".localized)
+                        }
+                        .font(.system(size: DesignTokens.font13, weight: .semibold))
+                        .padding(.horizontal, DesignTokens.space16)
+                        .padding(.vertical, DesignTokens.space8)
+                        .background(Capsule().fill(.ultraThinMaterial))
+                        .overlay(Capsule().stroke(appAccentColor.opacity(0.35), lineWidth: 1))
+                        .foregroundColor(appAccentColor)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, DesignTokens.space4)
+                }
             }
         }
         .padding(compact ? DesignTokens.space20 : DesignTokens.space40)

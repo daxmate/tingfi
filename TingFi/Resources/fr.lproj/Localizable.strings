@@ -1628,3 +1628,21 @@
 "library_playlist_copy_suffix" = " (importée)";
 "playlists_section_smart" = "Listes intelligentes";
 "playlists_section_mine" = "Mes listes";
+
+// MARK: - 自制歌词（lyrics.generate.*）
+"lyrics.generate.action" = "Créer des paroles";
+"lyrics.generate.title" = "Créer des paroles";
+"lyrics.generate.subtitle" = "Aucune parole trouvée en ligne. Générez un brouillon à partir de l'audio ou collez les paroles vous-même.";
+"lyrics.generate.auto" = "Générer à partir de l'audio";
+"lyrics.generate.autoHint" = "Reconnaît ce morceau sur l'appareil et crée un brouillon de paroles synchronisé. Nécessite iOS/macOS 26 ou version ultérieure.";
+"lyrics.generate.paste" = "Coller ou modifier les paroles";
+"lyrics.generate.placeholder" = "Collez ou saisissez les paroles, une ligne par ligne…";
+"lyrics.generate.save" = "Enregistrer";
+"lyrics.generate.cancel" = "Annuler";
+"lyrics.generate.progress" = "Génération des paroles… %d%%";
+"lyrics.generate.charCount" = "%d caractères";
+"lyrics.generate.empty" = "Les paroles ne peuvent pas être vides";
+"lyrics.generate.error" = "Impossible de créer les paroles";
+"lyrics.generate.savedHint" = "Enregistrées comme paroles personnalisées.";
+"lyrics.generate.restoreHint" = "Vous pouvez rétablir les paroles automatiques dans la page de recherche de paroles.";
+"lyrics.generate.sourceLabel" = "Paroles personnalisées";

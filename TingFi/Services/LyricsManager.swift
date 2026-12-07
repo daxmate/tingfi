@@ -259,6 +259,11 @@ actor LyricsManager {
         manualOverrides[track.stableId] != nil
     }
 
+    /// 当前歌曲的手动歌词（搜索页据此标注「自制歌词」来源；未手动指定为 nil）。
+    func manualLyrics(for track: Track) -> Lyrics? {
+        manualOverrides[track.stableId]
+    }
+
     /// 应用搜索候选为当前歌曲歌词（手动指定 + 持久化；getLyrics 优先返回）
     @discardableResult
     func apply(candidate: LyricsSearchCandidate, for track: Track) -> Lyrics? {

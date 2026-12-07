@@ -1630,3 +1630,21 @@
 "library_playlist_copy_suffix" = " (Imported)";
 "playlists_section_smart" = "Smart Playlists";
 "playlists_section_mine" = "My Playlists";
+
+// MARK: - 自制歌词（lyrics.generate.*）
+"lyrics.generate.action" = "Create Lyrics";
+"lyrics.generate.title" = "Create Lyrics";
+"lyrics.generate.subtitle" = "No lyrics were found online. Generate a draft from the audio, or paste the lyrics yourself.";
+"lyrics.generate.auto" = "Generate from Audio";
+"lyrics.generate.autoHint" = "Transcribes this track on-device into a timed lyric draft. Requires iOS/macOS 26 or later.";
+"lyrics.generate.paste" = "Paste or Edit Lyrics";
+"lyrics.generate.placeholder" = "Paste or type the lyrics, one line per line…";
+"lyrics.generate.save" = "Save";
+"lyrics.generate.cancel" = "Cancel";
+"lyrics.generate.progress" = "Generating lyrics… %d%%";
+"lyrics.generate.charCount" = "%d characters";
+"lyrics.generate.empty" = "Lyrics can't be empty";
+"lyrics.generate.error" = "Couldn't create the lyrics";
+"lyrics.generate.savedHint" = "Saved as custom lyrics.";
+"lyrics.generate.restoreHint" = "You can restore automatic lyrics on the lyrics search page.";
+"lyrics.generate.sourceLabel" = "Custom lyrics";

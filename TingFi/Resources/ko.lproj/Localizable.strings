@@ -1630,3 +1630,21 @@
 "library_playlist_copy_suffix" = "(가져옴)";
 "playlists_section_smart" = "스마트 재생목록";
 "playlists_section_mine" = "내 재생목록";
+
+// MARK: - 自制歌词（lyrics.generate.*）
+"lyrics.generate.action" = "가사 만들기";
+"lyrics.generate.title" = "가사 만들기";
+"lyrics.generate.subtitle" = "온라인에서 가사를 찾지 못했습니다. 오디오에서 초안을 생성하거나 가사를 직접 붙여넣으세요.";
+"lyrics.generate.auto" = "오디오에서 생성";
+"lyrics.generate.autoHint" = "이 곡을 기기에서 인식해 타임라인이 있는 가사 초안을 만듭니다. iOS/macOS 26 이상이 필요합니다.";
+"lyrics.generate.paste" = "가사 붙여넣기/편집";
+"lyrics.generate.placeholder" = "가사를 붙여넣거나 입력하세요(한 줄에 한 문장)…";
+"lyrics.generate.save" = "저장";
+"lyrics.generate.cancel" = "취소";
+"lyrics.generate.progress" = "가사 생성 중… %d%%";
+"lyrics.generate.charCount" = "%d자";
+"lyrics.generate.empty" = "가사는 비워 둘 수 없습니다";
+"lyrics.generate.error" = "가사를 만들지 못했습니다";
+"lyrics.generate.savedHint" = "사용자 가사로 저장했습니다.";
+"lyrics.generate.restoreHint" = "가사 검색 페이지에서 자동 가져오기로 되돌릴 수 있습니다.";
+"lyrics.generate.sourceLabel" = "사용자 가사";

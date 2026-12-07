@@ -1630,3 +1630,21 @@
 "library_playlist_copy_suffix" = " (importada)";
 "playlists_section_smart" = "Listas inteligentes";
 "playlists_section_mine" = "Mis listas";
+
+// MARK: - 自制歌词（lyrics.generate.*）
+"lyrics.generate.action" = "Crear letra";
+"lyrics.generate.title" = "Crear letra";
+"lyrics.generate.subtitle" = "No se encontró la letra en línea. Genera un borrador a partir del audio o pega la letra tú mismo.";
+"lyrics.generate.auto" = "Generar desde el audio";
+"lyrics.generate.autoHint" = "Reconoce esta canción en el dispositivo y crea un borrador de letra con tiempos. Requiere iOS/macOS 26 o posterior.";
+"lyrics.generate.paste" = "Pegar o editar letra";
+"lyrics.generate.placeholder" = "Pega o escribe la letra, una línea por línea…";
+"lyrics.generate.save" = "Guardar";
+"lyrics.generate.cancel" = "Cancelar";
+"lyrics.generate.progress" = "Generando letra… %d%%";
+"lyrics.generate.charCount" = "%d caracteres";
+"lyrics.generate.empty" = "La letra no puede estar vacía";
+"lyrics.generate.error" = "No se pudo crear la letra";
+"lyrics.generate.savedHint" = "Guardada como letra personalizada.";
+"lyrics.generate.restoreHint" = "Puedes recuperar la letra automática en la página de búsqueda de letras.";
+"lyrics.generate.sourceLabel" = "Letra personalizada";

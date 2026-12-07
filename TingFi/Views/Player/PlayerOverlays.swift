@@ -71,14 +71,30 @@ struct LiveLyricsSheet: View {
     let lyrics: Lyrics?
     let isLoading: Bool
     let onClose: () -> Void
+    /// 保存自制歌词后宿主重取歌词（由 PlayerView 传入，页面壳不持有数据源）。
+    let onLyricsSaved: () -> Void
+    /// 自制歌词页的曲目（Track 的 Identifiable 只在 Mac 侧声明，iOS 用显式 bool 驱动）。
+    @State private var draftTrack: Track?
+    @State private var showsDraftSheet = false
 
     var body: some View {
         LyricsView(
             lyrics: lyrics,
             currentTime: playerEngine.progress.playbackTime,
             isLoading: isLoading,
-            onClose: onClose
+            onClose: onClose,
+            onCreateLyrics: {
+                guard let track = playerEngine.currentTrack else { return }
+                draftTrack = track
+                showsDraftSheet = true
+            }
         )
+        // 自制歌词页挂在本页壳：这里拿得到当前曲目，也继承 AppServices 环境。
+        .sheet(isPresented: $showsDraftSheet) {
+            if let draftTrack {
+                LyricsDraftSheet(track: draftTrack, onSaved: onLyricsSaved)
+            }
+        }
     }
 }
 
