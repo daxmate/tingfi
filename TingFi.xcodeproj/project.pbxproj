@@ -1103,6 +1103,7 @@
 				Services/FLACPictureParser.swift,
 				Services/MemoryReliefPolicy.swift,
 				Services/PlaybackQueuePlans.swift,
+				Services/PlayerEngineDeckServices.swift,
 				Views/EQShared/EQCurveGraph.swift,
 				Views/EQShared/EQEditorSections.swift,
 				"Services/EQ/EQManager+BandStore.swift",
