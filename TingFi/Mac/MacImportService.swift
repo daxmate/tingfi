@@ -51,13 +51,13 @@ enum MacImportService {
         var copiedPaths: [String] = []
 
         for url in urls {
-            // 网络/非文件 URL 跳过
-            guard url.isFileURL else {
-                result.skippedCount += 1
-                continue
-            }
-            // 只收引擎支持格式（静态白名单）
-            guard MacImportNaming.isImportable(url: url) else {
+            // 非文件 URL / 只收引擎支持格式（静态白名单）：每条都留日志——
+            // 2026-12-07 拖入 .opus/.ogg 全跳过时 scan.log 零记录，无从定位。
+            if let reason = MacImportNaming.rejectionReason(for: url) {
+                MacScanLogger.log(
+                    "import skipped: \(url.lastPathComponent) ext=\(url.pathExtension.lowercased())"
+                        + " reason=\(reason.rawValue) path=\(url.path)"
+                )
                 result.skippedCount += 1
                 continue
             }
@@ -85,7 +85,9 @@ enum MacImportService {
                 result.importedCount += 1
                 copiedPaths.append(destination.path)
             } catch {
-                MacScanLogger.log("import failed: \(url.lastPathComponent): \(error)")
+                MacScanLogger.log(
+                    "import failed: \(url.lastPathComponent) ext=\(url.pathExtension.lowercased()): \(error)"
+                )
                 result.skippedCount += 1
             }
         }
