@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-07T16:38:34Z",
+  "updated_at": "2026-12-07T16:46:13Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -10604,9 +10604,9 @@
     },
     "TingFi/Views/Shared/LyricsDraftSheet.swift": {
       "role": "index",
-      "sha256": "ff0685e1c4ed08eb8a7bd8b5a888fdc027f44c04fa4f457779b8fcfccb1c63d6",
-      "size": 10172,
-      "normalized_sha256": "ff0685e1c4ed08eb8a7bd8b5a888fdc027f44c04fa4f457779b8fcfccb1c63d6"
+      "sha256": "0b3181b970847db7ddc5ea12e016de10c107bea7d3e06a876c4e7150d0613051",
+      "size": 10208,
+      "normalized_sha256": "0b3181b970847db7ddc5ea12e016de10c107bea7d3e06a876c4e7150d0613051"
     },
     "TingFi/Views/Shared/LyricsLineEmphasis.swift": {
       "role": "index",
