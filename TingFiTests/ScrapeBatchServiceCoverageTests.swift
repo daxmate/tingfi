@@ -33,15 +33,22 @@ private actor BatchResultRecorder {
     }
 }
 
-private actor SourceRecorder {
+/// 同步回调（ScrapeSourceCallback 非 async）用锁保护即可；
+/// 不要用 actor + Task 写，固定 sleep 等待在 CI 慢机上必 flake。
+private final class SourceRecorder: @unchecked Sendable {
+    private let lock = NSLock()
     private var seen: [(ScrapeSource, [ScrapeCandidate])] = []
 
     func append(_ source: ScrapeSource, _ candidates: [ScrapeCandidate]) {
+        lock.lock()
+        defer { lock.unlock() }
         seen.append((source, candidates))
     }
 
     func all() -> [(ScrapeSource, [ScrapeCandidate])] {
-        seen
+        lock.lock()
+        defer { lock.unlock() }
+        return seen
     }
 }
 
@@ -365,12 +372,11 @@ struct ScrapeBatchSourceTests {
             artist: "Artist",
             search: search,
             onSource: { source, candidates in
-                Task { await recorder.append(source, candidates) }
+                recorder.append(source, candidates)
             }
         )
-        try? await Task.sleep(nanoseconds: 100_000_000)
 
-        let seen = await recorder.all()
+        let seen = recorder.all()
         #expect(seen.count == ScrapeSource.allCases.count)
         #expect(Set(seen.map { $0.0 }) == Set(ScrapeSource.allCases))
         for (source, candidates) in seen {
