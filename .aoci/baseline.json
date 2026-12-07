@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-07T05:15:48Z",
+  "updated_at": "2026-12-07T05:55:37Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -5984,9 +5984,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "348ebdb5e1e61962f998728a71aaff9d45a748607b8653cf0ada9493a58d4b73",
-      "size": 271837,
-      "normalized_sha256": "348ebdb5e1e61962f998728a71aaff9d45a748607b8653cf0ada9493a58d4b73"
+      "sha256": "8f6b8e8bbd999841095271d7b7aa68cf2a9d0844641e6b0dd01809fa2829a085",
+      "size": 272476,
+      "normalized_sha256": "8f6b8e8bbd999841095271d7b7aa68cf2a9d0844641e6b0dd01809fa2829a085"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -6906,6 +6906,12 @@
       "size": 6389,
       "normalized_sha256": "a95032957ac91507b0ab35b1d1d844eefe28f4a318196ff8ddf341a0eb409ee1"
     },
+    "TingFi/Mac/MacSpectrumBarsGeometry.swift": {
+      "role": "index",
+      "sha256": "13285dbfb1d81c162dc844e386286f918635e757c25a6809325dbe654bac19ec",
+      "size": 3306,
+      "normalized_sha256": "13285dbfb1d81c162dc844e386286f918635e757c25a6809325dbe654bac19ec"
+    },
     "TingFi/Mac/MacSyncCenterView.swift": {
       "role": "index",
       "sha256": "0b572f439f2d2ae1144900652a3da9a3022ee868ee77a9e2e02852c786dd360e",
@@ -7124,9 +7130,9 @@
     },
     "TingFi/Mac/MacVisualizerView.swift": {
       "role": "index",
-      "sha256": "d7c3497362bb2f6d5ad2ef6f4942839ef1727f1dbf75edca6362e76b6b8fa3c2",
-      "size": 6841,
-      "normalized_sha256": "d7c3497362bb2f6d5ad2ef6f4942839ef1727f1dbf75edca6362e76b6b8fa3c2"
+      "sha256": "b671acb9a22520060cd015dde4df4b4aff209c6a13686d67b7ba93cc1b42d066",
+      "size": 11628,
+      "normalized_sha256": "b671acb9a22520060cd015dde4df4b4aff209c6a13686d67b7ba93cc1b42d066"
     },
     "TingFi/Mac/MacVolumeControl.swift": {
       "role": "index",
@@ -10820,9 +10826,9 @@
     },
     "TingFiMacTests/MacVisualizerMemoryTests.swift": {
       "role": "index",
-      "sha256": "fabbadaeca12c7f0762433d9f28455d58b80e9713539f939dcd75fa59a54cf18",
-      "size": 3894,
-      "normalized_sha256": "fabbadaeca12c7f0762433d9f28455d58b80e9713539f939dcd75fa59a54cf18"
+      "sha256": "ab4203abfbc200150de647934c475429a4257eb24de3f5106064b1c763f3a4f7",
+      "size": 7495,
+      "normalized_sha256": "ab4203abfbc200150de647934c475429a4257eb24de3f5106064b1c763f3a4f7"
     },
     "TingFiMacTests/MacWindowChromeTests.swift": {
       "role": "index",
@@ -12770,9 +12776,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "d54dbee9cc86bf95d769372867dfb2218eaa3cdaa90b9992e47b62a2b45a130e",
-      "size": 611147,
-      "normalized_sha256": "d54dbee9cc86bf95d769372867dfb2218eaa3cdaa90b9992e47b62a2b45a130e"
+      "sha256": "a26b7f9e68f0c37484ff85a9c2ddacf8689cae7320d87af51cc610c7b16b5c92",
+      "size": 611829,
+      "normalized_sha256": "a26b7f9e68f0c37484ff85a9c2ddacf8689cae7320d87af51cc610c7b16b5c92"
     },
     "aoci.meta.txt": {
       "role": "index",
