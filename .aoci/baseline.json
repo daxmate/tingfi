@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-07T15:22:29Z",
+  "updated_at": "2026-12-07T15:35:05Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -12884,9 +12884,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "973e9e3c9f9022aeb4aebe08d87cca694f314be89f5d8ea34236755ac0cb2a6c",
-      "size": 630524,
-      "normalized_sha256": "973e9e3c9f9022aeb4aebe08d87cca694f314be89f5d8ea34236755ac0cb2a6c"
+      "sha256": "2174f26eea95b726578797e6ae330e29cf6c3e30a2dba566bf7c25bc9b402e8f",
+      "size": 630572,
+      "normalized_sha256": "2174f26eea95b726578797e6ae330e29cf6c3e30a2dba566bf7c25bc9b402e8f"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -13106,9 +13106,9 @@
     },
     "scripts/coverage-gate-mac-only.txt": {
       "role": "index",
-      "sha256": "9bed8e64df1dffcf5902af6c9ea7868fe137a337f0666ed1ae5687c7af5c8213",
-      "size": 1296,
-      "normalized_sha256": "9bed8e64df1dffcf5902af6c9ea7868fe137a337f0666ed1ae5687c7af5c8213"
+      "sha256": "aab55fe57811ca803303139ce7c777a854c4eb3694f08e244198aa03314a4823",
+      "size": 1346,
+      "normalized_sha256": "aab55fe57811ca803303139ce7c777a854c4eb3694f08e244198aa03314a4823"
     },
     "scripts/coverage-gate.py": {
       "role": "index",
