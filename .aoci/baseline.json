@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-07T16:16:35Z",
+  "updated_at": "2026-12-07T16:38:34Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -5990,9 +5990,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "9e66ef7dd06d3727dbf3032b527cbcb61281bb46efa67eddab8488b1d0edfa58",
-      "size": 281943,
-      "normalized_sha256": "9e66ef7dd06d3727dbf3032b527cbcb61281bb46efa67eddab8488b1d0edfa58"
+      "sha256": "0671205813443037d29f5d771a18ffe4dad2ffeae33c2130a3e6e6535fca59d3",
+      "size": 282565,
+      "normalized_sha256": "0671205813443037d29f5d771a18ffe4dad2ffeae33c2130a3e6e6535fca59d3"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -6614,9 +6614,9 @@
     },
     "TingFi/Mac/MacLyricsView+SyncedLyrics.swift": {
       "role": "index",
-      "sha256": "6f656654ab047d0e3e650f6b84315622d84545e407a3fec2736bff134bc83b0b",
-      "size": 27463,
-      "normalized_sha256": "6f656654ab047d0e3e650f6b84315622d84545e407a3fec2736bff134bc83b0b"
+      "sha256": "ab5f147b4749a542d71c175e1345d373359ffa792c1c71896dbb76c98e789cdc",
+      "size": 28386,
+      "normalized_sha256": "ab5f147b4749a542d71c175e1345d373359ffa792c1c71896dbb76c98e789cdc"
     },
     "TingFi/Mac/MacLyricsView.swift": {
       "role": "index",
@@ -8471,6 +8471,12 @@
       "sha256": "dbeebd9fbfd83feca322d12bd9de6ef4d8a673ef0d433ef463bf04c5ef50325e",
       "size": 7786,
       "normalized_sha256": "dbeebd9fbfd83feca322d12bd9de6ef4d8a673ef0d433ef463bf04c5ef50325e"
+    },
+    "TingFi/Services/LyricKaraokeProgress.swift": {
+      "role": "index",
+      "sha256": "3968fa1de847c930fca30ef451352b3c3ee70ca06770ab974f6eda856a37bf39",
+      "size": 1477,
+      "normalized_sha256": "3968fa1de847c930fca30ef451352b3c3ee70ca06770ab974f6eda856a37bf39"
     },
     "TingFi/Services/LyricOffsetStore.swift": {
       "role": "index",
@@ -10412,9 +10418,9 @@
     },
     "TingFi/Views/Player/LyricsView+LyricsContent.swift": {
       "role": "index",
-      "sha256": "1fbfe633e5d043dd359a4c9ed11f4ff3e32eb4b71d24c0782fa8909705644a45",
-      "size": 26306,
-      "normalized_sha256": "1fbfe633e5d043dd359a4c9ed11f4ff3e32eb4b71d24c0782fa8909705644a45"
+      "sha256": "8640adf5f4874e28ccb61a87ab426679da964bffb790f73a4149f95044059315",
+      "size": 27186,
+      "normalized_sha256": "8640adf5f4874e28ccb61a87ab426679da964bffb790f73a4149f95044059315"
     },
     "TingFi/Views/Player/LyricsView.swift": {
       "role": "index",
@@ -10589,6 +10595,12 @@
       "sha256": "5e209c4531643b2b6d996d7478eb44293cb4a41f36d8be5740116028b2dd1422",
       "size": 6269,
       "normalized_sha256": "5e209c4531643b2b6d996d7478eb44293cb4a41f36d8be5740116028b2dd1422"
+    },
+    "TingFi/Views/Shared/LyricKaraokeText.swift": {
+      "role": "index",
+      "sha256": "20532c3add2a6bf346264c697758236c34379fd69987c27b89aa2598a1d48820",
+      "size": 5716,
+      "normalized_sha256": "20532c3add2a6bf346264c697758236c34379fd69987c27b89aa2598a1d48820"
     },
     "TingFi/Views/Shared/LyricsDraftSheet.swift": {
       "role": "index",
@@ -11609,6 +11621,12 @@
       "sha256": "61f93e282be3313d676cffdcb97c9133d4ac4dc92c4e9f27949de1821885c76b",
       "size": 5882,
       "normalized_sha256": "61f93e282be3313d676cffdcb97c9133d4ac4dc92c4e9f27949de1821885c76b"
+    },
+    "TingFiTests/LyricKaraokeProgressTests.swift": {
+      "role": "index",
+      "sha256": "b64cd95ad831f189fd308674b18d8354a68b7fb2efc4fc6483f5c596b33ebc98",
+      "size": 3019,
+      "normalized_sha256": "b64cd95ad831f189fd308674b18d8354a68b7fb2efc4fc6483f5c596b33ebc98"
     },
     "TingFiTests/LyricOffsetStoreTests.swift": {
       "role": "index",
@@ -12944,9 +12962,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "123265b4e95670b43cc6ad6a3e4d07aebb6bb912c3cbd485b1423c67a6a73841",
-      "size": 635899,
-      "normalized_sha256": "123265b4e95670b43cc6ad6a3e4d07aebb6bb912c3cbd485b1423c67a6a73841"
+      "sha256": "6d3f0aef6f3aee31a152b65178248c283a5380043a1892db7ee3e0263fb06c65",
+      "size": 638057,
+      "normalized_sha256": "6d3f0aef6f3aee31a152b65178248c283a5380043a1892db7ee3e0263fb06c65"
     },
     "aoci.meta.txt": {
       "role": "index",
