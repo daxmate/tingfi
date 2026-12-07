@@ -75,88 +75,50 @@
         }
 
         private func setupRemoteCommands() {
-            let cc = MPRemoteCommandCenter.shared()
-
-            // Play command handler - will be called from Control Center
-            cc.playCommand.addTarget { [weak self] _ in
-                Task { @MainActor in
-                    AppLog.info(.general, "🎛️ Play command from Control Center")
-                    self?.play()
-                }
-                return .success
-            }
-
-            // Pause command handler - will be called from Control Center
-            cc.pauseCommand.addTarget { [weak self] _ in
-                Task { @MainActor in
-                    AppLog.info(.general, "🎛️ Pause command from Control Center")
-                    self?.pause(fromControlCenter: true)
-                }
-                return .success
-            }
-
-            cc.nextTrackCommand.addTarget { [weak self] _ in
-                Task { @MainActor in
-                    let shouldAutoplay = self?.isPlaying ?? false
-                    await self?.nextTrack(autoplay: shouldAutoplay)
-                }
-                return .success
-            }
-
-            cc.previousTrackCommand.addTarget { [weak self] _ in
-                Task { @MainActor in
-                    let shouldAutoplay = self?.isPlaying ?? false
-                    await self?.previousTrack(autoplay: shouldAutoplay)
-                }
-                return .success
-            }
-
-            cc.changePlaybackPositionCommand.addTarget { [weak self] event in
-                guard let self, let e = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
-
-                // Perform seek synchronously for CarPlay
-                let positionTime = e.positionTime
-                AppLog.info(.general, "🎯 CarPlay seek request to: \(positionTime)s")
-
-                Task { @MainActor in
-                    await self.seek(to: positionTime)
-                    AppLog.info(.general, "✅ Seek completed to: \(positionTime)s")
-                }
-
-                return .success
-            }
-
-            // Toggle play/pause command (for headphone button and other accessories)
-            cc.togglePlayPauseCommand.addTarget { [weak self] _ in
-                Task { @MainActor in
-                    if self?.isPlaying == true {
-                        self?.pause(fromControlCenter: true)
-                    } else {
+            // 命令集合与处理器只在装配时决定一次；注册/启用交由注入出口
+            // （生产 = MPRemoteCommandCenter，见文件末尾 conformance）。
+            remoteCommandInstaller.install(
+                NowPlayingRemoteCommandHandlers(
+                    play: { [weak self] in
+                        AppLog.info(.general, "🎛️ Play command from Control Center")
                         self?.play()
+                    },
+                    pause: { [weak self] in
+                        AppLog.info(.general, "🎛️ Pause command from Control Center")
+                        self?.pause(fromControlCenter: true)
+                    },
+                    togglePlayPause: { [weak self] in
+                        if self?.isPlaying == true {
+                            self?.pause(fromControlCenter: true)
+                        } else {
+                            self?.play()
+                        }
+                    },
+                    nextTrack: { [weak self] in
+                        let shouldAutoplay = self?.isPlaying ?? false
+                        await self?.nextTrack(autoplay: shouldAutoplay)
+                    },
+                    previousTrack: { [weak self] in
+                        let shouldAutoplay = self?.isPlaying ?? false
+                        await self?.previousTrack(autoplay: shouldAutoplay)
+                    },
+                    seek: { [weak self] positionTime in
+                        // Perform seek synchronously for CarPlay
+                        AppLog.info(.general, "🎯 CarPlay seek request to: \(positionTime)s")
+                        await self?.seek(to: positionTime)
+                        AppLog.info(.general, "✅ Seek completed to: \(positionTime)s")
                     }
-                }
-                return .success
-            }
-
-            // Enable all commands initially
-            cc.playCommand.isEnabled = true
-            cc.pauseCommand.isEnabled = true
-            cc.nextTrackCommand.isEnabled = true
-            cc.previousTrackCommand.isEnabled = true
-            cc.changePlaybackPositionCommand.isEnabled = true
-            cc.togglePlayPauseCommand.isEnabled = true
-
-            // Enable seeking in CarPlay
-            cc.changePlaybackPositionCommand.isEnabled = true
-            AppLog.info(.general, "✅ CarPlay seek command enabled")
+                )
+            )
         }
 
         // Enhanced manual approach with better Control Center synchronization
         func updateNowPlayingInfoEnhanced() {
             guard let track = currentTrack else {
                 // Clear Now Playing info if no track
+                let center = nowPlayingCenter
                 DispatchQueue.main.async {
-                    MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+                    center.nowPlayingInfo = nil
                     AppLog.info(.general, "🎛️ Cleared Control Center - no track loaded")
                 }
                 return
@@ -187,8 +149,9 @@
                 let resolution = self.resolveArtworkForPublication(track: track)
                 fields.artwork = resolution.artwork
                 fields.rate = self.isPlaying ? 1.0 : 0.0
-                MPNowPlayingInfoCenter.default().nowPlayingInfo = NowPlayingInfoBuilder.dictionary(fields)
-                MPNowPlayingInfoCenter.default().playbackState = self.isPlaying ? .playing : .paused
+                let center = self.nowPlayingCenter
+                center.nowPlayingInfo = NowPlayingInfoBuilder.dictionary(fields)
+                center.playbackState = self.isPlaying ? .playing : .paused
 
                 // 真机取证：这张图从哪来 / 多大 / 发布本身多久
                 let publishMilliseconds = (CFAbsoluteTimeGetCurrent() - publishStarted) * 1000
@@ -229,7 +192,7 @@
             // Four UI updates per second are smooth enough for elapsed-time labels
             // and avoid flooding SwiftUI's list/layout pipeline. Audio timing comes
             // from the render timeline, not from this timer.
-            playbackTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+            playbackTimer = timerDependencies.scheduleRepeating(interval: 0.25) { [weak self] in
                 Task { @MainActor in
                     await self?.updatePlaybackTime()
                 }
@@ -392,17 +355,77 @@
             return artistName
         }
 
-        private func updateNowPlayingElapsedTime() {
+        /// 分片：测试可见（原 private；B4 分支回归直接驱动进度刷新）。
+        func updateNowPlayingElapsedTime() {
             guard currentTrack != nil else { return }
 
-            var info = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
+            let center = nowPlayingCenter
+            var info = center.nowPlayingInfo ?? [:]
             // 没有曲目信息时不要只写播放进度（半份字典会把锁屏/车机刷成空白）
             guard info[MPMediaItemPropertyTitle] != nil else { return }
             info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = nowPlayingElapsedTime()
             info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
-            MPNowPlayingInfoCenter.default().nowPlayingInfo = info
-            MPNowPlayingInfoCenter.default().playbackState = isPlaying ? .playing : .paused
+            center.nowPlayingInfo = info
+            center.playbackState = isPlaying ? .playing : .paused
         }
 
+    }
+
+    // MARK: - 生产实现（Q7-2 B4）
+
+    /// 遥控命令装配的生产实现：命令注册顺序与启用集合与注入前逐字一致。
+    @MainActor
+    struct SystemNowPlayingRemoteCommands: NowPlayingRemoteCommandInstalling {
+        static let shared = SystemNowPlayingRemoteCommands()
+
+        func install(_ handlers: NowPlayingRemoteCommandHandlers) {
+            let cc = MPRemoteCommandCenter.shared()
+
+            // Play command handler - will be called from Control Center
+            cc.playCommand.addTarget { _ in
+                Task { @MainActor in await handlers.play() }
+                return .success
+            }
+
+            // Pause command handler - will be called from Control Center
+            cc.pauseCommand.addTarget { _ in
+                Task { @MainActor in await handlers.pause() }
+                return .success
+            }
+
+            cc.nextTrackCommand.addTarget { _ in
+                Task { @MainActor in await handlers.nextTrack() }
+                return .success
+            }
+
+            cc.previousTrackCommand.addTarget { _ in
+                Task { @MainActor in await handlers.previousTrack() }
+                return .success
+            }
+
+            cc.changePlaybackPositionCommand.addTarget { event in
+                guard let e = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
+                Task { @MainActor in await handlers.seek(e.positionTime) }
+                return .success
+            }
+
+            // Toggle play/pause command (for headphone button and other accessories)
+            cc.togglePlayPauseCommand.addTarget { _ in
+                Task { @MainActor in await handlers.togglePlayPause() }
+                return .success
+            }
+
+            // Enable all commands initially
+            cc.playCommand.isEnabled = true
+            cc.pauseCommand.isEnabled = true
+            cc.nextTrackCommand.isEnabled = true
+            cc.previousTrackCommand.isEnabled = true
+            cc.changePlaybackPositionCommand.isEnabled = true
+            cc.togglePlayPauseCommand.isEnabled = true
+
+            // Enable seeking in CarPlay
+            cc.changePlaybackPositionCommand.isEnabled = true
+            AppLog.info(.general, "✅ CarPlay seek command enabled")
+        }
     }
 #endif

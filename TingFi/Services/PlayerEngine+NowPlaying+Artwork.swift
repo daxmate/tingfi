@@ -15,12 +15,12 @@
         func loadAndCacheArtwork(track: Track) async {
             let generation = artworkLoadGeneration
 
-            // Always try ArtworkManager cache first — avoids re-parsing large files
-            if let detail = await ArtworkManager.shared.getArtworkDetail(for: track) {
+            // Always try the artwork cache first — avoids re-parsing large files
+            if let detail = await artworkServices.cachedArtworkDetail(for: track) {
                 await MainActor.run {
                     guard self.isArtworkResultCurrent(track: track, generation: generation),
                           let artwork = self.convertUIImageToMPMediaItemArtwork(detail.image) else { return }
-                    self.storeArtwork(artwork, for: track, source: detail.source.rawValue)
+                    self.storeArtwork(artwork, for: track, source: detail.source)
                 }
                 return
             }
@@ -39,34 +39,7 @@
             }
 
             do {
-                let url = LibraryRoot.absoluteURL(forStoredPath: track.path)
-                let artwork: MPMediaItemArtwork? = try await withCheckedThrowingContinuation { continuation in
-                    DispatchQueue.global(qos: .utility).async {
-                        let fileExtension = url.pathExtension.lowercased()
-                        AppLog.info(.general, "🎵 Loading artwork from file: \(url.lastPathComponent)")
-
-                        if fileExtension == "dsf" || fileExtension == "dff" {
-                            if let art = self.loadArtworkFromSFBAudioEngine(url: url) ?? self.loadArtworkFromDSDFile(url: url) {
-                                continuation.resume(returning: art)
-                            } else {
-                                continuation.resume(returning: nil)
-                            }
-                        } else if fileExtension == "flac" {
-                            Task {
-                                // 2026-08-30 警告清理：loadArtworkFromAVAsset 已 async 化，
-                                // continuation 不能在 Task 外同步 resume
-                                let avArt = await self.loadArtworkFromAVAsset(url: url)
-                                let art = avArt ?? self.loadArtworkFromFLACMetadata(url: url)
-                                continuation.resume(returning: art)
-                            }
-                        } else {
-                            Task {
-                                let art = await self.loadArtworkFromAVAsset(url: url)
-                                continuation.resume(returning: art)
-                            }
-                        }
-                    }
-                }
+                let artwork = try await artworkServices.extractArtwork(for: track)
 
                 await MainActor.run {
                     guard self.isArtworkResultCurrent(track: track, generation: generation) else { return }
@@ -85,6 +58,40 @@
                 await MainActor.run {
                     guard self.isArtworkResultCurrent(track: track, generation: generation) else { return }
                     self.artworkRetryTrackId = track.stableId
+                }
+            }
+        }
+
+        /// 从音频文件解析内嵌封面（原 loadAndCacheArtwork 的内联块，原样搬出）。
+        /// DSD/DFF 先试 SFBAudioEngine 再二进制搜索，FLAC 先 AVAsset 再 PICTURE 块，
+        /// 其余格式走 AVAsset；解析全部在后台队列，不占主线程。
+        func extractArtworkFromFile(track: Track) async throws -> MPMediaItemArtwork? {
+            let url = LibraryRoot.absoluteURL(forStoredPath: track.path)
+            return try await withCheckedThrowingContinuation { continuation in
+                DispatchQueue.global(qos: .utility).async {
+                    let fileExtension = url.pathExtension.lowercased()
+                    AppLog.info(.general, "🎵 Loading artwork from file: \(url.lastPathComponent)")
+
+                    if fileExtension == "dsf" || fileExtension == "dff" {
+                        if let art = self.loadArtworkFromSFBAudioEngine(url: url) ?? self.loadArtworkFromDSDFile(url: url) {
+                            continuation.resume(returning: art)
+                        } else {
+                            continuation.resume(returning: nil)
+                        }
+                    } else if fileExtension == "flac" {
+                        Task {
+                            // 2026-08-30 警告清理：loadArtworkFromAVAsset 已 async 化，
+                            // continuation 不能在 Task 外同步 resume
+                            let avArt = await self.loadArtworkFromAVAsset(url: url)
+                            let art = avArt ?? self.loadArtworkFromFLACMetadata(url: url)
+                            continuation.resume(returning: art)
+                        }
+                    } else {
+                        Task {
+                            let art = await self.loadArtworkFromAVAsset(url: url)
+                            continuation.resume(returning: art)
+                        }
+                    }
                 }
             }
         }
@@ -156,7 +163,7 @@
                 cached: cached,
                 arrived: nil,
                 previous: previous,
-                placeholder: Self.placeholderArtwork,
+                placeholder: artworkServices.nowPlayingPlaceholderArtwork,
                 timedOut: track.hasEmbeddedArt
             )
             if resolution.source == .cached {
@@ -263,8 +270,8 @@
             updateNowPlayingInfoEnhanced()
         }
 
-        private nonisolated func convertUIImageToMPMediaItemArtwork(_ image: UIImage) -> MPMediaItemArtwork? {
-            return makeMediaItemArtwork(from: image)
+        private func convertUIImageToMPMediaItemArtwork(_ image: UIImage) -> MPMediaItemArtwork? {
+            artworkServices.makeArtwork(from: image)
         }
 
         /// Uses MediaPlayer's image-backed initializer so MediaRemote never calls
@@ -408,5 +415,27 @@
             }
         }
 
+    }
+
+    // MARK: - 生产实现（Q7-2 B4）
+
+    /// 生产封面出口：缓存走 ArtworkManager，解析走本文件的文件解析，构造走原工厂。
+    extension PlayerEngine: NowPlayingArtworkSourcing {
+        func cachedArtworkDetail(for track: Track) async -> NowPlayingCachedArtwork? {
+            guard let detail = await ArtworkManager.shared.getArtworkDetail(for: track) else { return nil }
+            return NowPlayingCachedArtwork(image: detail.image, source: detail.source.rawValue)
+        }
+
+        func extractArtwork(for track: Track) async throws -> MPMediaItemArtwork? {
+            try await extractArtworkFromFile(track: track)
+        }
+
+        func makeArtwork(from image: UIImage) -> MPMediaItemArtwork {
+            makeMediaItemArtwork(from: image)
+        }
+
+        var nowPlayingPlaceholderArtwork: MPMediaItemArtwork {
+            Self.placeholderArtwork
+        }
     }
 #endif

@@ -67,6 +67,9 @@ class PlayerEngine: NSObject {
 
         /// 后台执行 / 延时注入缝（Q7-2 B3）。nil = 生产：全局队列 + `Task.sleep`。
         @ObservationIgnored var playbackWorkSeam: (any PlaybackWorkScheduling)?
+
+        /// Now Playing 家族注入缝（Q7-2 B4）。nil = 生产：系统信息中心 / 遥控命令 / 封面 / 小组件。
+        @ObservationIgnored var nowPlayingSeams: NowPlayingInjectionSeams?
     #endif
 
     #if os(iOS)
@@ -384,6 +387,7 @@ class PlayerEngine: NSObject {
             audioSessionDeviceSeam = dependencies.audioSessionDevice
             audioSessionNotificationSeam = dependencies.audioSessionNotifications
             playbackWorkSeam = dependencies.work
+            nowPlayingSeams = dependencies.nowPlayingSeams
         }
     #endif
 

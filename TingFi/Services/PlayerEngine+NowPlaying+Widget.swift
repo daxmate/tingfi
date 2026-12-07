@@ -40,24 +40,16 @@
 
         func updateWidgetData() {
             guard let track = currentTrack else {
-                WidgetDataManager.shared.clearCurrentTrack()
+                widgetSnapshotServices.clearCurrentTrack()
                 return
             }
             let trackId = track.stableId
 
             Task {
-                // Get artwork
-                let artwork = await ArtworkManager.shared.getArtwork(for: track)
-
-                // pngData 编码 + 写盘下沉后台线程（主 actor 编码/同步 IO 卡 UI，
-                // 2026-08-29 审计 #9）：值拷贝 UIImage 引用后离线处理。
+                // Get artwork（编码下沉后台，2026-08-29 审计 #9：主 actor 编码卡 UI）
                 let artworkData: Data?
-                if let artwork {
-                    artworkData = await withCheckedContinuation { continuation in
-                        DispatchQueue.global(qos: .utility).async {
-                            continuation.resume(returning: artwork.pngData())
-                        }
-                    }
+                if let artwork = await widgetSnapshotServices.artworkImage(for: track) {
+                    artworkData = await widgetSnapshotServices.encodePNG(artwork)
                 } else {
                     artworkData = nil
                 }
@@ -97,15 +89,43 @@
 
                 // 写盘 + 小组件刷新下沉后台（saveCurrentTrack 内部有 UserDefaults.synchronize
                 // 与文件写入，均为同步 IO，2026-08-29 审计 #9）
-                await withCheckedContinuation { continuation in
-                    DispatchQueue.global(qos: .utility).async {
-                        WidgetDataManager.shared.saveCurrentTrack(widgetData, artworkData: artworkData)
-                        WidgetCenter.shared.reloadAllTimelines()
-                        continuation.resume()
-                    }
+                await widgetSnapshotServices.publish(widgetData, artworkData: artworkData)
+            }
+        }
+
+    }
+
+    // MARK: - 生产实现（Q7-2 B4）
+
+    /// 生产小组件出口：ArtworkManager 取图 / 后台 PNG 编码 / 写盘 + WidgetCenter 刷新。
+    @MainActor
+    final class SystemHomeWidgetSnapshotPublisher: HomeWidgetSnapshotPublishing {
+        static let shared = SystemHomeWidgetSnapshotPublisher()
+
+        func artworkImage(for track: Track) async -> UIImage? {
+            await ArtworkManager.shared.getArtwork(for: track)
+        }
+
+        func encodePNG(_ image: UIImage) async -> Data? {
+            await withCheckedContinuation { continuation in
+                DispatchQueue.global(qos: .utility).async {
+                    continuation.resume(returning: image.pngData())
                 }
             }
         }
 
+        func publish(_ data: WidgetTrackData, artworkData: Data?) async {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                DispatchQueue.global(qos: .utility).async {
+                    WidgetDataManager.shared.saveCurrentTrack(data, artworkData: artworkData)
+                    WidgetCenter.shared.reloadAllTimelines()
+                    continuation.resume()
+                }
+            }
+        }
+
+        func clearCurrentTrack() {
+            WidgetDataManager.shared.clearCurrentTrack()
+        }
     }
 #endif

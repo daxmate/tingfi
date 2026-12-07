@@ -108,6 +108,8 @@
         var audioSessionNotifications: (any AudioSessionNotificationRegistering)?
         /// 后台执行 / 延时出口（Q7-2 B3）。nil = 生产：全局队列 + `Task.sleep`。
         var work: (any PlaybackWorkScheduling)?
+        /// Now Playing 家族出口（Q7-2 B4）。nil = 生产：系统信息中心 / 遥控命令 / 封面 / 小组件。
+        var nowPlayingSeams: NowPlayingInjectionSeams?
 
         /// 生产默认实现：四个面全部落回引擎自身（转调原方法，行为零变化）。
         @MainActor
