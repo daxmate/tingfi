@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-07T06:11:34Z",
+  "updated_at": "2026-12-07T06:50:14Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -17,9 +17,9 @@
     },
     ".github/workflows/ci.yml": {
       "role": "index",
-      "sha256": "b91e3bd69cf44ca4e05fd228c96fa22d0a5c7007a957d550e46bb6b3eae77b2f",
-      "size": 46412,
-      "normalized_sha256": "b91e3bd69cf44ca4e05fd228c96fa22d0a5c7007a957d550e46bb6b3eae77b2f"
+      "sha256": "48e09ce159af457471db94f08350205543654981c45d366fece69958e9db36a3",
+      "size": 58403,
+      "normalized_sha256": "48e09ce159af457471db94f08350205543654981c45d366fece69958e9db36a3"
     },
     ".gitignore": {
       "role": "index",
@@ -7158,6 +7158,12 @@
       "size": 12384,
       "normalized_sha256": "4e4c8d3822c99c62155fa97695bebc210db30feaedcae56e914b409efabd39d0"
     },
+    "TingFi/Mac/MacWindowRestorationPolicy.swift": {
+      "role": "index",
+      "sha256": "7d236e8e3d5bf0174f262cee588611fea0c338b7d53adf59fd6ff122e7bcaeb8",
+      "size": 3814,
+      "normalized_sha256": "7d236e8e3d5bf0174f262cee588611fea0c338b7d53adf59fd6ff122e7bcaeb8"
+    },
     "TingFi/Mac/MacWindowVisibility.swift": {
       "role": "index",
       "sha256": "76f5afba3f0f11e7087f712a6ffc70c52e963f41da2181e9a725589a0f9e9f09",
@@ -10842,6 +10848,12 @@
       "size": 5182,
       "normalized_sha256": "2176e01061270b96b2f74ada08403fa2ba17c98a2c7a50408b7cc79352e8afe8"
     },
+    "TingFiMacTests/MacWindowRestorationPolicyTests.swift": {
+      "role": "index",
+      "sha256": "b360d5c029b03d54326dcf2ddaf234bf26fba3898b652269116e319bd03e8b32",
+      "size": 4101,
+      "normalized_sha256": "b360d5c029b03d54326dcf2ddaf234bf26fba3898b652269116e319bd03e8b32"
+    },
     "TingFiSiriTests/BaseTestCase.swift": {
       "role": "index",
       "sha256": "0da981c7479ee063511899fb7226da47b64ce9d6a626852e1e7536623bcb214c",
@@ -12776,9 +12788,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "289c7dbbce9fd921f0a0ccb3e121405ebfa7af5d6782489a50d546d07b5d6492",
-      "size": 612891,
-      "normalized_sha256": "289c7dbbce9fd921f0a0ccb3e121405ebfa7af5d6782489a50d546d07b5d6492"
+      "sha256": "0afffe6b015a194f5bcc5c4756d38e7e654ddf49a57fe01830f3c278e753cab8",
+      "size": 613473,
+      "normalized_sha256": "0afffe6b015a194f5bcc5c4756d38e7e654ddf49a57fe01830f3c278e753cab8"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -12965,6 +12977,12 @@
       "sha256": "5b60e5d85daca53fb81a8e1dc08fd7f312e32c05a14d7586b73f630f11ea8060",
       "size": 2448,
       "normalized_sha256": "5b60e5d85daca53fb81a8e1dc08fd7f312e32c05a14d7586b73f630f11ea8060"
+    },
+    "scripts/ci-test-retry.py": {
+      "role": "index",
+      "sha256": "6e8e206eee4dc09b18a1a9b1a10b2211b1d6185aff80ef0a8ff0d6306c124740",
+      "size": 44366,
+      "normalized_sha256": "6e8e206eee4dc09b18a1a9b1a10b2211b1d6185aff80ef0a8ff0d6306c124740"
     },
     "scripts/concurrency-baseline.json": {
       "role": "index",
@@ -13277,18 +13295,6 @@
       "sha256": "5ff447a38d48e91ddd07c3542c5a5ca8f405619e9974fa515955c4fe2e412465",
       "size": 14511,
       "normalized_sha256": "5ff447a38d48e91ddd07c3542c5a5ca8f405619e9974fa515955c4fe2e412465"
-    },
-    "TingFi/Mac/MacWindowRestorationPolicy.swift": {
-      "role": "index",
-      "sha256": "7d236e8e3d5bf0174f262cee588611fea0c338b7d53adf59fd6ff122e7bcaeb8",
-      "size": 3814,
-      "normalized_sha256": "7d236e8e3d5bf0174f262cee588611fea0c338b7d53adf59fd6ff122e7bcaeb8"
-    },
-    "TingFiMacTests/MacWindowRestorationPolicyTests.swift": {
-      "role": "index",
-      "sha256": "b360d5c029b03d54326dcf2ddaf234bf26fba3898b652269116e319bd03e8b32",
-      "size": 4101,
-      "normalized_sha256": "b360d5c029b03d54326dcf2ddaf234bf26fba3898b652269116e319bd03e8b32"
     }
   },
   "managed_scope": {
