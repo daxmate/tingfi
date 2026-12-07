@@ -464,11 +464,14 @@ struct PlayerEngineDecodedPlaybackTests {
         #expect(deps.calls == ["ensureEngine", "stopDecks", "startBackground", "playNode"])
         #expect(engine.seekTimeOffset == 3)
         #expect(engine.nodeTimelineStartSampleTime == 0)
-        await settle(sink, expected: 2)
-        // 3s 起播（132_300 帧）→ 剩 308_700 帧 = 75 块 4096 + 尾块 1500 = 76 块；
-        // 每块排入都带一个完成回调（回调链与块一一对应）。
+        await settleStable(sink)
+        // 3s 起播（132_300 帧）→ 剩 308_700 帧：75 块 4096 + 尾块 1500 = 76 块。
+        let scheduledFrames = sink.buffers.reduce(AVAudioFramePosition(0)) {
+            $0 + AVAudioFramePosition($1.frameLength)
+        }
+        #expect(scheduledFrames == 308_700)
         #expect(sink.buffers.count == 76)
-        #expect(sink.handlers.count == 76)
+        #expect(sink.handlers.count == sink.buffers.count)
         #expect(sink.buffers.allSatisfy { $0.format == format })
     }
 
@@ -561,10 +564,14 @@ struct PlayerEngineDecodedPlaybackTests {
         #expect(deps.count("startBackground") >= 1)
         #expect(deps.count("nowPlaying") == 1)
         #expect(deps.count("widget") == 1)
-        await settle(sink, expected: 2)
-        // 5s 起播（220_500 帧）→ 剩 220_500 帧 = 53 块 4096 + 尾块 3412 = 54 块。
+        await settleStable(sink)
+        // 5s 起播（220_500 帧）→ 剩 220_500 帧：53 块 4096 + 尾块 3412 = 54 块。
+        let scheduledFrames = sink.buffers.reduce(AVAudioFramePosition(0)) {
+            $0 + AVAudioFramePosition($1.frameLength)
+        }
+        #expect(scheduledFrames == 220_500)
         #expect(sink.buffers.count == 54)
-        #expect(sink.handlers.count == 54)
+        #expect(sink.handlers.count == sink.buffers.count)
     }
 
     @Test("playDecoded：载入中直接忽略（不碰会话 / 不改播放态）")
@@ -907,6 +914,23 @@ private extension PlayerEngineDecodedPlaybackTests {
         for _ in 0 ..< 800 {
             await Task.yield()
             if counter.value >= expected { return }
+        }
+    }
+
+    /// 等到 sink 不再新增排段（连续 50 次让步无变化）——用于需要断言「最终总块数」的用例。
+    func settleStable(_ sink: RecordingBufferSink, maxYields: Int = 6000) async {
+        var lastCount = -1
+        var stableRounds = 0
+        for _ in 0 ..< maxYields {
+            await Task.yield()
+            let count = sink.buffers.count
+            if count == lastCount {
+                stableRounds += 1
+                if stableRounds >= 50 { return }
+            } else {
+                stableRounds = 0
+                lastCount = count
+            }
         }
     }
 }
