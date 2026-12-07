@@ -92,7 +92,9 @@ final class KaraokeController {
 
     /// 歌词整体延迟校准（web 版 lyric offset 对齐，D3）：
     /// >0 = 歌词比声音延后。所有行定位/句末判定用歌词轴时间（音频 t → t - offset）；
-    /// 跳句 seek 目标用音频轴时间（歌词 s → s + offset）。iOS 无此设置（恒 0，行为不变）。
+    /// 跳句 seek 目标用音频轴时间（歌词 s → s + offset）。
+    /// iOS 由全屏歌词页 LyricsView 在出现 / 偏移变化时注入（LyricOffsetStore.effectiveOffset）；
+    /// 未进入歌词页时 viewer 侧不做偏移，本值保持 0。
     @ObservationIgnored var lyricOffset: TimeInterval = 0
 
     /// 缓存行无时间戳时的时间下界：播放时间永远不小于它 → 不触发重定位。

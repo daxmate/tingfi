@@ -41,7 +41,7 @@ extension LyricsView {
                             // （替代逐行全量遍历 + distanceFromActive 每行 O(n) 遍历）。
                             // 行列表保持 VStack：歌词行数通常 < 300，全量渲染开销可控；
                             // LazyVStack 下 scrollTo 未实例化行有已知失败风险，自动滚动可靠性优先。
-                            let activeIndex = LyricTiming.activeLineIndex(time: currentTime, in: lines)
+                            let activeIndex = LyricTiming.activeLineIndex(time: lyricTime, in: lines)
                             ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
                                 let isActive = activeIndex == index
                                 let distance = activeIndex.map { abs(index - $0) } ?? 99
@@ -76,7 +76,7 @@ extension LyricsView {
                             // 仅当此前确实在手滚中（true→false）才同步，程序化 scrollTo 的 .idle 不误触。
                             if isScrollActive {
                                 isScrollActive = false
-                                lastScrolledIndex = LyricTiming.activeLineIndex(time: currentTime, in: lines)
+                                lastScrolledIndex = LyricTiming.activeLineIndex(time: lyricTime, in: lines)
                             }
                         default:
                             break
@@ -99,7 +99,7 @@ extension LyricsView {
                         .transition(.opacity)
                     }
                 }
-                .onChange(of: currentTime) { _, _ in
+                .onChange(of: lyricTime) { _, _ in
                     updateActiveLineAndScroll(
                         for: lines,
                         in: proxy,
@@ -166,7 +166,7 @@ extension LyricsView {
                     LyricKaraokeText(
                         text: line.displayText,
                         timings: timings,
-                        time: currentTime,
+                        time: lyricTime,
                         font: lineFont,
                         baseColor: accentColor.opacity(LyricKaraokeText.unfilledOpacity),
                         accentColor: accentColor
@@ -394,7 +394,7 @@ extension LyricsView {
     ) {
         // AB 等选终点（b == nil）：关闭自动滚动，让用户手动滚动找 B 句（用户拍板 2026-08-29）
         if karaoke.isKaraokeOn, let ab = karaoke.abLoop, ab.b == nil { return }
-        guard let activeIndex = LyricTiming.activeLineIndex(time: currentTime, in: lines) else { return }
+        guard let activeIndex = LyricTiming.activeLineIndex(time: lyricTime, in: lines) else { return }
         // 「阅读态 → 回中」判据（唯一事实源：LyricsFollowPolicy）：停止手动滚动后到「下一句」才恢复
         // 自动跟随（用户拍板 2026-10-12）。不在此自写布尔表达式（形状契约测试防第二实现）。
         if LyricsFollowPolicy.shouldResumeFollow(
@@ -470,7 +470,7 @@ extension LyricsView {
         viewportHeight: CGFloat
     ) {
         if karaoke.isKaraokeOn, let ab = karaoke.abLoop, ab.b == nil { return }
-        guard let activeIndex = LyricTiming.activeLineIndex(time: currentTime, in: lines) else { return }
+        guard let activeIndex = LyricTiming.activeLineIndex(time: lyricTime, in: lines) else { return }
         if !karaoke.isKaraokeOn, !isFollowing { return }
         // 视口变了：用实测行高重算占位（有变化才写，写入后下一拍滚动才按新布局算）
         _ = refreshMeasuredInset(viewportHeight: viewportHeight)

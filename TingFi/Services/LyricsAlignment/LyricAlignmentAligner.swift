@@ -11,6 +11,7 @@
 //       有原时间先验时只允许落在「期望时间 ±8s」的窄带内，防跨段错配
 //    3. 每行统计命中字符 → similarity + start/end
 //    4. 未命中行：常数偏移（MAD 小且样本够）或邻居插值
+//       （多段演唱簇时按簇并集分配，跳过间奏静音；单簇 / 无词退回线性均分）
 //    5. 单调化：严格不重叠、夹在 [0, duration]
 //
 
@@ -171,12 +172,14 @@ struct LyricAlignmentAligner {
             }
         }
 
-        // 7. 空档插值：按字符数分摊前后锚点之间的时间。
+        // 7. 空档插值：优先落在缺口内的「演唱簇」并集上（跳过间奏静音），
+        //    单簇 / 无词 / 覆盖不足时退回按字符数线性分摊前后锚点之间的时间。
         interpolateGaps(
             starts: &starts,
             ends: &ends,
             lineCharacterCounts: lineCharacterCounts,
-            duration: duration
+            duration: duration,
+            tokens: tokens
         )
 
         // 8. 单调化 + 夹在 [0, duration]。
@@ -414,11 +417,16 @@ struct LyricAlignmentAligner {
     }
 
     /// 给所有还没有时间的行按字符权重插值（前后锚点之间）。
+    ///
+    /// 间奏感知：缺口内可能同时有「长静音 + 一段短演唱」。若 token 能切出 ≥2 段演唱簇，
+    /// 就把未命中行按字符权重投到**簇并集**上（压缩时间轴，自然跳过静音），
+    /// 每行 start 都落在某段演唱里；单簇 / 无词 / 簇总时长不够时退回线性均分。
     private static func interpolateGaps(
         starts: inout [TimeInterval?],
         ends: inout [TimeInterval?],
         lineCharacterCounts: [Int],
-        duration: TimeInterval
+        duration: TimeInterval,
+        tokens: [AsrToken]
     ) {
         var index = 0
         while index < starts.count {
@@ -437,17 +445,47 @@ struct LyricAlignmentAligner {
             } else {
                 upperBound = max(duration, lowerBound + minLineDuration)
             }
+            let bounds = LyricInterludePlanner.GapBounds(lower: lowerBound, upper: upperBound)
             let weights = (index ... last).map { max(lineCharacterCounts[$0], 1) }
-            let totalWeight = weights.reduce(0, +)
-            let span = max(upperBound - lowerBound, minLineDuration * Double(last - index + 1))
-            var cursor = lowerBound
-            for (offset, lineIndex) in (index ... last).enumerated() {
-                let share = span * Double(weights[offset]) / Double(totalWeight)
-                starts[lineIndex] = cursor
-                ends[lineIndex] = cursor + max(share, 0.05)
-                cursor = ends[lineIndex] ?? cursor
+            let clusters = LyricInterludePlanner.clusters(tokens: tokens, bounds: bounds)
+            let clusterSpan = LyricInterludePlanner.totalDuration(clusters)
+            if clusters.count >= 2, clusterSpan >= minLineDuration * Double((index ... last).count) {
+                LyricInterludePlanner.distribute(
+                    starts: &starts,
+                    ends: &ends,
+                    range: index ... last,
+                    weights: weights,
+                    clusters: clusters
+                )
+            } else {
+                distributeLinesEvenly(
+                    starts: &starts,
+                    ends: &ends,
+                    range: index ... last,
+                    weights: weights,
+                    bounds: bounds
+                )
             }
             index = last + 1
+        }
+    }
+
+    /// 旧口径：按字符权重线性分摊 lowerBound…upperBound（无词 / 单簇 / 覆盖不足时）。
+    private static func distributeLinesEvenly(
+        starts: inout [TimeInterval?],
+        ends: inout [TimeInterval?],
+        range: ClosedRange<Int>,
+        weights: [Int],
+        bounds: LyricInterludePlanner.GapBounds
+    ) {
+        let totalWeight = weights.reduce(0, +)
+        let span = max(bounds.upper - bounds.lower, minLineDuration * Double(range.count))
+        var cursor = bounds.lower
+        for (offset, lineIndex) in range.enumerated() {
+            let share = span * Double(weights[offset]) / Double(totalWeight)
+            starts[lineIndex] = cursor
+            ends[lineIndex] = cursor + max(share, 0.05)
+            cursor = ends[lineIndex] ?? cursor
         }
     }
 

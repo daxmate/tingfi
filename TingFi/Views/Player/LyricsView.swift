@@ -48,6 +48,17 @@ struct LyricsView: View {
     @State var isScrollActive = false
     /// 分片：跨文件可见（原 private）
     @Environment(KaraokeController.self) var karaoke
+    /// 歌词延迟补偿（按输出路由存；组合根注入，视图层不碰 .shared）。
+    @Environment(LyricOffsetStore.self) private var lyricOffsetStore
+
+    /// 歌词轴时间：音频时间 − 生效偏移（**本页唯一一次减法**）。
+    /// 行级高亮、逐字填充、自动滚动都用它；`currentTime` 本身保持播放器音频轴不变。
+    var lyricTime: TimeInterval {
+        LyricOffsetResolution.lyricTime(
+            currentTime: currentTime,
+            offset: lyricOffsetStore.effectiveOffset
+        )
+    }
 
     var body: some View {
         ZStack {
@@ -94,10 +105,16 @@ struct LyricsView: View {
             .ignoresSafeArea()
         }
         .onAppear {
+            // 跟唱控制器在内部用「音频时间 − lyricOffset」做跳句/句末判定，
+            // 这里把同一生效偏移注入（只注入数值，本页不再参与它的减法）。
+            karaoke.lyricOffset = lyricOffsetStore.effectiveOffset
             // 首次进入全屏歌词页：触发手势提示气泡（之后永不再现）
             withAnimation(.easeOut(duration: 0.3)) {
                 showHint = HintCoordinator.showIfNeeded(.fullLyricsPage)
             }
+        }
+        .onChange(of: lyricOffsetStore.effectiveOffset) { _, offset in
+            karaoke.lyricOffset = offset
         }
         .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
             settings = DeleteSettings.load()
@@ -178,4 +195,5 @@ struct LyricsView: View {
         onClose: {}
     )
     .environment(KaraokeController.shared)
+    .environment(LyricOffsetStore.shared)
 }

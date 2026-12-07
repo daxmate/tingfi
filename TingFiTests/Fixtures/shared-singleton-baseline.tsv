@@ -242,7 +242,8 @@
 #~	PlaylistCoverLoadFailuresStore	TingFi/Views/Utility/SyncSettingsView.swift	1
 #~	SyncWiringFactsStore	TingFi/Views/Utility/SyncSettingsView.swift	1
 #~	KaraokeController	TingFi/Views/Player/LyricsView.swift	1
-# PREVIEW TOTAL: 6
+#~	LyricOffsetStore	TingFi/Views/Player/LyricsView.swift	1
+# PREVIEW TOTAL: 7
 
 
 # 2026-11-12 设置页分类化（A 方案）：SettingsView 拆成分类子页 —— UIApplication.shared 随
@@ -251,13 +252,16 @@
 #
 # 2026-11-14 自动刮削（517b973）：封面下载收口到 ScrapeCoverLoader，MacTagEditorView+Scrape.swift
 #   不再直连 URLSession ⇒ 该文件计数 1 → 0 删行；登记区 A 同条删除；系统单例 11 → 10、TOTAL 21 → 20。
+#
+# 2026-12-08 iOS 全屏歌词页接入延迟补偿：LyricsView 的 #Preview 多装一个 LyricOffsetStore.shared
+#   （预览装配成本，不是可迁债）⇒ 该文件 1 → 2、#Preview 脚手架 6 → 7、TOTAL 20 → 21。
 
 TingFi/ContentView.swift	1
 TingFi/Mac/MacDesktopWindowsManager.swift	3
 TingFi/Mac/MacSettingsView.swift	1
 TingFi/Mac/MacSyncView.swift	1
 TingFi/Views/Artists/ArtistDetailScreen.swift	3
-TingFi/Views/Player/LyricsView.swift	1
+TingFi/Views/Player/LyricsView.swift	2
 TingFi/Views/Playlists/PlaylistCardView.swift	1
 TingFi/Views/Playlists/PlaylistDetailScreen+CustomCover.swift	2
 TingFi/Views/Utility/EQSettingsView.swift	1
@@ -266,11 +270,11 @@ TingFi/Views/Utility/Settings/SettingsLyricsView.swift	1
 TingFi/Views/Utility/SyncQRScannerView.swift	1
 TingFi/Views/Utility/SyncSettingsView.swift	3
 
-# TOTAL = 视图层直连总数（**含**全部已登记条目：系统单例 10 + 合法装配点 3 + `#Preview` 脚手架 6）
+# TOTAL = 视图层直连总数（**含**全部已登记条目：系统单例 10 + 合法装配点 3 + `#Preview` 脚手架 7）
 #   = 棘轮上限，只能减不能增。
-# TOTAL: 20
-# MIGRATABLE TOTAL = 可迁预算（= TOTAL − 系统单例 10 − 合法装配点 3 − `#Preview` 脚手架 6）= 进度只看这一行。
-#   当代分解（并入 6-8 基线后按实测重算）：20 = 系统单例 10 + 已登记装配点 3 + #Preview 脚手架 6 + 待迁 1
+# TOTAL: 21
+# MIGRATABLE TOTAL = 可迁预算（= TOTAL − 系统单例 10 − 合法装配点 3 − `#Preview` 脚手架 7）= 进度只看这一行。
+#   当代分解（并入 6-8 基线后按实测重算）：21 = 系统单例 10 + 已登记装配点 3 + #Preview 脚手架 7 + 待迁 1
 #   逐条点名剩余可迁（实测 1 处）：`TingFi/Mac/MacSyncView.swift:79` 的 `hostCenter ?? .shared`
 #     （View init 是非隔离上下文、读不到环境值；6-8 已把该类其余 3 处收口，这处属热点自身残留）
 # MIGRATABLE TOTAL: 1

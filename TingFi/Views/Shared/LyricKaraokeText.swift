@@ -27,7 +27,8 @@ struct LyricKaraokeText: View {
     let text: String
     /// 该行的逐字时间；nil / 空 = 不逐字（非 active 行必须传 nil，走普通 Text，不构建 AttributedString）。
     let timings: [LyricCharTiming]?
-    /// 播放时间（与行级高亮同一条轴：iOS = currentTime；macOS = currentTime - lyricOffset）。
+    /// 播放时间（与行级高亮同一条轴：iOS = LyricsView.lyricTime（音频时间 − 生效偏移）；
+    /// macOS = currentTime − lyricOffset）。调用方只传已换算好的值，本视图不再二次扣减。
     let time: TimeInterval
     /// 字体；nil = 由外层修饰器提供（macOS 行强调是 Animatable 的逐帧插值字体，不能在这里定死）。
     var font: Font?

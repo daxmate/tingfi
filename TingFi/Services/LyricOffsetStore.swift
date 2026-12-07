@@ -15,8 +15,9 @@
 //   - 路由变化（上下车 / 插拔 / 切蓝牙）自动重取；
 //   - 只影响「歌词行号判定 + 播放页进度时间」，**不动播放器时钟**（否则锁屏/控制中心进度条会跟着错）。
 //
-//  消费点：CarPlay+PlayerPage.swift（车里那页，2026-09-16 接入）。iOS App 内歌词页与 Mac 端
-//  仍用各自入口，待迁移——迁移时也只读这里的 effectiveOffset，别在页面层再算一遍。
+//  消费点：CarPlay+PlayerPage.swift（车里那页，2026-09-16 接入）、iOS 全屏歌词页
+//  LyricsView（2026-12-08 接入：经 lyricTime 只减一次，并同步 KaraokeController.lyricOffset）、
+//  对齐结果 sheet（玩家自调）。Mac 端仍用 DeleteSettings.lyricOffset（MacLyricsView 自己减）。
 //
 // target: ios-only
 //
@@ -74,6 +75,15 @@ enum LyricOffsetResolution {
         if let manual { return manual }
         if global != 0 { return global }
         return auto
+    }
+
+    /// 歌词轴时间 = 音频时间 − 生效偏移。
+    ///
+    /// **全链路唯一一次减法**：行级 activeIndex、逐字填充、自动滚动都消费这条轴；
+    /// 上游（LiveLyricsSheet / PlayerEngine）只传原始音频时间，别先减一次。
+    /// 跟唱控制器走自己的 lyricOffset（同一数值注入），它在内部减，故不消费本函数的结果。
+    static func lyricTime(currentTime: TimeInterval, offset: TimeInterval) -> TimeInterval {
+        currentTime - offset
     }
 }
 

@@ -70,4 +70,34 @@ struct LyricOffsetResolutionTests {
     func explicitZeroIsRespected() {
         #expect(LyricOffsetResolution.effectiveOffset(manual: 0, global: 0.9, auto: 0.3) == 0)
     }
+
+    // MARK: - 歌词轴（偏移只作用一次）
+
+    @Test("歌词轴时间：音频时间 − 偏移，只减一次")
+    func lyricTimeSubtractsOnce() {
+        let time = LyricOffsetResolution.lyricTime(currentTime: 20.6, offset: 0.5)
+        #expect(abs(time - 20.1) < 0.0001)
+        // 再减一次就是双重偏移（20.6 → 19.6）：调用方必须只在本函数这一处减。
+        #expect(LyricOffsetResolution.lyricTime(currentTime: time, offset: 0) == time)
+    }
+
+    @Test("行级与逐字共用同一条歌词轴：偏移不重复扣减")
+    func lineAndCharAxesAgree() {
+        let lines = [
+            LyricsLine(timestamp: 10, text: "第一句"),
+            LyricsLine(timestamp: 20, text: "第二句", charTimings: [
+                LyricCharTiming(start: 20, end: 20.5),
+                LyricCharTiming(start: 20.5, end: 21),
+            ]),
+        ]
+        let lyricTime = LyricOffsetResolution.lyricTime(currentTime: 20.6, offset: 0.5)
+
+        // 歌词轴 20.1s：行级已进入第二句，逐字也已点亮第一个字。
+        #expect(abs(lyricTime - 20.1) < 0.0001)
+        #expect(LyricTiming.activeLineIndex(time: lyricTime, in: lines) == 1)
+        #expect(LyricKaraokeProgress.filledCount(time: lyricTime, timings: lines[1].charTimings ?? []) == 1)
+
+        // 若上游再减一次（19.6s），行级与逐字会一起退回前一句 —— 这里锁住不会发生。
+        #expect(LyricTiming.activeLineIndex(time: lyricTime, in: lines) != 0)
+    }
 }

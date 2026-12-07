@@ -1365,6 +1365,7 @@
 "lyrics.align.result.lowMatch" = "Muy pocas letras utilizables (cobertura de reconocimiento %d%%); se aplicó. Puedes restaurar las letras originales desde el menú.";
 "lyrics.align.result.keptOriginal" = "No se reconoció suficiente letra: cobertura %d%% (%d de %d líneas coincidentes, mínimo %d%%); se conservó la línea de tiempo original.";
 "lyrics.align.result.revert" = "Restaurar la línea de tiempo original";
+"lyrics.align.result.offsetHint" = "Los ajustes se guardan automáticamente y se aplican al cerrar esta hoja.";
 "lyrics.align.error.unsupported" = "La alineación automática de letras requiere iOS/macOS 26 o posterior";
 "lyrics.align.error.audio" = "No se puede leer el archivo de audio";
 "lyrics.align.error.emptyLyrics" = "No hay letras para alinear";

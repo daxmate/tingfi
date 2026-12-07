@@ -1363,6 +1363,7 @@
 "lyrics.align.result.lowMatch" = "Trop peu de paroles utilisables (couverture de reconnaissance %d%%) ; appliqué. Vous pouvez restaurer les paroles d'origine depuis le menu.";
 "lyrics.align.result.keptOriginal" = "Paroles insuffisamment reconnues : couverture %d%% (%d lignes sur %d reconnues, seuil %d%%) ; la chronologie d'origine a été conservée.";
 "lyrics.align.result.revert" = "Restaurer la chronologie d'origine";
+"lyrics.align.result.offsetHint" = "Les réglages sont enregistrés automatiquement et s'appliquent à la fermeture.";
 "lyrics.align.error.unsupported" = "L'alignement automatique nécessite iOS/macOS 26 ou ultérieur";
 "lyrics.align.error.audio" = "Impossible de lire le fichier audio";
 "lyrics.align.error.emptyLyrics" = "Aucune parole à aligner";

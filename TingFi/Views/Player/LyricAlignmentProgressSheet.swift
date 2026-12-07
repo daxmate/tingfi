@@ -14,6 +14,14 @@ struct LyricAlignmentProgressSheet: View {
     /// 恢复失败（写盘错误）时的行内提示：不弹 alert，避免和 sheet 抢焦点。
     @State private var revertFailureMessage: String?
 
+    #if os(iOS)
+        /// 歌词延迟补偿（组合根注入；按输出路由存）。nil = 预览未装配，滑杆只读。
+        @Environment(LyricOffsetStore.self) private var lyricOffsetStore: LyricOffsetStore?
+    #else
+        /// macOS 沿用设置页的全局 lyricOffset（DeleteSettings.lyricOffset）。
+        @State private var macSettings = DeleteSettings.load()
+    #endif
+
     var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.space16) {
             Text("lyrics.align.title".localized)
@@ -96,6 +104,10 @@ struct LyricAlignmentProgressSheet: View {
                 .foregroundStyle(.secondary)
             }
 
+            if report.didWrite {
+                offsetSection
+            }
+
             if let revertFailureMessage {
                 Text(revertFailureMessage)
                     .font(.footnote)
@@ -133,6 +145,80 @@ struct LyricAlignmentProgressSheet: View {
                 .keyboardShortcut(.defaultAction)
             }
         }
+    }
+
+    // MARK: - 整体偏移微调
+
+    /// 对齐结果预览 + 整体偏移：调整即写（sheet 关掉后歌词页仍生效）。
+    /// 只在 `didWrite` 时显示；范围 ±1.0s / 0.05 步进（对齐后通常只剩几十~几百毫秒的偏差）。
+    @ViewBuilder
+    private var offsetSection: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.space8) {
+            HStack {
+                Text(Localized.lyricsOffset)
+                    .font(.subheadline)
+                Spacer()
+                Text(String(format: "%+.2f s", clampedOffset))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                Button(Localized.lyricsOffsetReset) {
+                    resetOffset()
+                }
+                .buttonStyle(.borderless)
+                .disabled(!offsetCanReset)
+            }
+            Slider(value: offsetBinding, in: -1.0 ... 1.0, step: 0.05)
+            Text("lyrics.align.result.offsetHint".localized)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var clampedOffset: Double {
+        min(max(rawOffset, -1.0), 1.0)
+    }
+
+    private var offsetBinding: Binding<Double> {
+        Binding(
+            get: { clampedOffset },
+            set: { setOffset($0) }
+        )
+    }
+
+    private var rawOffset: Double {
+        #if os(iOS)
+            lyricOffsetStore?.manualOffset ?? lyricOffsetStore?.effectiveOffset ?? 0
+        #else
+            macSettings.lyricOffset
+        #endif
+    }
+
+    private var offsetCanReset: Bool {
+        #if os(iOS)
+            lyricOffsetStore?.manualOffset != nil
+        #else
+            macSettings.lyricOffset != 0
+        #endif
+    }
+
+    private func setOffset(_ value: Double) {
+        #if os(iOS)
+            lyricOffsetStore?.setManualOffset(value)
+        #else
+            macSettings.lyricOffset = value
+            macSettings.save()
+        #endif
+    }
+
+    private func resetOffset() {
+        #if os(iOS)
+            lyricOffsetStore?.clearManualOffset()
+        #else
+            macSettings.lyricOffset = 0
+            macSettings.save()
+        #endif
     }
 
     // MARK: - 动作

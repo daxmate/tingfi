@@ -1369,6 +1369,7 @@
 "lyrics.align.result.lowMatch" = "可用歌词太少（识别覆盖率 %d%%），已应用；可在菜单里恢复原歌词";
 "lyrics.align.result.keptOriginal" = "识别覆盖不足：覆盖率 %d%%（命中 %d/%d 行，门槛 %d%%），已保留原时间轴";
 "lyrics.align.result.revert" = "恢复原时间轴";
+"lyrics.align.result.offsetHint" = "调整后自动保存，关闭即生效。";
 "lyrics.align.error.unsupported" = "当前系统不支持歌词自动对齐（需要 iOS/macOS 26 及以上）";
 "lyrics.align.error.audio" = "音频文件无法读取";
 "lyrics.align.error.emptyLyrics" = "没有可对齐的歌词";
