@@ -405,7 +405,8 @@ jobs:
           echo "::error title=Tests failed::重试后仍有失败（或重试无法证明已恢复）——见 Step summary / flake-report artifact"
           exit 1
 
-      # 覆盖率闸门（2026-12-05 Q5）：总行覆盖只降不升 + Services/Sync 新增行 diff 覆盖 >= 60%。
+      # 覆盖率闸门（2026-12-07 方案 A）：唯一硬闸是 Services/Sync 新增行 diff 覆盖 >= 60%；
+      # 总行覆盖率降级为趋势/警告（策略从基线 totalGatePolicy 读，当前 warn，不再让 job 红）。
       # 口径 / 基线更新 / 校准流程见 docs/coverage-gate.md；基线值只在 scripts/coverage-baseline.json。
       # 测试红时 job 已红，本步不再制造第二条噪声（if: always() + 显式看 outcome）。
       - name: Coverage gate (xccov + baseline)
@@ -434,11 +435,21 @@ jobs:
           xcrun xccov view --report --json "$RESULT" > "$REPORT" 2>&1 | tee /tmp/coverage-gate.log
           # 本机 runner 上留一份报告，便于事后按文件分析缺口（run 结束 RUNNER_TEMP 会被清）
           cp "$REPORT" /tmp/coverage-report.json 2>/dev/null || true
+          # 先关 set -e：闸门红也要把趋势行写进 Step Summary，再原样返回闸门的退出码。
+          set +e
           python3 scripts/coverage-gate.py \
             --report "$REPORT" \
             --baseline scripts/coverage-baseline.json \
             --base "${BASE_SHA:-}" \
             --xcresult "$RESULT" 2>&1 | tee -a /tmp/coverage-gate.log
+          GATE_CODE=${PIPESTATUS[0]}
+          set -e
+          # 趋势行是脚本固定格式的单行 key=value，直接 grep，不解析中文格式、不引入额外依赖。
+          TREND="$(grep -m1 '^COVERAGE_TREND ' /tmp/coverage-gate.log || true)"
+          if [ -n "$TREND" ]; then
+            echo "- 覆盖率：唯一硬闸 = Services/Sync 新增可执行行 ≥60%；总覆盖仅趋势 — $TREND" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$GATE_CODE"
 
       # 编译警告零容忍（2026-09-08 用户立规矩）：源码警告（路径含 /TingFi/ 或 /TingFiTests/）
       # + 工程级警告（行尾含 "(in target ...)"，如缺 LSApplicationCategory）一律拦截，当场清零。

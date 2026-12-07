@@ -1,16 +1,30 @@
 # 覆盖率闸门（CI）
 
-CI 的 Swift job 在跑完单元测试后执行 `scripts/coverage-gate.py`，把覆盖率变成**可失败的判据**，而不只是日志里的一个数字。
+CI 的 Swift job 在跑完单元测试后执行 `scripts/coverage-gate.py`，把覆盖率变成可判断的事实：
+**唯一能让 job 变红的覆盖率判据是新增行 diff 覆盖**，总行覆盖率只是趋势线（2026-12-07 口径）。
 
-## 两道闸门
+## 一道硬闸 + 一条趋势线
 
-1. **总行覆盖率棘轮（只降不升）**
-   当前产品代码行覆盖率不得低于 `scripts/coverage-baseline.json` 的 `totalLineCoverage`。
-   低于基线 → 步骤失败、job 红。
-2. **新增行 diff 覆盖率**
+口径变更日 **2026-12-07**，用户（大象）拍板**方案 A**：
+
+1. **硬闸：新增行 diff 覆盖率**
    相对 base 提交，`TingFi/Services/` 与 `TingFi/Sync/` 里**新增且可执行**的行，
-   命中率不得低于 `diffThreshold`（初始 60%）。
-   口径意图：存量覆盖率不返工，但新写的同步/服务代码必须有测试。
+   命中率不得低于 `diffThreshold`（60%）。低于 → 步骤失败、job 红。
+   口径意图不变：存量覆盖率不返工，但新写的同步/服务代码必须有测试。
+   这条闸**没有随方案 A 放宽**：warn 模式也不会吞掉它的红。
+2. **趋势线：总行覆盖率（只降不升 → 只降不「红」）**
+   `scripts/coverage-baseline.json` 的 `totalLineCoverage`（当前 66.4%）保留为趋势基线。
+   日志与 Step Summary 打印实测值 / 基线 / 差值；低于「基线 − 容差」时产出
+   `::warning title=Coverage trend::…`，**不再使 job 失败**。
+
+**为什么改**：正常提交新增了没被单测覆盖的行，总覆盖必然被拉低——这是正常记账，不是回归。
+旧口径（总覆盖低于基线−容差即红）把这类正常提交整条 job 判红：最近 20 次 CI 红里约 8 次
+来源于此，属假红，反而掩盖真正的失败。
+
+**怎么切换**：基线字段 `totalGatePolicy`，允许 `enforce`（旧行为：低于基线−容差 → 退出 1）
+与 `warn`（2026-12-07 起现行）。**缺字段按 `enforce` 处理**（向后兼容）；
+**非法值直接退出 1**（不静默当 enforce 或 warn）。校准/自测可用
+`--total-policy enforce|warn` 临时覆盖；CI 不传该参数，策略只从基线读。
 
 ## 口径细节
 
@@ -26,7 +40,8 @@ CI 的 Swift job 在跑完单元测试后执行 `scripts/coverage-gate.py`，把
   可用 `--exclude-path`（可重复，指定后覆盖默认值）调整。日志会打印计入/排除的文件数与行数。
   排除后若产品 target 下所有文件都被排除、或可执行行为 0，闸门**报错退出**，不会静默变成 0。
 - **噪声容差**：基线文件里的 `tolerancePoints`（当前 1.0）吸收 CI/本地测量差异；
-  实际值 ≥ 基线 − 容差即通过，但日志会打印真实差值。容差不是降基线，超过容差仍红。
+  实际值 ≥ 基线 − 容差视为趋势正常，但日志始终打印真实差值。容差不是降基线：
+  `enforce` 下超过容差仍红，`warn` 下超过容差产出 `::warning`、退出 0。
 - **可执行行**：以 xccov 的 `executableLines` 为准；缺这个字段时用 `coveredLines / lineCoverage` 反推。
   新增行里空行、注释、纯声明不在覆盖率数据里，**不计入分母**（否则改一段注释就能拉低覆盖率）。
 - **逐行执行次数**：报告 JSON 自带 `lines` 时直接用；否则用
@@ -35,9 +50,12 @@ CI 的 Swift job 在跑完单元测试后执行 `scripts/coverage-gate.py`，把
 - **base 从哪来**：
   - push 到 main：`github.event.before`（上一个提交）；
   - pull_request：`github.event.pull_request.base.sha`；
-  - workflow_dispatch / 本地：空 → 打印 `SKIP diff`，只查总覆盖。
-- **base 不可用**（全 0、首次推送、浅克隆缺对象）→ 打印 `SKIP diff` 并只查总覆盖。
+  - workflow_dispatch / 本地：空 → 打印 `SKIP diff`，总覆盖按 `totalGatePolicy` 判（当前仅趋势）。
+- **base 不可用**（全 0、首次推送、浅克隆缺对象）→ 打印 `SKIP diff`，diff 不判定。
   这不是「通过」，是明示该项未评估；日志里能搜到 `SKIP`。
+  ⚠️ **diff SKIP 时本次运行没有任何覆盖率硬判据**：warn 下总覆盖只是趋势，
+  于是覆盖率维度事实上未守门（编译、单测、编译警告仍是硬判据）。要守门就让 base 可用
+  （`fetch-depth: 0`、PR 触发）。
 - **fail-closed**：报告 / 基线缺失、JSON 损坏、基线缺字段、diff 无法测量 → 一律退出 1。
 
 ## 如何读失败日志
@@ -45,7 +63,12 @@ CI 的 Swift job 在跑完单元测试后执行 `scripts/coverage-gate.py`，把
 - `总行覆盖率：xx.xx%（n/m 行，product target，逐文件累加；计入 X 个文件；排除 Y 个文件 / Z 可执行行…）`
   先核对 X / Y / Z 是否与预期一致（口径突然变化通常是构建配置问题）。
 - `总行覆盖率：xx.xx%（n/m 行…）` + `❌ 总行覆盖率低于基线` → 产品覆盖掉了，
-  先看这次改动是否删了测试或新增大量未覆盖代码。
+  先看这次改动是否删了测试或新增大量未覆盖代码。（`❌` 只出现在 `policy=enforce`。）
+- `⚠️  总行覆盖率 x < 基线 y` + `::warning title=Coverage trend::…` → 现行 warn 口径下
+  的趋势提示：job 不红，但值得看一眼是不是新增了大量未覆盖代码。
+- `COVERAGE_TREND actual=65.30 baseline=66.40 delta=-1.10 policy=warn verdict=warn`
+  → 一行机器可读趋势（CI 直接 grep 它写 Step Summary）。
+  `verdict=ok` 达标；`verdict=warn` 低于基线但策略为 warn；`verdict=fail` 仅 enforce 下出现。
 - `· TingFi/Services/Foo.swift: 3/10 可执行新增行命中` + `❌ diff 覆盖率` → 新增代码缺测试。
 - `SKIP diff 覆盖率：…` → 本次没有可比 base（新分支/手动触发），只查总覆盖。
 
@@ -58,6 +81,8 @@ CI 的 Swift job 在跑完单元测试后执行 `scripts/coverage-gate.py`，把
 - `tolerancePoints` 默认 1.0，只用于吸收测量噪声；调整它属于口径变更，要写明原因。
 - **不许为了过闸而下调**：确需下调 = 口径变更或用户拍板，必须在提交信息里写原因。
 - `diffThreshold` 默认 60；调整属于口径变更，同样要写明原因。
+- `totalGatePolicy` 是口径开关：改回 `enforce` 等于恢复总覆盖硬闸，须用户拍板并在提交信息写原因；
+  缺字段等同 `enforce`，非法值会让闸门直接失败。
 
 ## CI 首次实测校准（与本地实测差 1–2 个点怎么办）
 
@@ -80,5 +105,7 @@ python3 scripts/coverage-gate.py --selftest
 ```
 
 `--print-current` 只测量、打印，不判定（CI 禁用，否则等于关闸）。
-`--selftest` 用 /tmp 合成仓库与合成 JSON 自证判据：达标绿 / 总覆盖红 / diff 红绿 /
-无 diff 绿 / base 不可用 SKIP / 坏输入 fail-closed / Views 排除与全排除报错。
+`--total-policy enforce|warn` 临时覆盖基线策略（校准/自测用；CI 从基线读，不传）。
+`--selftest` 用 /tmp 合成仓库与合成 JSON 自证判据：达标绿 / 总覆盖红 / warn 趋势（退出 0）/
+非法策略红 / diff 红绿（warn 下仍红）/ 无 diff 绿 / base 不可用 SKIP /
+坏输入 fail-closed / Views 排除与全排除报错。

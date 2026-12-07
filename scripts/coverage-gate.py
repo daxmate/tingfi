@@ -7,7 +7,9 @@
    测试 bundle（*.xctest）不计入——测试代码写多写少不该改变产品覆盖率。
    路径含 /Views/ 的文件（SwiftUI 视图层）既不计分子也不计分母：View 只做布局与文案
    拼装，单测覆盖不到渲染，靠真机验收（--exclude-path 可改，默认 DEFAULT_EXCLUDE_PATH_SEGMENTS）。
-   低于 scripts/coverage-baseline.json 的 totalLineCoverage（只降不升）→ 退出 1。
+   与 scripts/coverage-baseline.json 的 totalLineCoverage（趋势基线，只降不升）比较：
+   基线 totalGatePolicy=enforce（默认，缺字段同此）时低于「基线−容差」→ 退出 1；
+   2026-12-07 起基线为 warn —— 总覆盖只做趋势：打印 ::warning 与 COVERAGE_TREND 行，不使 job 失败。
 2. diff 覆盖率 = git diff -U0 <base>...HEAD 限定 TingFi/Services/** 与 TingFi/Sync/**，
    「新增且可执行」的行中，执行次数 > 0 的占比；低于 diffThreshold（默认 60%）→ 退出 1。
    非可执行新增行（空行 / 注释 / 纯声明）不在覆盖率数据里，不计入分母。
@@ -50,6 +52,7 @@ DEFAULT_PRODUCT_TARGET = "TingFi.app"
 # 总覆盖率排除的路径片段（归一后两端带 /）。View 层只做布局与文案拼装，单测无法覆盖
 # 渲染，用真机验收；纯逻辑已抽到 Views/ 之外或已单独测试。规则只在这里定义一处。
 DEFAULT_EXCLUDE_PATH_SEGMENTS = ("/Views/",)
+TOTAL_POLICIES = ("enforce", "warn")
 DIFF_PATHS = ("TingFi/Services", "TingFi/Sync")
 EPS = 1e-9
 HUNK_RE = re.compile(r"^@@ -[0-9]+(?:,[0-9]+)? [+]([0-9]+)(?:,([0-9]+))? @@")
@@ -75,7 +78,7 @@ def load_json(path: Path) -> dict:
     return data
 
 
-def load_baseline(path: Path) -> tuple[float, float, float]:
+def load_baseline(path: Path) -> tuple[float, float, float, str]:
     data = load_json(path)
     try:
         total = float(data["totalLineCoverage"])
@@ -87,7 +90,14 @@ def load_baseline(path: Path) -> tuple[float, float, float]:
         ) from exc
     if not 0.0 <= total <= 100.0 or not 0.0 <= diff <= 100.0 or not 0.0 <= tolerance <= 5.0:
         raise GateError(f"基线取值越界（total/diff 0–100，tolerance 0–5）：{path} → {total} / {diff} / {tolerance}")
-    return total, diff, tolerance
+    # 总覆盖闸门策略：缺字段按 enforce（向后兼容），非法值 fail-closed —— 不静默当 enforce/warn。
+    policy = data.get("totalGatePolicy", "enforce")
+    if not isinstance(policy, str) or policy.strip().lower() not in TOTAL_POLICIES:
+        raise GateError(
+            f"基线 totalGatePolicy 非法（{path}）：{policy!r}；"
+            f"允许 {' / '.join(TOTAL_POLICIES)}（缺字段按 enforce）"
+        )
+    return total, diff, tolerance, policy.strip().lower()
 
 
 # ---------------------------------------------------------------- 总覆盖
@@ -491,7 +501,8 @@ def diff_added_lines(repo: Path, base: str) -> dict[str, list[int]]:
 def measure(report: dict, repo: Path, base: str, threshold: float,
             xcresult: str, baseline_total: float, product_target: str,
             tolerance: float,
-            exclude_segments: tuple[str, ...] = DEFAULT_EXCLUDE_PATH_SEGMENTS
+            exclude_segments: tuple[str, ...] = DEFAULT_EXCLUDE_PATH_SEGMENTS,
+            total_policy: str = "enforce",
             ) -> tuple[bool, bool]:
     """返回 (total_ok, diff_ok)；输入问题抛 GateError。"""
     covered, executable, names, source = total_coverage(
@@ -506,9 +517,23 @@ def measure(report: dict, repo: Path, base: str, threshold: float,
     if total_ok:
         print(f"✅ 总行覆盖率 {current:.2f}% ≥ 基线 {baseline_total:.2f}%"
               f"（{current - baseline_total:+.2f} pt；允许噪声 {tolerance:.1f} pt）")
+    elif total_policy == "warn":
+        # 2026-12-07 口径：总覆盖只做趋势。仍打印实测值/基线/差值，只把红变警告。
+        message = (f"总行覆盖率 {current:.2f}% 低于基线 {baseline_total:.2f}%"
+                   f"（{current - baseline_total:+.2f} pt，允许噪声 {tolerance:.1f} pt）"
+                   "：totalGatePolicy=warn，只做趋势/警告，不使 job 失败；硬判据只有 diff")
+        print(f"⚠️  {message}")
+        print(f"::warning title=Coverage trend::{message}")
     else:
         print(f"❌ 总行覆盖率低于基线：{current:.2f}% < {baseline_total:.2f}%"
               f"（{current - baseline_total:+.2f} pt，允许噪声 {tolerance:.1f} pt）")
+
+    # 稳定的一行机器可读趋势（CI Step Summary 直接 grep 这一行，不解析中文格式）。
+    print(f"COVERAGE_TREND actual={current:.2f} baseline={baseline_total:.2f} "
+          f"delta={current - baseline_total:+.2f} policy={total_policy} "
+          f"verdict={'ok' if total_ok else ('warn' if total_policy == 'warn' else 'fail')}")
+    if total_policy == "warn":
+        total_ok = True
 
     sha, reason = resolve_base(repo, base)
     if sha is None:
@@ -548,16 +573,20 @@ def measure(report: dict, repo: Path, base: str, threshold: float,
 
 def run_gate(args: argparse.Namespace) -> int:
     report = load_json(Path(args.report))
-    baseline_total, baseline_diff, tolerance = load_baseline(Path(args.baseline))
+    baseline_total, baseline_diff, tolerance, baseline_policy = load_baseline(
+        Path(args.baseline)
+    )
 
     threshold = args.diff_threshold if args.diff_threshold is not None else baseline_diff
     if not 0.0 <= threshold <= 100.0:
         raise GateError(f"--diff-threshold 越界（0–100）：{threshold}")
 
+    total_policy = args.total_policy or baseline_policy
+
     repo = Path(args.repo).resolve()
     total_ok, diff_ok = measure(report, repo, args.base, threshold,
                                 args.xcresult, baseline_total, args.product_target, tolerance,
-                                args.exclude_segments)
+                                args.exclude_segments, total_policy)
 
     if args.print_current:
         print("（--print-current：仅测量/打印，不判定，也不影响退出码）")
@@ -582,6 +611,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--exclude-path", action="append", default=None, metavar="SEGMENT",
                         help="总覆盖率排除的路径片段，可重复（默认 /Views/；"
                              "指定后覆盖默认值，如 --exclude-path TingFi/Views）")
+    parser.add_argument("--total-policy", choices=TOTAL_POLICIES, default=None,
+                        help="总覆盖闸门策略（默认取基线 totalGatePolicy；缺字段按 enforce）")
     parser.add_argument("--repo", default=".", help="仓库根（默认当前目录）")
     parser.add_argument("--print-current", action="store_true",
                         help="只测量/打印当前值，不判定（校准用，CI 禁用）")
@@ -815,8 +846,9 @@ def selftest() -> int:
                                  [1] * 5 + [1, 1, 1, 1, 1, 1, 1, 0, 0, 0])
         zero_counts = write_report("zero.json", 0, 15, [0] * 15)
 
-        def argv(report: Path, sha: str = "", extra: list[str] | None = None) -> list[str]:
-            return ["--report", str(report), "--baseline", str(baseline),
+        def argv(report: Path, sha: str = "", extra: list[str] | None = None,
+                 bl: Path | None = None) -> list[str]:
+            return ["--report", str(report), "--baseline", str(bl or baseline),
                     "--base", sha, "--repo", str(repo)] + (extra or [])
 
         print("1) 总覆盖达标 → 绿；SPM 包低覆盖不得稀释产品 target")
@@ -923,6 +955,54 @@ def selftest() -> int:
         code, out = _capture(argv(mixed, "", ["--exclude-path", "TingFi/Views",
                                               "--exclude-path", "/TingFi/Services"]))
         expect("--exclude-path 归一并可重复（两段都命中 → 红）", code, 1, out, "都被排除")
+
+        # 2026-12-07 方案 A：总覆盖降级为趋势，diff 仍是唯一硬闸。
+        warn_baseline = base / "baseline-warn.json"
+        warn_baseline.write_text(json.dumps({
+            "totalLineCoverage": 39.0,
+            "diffThreshold": 60,
+            "tolerancePoints": 1.0,
+            "totalGatePolicy": "warn",
+            "updatedAt": "2026-12-07",
+            "source": "selftest",
+        }), encoding="utf-8")
+
+        print("15) totalGatePolicy=warn：总覆盖低于基线 → 警告、退出 0")
+        code, out = _capture(argv(low_report, "", bl=warn_baseline))
+        expect("warn 基线 + 总覆盖 13.33% → 退出 0", code, 0, out)
+        expect("warn 仍打印实测/基线/差值", code, 0, out,
+               "13.33% 低于基线 39.00%（-25.67 pt")
+        expect("warn 输出 ::warning 注解", code, 0, out, "::warning title=Coverage trend::")
+        expect("warn 输出机器可读趋势行", code, 0, out,
+               "COVERAGE_TREND actual=13.33 baseline=39.00 delta=-25.67 policy=warn verdict=warn")
+        code, out = _capture(argv(low_report, "", extra=["--total-policy", "warn"]))
+        expect("--total-policy warn 可覆盖缺字段（enforce）基线 → 退出 0", code, 0, out)
+
+        print("16) enforce：显式指定与基线缺字段默认路径都必须红")
+        code, out = _capture(argv(low_report, "",
+                                  extra=["--total-policy", "enforce"], bl=warn_baseline))
+        expect("显式 enforce 覆盖 warn 基线 → 红", code, 1, out, "低于基线")
+        code, out = _capture(argv(low_report))
+        expect("基线缺 totalGatePolicy → 默认 enforce → 红", code, 1, out, "低于基线")
+
+        print("17) 基线 totalGatePolicy 非法值 → 红（不静默当 enforce/warn）")
+        bad_policy = base / "baseline-bad-policy.json"
+        bad_policy.write_text(json.dumps({
+            "totalLineCoverage": 39.0,
+            "diffThreshold": 60,
+            "tolerancePoints": 1.0,
+            "totalGatePolicy": "sometimes",
+            "updatedAt": "2026-12-07",
+            "source": "selftest",
+        }), encoding="utf-8")
+        code, out = _capture(argv(pass_report, "", bl=bad_policy))
+        expect("非法 totalGatePolicy → 红", code, 1, out, "totalGatePolicy 非法")
+
+        print("18) warn 模式不得吞掉 diff 硬闸")
+        code, out = _capture(argv(diff_bad, rev1, bl=warn_baseline))
+        expect("warn + diff 50% < 60% → 仍红", code, 1, out, "diff 覆盖率")
+        code, out = _capture(argv(diff_good, rev1, bl=warn_baseline))
+        expect("warn + diff 70% → 绿（证明上面的红来自 diff）", code, 0, out)
     except GateError as exc:
         print(f"❌ selftest 环境异常：{exc}")
         return 1
@@ -932,7 +1012,8 @@ def selftest() -> int:
     if failures:
         print(f"❌ selftest 失败 {len(failures)} 项：{'；'.join(failures)}")
         return 1
-    print("✅ selftest 全过（达标绿 / 总覆盖红 / diff 红绿 / 无 diff 绿 / SKIP / 坏输入红）")
+    print("✅ selftest 全过（达标绿 / 总覆盖红 / warn 趋势 / 非法策略红 / diff 红绿 / "
+          "无 diff 绿 / SKIP / 坏输入红）")
     return 0
 
 
