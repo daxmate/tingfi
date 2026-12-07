@@ -1454,7 +1454,7 @@ TingFi.Spike.csproj[FV7T]: F:WinUI 3 非打包 spike 工程：self-contained、w
 app.manifest[FC6T]: F:应用清单：Win10/11 supportedOS + PerMonitorV2 DPI + longPathAware | R:code:windows/TingFi.Spike/TingFi.Spike.csproj | A:supportedOS,dpiAwareness | S:由 csproj 的 ApplicationManifest 引用；PerMonitorV2 缺失会多屏缩放模糊
 
 ===/<repository>/windows/TingFi.Spike/Services/===
-EnvReport.cs[DH6S]: F:环境报告采集与 JSON 序列化：OS/架构/.NET + render 设备的 MixFormat | R:code:windows/TingFi.Spike/Services/ReportPackager.cs,code:windows/TingFi.Spike/MainWindow.xaml.cs | A:EnvReportData,AudioDeviceInfo,MixFormatInfo,EnvReport.Collect,EnvReport.ToJson | S:枚举失败只写 error 字段不抛崩；JSON 用 camelCase；每台 MMDevice 读完即 Dispose
+EnvReport.cs[DH6S]: F:环境报告采集与 JSON 序列化：OS/架构/.NET + render 设备的 MixFormat | R:code:windows/TingFi.Spike/Services/ReportPackager.cs,code:windows/TingFi.Spike/MainWindow.xaml.cs | A:EnvReportData,AudioDeviceInfo,MixFormatInfo,EnvReport.Collect,EnvReport.ToJson | S:枚举失败只写 error 字段不抛崩；JSON 用 camelCase；MMDevice 与 AudioClient 均即用即 Dispose
 ReportPackager.cs[DG5T]: F:把 report.json + app.log 打成 zip：桌面优先，不可写回落 %TEMP% | R:code:windows/TingFi.Spike/Services/SpikeLog.cs,code:windows/TingFi.Spike/Services/EnvReport.cs | A:ReportPackager.Package,TryWriteZip | S:ZipFile.Open 直写流不落中间目录；捕获 IO/权限异常后回落，界面显示真实路径
 SpikeLog.cs[CO4T]: F:内存文本日志（带时间戳行），打包时作为 app.log 写进 zip | R:code:windows/TingFi.Spike/Services/ReportPackager.cs | A:SpikeLog.Write,SpikeLog.Snapshot | S:加锁保护 List；只记启动/枚举/打包三类事实，不做文件日志与滚动
 

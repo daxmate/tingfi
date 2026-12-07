@@ -98,7 +98,9 @@ public static class EnvReport
             MixFormatInfo? mixFormat = null;
             try
             {
-                var format = device.AudioClient.MixFormat;
+                // NAudio 3.x：AudioClient 属性每次访问都会新建实例（已标 obsolete），改用工厂方法。
+                using var client = device.CreateAudioClient();
+                var format = client.MixFormat;
                 mixFormat = new MixFormatInfo
                 {
                     SampleRate = format.SampleRate,

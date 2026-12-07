@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-07T14:37:48Z",
+  "updated_at": "2026-12-07T14:41:42Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -12872,9 +12872,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "2bd91be8f77cd6802599b76d12a368df35719e15b21fbdd42e95c77889ca8d4f",
-      "size": 629415,
-      "normalized_sha256": "2bd91be8f77cd6802599b76d12a368df35719e15b21fbdd42e95c77889ca8d4f"
+      "sha256": "25186854c5c1a0395308e84c40ed8be88ce44f7e343d5ddfcba0d5b8e0cfb5f3",
+      "size": 629427,
+      "normalized_sha256": "25186854c5c1a0395308e84c40ed8be88ce44f7e343d5ddfcba0d5b8e0cfb5f3"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -13436,9 +13436,9 @@
     },
     "windows/TingFi.Spike/Services/EnvReport.cs": {
       "role": "index",
-      "sha256": "9a339891b322d70c9f34fcedfa28c1a123a0c73bf80b1800290930bae920a105",
-      "size": 4246,
-      "normalized_sha256": "9a339891b322d70c9f34fcedfa28c1a123a0c73bf80b1800290930bae920a105"
+      "sha256": "2ea6bce045169da9e00b563f52aefdab1861f68b46c9cba8d726fe76c97050e8",
+      "size": 4423,
+      "normalized_sha256": "2ea6bce045169da9e00b563f52aefdab1861f68b46c9cba8d726fe76c97050e8"
     },
     "windows/TingFi.Spike/Services/ReportPackager.cs": {
       "role": "index",
