@@ -3,61 +3,50 @@
 //  TingFi
 //
 //  macOS player spectrum visualizer (D4, web 版 Visualizer 对齐——bars 起步)。
-//  画 32 段对数频谱条（MacSpectrumAnalyzer 数据），数据到达即重绘（~15fps）。
+//  画 32 段对数频谱条（MacSpectrumAnalyzer 数据，~15fps 发布）。
 //  TingFiMac target only.
 //
+//  2026-12-07 改 NSView 自绘（性能）：原 SwiftUI `Canvas` + `.drawingGroup()` 在
+//  每次 levels 发布时都会让**整窗**重新合成——同一台机器、同一 build、1280×800
+//  播放中实测「Owned physical footprint (unmapped) (graphics)」85–97MB，而播放器栏
+//  （频谱不在画）只有 0–20MB。现在 15fps 数据经 Observation 跟踪回调直接写 NSView，
+//  只把这一层标脏重绘，SwiftUI 视图树不再因 levels 失效。
+//  视觉口径不变（几何 / 透明度见 MacSpectrumBarsGeometry，逐项照抄旧实现）。
+//
+//  ⚠️ 改这个文件前先看两条纪律：
+//  ① **body 里不许读 `analyzer.levels`**——15fps 属性一旦被 body 追踪，就会回到
+//     「每次发布让 SwiftUI 失效」的老路。levels 只走 Coordinator 的
+//     `withObservationTracking` 回调（回调里只取快照 → 写 NSView，不碰 SwiftUI 状态）。
+//  ② 冻结帧语义不变：`isActive || isFrozen` 才画；暂停时 tap 已摘，levels 保留最后一帧。
+//     可见性门控继续走 MacObservationGate + MacWindowVisibilityProbe，窗口不可见即停订阅。
+//
 
+import AppKit
+import Observation
 import SwiftUI
 
-/// 播放页频谱条（数据源 MacSpectrumAnalyzer.shared；未激活且无冻结帧时不绘制；暂停 = 冻结最后一帧）。
+/// 播放页频谱条（数据源 MacSpectrumAnalyzer；未激活且无冻结帧时不画；暂停 = 冻结最后一帧）。
+///
 /// 颜色跟随设置强调色（web 版强调色语义）：`Color.accentColor` 在 macOS 上跟随
 /// 系统强调色而非 App tint，故读 App 根注入的 `\.appAccentColor` 环境值
 /// （2026-09-05 改为直读 MacAppearance，2026-09-15 M2 收口为 currentAccentColor；
-/// 2026-11-13 改为读环境值——刷新由 `AccentInjector` 的可观察 store 负责，
-/// 本视图不再自带 `.onReceive(.tingfiSettingsDidChange)` 第二条刷新路径）。
-///
-/// ⚠️ 重绘驱动（2026-09-12 修「播放中频谱条恒为最低高度、贴成一条虚线」）：
-/// 2026-09-08 曾把数据订阅换成「直读 levels + TimelineView(.animation) 驱动」，
-/// 当时的理由是减少每帧 body 重算（那条 layout 递归结论后来被推翻，白框根因是
-/// sheet 的 item 时序竞态）。改完的后果：数据到达不再触发 SwiftUI 失效，重绘只剩
-/// TimelineView 调度一条路——播放中 32 根条常年停在最低高度 2pt，肉眼像一条虚线。
-/// 现改回**数据驱动重绘**：body 读 `analyzer.isActive` / `analyzer.levels`（`@Observable` 按属性追踪，`levels` 由 tap 回调按 15fps 节流发布）作为绘制输入，数据一变即重绘。
-/// 本视图是叶子节点，body 只有 Group + Canvas，逐帧重算负担可忽略。
-/// 保留 2026-09-08 的合理部分：未激活且无冻结帧时整体不绘制（不空转 Canvas）。
-///
-/// 2026-09-20 批 6-1：`@Published` 订阅（`.onReceive(…$levels)`）→ 组合根注入的
-/// `@Environment(MacSpectrumAnalyzer.self)`。⚠️ `levels` 必须在 **body 求值期**读
-/// （下面那行局部 `let`）——不能只在 `Canvas` 渲染闭包里读：渲染闭包不在 body 求值
-/// 范围内，读 `@Observable` 属性**不会登记依赖**，数据到达就不触发重绘。
+/// 2026-11-13 改为读环境值——刷新由 `AccentInjector` 的可观察 store 负责）。
 struct MacVisualizerView: View {
-    /// 频谱分析器（Mac 组合根注入；按属性追踪驱动重绘）
+    /// 频谱分析器（Mac 组合根注入；此处只读低频的 isActive / isFrozen）。
     @Environment(MacSpectrumAnalyzer.self) private var analyzer
     /// 当前强调色：统一读 App 根注入的环境值（由 `AccentInjector` 提供，换色即时跟随）。
-    /// 不要再自读 `MacAppearance.currentAccentColor` + 自带 onReceive——那是第二条刷新路径。
     @Environment(\.appAccentColor) private var appAccentColor
     /// 订阅门（视图生命周期 × 窗口可见性）；普通引用类型，见类型注释。
     @State private var gate = MacSpectrumObservationGate()
 
     var body: some View {
-        Group {
-            if analyzer.isActive || analyzer.isFrozen {
-                let levels = analyzer.levels
-                // ⚠️ 强调色同样必须在 body 求值期读取并作为参数传进渲染闭包：
-                // Canvas 渲染闭包不在 body 求值范围内，那里读环境值 / `@Observable` 属性
-                // 都不登记依赖 ⇒ 换色后不重绘（与 `levels` 同一条纪律）。
-                let accent = appAccentColor
-                Canvas { context, size in
-                    drawBars(levels: levels, accent: accent, in: &context, size: size)
-                }
-                // 每帧只让频谱自己这一块失效（2026-12-07）：drawingGroup 把 Canvas 光栅化成
-                // 独立图层，避免 15fps 的属性更新沿 layer 树把整窗标记失效——实测播放中
-                // 「Owned physical footprint (unmapped) (graphics)」85–89MB 即这条路径的代价。
-                .drawingGroup()
-                // 确定尺寸来自父布局（播放区 420×44）：不给无界 proposal，
-                // 避免光栅缓冲区随窗口尺寸放大。
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
+        // ⚠️ 这里只读低频状态（isActive / isFrozen）与强调色；**不读 levels**。
+        MacSpectrumBarsView(
+            analyzer: analyzer,
+            accent: NSColor(appAccentColor),
+            isDrawing: analyzer.isActive || analyzer.isFrozen
+        )
+        // 确定尺寸来自父布局（播放区 420×44）：不给无界 proposal。
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // 可见性门控：订阅开关 = onAppear ∧ 窗口实际可见（最小化 / 被遮挡 / orderOut 都算不可见）。
         .background {
@@ -69,22 +58,177 @@ struct MacVisualizerView: View {
         }
         .onDisappear { gate.setAppeared(false) }
     }
+}
 
-    private func drawBars(levels: [Float], accent: Color, in context: inout GraphicsContext, size: CGSize) {
-        guard !levels.isEmpty, size.width > 0, size.height > 0 else { return }
+/// 频谱条视图的 SwiftUI 包装：只传低频输入（强调色 / 是否绘制）。
+///
+/// 15fps 的 levels **不经过 SwiftUI 更新周期**：Coordinator 用 Observation 跟踪回调
+/// 取快照后直接调 `SpectrumBarsView.apply(levels:accent:)`。
+struct MacSpectrumBarsView: NSViewRepresentable {
+    /// 频谱分析器（@MainActor；只在 Coordinator 里读 levels）。
+    let analyzer: MacSpectrumAnalyzer
+    /// 强调色（换色是低频事件，走 updateNSView）。
+    let accent: NSColor
+    /// `analyzer.isActive || analyzer.isFrozen`：暂停冻结时仍画最后一帧。
+    let isDrawing: Bool
 
-        let spacing: CGFloat = 2
-        let barWidth = max(1, (size.width - spacing * CGFloat(levels.count - 1)) / CGFloat(levels.count))
+    func makeCoordinator() -> Coordinator { Coordinator() }
 
-        for (i, level) in levels.enumerated() {
-            let height = max(2, CGFloat(level) * size.height)
-            let x = CGFloat(i) * (barWidth + spacing)
-            let rect = CGRect(x: x, y: size.height - height, width: barWidth, height: height)
-            let path = Path(roundedRect: rect, cornerRadius: barWidth / 2)
-            // 能量越高越实；静态低亮避免视觉噪点
-            let opacity = 0.35 + 0.65 * min(1, Double(level) * 1.4)
-            context.fill(path, with: .color(accent.opacity(opacity)))
+    func makeNSView(context: Context) -> SpectrumBarsView {
+        let view = SpectrumBarsView(frame: .zero)
+        context.coordinator.attach(view: view, analyzer: analyzer, accent: accent, isDrawing: isDrawing)
+        return view
+    }
+
+    func updateNSView(_ nsView: SpectrumBarsView, context: Context) {
+        context.coordinator.attach(view: nsView, analyzer: analyzer, accent: accent, isDrawing: isDrawing)
+    }
+
+    static func dismantleNSView(_ nsView: SpectrumBarsView, coordinator: Coordinator) {
+        coordinator.detach()
+    }
+
+    /// 数据泵：Observation 跟踪 analyzer → 直接写 NSView。
+    ///
+    /// 为什么不用 `@Observable` 的视图追踪：SwiftUI 的追踪会把失效传播到整棵视图树
+    /// （含整窗合成），而频谱只需要自己这一层重画。回调里**不写任何 SwiftUI 状态**，
+    /// 因此不会触发视图更新。
+    @MainActor
+    final class Coordinator {
+        private weak var view: SpectrumBarsView?
+        private var analyzer: MacSpectrumAnalyzer?
+        private var accent: NSColor = .controlAccentColor
+        /// 最近一次快照（强调色变化时用它重画，不必等下一帧数据）。
+        private var levels: [Float] = []
+        private var isDrawing = false
+        private var isAttached = false
+
+        /// 视图挂载 / SwiftUI 低频更新（强调色、isActive/isFrozen）。
+        func attach(view: SpectrumBarsView, analyzer: MacSpectrumAnalyzer, accent: NSColor, isDrawing: Bool) {
+            self.view = view
+            self.accent = accent
+            self.isDrawing = isDrawing
+            isAttached = true
+            if self.analyzer !== analyzer {
+                self.analyzer = analyzer
+                // 换了数据源：重新取快照并 arm（levels 也从新分析器来）。
+                refreshFromAnalyzer()
+            } else {
+                apply()
+            }
         }
+
+        /// 视图拆除：停订阅（onChange 里保留的 Task 会看到 isAttached == false 后退出）。
+        func detach() {
+            isAttached = false
+            view = nil
+            analyzer = nil
+        }
+
+        /// 取一次快照 → 重绘 → 重新 arm。
+        ///
+        /// onChange 在属性 willSet 时触发，故回调先 hop 回主线程再取快照；取到的是新值。
+        private func refreshFromAnalyzer() {
+            guard isAttached, let analyzer else { return }
+            let snapshot = withObservationTracking {
+                (levels: analyzer.levels, isActive: analyzer.isActive, isFrozen: analyzer.isFrozen)
+            } onChange: { [weak self] in
+                Task { @MainActor [weak self] in self?.refreshFromAnalyzer() }
+            }
+            levels = snapshot.levels
+            isDrawing = snapshot.isActive || snapshot.isFrozen
+            apply()
+        }
+
+        /// 只把数据交给 NSView（去重在 `SpectrumBarsView.apply` 里做）。
+        private func apply() {
+            guard let view else { return }
+            view.apply(levels: isDrawing ? levels : [], accent: accent)
+        }
+    }
+}
+
+/// 频谱条自绘视图：自己一层直接出画。
+///
+/// `wantsLayer` + `layerContentsRedrawPolicy = .onSetNeedsDisplay` ⇒ 15fps 的
+/// `needsDisplay` 只让这一层重新光栅化（420×44），不沿图层树把整窗标记失效。
+final class SpectrumBarsView: NSView {
+    private var levels: [Float] = []
+    private var accent: NSColor = .controlAccentColor
+    /// 上次真正生效的绘制输入（同值不重绘）。
+    private var lastState: MacSpectrumRedrawState?
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        configureLayer()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        configureLayer()
+    }
+
+    private func configureLayer() {
+        wantsLayer = true
+        // 只有 needsDisplay 才重绘（不等同于「每次绘制都重新光栅化整树」）。
+        layerContentsRedrawPolicy = .onSetNeedsDisplay
+    }
+
+    /// 透明：父视图背景透出（旧 Canvas 也不铺底色）。
+    override var isOpaque: Bool { false }
+
+    /// 只读展示，不吃点击（旧 Canvas 同样不拦截鼠标）。
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    /// 坐标原点放左上（y 向下），几何公式与旧 SwiftUI Canvas 逐像素一致。
+    override var isFlipped: Bool { true }
+
+    /// 应用一帧数据；输入没变就不重绘。
+    func apply(levels: [Float], accent: NSColor) {
+        let resolved = accent.usingColorSpace(.sRGB) ?? accent
+        let state = MacSpectrumRedrawState(
+            levels: levels,
+            accentComponents: [
+                resolved.redComponent,
+                resolved.greenComponent,
+                resolved.blueComponent,
+                resolved.alphaComponent,
+            ]
+        )
+        guard MacSpectrumRedrawState.needsRedraw(from: lastState, to: state) else { return }
+        lastState = state
+        self.levels = levels
+        self.accent = resolved
+        needsDisplay = true
+    }
+
+    /// 尺寸变化要重画（`.onSetNeedsDisplay` 不会在 bounds 变化时自动重绘）。
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        needsDisplay = true
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
+        let size = bounds.size
+        let bars = MacSpectrumBarsGeometry.bars(levels: levels, size: size)
+        guard !bars.isEmpty else { return }
+        context.setShouldAntialias(true)
+        // 一次取色 + 逐条改 alpha：避免每帧为 32 根条各分配一个 NSColor。
+        context.setFillColor(accent.cgColor)
+        for bar in bars {
+            context.setAlpha(bar.opacity)
+            context.addPath(
+                CGPath(
+                    roundedRect: bar.rect,
+                    cornerWidth: bar.cornerRadius,
+                    cornerHeight: bar.cornerRadius,
+                    transform: nil
+                )
+            )
+            context.fillPath()
+        }
+        context.setAlpha(1)
     }
 }
 
