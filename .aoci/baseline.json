@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-07T09:16:43Z",
+  "updated_at": "2026-12-07T09:44:48Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -5984,9 +5984,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "fb9a2e9511b1e9612b1ebe18e53740c4c3e042f4ec8c579553a11b7d3866a18e",
-      "size": 276619,
-      "normalized_sha256": "fb9a2e9511b1e9612b1ebe18e53740c4c3e042f4ec8c579553a11b7d3866a18e"
+      "sha256": "1b52868d34cd915701ee48f697a89105be2c98b94d70b87a1a55092b398590cc",
+      "size": 277183,
+      "normalized_sha256": "1b52868d34cd915701ee48f697a89105be2c98b94d70b87a1a55092b398590cc"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -8852,15 +8852,15 @@
     },
     "TingFi/Services/PlayerEngine+AudioSession.swift": {
       "role": "index",
-      "sha256": "3daf716d4563f5efef3004787298eea1438ddb3b3db008dca19fa8aec8148e0f",
-      "size": 9852,
-      "normalized_sha256": "3daf716d4563f5efef3004787298eea1438ddb3b3db008dca19fa8aec8148e0f"
+      "sha256": "bdefc219bc16b6fecb268f87ffb94fc7a284b95123cfca8977a8f7bf215ea094",
+      "size": 9379,
+      "normalized_sha256": "bdefc219bc16b6fecb268f87ffb94fc7a284b95123cfca8977a8f7bf215ea094"
     },
     "TingFi/Services/PlayerEngine+AudioSessionEvents.swift": {
       "role": "index",
-      "sha256": "154d82e89739e079e6bbfeffef9b0d3b67662ad4483c5f974c68705a7461cd1e",
-      "size": 21282,
-      "normalized_sha256": "154d82e89739e079e6bbfeffef9b0d3b67662ad4483c5f974c68705a7461cd1e"
+      "sha256": "1ca9d886dd6b9ae24420e8d9056e74b9d10e209930cd528bcb874a5ccbd3fc32",
+      "size": 21376,
+      "normalized_sha256": "1ca9d886dd6b9ae24420e8d9056e74b9d10e209930cd528bcb874a5ccbd3fc32"
     },
     "TingFi/Services/PlayerEngine+Crossfade.swift": {
       "role": "index",
@@ -8978,21 +8978,21 @@
     },
     "TingFi/Services/PlayerEngine.swift": {
       "role": "index",
-      "sha256": "2000b50088361790ad6920b7da1575bdef70915801f3383fa714b33ccbd57686",
-      "size": 30392,
-      "normalized_sha256": "2000b50088361790ad6920b7da1575bdef70915801f3383fa714b33ccbd57686"
+      "sha256": "3451762c9ca4c45574e65c439a81f5c5de7e400decbda243801f373bda47ac61",
+      "size": 31197,
+      "normalized_sha256": "3451762c9ca4c45574e65c439a81f5c5de7e400decbda243801f373bda47ac61"
     },
     "TingFi/Services/PlayerEngineDeckServices.swift": {
       "role": "index",
-      "sha256": "79dd989bde01bff3eebd471df83b5f562b913129eefd1adc4693e9978fbc80b4",
-      "size": 5544,
-      "normalized_sha256": "79dd989bde01bff3eebd471df83b5f562b913129eefd1adc4693e9978fbc80b4"
+      "sha256": "22dbd5459defa40fd0863ee93a562f207cc9ec698656cd873ef2691885493e5f",
+      "size": 11713,
+      "normalized_sha256": "22dbd5459defa40fd0863ee93a562f207cc9ec698656cd873ef2691885493e5f"
     },
     "TingFi/Services/PlayerEngineTransportServices.swift": {
       "role": "index",
-      "sha256": "815c56a971d7bb3114e9da4244169548783d48a0660b6eb7982bd799a2ec7375",
-      "size": 5471,
-      "normalized_sha256": "815c56a971d7bb3114e9da4244169548783d48a0660b6eb7982bd799a2ec7375"
+      "sha256": "29f08a128ee374ed6573c15d3e4a2ee28b0f10fad56a3f711c9aac2f5f85767b",
+      "size": 5958,
+      "normalized_sha256": "29f08a128ee374ed6573c15d3e4a2ee28b0f10fad56a3f711c9aac2f5f85767b"
     },
     "TingFi/Services/PlayerVolumeModel.swift": {
       "role": "index",
@@ -11976,6 +11976,12 @@
       "size": 15004,
       "normalized_sha256": "a02bbc9016154119d6d888f1fe96e641789b08312bf6c265d2ab930ea3c7270f"
     },
+    "TingFiTests/PlayerEngineAudioSessionTests.swift": {
+      "role": "index",
+      "sha256": "59ecdb6f7381c5ce9bbedc9e83fe8dfb37403e19315ace9211c0a700a4e71103",
+      "size": 25480,
+      "normalized_sha256": "59ecdb6f7381c5ce9bbedc9e83fe8dfb37403e19315ace9211c0a700a4e71103"
+    },
     "TingFiTests/PlayerEngineCrossfadeTests.swift": {
       "role": "index",
       "sha256": "5d04d7010efe56db622421b7ef90c95a4efee45c5bd53af6a1b080b190cd27b7",
@@ -12824,9 +12830,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "5ac5ff9cd80d9034ad6942538a1f025d4cd7cabcd960c3c630a06e77baf12c6d",
-      "size": 617563,
-      "normalized_sha256": "5ac5ff9cd80d9034ad6942538a1f025d4cd7cabcd960c3c630a06e77baf12c6d"
+      "sha256": "d73e5b43e5acfde041013dfa4883ee1c3ac30ffffbb13679c110f7cfd44546dc",
+      "size": 618334,
+      "normalized_sha256": "d73e5b43e5acfde041013dfa4883ee1c3ac30ffffbb13679c110f7cfd44546dc"
     },
     "aoci.meta.txt": {
       "role": "index",
