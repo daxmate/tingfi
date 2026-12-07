@@ -17,12 +17,18 @@ extension MacLibraryView {
     /// 分片：跨文件可见（原 private）
     func handleDroppedFiles(_ providers: [NSItemProvider]) {
         guard !providers.isEmpty else { return }
+        // 落点日志（scan.log）：确认 drop 真的进来、以及 provider → URL 的解析结果。
+        MacScanLogger.log("drop: providers=\(providers.count)")
         Task {
             var urls: [URL] = []
             for provider in providers {
                 if let url = await provider.loadFileURL() {
                     urls.append(url)
                 }
+            }
+            MacScanLogger.log("drop: resolved urls=\(urls.count)")
+            for url in urls {
+                MacScanLogger.log("drop: url path=\(url.path)")
             }
             guard !urls.isEmpty else { return }
             let result = await MacImportService.importFiles(urls)
