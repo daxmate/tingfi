@@ -33,49 +33,44 @@
             track: Track,
             wasUsingSFBEngine: Bool
         ) async throws -> (source: DecodedTrackSource, format: AVAudioFormat, duration: TimeInterval) {
-            // SFBTrack 的 init 同步读整首歌元数据（TagLib），放后台避免主线程卡顿。
-            let sfbtrack = await Task.detached(priority: .userInitiated) { SFBTrack(url: url) }.value
-            try Task.checkCancellation()
-
-            guard let decoder = try sfbtrack.decoder(enableDoP: false) else {
+            // 探测（SFBTrack / 解码器 / 目标格式）走契约：生产实现与原调用逐字一致。
+            let prober = decodedSourceProber
+            let probe: DecodedSourceProbe
+            do {
+                probe = try await prober.probe(url: url, enableDoP: false)
+            } catch DecodedSourceProbeError.noAvailableDecoder {
                 AppLog.error(.general, "❌ 解码路由：没有可用解码器 \(url.lastPathComponent)")
                 throw PlayerError.invalidAudioFile
-            }
-            do {
-                try decoder.open()
-            } catch {
-                // 与 SFBAudioEngineManager 的处理一致：个别解码器不显式 open 也能读，
-                // 真正的读失败由 DecodedTrackSource 上抛并触发可见降级。
-                AppLog.warn(.general, "⚠️ 解码路由：decoder.open() 失败（继续尝试）：\(error.localizedDescription)")
-            }
-
-            let processingFormat = decoder.processingFormat
-            guard processingFormat.sampleRate > 0,
-                  processingFormat.channelCount > 0,
-                  let targetFormat = AVAudioFormat(
-                      standardFormatWithSampleRate: processingFormat.sampleRate,
-                      channels: processingFormat.channelCount
-                  ) else {
-                AppLog.error(.general, "❌ 解码路由：解码器输出格式非法 \(processingFormat)")
+            } catch DecodedSourceProbeError.invalidProcessingFormat(let description) {
+                AppLog.error(.general, "❌ 解码路由：解码器输出格式非法 \(description)")
                 throw PlayerError.invalidAudioFile
             }
+            try Task.checkCancellation()
+
+            if let openError = probe.openError {
+                // 与 SFBAudioEngineManager 的处理一致：个别解码器不显式 open 也能读，
+                // 真正的读失败由 DecodedTrackSource 上抛并触发可见降级。
+                AppLog.warn(.general, "⚠️ 解码路由：decoder.open() 失败（继续尝试）：\(openError.localizedDescription)")
+            }
+            let targetFormat = probe.format
+            let source = probe.source
 
             // 与 native 路径一致：只在从 SFB 切回时重建会话 / 引擎图（DoP 配置不兼容）。
+            let deps = transportDependencies
             if wasUsingSFBEngine {
-                await resetAudioSessionForNative()
-                resetAudioEngineForNative()
+                await (engineHandoffSeam ?? self).resetAudioSessionForNative()
+                (engineHandoffSeam ?? self).resetAudioEngineForNative()
             }
-            ensureAudioSessionSetup()
+            deps.audioSession.ensureAudioSessionSetup()
             do {
-                try activateAudioSession()
+                try deps.audioSession.activateAudioSession()
             } catch {
                 AppLog.warn(.general, "⚠️ 解码路由：激活音频会话失败：\(error)")
             }
-            await configureAudioSession(for: targetFormat)
-            ensureAudioEngineSetup(with: targetFormat)
+            await (engineHandoffSeam ?? self).configureAudioSession(for: targetFormat)
+            deps.audioGraph.ensureAudioEngineSetup(with: targetFormat)
 
-            let source = try DecodedTrackSource(decoder: decoder, targetFormat: targetFormat)
-            let decodedDuration = await source.durationSeconds
+            let decodedDuration = await prober.durationSeconds(of: source)
             let fallbackDuration = Double(track.durationMs ?? 0) / 1000
             let resolvedDuration = decodedDuration > 0 ? decodedDuration : fallbackDuration
             AppLog.info(
@@ -100,9 +95,10 @@
                 AppLog.warn(.general, "⚠️ 解码路由：载入中，忽略 play()")
                 return
             }
-            ensureAudioSessionSetup()
+            let deps = transportDependencies
+            deps.audioSession.ensureAudioSessionSetup()
             do {
-                try activateAudioSession()
+                try deps.audioSession.activateAudioSession()
             } catch {
                 AppLog.error(.general, "❌ 解码路由：activateAudioSession 失败：\(error)")
             }
@@ -111,13 +107,13 @@
 
             isPlaying = true
             playbackState = .playing
-            startPlaybackTimer()
-            PlayHistoryRecorder.shared.playbackBegan(track: currentTrack, at: playbackTime)
-            stopSilentPlaybackForPause()
-            endBackgroundMonitoring()
-            startBackgroundMonitoring()
-            updateNowPlayingInfoEnhanced()
-            updateWidgetData()
+            deps.telemetry.startPlaybackTimer()
+            deps.telemetry.recordPlaybackBegan(track: currentTrack, at: playbackTime)
+            deps.telemetry.stopSilentPlaybackForPause()
+            deps.telemetry.endBackgroundMonitoring()
+            deps.telemetry.startBackgroundMonitoring()
+            deps.telemetry.updateNowPlayingInfoEnhanced()
+            deps.telemetry.updateWidgetData()
             AppLog.info(.general, "▶️ 解码路由起播：\(currentTrack?.title ?? "nil") @ \(playbackTime)s")
         }
 
@@ -128,15 +124,16 @@
         @discardableResult
         func startDecodedPlayback(from position: TimeInterval) -> Bool {
             guard let source = decodedSource, let format = decodedTargetFormat else { return false }
-            ensureAudioEngineSetup(with: format)
-            cancelPendingCompletions()
-            stopAllCrossfadeDecks()
+            let deps = transportDependencies
+            deps.audioGraph.ensureAudioEngineSetup(with: format)
+            (queueSeam ?? self).cancelPendingCompletions()
+            deps.audioGraph.stopAllCrossfadeDecks()
             seekTimeOffset = position
             nodeTimelineStartSampleTime = 0
 
-            if !audioEngine.isRunning {
+            if !deps.audioGraph.isAudioEngineRunning {
                 do {
-                    try audioEngine.start()
+                    try deps.audioGraph.startAudioEngine()
                 } catch {
                     AppLog.error(.general, "❌ 解码路由：启动音频引擎失败：\(error)")
                     return false
@@ -151,7 +148,7 @@
                 }
             }
             guard scheduled else { return false }
-            crossfadeActivePlayerNode.play()
+            deps.audioGraph.playActivePlayerNode()
             return true
         }
 
@@ -166,17 +163,18 @@
             guard success else {
                 guard isPlaying else { return }
                 AppLog.error(.general, "❌ 解码播放失败：停止当前曲并上报可见错误")
+                let deps = transportDependencies
                 isPlaying = false
                 playbackState = .paused
-                stopPlaybackTimer()
-                stopAllCrossfadeDecks()
-                endBackgroundMonitoring()
+                deps.telemetry.stopPlaybackTimer()
+                deps.audioGraph.stopAllCrossfadeDecks()
+                deps.telemetry.endBackgroundMonitoring()
                 reportPlaybackFailure(
                     PlaybackFailureMessage.messageKey(
                         pathExtension: LibraryRoot.absoluteURL(forStoredPath: currentTrack?.path ?? "").pathExtension
                     ).localized
                 )
-                updateNowPlayingInfoEnhanced()
+                deps.telemetry.updateNowPlayingInfoEnhanced()
                 return
             }
 
@@ -199,10 +197,11 @@
             let wasPlaying = isPlaying
             let target = PlaybackPositionMath.clamp(time, duration: duration)
 
+            let deps = transportDependencies
             if wasPlaying {
-                cancelPendingCompletions()
-                stopAllCrossfadeDecks()
-                ensureAudioEngineSetup(with: format)
+                (queueSeam ?? self).cancelPendingCompletions()
+                deps.audioGraph.stopAllCrossfadeDecks()
+                deps.audioGraph.ensureAudioEngineSetup(with: format)
             }
 
             do {
@@ -212,15 +211,15 @@
                 if wasPlaying {
                     isPlaying = false
                     playbackState = .paused
-                    stopPlaybackTimer()
-                    stopAllCrossfadeDecks()
-                    endBackgroundMonitoring()
+                    deps.telemetry.stopPlaybackTimer()
+                    deps.audioGraph.stopAllCrossfadeDecks()
+                    deps.telemetry.endBackgroundMonitoring()
                     reportPlaybackFailure(
                         PlaybackFailureMessage.messageKey(
                             pathExtension: LibraryRoot.absoluteURL(forStoredPath: currentTrack?.path ?? "").pathExtension
                         ).localized
                     )
-                    updateNowPlayingInfoEnhanced()
+                    deps.telemetry.updateNowPlayingInfoEnhanced()
                 }
                 return
             }
@@ -233,9 +232,9 @@
                 guard startDecodedPlayback(from: target) else { return }
                 isPlaying = true
                 playbackState = .playing
-                startPlaybackTimer()
+                deps.telemetry.startPlaybackTimer()
             }
-            updateNowPlayingInfoEnhanced()
+            deps.telemetry.updateNowPlayingInfoEnhanced()
             AppLog.info(.general, "⏩ 解码路由 seek：\(target)s（playing=\(wasPlaying)）")
         }
 
@@ -247,7 +246,7 @@
         /// native 路由仍用 `audioFile.processingFormat.sampleRate`；
         /// 两者共用 `PlaybackPositionMath`（公式与 clamp 完全一致，有单测）。
         func currentTimeForCurrentNativeFile() -> TimeInterval {
-            guard let currentSampleTime = currentNodeSampleTime() else {
+            guard let currentSampleTime = deckDependencies.activeDeckSampleTime() else {
                 // 中断诊断（2026-08-29）：引擎已停 / 节点无效时退回冻结的 playbackTime。
                 let fallbackDiag = "🔍 [intr] currentTime fallback to playbackTime=\(playbackTime)s "
                     + "(audioFile=\(audioFile != nil) decoded=\(decodedSource != nil) "

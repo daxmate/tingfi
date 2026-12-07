@@ -34,21 +34,22 @@
             source: DecodedTrackSource,
             completion: (@Sendable (Bool) -> Void)? = nil
         ) -> Bool {
-            guard audioEngine.isRunning else {
+            let graph = transportDependencies.audioGraph
+            guard graph.isAudioEngineRunning else {
                 AppLog.error(.general, "❌ Cannot schedule decoded source: audio engine is not running")
                 completion?(false)
                 return false
             }
 
-            let node = crossfadeActivePlayerNode
+            let sink = decodedBufferSink
             let generation = scheduleGeneration.current
             let pump = DecodedPlaybackPump(
-                node: node,
+                sink: sink,
                 source: source,
                 isPipelineValid: { [weak self] in
                     guard let self else { return false }
                     return self.scheduleGeneration.canCommit(generation, isCancelled: false)
-                        && self.audioEngine.isRunning
+                        && self.transportDependencies.audioGraph.isAudioEngineRunning
                 },
                 completion: completion
             )
@@ -64,7 +65,7 @@
                 await pump.run()
             }
 
-            startBackgroundMonitoring()
+            transportDependencies.telemetry.startBackgroundMonitoring()
             return true
         }
     }

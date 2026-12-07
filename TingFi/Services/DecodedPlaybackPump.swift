@@ -9,13 +9,13 @@
 import AVFoundation
 import Foundation
 
-/// 把 `DecodedSchedulePipeline` 的状态机落到 `AVAudioPlayerNode` 上（仅 iOS 播放路径使用）。
+/// 把 `DecodedSchedulePipeline` 的状态机落到排段 sink（`DecodedBufferSinking`）上（仅 iOS 播放路径使用）。
 ///
 /// 全程 `@MainActor`：`.dataPlayedBack` 回调只投递「播完一块」信号，
 /// 取块 / 调度都在主线程循环里做，避免在回调线程碰引擎状态。
 @MainActor
 final class DecodedPlaybackPump {
-    private let node: AVAudioPlayerNode
+    private let sink: any DecodedBufferSinking
     private let source: DecodedTrackSource
     private let isPipelineValid: @MainActor () -> Bool
     private let completion: (@Sendable (Bool) -> Void)?
@@ -29,12 +29,12 @@ final class DecodedPlaybackPump {
     private var finished = false
 
     init(
-        node: AVAudioPlayerNode,
+        sink: any DecodedBufferSinking,
         source: DecodedTrackSource,
         isPipelineValid: @escaping @MainActor () -> Bool,
         completion: (@Sendable (Bool) -> Void)?
     ) {
-        self.node = node
+        self.sink = sink
         self.source = source
         self.isPipelineValid = isPipelineValid
         self.completion = completion
@@ -93,10 +93,8 @@ final class DecodedPlaybackPump {
     // MARK: - 播放调度
 
     private func scheduleOnNode(_ buffer: AVAudioPCMBuffer) {
-        node.scheduleBuffer(
+        sink.scheduleBuffer(
             buffer,
-            at: nil,
-            options: [],
             completionCallbackType: .dataPlayedBack
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
