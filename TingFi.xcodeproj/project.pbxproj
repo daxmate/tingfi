@@ -389,6 +389,7 @@
 		34419C834B4147DC95BDF18F /* ScrapeBatchServiceCoverageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFC2CAAF79EC432F84C98141 /* ScrapeBatchServiceCoverageTests.swift */; };
 		5C662539CDDE4E188FE6B666 /* PlayerEngineCrossfadeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7561FFAC44943BCB5F3083A /* PlayerEngineCrossfadeTests.swift */; };
 		F31AF58FBB5B4A34ADDB2CF5 /* PlayerEngineAudioSchedulingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87C9C687B6624D4FAF7D37D5 /* PlayerEngineAudioSchedulingTests.swift */; };
+		DFAF672039664C89AE35D9C1 /* PlayerEngineAudioSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A89E4F31929548ACA190EB5E /* PlayerEngineAudioSessionTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -833,6 +834,7 @@
 		AFC2CAAF79EC432F84C98141 /* ScrapeBatchServiceCoverageTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScrapeBatchServiceCoverageTests.swift; sourceTree = "<group>"; };
 		A7561FFAC44943BCB5F3083A /* PlayerEngineCrossfadeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlayerEngineCrossfadeTests.swift; sourceTree = "<group>"; };
 		87C9C687B6624D4FAF7D37D5 /* PlayerEngineAudioSchedulingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlayerEngineAudioSchedulingTests.swift; sourceTree = "<group>"; };
+		A89E4F31929548ACA190EB5E /* PlayerEngineAudioSessionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlayerEngineAudioSessionTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2115,6 +2117,7 @@
 				AFC2CAAF79EC432F84C98141 /* ScrapeBatchServiceCoverageTests.swift */,
 				A7561FFAC44943BCB5F3083A /* PlayerEngineCrossfadeTests.swift */,
 				87C9C687B6624D4FAF7D37D5 /* PlayerEngineAudioSchedulingTests.swift */,
+				A89E4F31929548ACA190EB5E /* PlayerEngineAudioSessionTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2844,6 +2847,7 @@
 				34419C834B4147DC95BDF18F /* ScrapeBatchServiceCoverageTests.swift in Sources */,
 				5C662539CDDE4E188FE6B666 /* PlayerEngineCrossfadeTests.swift in Sources */,
 				F31AF58FBB5B4A34ADDB2CF5 /* PlayerEngineAudioSchedulingTests.swift in Sources */,
+				DFAF672039664C89AE35D9C1 /* PlayerEngineAudioSessionTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
