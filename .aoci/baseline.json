@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-07T14:31:14Z",
+  "updated_at": "2026-12-07T14:37:48Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -20,6 +20,12 @@
       "sha256": "2f7a84c78a20a613082bb564b34bb30588702658450a8bd9c7695f19dbc0cab9",
       "size": 59136,
       "normalized_sha256": "2f7a84c78a20a613082bb564b34bb30588702658450a8bd9c7695f19dbc0cab9"
+    },
+    ".github/workflows/windows-spike.yml": {
+      "role": "index",
+      "sha256": "382a4d966b4179b02d7edb7055df98c904edea82b3134a9d79e7cbfd16288adb",
+      "size": 2536,
+      "normalized_sha256": "382a4d966b4179b02d7edb7055df98c904edea82b3134a9d79e7cbfd16288adb"
     },
     ".gitignore": {
       "role": "index",
@@ -12866,9 +12872,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "5800854c91015a5451c5f5735d1cfdad15a9aac5bd3c78d0a31ebf4c208eda07",
-      "size": 624835,
-      "normalized_sha256": "5800854c91015a5451c5f5735d1cfdad15a9aac5bd3c78d0a31ebf4c208eda07"
+      "sha256": "2bd91be8f77cd6802599b76d12a368df35719e15b21fbdd42e95c77889ca8d4f",
+      "size": 629415,
+      "normalized_sha256": "2bd91be8f77cd6802599b76d12a368df35719e15b21fbdd42e95c77889ca8d4f"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -13391,6 +13397,78 @@
       "sha256": "5ff447a38d48e91ddd07c3542c5a5ca8f405619e9974fa515955c4fe2e412465",
       "size": 14511,
       "normalized_sha256": "5ff447a38d48e91ddd07c3542c5a5ca8f405619e9974fa515955c4fe2e412465"
+    },
+    "windows/.gitignore": {
+      "role": "index",
+      "sha256": "d65cd6765a8388f70241ca88988904e26d28086d51cf280258a8fa6764560b21",
+      "size": 126,
+      "normalized_sha256": "d65cd6765a8388f70241ca88988904e26d28086d51cf280258a8fa6764560b21"
+    },
+    "windows/README.md": {
+      "role": "index",
+      "sha256": "b0b407005bc37fa24de2de44497037fa82996a67f15721668b5d5448150e90fe",
+      "size": 2641,
+      "normalized_sha256": "b0b407005bc37fa24de2de44497037fa82996a67f15721668b5d5448150e90fe"
+    },
+    "windows/TingFi.Spike/App.xaml": {
+      "role": "index",
+      "sha256": "d19d54c0a8cd063f8f7c6006e2ba9f5e729cc9f86d355eebd17e37ed319b1a9c",
+      "size": 493,
+      "normalized_sha256": "d19d54c0a8cd063f8f7c6006e2ba9f5e729cc9f86d355eebd17e37ed319b1a9c"
+    },
+    "windows/TingFi.Spike/App.xaml.cs": {
+      "role": "index",
+      "sha256": "c0e9476627081f3f2bbf7c51eda0e7753e907feb963191b89d30f67a6419016f",
+      "size": 902,
+      "normalized_sha256": "c0e9476627081f3f2bbf7c51eda0e7753e907feb963191b89d30f67a6419016f"
+    },
+    "windows/TingFi.Spike/MainWindow.xaml": {
+      "role": "index",
+      "sha256": "ad547eee35b000996ce56ce404a0215f11d39195e4d6d47e10123c5f076234d3",
+      "size": 1704,
+      "normalized_sha256": "ad547eee35b000996ce56ce404a0215f11d39195e4d6d47e10123c5f076234d3"
+    },
+    "windows/TingFi.Spike/MainWindow.xaml.cs": {
+      "role": "index",
+      "sha256": "207f10acd6b281cadd3cadbc5643ac67c788c22b12626486a6dfa42ec0d8ee8b",
+      "size": 3206,
+      "normalized_sha256": "207f10acd6b281cadd3cadbc5643ac67c788c22b12626486a6dfa42ec0d8ee8b"
+    },
+    "windows/TingFi.Spike/Services/EnvReport.cs": {
+      "role": "index",
+      "sha256": "9a339891b322d70c9f34fcedfa28c1a123a0c73bf80b1800290930bae920a105",
+      "size": 4246,
+      "normalized_sha256": "9a339891b322d70c9f34fcedfa28c1a123a0c73bf80b1800290930bae920a105"
+    },
+    "windows/TingFi.Spike/Services/ReportPackager.cs": {
+      "role": "index",
+      "sha256": "f5e99c42ba38ddb924df7d0ac4fb53ac1fef012bf6db1e30ebb73fa70fd5188d",
+      "size": 2264,
+      "normalized_sha256": "f5e99c42ba38ddb924df7d0ac4fb53ac1fef012bf6db1e30ebb73fa70fd5188d"
+    },
+    "windows/TingFi.Spike/Services/SpikeLog.cs": {
+      "role": "index",
+      "sha256": "f0a8306b8bd566d3f563dcd8c4729e7a123f1a759db0529d83f0cc27c7f7c83e",
+      "size": 910,
+      "normalized_sha256": "f0a8306b8bd566d3f563dcd8c4729e7a123f1a759db0529d83f0cc27c7f7c83e"
+    },
+    "windows/TingFi.Spike/TingFi.Spike.csproj": {
+      "role": "index",
+      "sha256": "9c09fb32372a0b4011111a1dbe58639aab9f8b9957bb9ae686e024e7d0a33ec6",
+      "size": 1067,
+      "normalized_sha256": "9c09fb32372a0b4011111a1dbe58639aab9f8b9957bb9ae686e024e7d0a33ec6"
+    },
+    "windows/TingFi.Spike/app.manifest": {
+      "role": "index",
+      "sha256": "255b569b35e74c46469b13772ec11de8304ec5857e9719fca79a1efec2229833",
+      "size": 852,
+      "normalized_sha256": "255b569b35e74c46469b13772ec11de8304ec5857e9719fca79a1efec2229833"
+    },
+    "windows/installer/tingfi-spike.iss": {
+      "role": "index",
+      "sha256": "9cf641db271f78018c700eb4682771df3fe0d1742f7ed881b5b10d6db77e45fa",
+      "size": 1564,
+      "normalized_sha256": "9cf641db271f78018c700eb4682771df3fe0d1742f7ed881b5b10d6db77e45fa"
     }
   },
   "managed_scope": {

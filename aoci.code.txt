@@ -19,6 +19,7 @@ TingFiMac.entitlements[FS8T]: F:macOS 授权：App Group B6FA37AYT5.dsqcommon（
 
 ===/<repository>/.github/workflows/===
 ci.yml[OQ7L]: F:CI 8 job：AOCI 结构/覆盖度、Swift 单测/lint/零警告/三方许可/覆盖率闸门、doc-references、duplicate-code、local-harness、macOS、Siri；checkout 清锁核 commit；同 ref 排队；自托管复用 SPM 缓存；失败整轮重跑判 flake | R:code:scripts/xcbuild.sh,code:scripts/check-aoci-abs-paths.sh,code:scripts/check-aoci-aligned.sh,code:scripts/ci-ensure-local-source.sh,code:scripts/run-local-sync-tests.sh,code:scripts/coverage-gate.py,code:scripts/run-dup-check.sh,code:scripts/ci-test-retry.py | A:jobs aoci-*+doc-references,Swift(+licenses+coverage+flake-salvage),duplicate-code,local-harness,macOS,Siri | S:构建 -skipPackageUpdates，自托管加 $HOME/spm-cache/tingfi/SourcePackagesShared；模拟器→tingfi-sim，构建→tingfi-build；PR 禁自托管；覆盖率闸门在 Swift 测试后跑，总覆盖只写 ::warning+COVERAGE_TREND 进摘要，硬闸只剩 diff；失败整轮重跑，0 执行判红
+windows-spike.yml[OV6T]: F:Windows spike CI：win-x64 非打包构建 + Inno 安装包 + SHA256 artifact | R:code:windows/TingFi.Spike/TingFi.Spike.csproj,code:windows/installer/tingfi-spike.iss | A:build,windows-spike | S:独立 concurrency group，不动 ci.yml；ISCC 用 /D 传绝对 PublishDir/OutputDir；artifact 名 tingfi-spike-win-x64
 
 ===/<repository>/PlayerWidget/===
 Info.plist[FV4T]: F:Widget 扩展 Info.plist，声明 NSExtensionPointIdentifier 为 com.apple.widgetkit-extension | R:- | A:- | S:-
@@ -1439,4 +1440,24 @@ MP3IdentifierTagsReader.swift[DB5T]: F:ID3 identifier 分支：TRCK/TPOS/TPE2/TP
 MP3MP4TagsReader.swift[DB5T]: F:MP4/iTunes 标识符兜底：trkn/disk 编号、©ALB 专辑、©day 年份与艺人相关标签调试日志 | R:code:TingFi/Services/AudioMetadata/MP3/MP3IdentifierTagsReader.swift | A:applyMP3FallbackIdentifierTag | S:trkn|tracknumber、disk|discnumber 才认；©alb/©day 同时认 %a9 与字面 © 两种形态；均为 nil 才写
 MP3TagFields.swift[DB5T]: F:MP3 标签读取中间态：title/artist/album/albumArtist/genre/track/disc/year/hasEmbeddedArt 九个可变字段 | R:code:TingFi/Services/AudioMetadataParser+MP3WAV.swift | A:MP3TagFields | S:字段与 AudioMetadata 一一对应；只在 MP3 域内流转，不得塞入格式信息或 UI 状态
 MP3TagReader.swift[DB5T]: F:MP3 标签两轮读取编排：common metadata → 扩展 ID3/MP4；取消原样上抛 | R:code:TingFi/Services/AudioMetadata/MP3/MP3CommonTagsReader.swift | A:readMP3Tags | S:CancellationError 必须 rethrow，不得被通用 catch 吞掉；其它元数据错误只记日志并保留已读字段
+
+===/<repository>/windows/===
+.gitignore[FV2T]: F:windows 子树忽略 .NET 构建产物（bin/obj/publish/out/*.user/本地 zip） | R:- | A:- | S:父仓 .gitignore 不含这些规则，产物只在 windows 子目录被忽略
+README.md[SV6T]: F:Windows spike 说明：本地构建、CI 触发方式、artifact 内容、SmartScreen 解除锁定 | R:code:windows/TingFi.Spike/TingFi.Spike.csproj,code:.github/workflows/windows-spike.yml,code:windows/installer/tingfi-spike.iss | A:- | S:明写这是 spike 不是产品；macOS 无法编译 WinUI；spike 阶段不做代码签名
+
+===/<repository>/windows/TingFi.Spike/===
+App.xaml[FU6T]: F:WinUI 3 应用资源入口：只挂 XamlControlsResources，无页面/样式 | R:code:windows/TingFi.Spike/App.xaml.cs | A:Application | S:没有 XamlControlsResources 时 TitleTextBlockStyle 等主题资源取不到，启动期抛错
+App.xaml.cs[EU7T]: F:WinUI 应用入口：构造挂 UnhandledException，OnLaunched 创建 MainWindow | R:code:windows/TingFi.Spike/MainWindow.xaml.cs,code:windows/TingFi.Spike/Services/SpikeLog.cs | A:App,OnLaunched,OnUnhandledException | S:Main 由 WinUI XAML 编译器生成，别手写 Program；未处理异常置 Handled=true 并落日志，防窗口直接消失
+MainWindow.xaml[FU6T]: F:spike 主窗：环境四行文本 + 设备列表 + 刷新/生成报告按钮 + 状态行 | R:code:windows/TingFi.Spike/MainWindow.xaml.cs | A:DeviceList,StatusText,ReportButton,RefreshButton | S:控件全部 x:Name + code-behind，不用 x:Bind（本批不引 MVVM 工具包）
+MainWindow.xaml.cs[AU6S]: F:主窗 code-behind：渲染环境/设备、刷新枚举、后台打包报告并回显路径 | R:code:windows/TingFi.Spike/Services/EnvReport.cs,code:windows/TingFi.Spike/Services/ReportPackager.cs | A:MainWindow,RefreshEnvironment,RenderReport,OnGenerateReportClick | S:每个入口都 try/catch 把异常写回状态栏（不能白屏）；打包走 Task.Run 防卡 UI；报告用最近一次枚举结果
+TingFi.Spike.csproj[FV7T]: F:WinUI 3 非打包 spike 工程：self-contained、win-x64、警告即错误 | R:code:windows/TingFi.Spike/App.xaml,code:windows/installer/tingfi-spike.iss,code:.github/workflows/windows-spike.yml | A:WindowsPackageType,WindowsAppSDKSelfContained,TreatWarningsAsErrors | S:必须 WindowsPackageType=None 且 WindowsAppSDKSelfContained/SelfContained 双开，否则目标机要预装 .NET 与 Windows App Runtime；TreatWarningsAsErrors 会把 NuGet 审计警告升级成错误
+app.manifest[FC6T]: F:应用清单：Win10/11 supportedOS + PerMonitorV2 DPI + longPathAware | R:code:windows/TingFi.Spike/TingFi.Spike.csproj | A:supportedOS,dpiAwareness | S:由 csproj 的 ApplicationManifest 引用；PerMonitorV2 缺失会多屏缩放模糊
+
+===/<repository>/windows/TingFi.Spike/Services/===
+EnvReport.cs[DH6S]: F:环境报告采集与 JSON 序列化：OS/架构/.NET + render 设备的 MixFormat | R:code:windows/TingFi.Spike/Services/ReportPackager.cs,code:windows/TingFi.Spike/MainWindow.xaml.cs | A:EnvReportData,AudioDeviceInfo,MixFormatInfo,EnvReport.Collect,EnvReport.ToJson | S:枚举失败只写 error 字段不抛崩；JSON 用 camelCase；每台 MMDevice 读完即 Dispose
+ReportPackager.cs[DG5T]: F:把 report.json + app.log 打成 zip：桌面优先，不可写回落 %TEMP% | R:code:windows/TingFi.Spike/Services/SpikeLog.cs,code:windows/TingFi.Spike/Services/EnvReport.cs | A:ReportPackager.Package,TryWriteZip | S:ZipFile.Open 直写流不落中间目录；捕获 IO/权限异常后回落，界面显示真实路径
+SpikeLog.cs[CO4T]: F:内存文本日志（带时间戳行），打包时作为 app.log 写进 zip | R:code:windows/TingFi.Spike/Services/ReportPackager.cs | A:SpikeLog.Write,SpikeLog.Snapshot | S:加锁保护 List；只记启动/枚举/打包三类事实，不做文件日志与滚动
+
+===/<repository>/windows/installer/===
+tingfi-spike.iss[OV5T]: F:Inno Setup 6 per-user 安装脚本：打包 publish 输出，产出 TingFi-Spike-Setup.exe | R:code:windows/TingFi.Spike/TingFi.Spike.csproj,code:.github/workflows/windows-spike.yml | A:PublishDir,OutputDir | S:PublishDir/OutputDir 用 #ifndef 可被 iscc /D 覆盖；相对路径以脚本目录为基准；PrivilegesRequired=lowest 免管理员
 

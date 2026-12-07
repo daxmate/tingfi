@@ -1,0 +1,9 @@
+# .NET 构建产物（只作用于 windows/ 子树）
+bin/
+obj/
+publish/
+out/
+*.user
+
+# 本地生成的报告/安装包
+*.zip

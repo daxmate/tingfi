@@ -1,0 +1,78 @@
+name: Windows spike
+
+# 只为验证「GitHub Actions 能构建 WinUI 3 非打包应用 + 出安装包」。
+# 本机无 Windows / 无 .NET SDK，CI 是唯一真实构建验证。
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'windows/**'
+      - '.github/workflows/windows-spike.yml'
+
+# 最小权限：只读代码。
+permissions:
+  contents: read
+
+# 独立 concurrency：不与 ci.yml 抢同一个 group（ci.yml 用 <workflow>-<ref>）。
+concurrency:
+  group: windows-spike-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build spike + installer (win-x64)
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore windows/TingFi.Spike/TingFi.Spike.csproj
+
+      - name: Publish (self-contained, non-packaged)
+        run: >
+          dotnet publish windows/TingFi.Spike/TingFi.Spike.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:Platform=x64 -p:WindowsAppSDKSelfContained=true
+          -o windows/publish
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found at $iscc" }
+          & $iscc "/DPublishDir=${{ github.workspace }}\windows\publish" "/DOutputDir=${{ github.workspace }}\windows\out" windows/installer/tingfi-spike.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit $LASTEXITCODE" }
+
+      - name: Checksums
+        shell: pwsh
+        run: |
+          $lines = @()
+          foreach ($f in @("windows/out/TingFi-Spike-Setup.exe", "windows/publish/TingFi.Spike.exe")) {
+            if (-not (Test-Path $f)) { throw "missing artifact: $f" }
+            $hash = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
+            $lines += "$hash  $(Split-Path $f -Leaf)"
+          }
+          $lines | Set-Content -Path windows/out/checksums.txt -Encoding ascii
+          Get-Content windows/out/checksums.txt
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tingfi-spike-win-x64
+          path: |
+            windows/out/TingFi-Spike-Setup.exe
+            windows/out/checksums.txt
+          if-no-files-found: error

@@ -1,0 +1,45 @@
+<Window
+    x:Class="TingFi.Spike.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Title="TingFi Windows Spike">
+
+    <Grid Padding="24" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Text="TingFi Windows Spike"
+                   Style="{StaticResource TitleTextBlockStyle}" />
+
+        <StackPanel Grid.Row="1" Spacing="4">
+            <TextBlock x:Name="OsText" />
+            <TextBlock x:Name="ArchText" />
+            <TextBlock x:Name="DotNetText" />
+            <TextBlock x:Name="ProcessText" />
+        </StackPanel>
+
+        <ListView Grid.Row="2"
+                  x:Name="DeviceList"
+                  SelectionMode="None"
+                  IsItemClickEnabled="False" />
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
+            <Button x:Name="RefreshButton" Content="刷新" Click="OnRefreshClick" />
+            <Button x:Name="ReportButton" Content="生成报告" Click="OnGenerateReportClick" />
+        </StackPanel>
+
+        <TextBlock Grid.Row="4"
+                   x:Name="StatusText"
+                   TextWrapping="Wrap"
+                   IsTextSelectionEnabled="True" />
+    </Grid>
+</Window>
