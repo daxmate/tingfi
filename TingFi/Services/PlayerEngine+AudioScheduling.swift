@@ -15,7 +15,7 @@
         @discardableResult
         func scheduleSegment(from startFrame: AVAudioFramePosition, file: AVAudioFile, track: Track? = nil, trackIndex: Int? = nil) -> Bool {
             // Safety check: Ensure audio engine is running
-            guard audioEngine.isRunning else {
+            guard deckDependencies.isAudioEngineRunning else {
                 AppLog.error(.general, "❌ Cannot schedule segment: audio engine is not running")
                 return false
             }
@@ -43,13 +43,12 @@
             let scheduledIndex = trackIndex
             let scheduledDeck = crossfadeActiveDeck
 
-            crossfadeActivePlayerNode.scheduleSegment(
-                file,
+            deckDependencies.scheduleDeckSegment(
+                scheduledDeck,
+                file: file,
                 startingFrame: startFrame,
-                frameCount: AVAudioFrameCount(remaining),
-                at: nil,
-                completionCallbackType: .dataPlayedBack
-            ) { [weak self] _ in
+                frameCount: AVAudioFrameCount(remaining)
+            ) { [weak self] in
                 guard let self else { return }
                 Task { @MainActor [weak self] in
                     await self?.handleScheduledSegmentFinished(
@@ -161,11 +160,12 @@
             }
         }
 
-        private func scheduleGaplessNextIfPossible() {
+        /// internal（非 private）：Q7-2 B2 测试直接驱动排段分支。
+        func scheduleGaplessNextIfPossible() {
             guard !gaplessScheduled,
                   !usingSFBEngine,
                   isPlaying,
-                  audioEngine.isRunning,
+                  deckDependencies.isAudioEngineRunning,
                   let currentFile = audioFile,
                   let nextFile = nextAudioFile,
                   let nextTrack,
@@ -248,7 +248,7 @@
 
             currentIndex = nextIndex
             // Play history: settle the finished track before switching.
-            PlayHistoryRecorder.shared.playbackEnded(track: currentTrack, at: playbackTime)
+            pauseStopTelemetry.recordPlaybackEnded(track: currentTrack, at: playbackTime)
             currentTrack = next
             audioFile = nextFile
             duration = Double(nextFile.length) / nextFile.processingFormat.sampleRate
@@ -258,7 +258,7 @@
             playbackState = .playing
             isPlaying = true
             // Play history: the gapless next track starts a new session.
-            PlayHistoryRecorder.shared.playbackBegan(track: next, at: 0)
+            transportDependencies.telemetry.recordPlaybackBegan(track: next, at: 0)
 
             nextAudioFile = nil
             nextTrack = nil
@@ -269,8 +269,8 @@
 
             resetNowPlayingCachesForTrackChange()
             lastControlCenterUpdate = 0
-            updateNowPlayingInfoEnhanced()
-            updateWidgetData()
+            transportDependencies.telemetry.updateNowPlayingInfoEnhanced()
+            transportDependencies.telemetry.updateWidgetData()
             preloadAndScheduleNextIfNeeded()
             return true
         }
@@ -328,7 +328,7 @@
 
             // Start a timer that works in background
             backgroundCheckTimer?.invalidate()
-            backgroundCheckTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            backgroundCheckTimer = timerDependencies.scheduleRepeating(interval: 0.5) { [weak self] in
                 Task { @MainActor in
                     await self?.checkIfTrackEnded()
                 }
@@ -357,7 +357,8 @@
         // caller was that player's error path. Being suspended while paused is the
         // correct outcome, so it has been removed rather than left to be re-wired.
 
-        private func checkIfTrackEnded() async {
+        /// internal（非 private）：Q7-2 B2 测试直接驱动曲终判定分支。
+        func checkIfTrackEnded() async {
             // Check if audio has finished playing
             guard isPlaying else { return }
 
@@ -370,7 +371,7 @@
             // Check if player node has stopped naturally (reached end).
             // A stopped *engine* (config change, interruption) also makes the node
             // report not-playing - only treat it as track end while the engine runs.
-            if audioEngine.isRunning && !crossfadeActivePlayerNode.isPlaying && audioFile != nil {
+            if deckDependencies.isAudioEngineRunning, !deckDependencies.isActiveDeckPlaying, audioFile != nil {
                 // Track has ended
                 if promoteGaplessNextIfAvailable() {
                     return

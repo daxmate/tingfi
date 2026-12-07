@@ -501,9 +501,10 @@
         // savePlayerState() 已由 +StatePersistence 提供（同模块同签名），无需胶水。
     }
 
-    private extension PlayerEngine {
+    extension PlayerEngine {
         /// pause/stop 专属出口解析：注入的 telemetry 替身实现该面就用它，否则回落引擎自身。
         /// 生产 = 引擎自身（与注入前逐字一致）；只实现 play() 面的既有替身不受影响。
+        /// internal（非 private）：Q7-2 B2 的排段/提升路径也复用同一解析（跨文件）。
         var pauseStopTelemetry: any PlaybackPauseStopPublishing {
             (transportDependencies.telemetry as? any PlaybackPauseStopPublishing) ?? self
         }
