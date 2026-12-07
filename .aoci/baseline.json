@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-07T04:54:22Z",
+  "updated_at": "2026-12-07T05:06:41Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -5984,9 +5984,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "4276deeb18d9c219f30692682a7d33d0373155322486da383aca21a96bfa07cc",
-      "size": 271765,
-      "normalized_sha256": "4276deeb18d9c219f30692682a7d33d0373155322486da383aca21a96bfa07cc"
+      "sha256": "348ebdb5e1e61962f998728a71aaff9d45a748607b8653cf0ada9493a58d4b73",
+      "size": 271837,
+      "normalized_sha256": "348ebdb5e1e61962f998728a71aaff9d45a748607b8653cf0ada9493a58d4b73"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -6650,9 +6650,15 @@
     },
     "TingFi/Mac/MacMemoryRelief.swift": {
       "role": "index",
-      "sha256": "c585405e08b02031a9373c81ec2edacd066cd1d11a5af17560b9f5b049bf3657",
-      "size": 3360,
-      "normalized_sha256": "c585405e08b02031a9373c81ec2edacd066cd1d11a5af17560b9f5b049bf3657"
+      "sha256": "4ea327fd9fff078255988271842536bc6649ebeb253eacd7519a19883483fe50",
+      "size": 1821,
+      "normalized_sha256": "4ea327fd9fff078255988271842536bc6649ebeb253eacd7519a19883483fe50"
+    },
+    "TingFi/Mac/MacMemoryReliefProbe.swift": {
+      "role": "index",
+      "sha256": "8824fee16223ebe0a0dded82f1e7c6d4d8b16083d6bf1b3b2070a1107da23a27",
+      "size": 2116,
+      "normalized_sha256": "8824fee16223ebe0a0dded82f1e7c6d4d8b16083d6bf1b3b2070a1107da23a27"
     },
     "TingFi/Mac/MacNotificationSettingsView.swift": {
       "role": "index",
@@ -12764,9 +12770,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "b462b7cfcd7083b1c6be2ad11677d2c70cd6f9bc51a826786ff6814d95038735",
-      "size": 610435,
-      "normalized_sha256": "b462b7cfcd7083b1c6be2ad11677d2c70cd6f9bc51a826786ff6814d95038735"
+      "sha256": "d99470cfe54c9069e0d6edc5ee6973c816e76bf606722fc6ad5ac2f0533d1a5a",
+      "size": 610880,
+      "normalized_sha256": "d99470cfe54c9069e0d6edc5ee6973c816e76bf606722fc6ad5ac2f0533d1a5a"
     },
     "aoci.meta.txt": {
       "role": "index",
