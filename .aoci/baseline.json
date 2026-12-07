@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-07T12:43:34Z",
+  "updated_at": "2026-12-07T13:29:05Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -8912,9 +8912,9 @@
     },
     "TingFi/Services/PlayerEngine+PlaybackControl+Mac.swift": {
       "role": "index",
-      "sha256": "27f8130be6ac62f5116aa06dd9fb15fc5f5c57ea635ad6ec46c0a0bf1f3d168c",
-      "size": 29272,
-      "normalized_sha256": "27f8130be6ac62f5116aa06dd9fb15fc5f5c57ea635ad6ec46c0a0bf1f3d168c"
+      "sha256": "239c60d6e77b74a28879c7549cc12295c051da0b00bf8870fcc1563a1ee46135",
+      "size": 29819,
+      "normalized_sha256": "239c60d6e77b74a28879c7549cc12295c051da0b00bf8870fcc1563a1ee46135"
     },
     "TingFi/Services/PlayerEngine+PlaybackControl+Seek.swift": {
       "role": "index",
@@ -12854,9 +12854,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "4deab2fc60444325ebb3bafb96dcd4d136605f860b673d7a1b64a2d27880b5f5",
-      "size": 621735,
-      "normalized_sha256": "4deab2fc60444325ebb3bafb96dcd4d136605f860b673d7a1b64a2d27880b5f5"
+      "sha256": "126ff0f2fbf1034486ff152355813efa5d0283126694b6a4387e2c43f28f5758",
+      "size": 622341,
+      "normalized_sha256": "126ff0f2fbf1034486ff152355813efa5d0283126694b6a4387e2c43f28f5758"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -12890,9 +12890,9 @@
     },
     "docs/coverage-gate.md": {
       "role": "index",
-      "sha256": "279c62c204b5b53f6bffd199fb5a5ad5837a2faeecc48721c0e97852fbf4eca0",
-      "size": 8285,
-      "normalized_sha256": "279c62c204b5b53f6bffd199fb5a5ad5837a2faeecc48721c0e97852fbf4eca0"
+      "sha256": "c8d672fd17237dc4dbe4690f3389efe1bb134ad90301ac2e4714ae3f36c61c8e",
+      "size": 10129,
+      "normalized_sha256": "c8d672fd17237dc4dbe4690f3389efe1bb134ad90301ac2e4714ae3f36c61c8e"
     },
     "docs/lan-sync-design.md": {
       "role": "index",
@@ -13062,11 +13062,17 @@
       "size": 1250,
       "normalized_sha256": "fb1c4e4bdf6bb95c3c2d0bb07857927e8ebf7e01a1979ff4e773ffe534b9e3f0"
     },
+    "scripts/coverage-gate-mac-only.txt": {
+      "role": "index",
+      "sha256": "63989b6f660bc20beaeb347dc6d64883a498f6c1df376d51ffe8494998cd12d4",
+      "size": 1246,
+      "normalized_sha256": "63989b6f660bc20beaeb347dc6d64883a498f6c1df376d51ffe8494998cd12d4"
+    },
     "scripts/coverage-gate.py": {
       "role": "index",
-      "sha256": "940c523d2976a5e7aff8f154834d9ccedd470e6c893a6d795f18b235893b4ad5",
-      "size": 45669,
-      "normalized_sha256": "940c523d2976a5e7aff8f154834d9ccedd470e6c893a6d795f18b235893b4ad5"
+      "sha256": "ddac987f030ba21e505596647947ada6b1257cc891526b36b63b6165987fdfb6",
+      "size": 52499,
+      "normalized_sha256": "ddac987f030ba21e505596647947ada6b1257cc891526b36b63b6165987fdfb6"
     },
     "scripts/detect-device-test.py": {
       "role": "index",
