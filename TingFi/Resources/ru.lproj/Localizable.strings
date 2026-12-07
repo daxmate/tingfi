@@ -1373,7 +1373,7 @@
 "language" = "Язык";
 "language_follow_system" = "Как в системе";
 "locate_current_track_toast" = "Перешли к текущему треку";
-"lyric_align_no_synced_lyrics" = "У этой песни нет синхронизированного текста";
+"lyric_align_no_synced_lyrics" = "У этой песни нет текста для выравнивания";
 
 /* 歌词对齐入口即时反馈（2026-11-19：点击即反馈 + 已对齐标记） */
 "lyrics.align.entry.preparing" = "Подготовка выравнивания…";

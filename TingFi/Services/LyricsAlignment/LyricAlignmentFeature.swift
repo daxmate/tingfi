@@ -17,11 +17,11 @@ enum LyricAlignmentFeature {
         return false
     }
 
-    /// 完整判据（真正开跑前用）：支持系统 + 本地文件存在 + 非纯音乐 + 至少 2 个非空歌词行 + 时长 > 0。
+    /// 完整判据（真正开跑前用）：支持系统 + 本地文件存在 + 非纯音乐 + 至少 2 个可对齐歌词行 + 时长 > 0。
     static func canAlign(track: Track, lyrics: Lyrics, fileExists: Bool) -> Bool {
         guard canOfferAlignment(track: track, fileExists: fileExists) else { return false }
         guard !lyrics.isInstrumental else { return false }
-        return nonEmptyLineCount(in: lyrics) >= 2
+        return alignableLineCount(in: lyrics) >= 2
     }
 
     /// 菜单入口不可用的原因（视图据此置灰 + tooltip + 点击提示；文案复用既有键，不新增字符串）。
@@ -57,11 +57,11 @@ enum LyricAlignmentFeature {
         return nil
     }
 
-    /// 播放页 / 跟唱控制条入口的可用性（纯函数）：能提供对齐 + 当前歌词真有同步行。
+    /// 播放页 / 跟唱控制条入口的可用性（纯函数）：能提供对齐 + 当前歌词真有可对齐的行。
     /// 视图只读这个结果决定灰显，不再各自拼判据。
     static func canOfferTimelineAnalysis(track: Track, fileExists: Bool, lyrics: Lyrics?) -> Bool {
         guard canOfferAlignment(track: track, fileExists: fileExists) else { return false }
-        return hasSyncedLyrics(lyrics)
+        return hasAlignableLyrics(lyrics)
     }
 
     /// 入口点击的即时提示（播放页 / 跟唱条共用；文案集中在这里，避免两处入口各写一套）。
@@ -70,7 +70,7 @@ enum LyricAlignmentFeature {
         case preparing
         /// 对齐已在跑（再点不静默）。
         case alreadyRunning
-        /// 没有同步歌词（未加载完 / 纯音乐 / 空行）。
+        /// 没有可对齐的歌词（未加载完 / 纯音乐 / 只有空行或 credits）。
         case noSyncedLyrics
         /// 歌词仍在加载。
         case lyricsLoading
@@ -89,7 +89,7 @@ enum LyricAlignmentFeature {
     /// 点击入口时的即时反馈判定（纯函数）：
     /// - 对齐已在跑 → `.alreadyRunning`
     /// - 歌词没到位且仍在加载 → `.lyricsLoading`
-    /// - 没有同步歌词（含纯音乐 / 空行）→ `.noSyncedLyrics`
+    /// - 没有可对齐的歌词（含纯音乐 / 只有空行或 credits）→ `.noSyncedLyrics`
     /// - 其余 → `.preparing`（交给 startAlignment；系统 / 文件 / 时长不满足时由它把可读失败写进 sheet）
     ///
     /// 无当前曲目 → nil（无话可说，也不开跑）。
@@ -102,24 +102,41 @@ enum LyricAlignmentFeature {
         guard track != nil else { return nil }
         if isRunning { return .alreadyRunning }
         if lyrics == nil, lyricsLoading { return .lyricsLoading }
-        guard hasSyncedLyrics(lyrics) else { return .noSyncedLyrics }
+        guard hasAlignableLyrics(lyrics) else { return .noSyncedLyrics }
         return .preparing
     }
 
-    /// 是否有可对齐的同步歌词：nil（未加载 / 取不到）、纯音乐、空行都算「没有」。
-    static func hasSyncedLyrics(_ lyrics: Lyrics?) -> Bool {
+    /// 是否有可对齐的歌词：nil（未加载 / 取不到）、纯音乐、没有正文行都算「没有」。
+    ///
+    /// 唯一事实源，语义：
+    /// 1. synced 存在非空行 → 可对齐（保留原时间轴当先验）；
+    /// 2. 否则只有 plain 时，按换行切分后至少有一行正文（trim 非空且非 credits）→ 可对齐；
+    /// 3. 其余 → 不可对齐。
+    static func hasAlignableLyrics(_ lyrics: Lyrics?) -> Bool {
         guard let lyrics, !lyrics.isInstrumental else { return false }
-        return nonEmptyLineCount(in: lyrics) > 0
+        return alignableLineCount(in: lyrics) > 0
+    }
+
+    /// 可对齐歌词行数：synced 有非空行时按 synced 计；否则按 plain 的正文行计。
+    static func alignableLineCount(in lyrics: Lyrics) -> Int {
+        let syncedCount = lyrics.syncedLyrics.filter {
+            !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }.count
+        guard syncedCount == 0 else { return syncedCount }
+        return alignablePlainLines(in: lyrics).count
+    }
+
+    /// plain 歌词里参与对齐的正文行：按换行切分，去首尾空白后过滤空行与 credits 行。
+    static func alignablePlainLines(in lyrics: Lyrics) -> [String] {
+        lyrics.plainLyrics
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !LyricAlignmentTextNormalizer.isNonLyricLine($0) }
     }
 
     /// 是否已有对齐产物（「已对齐」的唯一事实源 = aligned 歌词库）。
     /// - Parameter store: 测试注入临时目录；生产用 `.shared`。
     static func isAligned(stableId: String, store: AlignedLyricsStore = .shared) -> Bool {
         store.contains(forStableId: stableId)
-    }
-
-    /// 非空（去首尾空白后）歌词行数。
-    static func nonEmptyLineCount(in lyrics: Lyrics) -> Int {
-        lyrics.syncedLyrics.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.count
     }
 }

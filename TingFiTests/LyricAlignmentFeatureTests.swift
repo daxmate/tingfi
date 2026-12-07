@@ -47,6 +47,11 @@ struct LyricAlignmentFeatureTests {
         )
     }
 
+    /// 只有 plain 歌词（无 synced 时间轴），用于 plain-only 入口判据。
+    private func makePlainLyrics(_ text: String, isInstrumental: Bool = false) -> Lyrics {
+        Lyrics(plainLyrics: text, syncedLyrics: [], isInstrumental: isInstrumental, source: .lrclib)
+    }
+
     private func temporaryAudioFile() throws -> URL {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("lyrics-align-feature-" + UUID().uuidString + ".mp3")
@@ -82,6 +87,24 @@ struct LyricAlignmentFeatureTests {
         let lyrics = makeLyrics(lines: ["第一句", "第二句"], isInstrumental: true)
 
         #expect(!LyricAlignmentFeature.canAlign(track: track, lyrics: lyrics, fileExists: true))
+    }
+
+    @Test("plain-only 歌词：两行正文 → 可对齐；单行 / 仅 credits / 纯音乐 → 不可对齐")
+    func plainOnlyCanAlign() {
+        let track = makeTrack(durationMs: 20_000, path: "/tmp/a.mp3")
+
+        #expect(LyricAlignmentFeature.canAlign(
+            track: track, lyrics: makePlainLyrics("第一句\n第二句"), fileExists: true
+        ))
+        #expect(!LyricAlignmentFeature.canAlign(
+            track: track, lyrics: makePlainLyrics("只有一句"), fileExists: true
+        ))
+        #expect(!LyricAlignmentFeature.canAlign(
+            track: track, lyrics: makePlainLyrics("作词: 张三\n作曲: 李四"), fileExists: true
+        ))
+        #expect(!LyricAlignmentFeature.canAlign(
+            track: track, lyrics: makePlainLyrics("第一句\n第二句", isInstrumental: true), fileExists: true
+        ))
     }
 
     @Test("只有一行歌词（或全是空行）→ 不可对齐")
@@ -143,20 +166,51 @@ struct LyricAlignmentFeatureTests {
 
     // MARK: - 入口可用性（播放页 / 跟唱控制条，2026-11-19）
 
-    @Test("无同步歌词（nil / 空行 / 纯音乐）→ 入口不可用")
-    func canOfferTimelineAnalysisRequiresSyncedLyrics() throws {
+    @Test("没有可对齐的歌词（nil / 空行 / 纯音乐 / 仅 credits）→ 入口不可用")
+    func canOfferTimelineAnalysisRejectsNoAlignableLyrics() throws {
         try #require(LyricAlignmentFeature.isSupported, "当前系统不支持时本用例不适用")
         let audio = try temporaryAudioFile()
         defer { try? FileManager.default.removeItem(at: audio) }
         let track = makeTrack(durationMs: 20_000, path: audio.path)
 
         #expect(!LyricAlignmentFeature.canOfferTimelineAnalysis(track: track, fileExists: true, lyrics: nil))
-        #expect(!LyricAlignmentFeature.canOfferTimelineAnalysis(track: track, fileExists: true, lyrics: makeLyrics(lines: [])))
-        #expect(!LyricAlignmentFeature.canOfferTimelineAnalysis(track: track, fileExists: true, lyrics: makeLyrics(lines: ["", "   "])))
+        #expect(!LyricAlignmentFeature.canOfferTimelineAnalysis(
+            track: track, fileExists: true, lyrics: makeLyrics(lines: [])
+        ))
+        #expect(!LyricAlignmentFeature.canOfferTimelineAnalysis(
+            track: track, fileExists: true, lyrics: makeLyrics(lines: ["", "   "])
+        ))
         #expect(!LyricAlignmentFeature.canOfferTimelineAnalysis(
             track: track,
             fileExists: true,
             lyrics: makeLyrics(lines: ["第一句", "第二句"], isInstrumental: true)
+        ))
+        // plain-only：没有正文行（空行 / 仅 credits / 纯音乐）都不可用。
+        #expect(!LyricAlignmentFeature.canOfferTimelineAnalysis(
+            track: track, fileExists: true, lyrics: makePlainLyrics("")
+        ))
+        #expect(!LyricAlignmentFeature.canOfferTimelineAnalysis(
+            track: track, fileExists: true, lyrics: makePlainLyrics("\n   \n\n")
+        ))
+        #expect(!LyricAlignmentFeature.canOfferTimelineAnalysis(
+            track: track, fileExists: true, lyrics: makePlainLyrics("作词: 张三\n作曲：李四")
+        ))
+        #expect(!LyricAlignmentFeature.canOfferTimelineAnalysis(
+            track: track, fileExists: true, lyrics: makePlainLyrics("第一句\n第二句", isInstrumental: true)
+        ))
+    }
+
+    @Test("plain-only 但有正文行 → 入口可用（不再要求 synced）")
+    func canOfferTimelineAnalysisAcceptsPlainOnly() throws {
+        try #require(LyricAlignmentFeature.isSupported, "当前系统不支持时本用例不适用")
+        let audio = try temporaryAudioFile()
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let track = makeTrack(durationMs: 20_000, path: audio.path)
+
+        #expect(LyricAlignmentFeature.canOfferTimelineAnalysis(
+            track: track,
+            fileExists: true,
+            lyrics: makePlainLyrics("第一句\n\n第二句\n作词: 张三")
         ))
     }
 
@@ -173,13 +227,17 @@ struct LyricAlignmentFeatureTests {
         #expect(!LyricAlignmentFeature.canOfferTimelineAnalysis(track: noDuration, fileExists: true, lyrics: lyrics))
     }
 
-    // MARK: - 非空行计数
+    // MARK: - 可对齐行计数
 
-    @Test("非空行计数忽略空白行")
-    func nonEmptyLineCountSkipsBlankLines() {
-        let lyrics = makeLyrics(lines: ["第一句", "  ", "第二句", "\n\n"])
+    @Test("可对齐行计数：有 synced 时按 synced 计；只有 plain 时按正文行计（忽略空行 / credits）")
+    func alignableLineCountHandlesSyncedAndPlain() {
+        let synced = makeLyrics(lines: ["第一句", "  ", "第二句", "\n\n"])
+        let plain = makePlainLyrics("第一句\n  \n第二句\n作词: 张三\n\n")
+        let creditsOnly = makePlainLyrics("作词: 张三\n作曲：李四")
 
-        #expect(LyricAlignmentFeature.nonEmptyLineCount(in: lyrics) == 2)
+        #expect(LyricAlignmentFeature.alignableLineCount(in: synced) == 2)
+        #expect(LyricAlignmentFeature.alignableLineCount(in: plain) == 2)
+        #expect(LyricAlignmentFeature.alignableLineCount(in: creditsOnly) == 0)
     }
 
     // MARK: - 已对齐事实源
@@ -225,7 +283,7 @@ struct LyricAlignmentFeatureTests {
 
     // MARK: - 入口点击的即时反馈（2026-11-19）
 
-    @Test("入口反馈判定：已在跑 > 歌词加载中 > 无同步歌词 > 准备中")
+    @Test("入口反馈判定：已在跑 > 歌词加载中 > 无可对齐歌词 > 准备中")
     func entryNoticeCoversTapStates() {
         let track = makeTrack(durationMs: 20_000, path: "/tmp/tingfi-not-exists.mp3")
         let lyrics = makeLyrics(lines: ["第一句", "第二句"])
@@ -242,7 +300,7 @@ struct LyricAlignmentFeatureTests {
             LyricAlignmentFeature.entryNotice(track: track, lyrics: nil, lyricsLoading: true, isRunning: false)
                 == .lyricsLoading
         )
-        // 歌词没到位但不在加载 / 纯音乐 / 空行 → 无同步歌词
+        // 歌词没到位但不在加载 / 纯音乐 / 空行 → 没有可对齐的歌词
         #expect(
             LyricAlignmentFeature.entryNotice(track: track, lyrics: nil, lyricsLoading: false, isRunning: false)
                 == .noSyncedLyrics
@@ -259,7 +317,25 @@ struct LyricAlignmentFeatureTests {
             LyricAlignmentFeature.entryNotice(track: track, lyrics: makeLyrics(lines: []), lyricsLoading: false, isRunning: false)
                 == .noSyncedLyrics
         )
-        // 有同步歌词 → 准备中（随后由进度 sheet 接管）
+        // 只有 plain 但有正文行 → 准备中（随后由进度 sheet 接管）
+        #expect(
+            LyricAlignmentFeature.entryNotice(
+                track: track,
+                lyrics: makePlainLyrics("第一句\n第二句"),
+                lyricsLoading: false,
+                isRunning: false
+            ) == .preparing
+        )
+        // 只有 credits → 没有可对齐的歌词
+        #expect(
+            LyricAlignmentFeature.entryNotice(
+                track: track,
+                lyrics: makePlainLyrics("作词: 张三\n作曲: 李四"),
+                lyricsLoading: false,
+                isRunning: false
+            ) == .noSyncedLyrics
+        )
+        // 有同步歌词 → 准备中
         #expect(
             LyricAlignmentFeature.entryNotice(track: track, lyrics: lyrics, lyricsLoading: false, isRunning: false)
                 == .preparing

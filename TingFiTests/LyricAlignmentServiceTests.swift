@@ -144,7 +144,11 @@ struct LyricAlignmentServiceTests {
         #expect(aligned.syncedLyrics.count == 4)
         #expect(abs((aligned.syncedLyrics[0].timestamp ?? -1) - 0) < 0.02)
         #expect(abs((aligned.syncedLyrics[1].timestamp ?? -1) - 1.5) < 0.02)
-        #expect(aligned.syncedLyrics[0].text == "第一句")
+        #expect(aligned.syncedLyrics.map(\.text) == ["第一句", "第二句", "第三句", "第四句"])
+        // 时间戳全部来自识别结果，且随行号单调递增。
+        let timestamps = aligned.syncedLyrics.map(\.timestamp)
+        #expect(timestamps.allSatisfy { $0 != nil })
+        #expect(zip(timestamps, timestamps.dropFirst()).allSatisfy { ($0 ?? -1) < ($1 ?? -1) })
         // 原文不动，只补 syncedLyrics。
         #expect(aligned.plainLyrics == lyrics.plainLyrics)
     }
@@ -315,6 +319,34 @@ struct LyricAlignmentServiceTests {
         #expect(report.coverage >= 0.99)
         #expect(report.matchedCount == 2)
         #expect(!report.didWrite)
+        #expect(try fixture.store.read(forStableId: fixture.track.stableId) == nil)
+    }
+
+    @Test("质量门：plain-only 覆盖率 0.5 不写库，didWrite=false")
+    func qualityGateRejectsPlainOnlyLowCoverage() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanup() }
+        let service = makeService(
+            fixture: fixture,
+            tokens: [
+                AsrToken(text: "甲乙丙丁戊己庚辛壬癸", start: 0, end: 2),
+                AsrToken(text: "子丑寅卯辰巳午未申酉", start: 2, end: 4),
+                AsrToken(text: "天地玄黄宇宙洪荒日月", start: 4, end: 6),
+            ]
+        )
+        let lyrics = plainLyrics([
+            "甲乙丙丁戊己庚辛壬癸",
+            "子丑寅卯辰巳午未申酉",
+            "天地玄黄宇宙洪荒日月",
+            "金木水火土风雨雷电冰",
+            "春夏秋冬东南西北中上",
+            "江河湖海山石田土草木",
+        ].joined(separator: "\n"))
+
+        let report = try await service.align(track: fixture.track, currentLyrics: lyrics)
+
+        #expect(!report.didWrite)
+        #expect(abs(report.coverage - 0.5) < 0.0001)
         #expect(try fixture.store.read(forStableId: fixture.track.stableId) == nil)
     }
 

@@ -1378,7 +1378,7 @@
 "language" = "Language";
 "language_follow_system" = "Follow System";
 "locate_current_track_toast" = "Jumped to the current track";
-"lyric_align_no_synced_lyrics" = "This song has no synced lyrics";
+"lyric_align_no_synced_lyrics" = "This song has no lyrics that can be aligned";
 
 /* 歌词对齐入口即时反馈（2026-11-19：点击即反馈 + 已对齐标记） */
 "lyrics.align.entry.preparing" = "Preparing lyric alignment…";
