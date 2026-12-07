@@ -9,40 +9,41 @@ import Foundation
 import Testing
 
 @testable import TingFi
-struct LyricAlignmentServiceTests {
-    // MARK: - 假引擎
 
-    private struct FakeLyricsSpeechEngine: LyricsSpeechEngine {
-        let tokens: [AsrToken]
-        let failure: LyricAlignmentError?
-        let throwsCancellation: Bool
+// MARK: - 假引擎（共享 helper：LyricAlignmentServiceTests / LyricGenerationServiceTests 共用）
 
-        init(
-            tokens: [AsrToken] = [],
-            failure: LyricAlignmentError? = nil,
-            throwsCancellation: Bool = false
-        ) {
-            self.tokens = tokens
-            self.failure = failure
-            self.throwsCancellation = throwsCancellation
-        }
+struct FakeLyricsSpeechEngine: LyricsSpeechEngine {
+    let tokens: [AsrToken]
+    let failure: LyricAlignmentError?
+    let throwsCancellation: Bool
 
-        func transcribe(
-            fileURL: URL,
-            locale: Locale,
-            progress: @escaping @Sendable (Double) -> Void
-        ) async throws -> [AsrToken] {
-            progress(1)
-            if throwsCancellation {
-                throw CancellationError()
-            }
-            if let failure {
-                throw failure
-            }
-            return tokens
-        }
+    init(
+        tokens: [AsrToken] = [],
+        failure: LyricAlignmentError? = nil,
+        throwsCancellation: Bool = false
+    ) {
+        self.tokens = tokens
+        self.failure = failure
+        self.throwsCancellation = throwsCancellation
     }
 
+    func transcribe(
+        fileURL: URL,
+        locale: Locale,
+        progress: @escaping @Sendable (Double) -> Void
+    ) async throws -> [AsrToken] {
+        progress(1)
+        if throwsCancellation {
+            throw CancellationError()
+        }
+        if let failure {
+            throw failure
+        }
+        return tokens
+    }
+}
+
+struct LyricAlignmentServiceTests {
     // MARK: - 夹具
 
     private struct Fixture {

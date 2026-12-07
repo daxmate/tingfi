@@ -100,6 +100,29 @@ struct ModelCodableTests {
         #expect(decoded.roman == "ge n bu n")
     }
 
+    @Test("Lyrics 旧 JSON（无 isGenerated）解码为 nil —— 旧端 / 局域网同步兼容")
+    func lyricsLegacyJSONDecodesIsGeneratedNil() throws {
+        let json = #"{"plainLyrics":"line","syncedLyrics":[],"isInstrumental":false,"source":"lrclib"}"#
+        let lyrics = try JSONDecoder().decode(Lyrics.self, from: Data(json.utf8))
+        #expect(lyrics.isGenerated == nil)
+        #expect(lyrics.alignedSourceTextHash == nil)
+    }
+
+    @Test("Lyrics 带未知键的 JSON 不炸，isGenerated 正常解码")
+    func lyricsUnknownKeysAreIgnored() throws {
+        let json = #"{"plainLyrics":"line","syncedLyrics":[],"isInstrumental":false,"source":"lrclib","isGenerated":true,"futureKey":{"x":1}}"#
+        let lyrics = try JSONDecoder().decode(Lyrics.self, from: Data(json.utf8))
+        #expect(lyrics.isGenerated == true)
+    }
+
+    @Test("Lyrics isGenerated round-trip 保持")
+    func lyricsIsGeneratedRoundTrips() throws {
+        var lyrics = Lyrics(plainLyrics: "a", syncedLyrics: [], isInstrumental: false, source: .embedded)
+        lyrics.isGenerated = true
+        let decoded = try JSONDecoder().decode(Lyrics.self, from: try JSONEncoder().encode(lyrics))
+        #expect(decoded.isGenerated == true)
+    }
+
     // MARK: - WidgetTrackData（跨进程共享，字段改动会破坏 Widget）
 
     @Test("WidgetTrackData JSON round-trip")
