@@ -5,8 +5,9 @@
 //  macOS SFB 路径的无缝（gapless）预排：把下一首解码器排进 SFBAudioPlayer 队列，
 //  曲终由引擎接续，避免 player.stop() + 重建解码器带来的固定间隙。
 //
-//  判定：曲目选择复用 GaplessNextIndex（与 iOS 预调度同一语义）；格式兼容性交给
-//  引擎自身 formatWillBeGaplessIfEnqueued（声道数 / 采样率 / 声道布局等价）。
+//  判定：曲目选择复用 GaplessNextIndex（与 iOS 预调度同一语义）；预排候选、看门狗宽限、
+//  接续后的状态推进已抽到跨平台 SFBGaplessPlans.swift（2026-12-07 B6b），本文件只剩编排。
+//  格式兼容性交给引擎自身 formatWillBeGaplessIfEnqueued（声道数 / 采样率 / 声道布局等价）。
 //  不兼容时不排、保留普通切歌间隙并落日志 —— 不做伪 gapless。
 //
 //  2026-12-01 A3：从 PlayerEngine+AudioScheduling.swift（macOS 分支）拆出，
@@ -21,20 +22,22 @@
 
         /// 把队列里的下一首预排进 SFBAudioPlayer（同格式才排；不兼容则保留普通切歌）。
         ///
-        /// 曲目选择复用 `GaplessNextIndex`（与 iOS 预调度同一判定），格式判定交给引擎
-        /// （`formatWillBeGaplessIfEnqueued`）——不在这里复制第二套格式语义。
+        /// 候选判定见 `SFBGaplessPreloadDecision`（与 iOS 预调度同一套队列语义）；
+        /// 格式判定交给引擎（`formatWillBeGaplessIfEnqueued`）——不在这里复制第二套格式语义。
         func preloadSFBGaplessNextIfNeeded() {
-            guard usingSFBEngine, isPlaying, !isLoadingTrack else { return }
-            guard let nextIndex = GaplessNextIndex.next(
+            guard let nextIndex = SFBGaplessPreloadDecision.candidateIndex(
+                usingSFBEngine: usingSFBEngine,
+                isPlaying: isPlaying,
+                isLoadingTrack: isLoadingTrack,
                 queueCount: playbackQueue.count,
                 currentIndex: currentIndex,
                 isRepeating: isRepeating,
-                isLoopingSong: isLoopingSong
-            ), playbackQueue.indices.contains(nextIndex) else { return }
+                isLoopingSong: isLoopingSong,
+                pendingStableId: sfbPendingGaplessNext?.stableId,
+                stableIdAt: { playbackQueue[$0].stableId }
+            ) else { return }
 
             let candidate = playbackQueue[nextIndex]
-            guard sfbPendingGaplessNext?.stableId != candidate.stableId else { return }
-
             let url = LibraryRoot.absoluteURL(forStoredPath: candidate.path)
             sfbPendingGaplessNext = candidate
             sfbAudioManager.onGaplessNextStarted = { [weak self] in
@@ -66,19 +69,13 @@
                 return
             }
 
-            currentIndex = nextIndex
             // Play history: settle the finished track before switching.
             PlayHistoryRecorder.shared.playbackEnded(track: currentTrack, at: duration)
-            currentTrack = pending
-            duration = sfbAudioManager.duration
-            playbackTime = 0
-            playbackTimeUpdatedAt = Date()
-            seekTimeOffset = 0
-            nodeTimelineStartSampleTime = 0
-            lastKnownPlaybackPosition = 0
-            lastControlCenterUpdate = 0
-            playbackState = .playing
-            isPlaying = true
+            applySFBGaplessAdvance(SFBGaplessAdvance(
+                index: nextIndex,
+                track: pending,
+                duration: sfbAudioManager.duration
+            ))
             // Play history: the gapless next track starts a new session.
             PlayHistoryRecorder.shared.playbackBegan(track: pending, at: 0)
 
@@ -93,12 +90,14 @@
 
         /// 预排后曲终未按时接续的兜底：宽限 2s，再不接续就作废预排并走普通切歌。
         func handleSFBGaplessStallIfNeeded() {
-            if let deadline = sfbGaplessWatchdogDeadline {
-                guard Date() >= deadline else { return }
-                AppLog.warn(.general, "⚠️ Gapless 接续超时（delegate 未到），回退普通切歌")
-            } else {
-                sfbGaplessWatchdogDeadline = Date().addingTimeInterval(2)
+            switch SFBGaplessStallDecision.make(deadline: sfbGaplessWatchdogDeadline, now: Date()) {
+            case let .startWindow(deadline):
+                sfbGaplessWatchdogDeadline = deadline
                 return
+            case .wait:
+                return
+            case .fallback:
+                AppLog.warn(.general, "⚠️ Gapless 接续超时（delegate 未到），回退普通切歌")
             }
 
             sfbAudioManager.clearQueuedGaplessNext()

@@ -1113,6 +1113,7 @@
 				Services/PlaybackQueuePlans.swift,
 				Services/PlayerEngineDeckServices.swift,
 				Services/SFBEngineServices.swift,
+				Services/SFBGaplessPlans.swift,
 				Views/EQShared/EQCurveGraph.swift,
 				Views/EQShared/EQEditorSections.swift,
 				"Services/EQ/EQManager+BandStore.swift",
