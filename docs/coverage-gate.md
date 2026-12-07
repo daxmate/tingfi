@@ -58,6 +58,30 @@ CI 的 Swift job 在跑完单元测试后执行 `scripts/coverage-gate.py`，把
   （`fetch-depth: 0`、PR 触发）。
 - **fail-closed**：报告 / 基线缺失、JSON 损坏、基线缺字段、diff 无法测量 → 一律退出 1。
 
+## 纯 macOS 文件名单（allowlist）
+
+只编译 macOS target 的文件（如 `TingFi/Services/PlayerEngine+PlaybackControl+Mac.swift`）
+在 iOS 覆盖率报告里**根本不存在**，diff 覆盖测不到；按 fail-closed 会永久判红，而这种红灯
+没有可操作性。`scripts/coverage-gate-mac-only.txt` 用来登记这类文件：命中的文件在 diff
+统计前**整体剔除**——既不计入分母，也不参与 fail-closed。
+
+**准入条件**（全部满足才可加，评审时逐条可举证）：
+
+1. 只编译 macOS target（TingFiMac），iOS target 不编译该文件；
+2. iOS 覆盖率报告里不存在该文件（不是「覆盖率低」，是压根没有可测对象）；
+3. 纯平台胶水 / UI，不含可共享业务逻辑。可共享逻辑必须抽到跨平台文件并补单测，
+   **不允许用名单绕过**。
+
+**纪律**：
+
+- **新文件默认不在名单里，必须显式加一行**；不做通配、不做目录级豁免。
+- 文件迁到跨平台 / 新增可共享逻辑 → 必须从名单删除，否则等于长期免检。
+- 名单文件缺失 / 为空 / 只有注释 = 不跳过任何文件，行为与没有该功能完全一致。
+- 名单只影响 diff 覆盖，不影响总覆盖率；命中时日志打印
+  `ℹ️ 跳过纯 macOS 文件 N 个（allowlist）` 与逐条路径，便于审计。
+- 加入 / 删除都算口径变更：提交信息写清原因。校准/自测可用
+  `--mac-only-allowlist <path>` 临时换名单；CI 用默认路径。
+
 ## 如何读失败日志
 
 - `总行覆盖率：xx.xx%（n/m 行，product target，逐文件累加；计入 X 个文件；排除 Y 个文件 / Z 可执行行…）`
@@ -70,6 +94,8 @@ CI 的 Swift job 在跑完单元测试后执行 `scripts/coverage-gate.py`，把
   → 一行机器可读趋势（CI 直接 grep 它写 Step Summary）。
   `verdict=ok` 达标；`verdict=warn` 低于基线但策略为 warn；`verdict=fail` 仅 enforce 下出现。
 - `· TingFi/Services/Foo.swift: 3/10 可执行新增行命中` + `❌ diff 覆盖率` → 新增代码缺测试。
+- `ℹ️ 跳过纯 macOS 文件 N 个（allowlist）` → 本次 diff 命中了名单文件，其新增行不参与
+  diff 判据；顺手核对列出的路径是否确实只编 macOS target（见上一节准入条件）。
 - `SKIP diff 覆盖率：…` → 本次没有可比 base（新分支/手动触发），只查总覆盖。
 
 ## 更新基线
@@ -108,4 +134,5 @@ python3 scripts/coverage-gate.py --selftest
 `--total-policy enforce|warn` 临时覆盖基线策略（校准/自测用；CI 从基线读，不传）。
 `--selftest` 用 /tmp 合成仓库与合成 JSON 自证判据：达标绿 / 总覆盖红 / warn 趋势（退出 0）/
 非法策略红 / diff 红绿（warn 下仍红）/ 无 diff 绿 / base 不可用 SKIP /
-坏输入 fail-closed / Views 排除与全排除报错。
+坏输入 fail-closed / Views 排除与全排除报错 / 纯 macOS 名单命中跳过、非名单文件照常判红、
+名单缺失或为空时行为不变。

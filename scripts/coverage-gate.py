@@ -16,6 +16,10 @@
 3. base 不可用（未提供 / 全 0 / 浅克隆缺对象）→ 明确打印 SKIP diff，diff 不判，
    总覆盖照查——不静默通过，也不误红。
 4. 任何输入缺失 / 损坏 / 无法解析 → 退出 1（fail-closed），绝不默认绿。
+5. 「纯 macOS 文件」名单（scripts/coverage-gate-mac-only.txt）：名单内文件在 diff
+   统计前整体剔除（不计分母、不参与 fail-closed）——它们只编译 macOS target，iOS
+   覆盖率报告里不存在。名单缺失/为空 = 不跳过任何文件；命中时打印
+   「ℹ️ 跳过纯 macOS 文件 N 个（allowlist）」便于审计。
 
 逐行执行次数来源（按优先级）：
 - 报告 JSON 的 file 条目自带 lines（合成数据 / 未来格式）；
@@ -48,6 +52,7 @@ import tempfile
 from pathlib import Path
 
 DEFAULT_BASELINE = Path(__file__).resolve().parent / "coverage-baseline.json"
+DEFAULT_MAC_ONLY_ALLOWLIST = Path(__file__).resolve().parent / "coverage-gate-mac-only.txt"
 DEFAULT_PRODUCT_TARGET = "TingFi.app"
 # 总覆盖率排除的路径片段（归一后两端带 /）。View 层只做布局与文案拼装，单测无法覆盖
 # 渲染，用真机验收；纯逻辑已抽到 Views/ 之外或已单独测试。规则只在这里定义一处。
@@ -154,6 +159,45 @@ def _is_excluded_path(path: str, exclude_segments: tuple[str, ...]) -> bool:
         return False
     normalized = "/" + str(path).replace("\\", "/").lstrip("/")
     return any(seg in normalized for seg in exclude_segments)
+
+
+# ---------------------------------------------------------------- 纯 macOS 名单
+
+
+def load_mac_only_allowlist(path: Path) -> tuple[str, ...]:
+    """读取「纯 macOS 文件」名单：每行一个仓库相对路径，# 开头为注释。
+
+    名单里的文件只编译 macOS target，iOS 覆盖率报告里根本不存在它们，diff 覆盖
+    无法测（会 fail-closed 红）。所以 diff 统计前把它们的「新增行」整体剔除：
+    既不计入分母，也不参与 fail-closed。
+
+    名单文件缺失 / 为空 / 全是注释 → 返回空名单，行为与没有这个功能完全一致；
+    绝不因为文件没了就放行别的文件，也不因此让闸门红。文件存在但读不了 → 失败。
+    """
+    if not path.is_file():
+        return ()
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise GateError(f"无法读取纯 macOS 名单（{path}）：{exc}") from exc
+    out: list[str] = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        normalized = line.replace("\\", "/")
+        while normalized.startswith("./"):
+            normalized = normalized[2:]
+        normalized = normalized.lstrip("/")
+        if normalized and normalized not in out:
+            out.append(normalized)
+    return tuple(out)
+
+
+def _is_mac_only_path(path: str, allowlist: tuple[str, ...]) -> bool:
+    if not allowlist:
+        return False
+    return str(path).replace("\\", "/").lstrip("/") in allowlist
 
 
 def _files_counts(target: dict, exclude_segments: tuple[str, ...] = ()
@@ -503,6 +547,7 @@ def measure(report: dict, repo: Path, base: str, threshold: float,
             tolerance: float,
             exclude_segments: tuple[str, ...] = DEFAULT_EXCLUDE_PATH_SEGMENTS,
             total_policy: str = "enforce",
+            mac_only: tuple[str, ...] = (),
             ) -> tuple[bool, bool]:
     """返回 (total_ok, diff_ok)；输入问题抛 GateError。"""
     covered, executable, names, source = total_coverage(
@@ -541,8 +586,17 @@ def measure(report: dict, repo: Path, base: str, threshold: float,
         return total_ok, True
 
     added = {path: lines for path, lines in diff_added_lines(repo, sha).items() if lines}
+    skipped_mac_only = [path for path in sorted(added) if _is_mac_only_path(path, mac_only)]
+    if skipped_mac_only:
+        print(f"ℹ️ 跳过纯 macOS 文件 {len(skipped_mac_only)} 个（allowlist）")
+        for path in skipped_mac_only:
+            print(f"  · {path}")
+            added.pop(path, None)
     if not added:
-        print("✅ diff 覆盖率：Services/Sync 无新增行")
+        if skipped_mac_only:
+            print("✅ diff 覆盖率：新增行全部来自 allowlist 的纯 macOS 文件，已跳过")
+        else:
+            print("✅ diff 覆盖率：Services/Sync 无新增行")
         return total_ok, True
 
     cache: dict[str, dict[int, int]] = {}
@@ -584,9 +638,10 @@ def run_gate(args: argparse.Namespace) -> int:
     total_policy = args.total_policy or baseline_policy
 
     repo = Path(args.repo).resolve()
+    mac_only = load_mac_only_allowlist(Path(args.mac_only_allowlist))
     total_ok, diff_ok = measure(report, repo, args.base, threshold,
                                 args.xcresult, baseline_total, args.product_target, tolerance,
-                                args.exclude_segments, total_policy)
+                                args.exclude_segments, total_policy, mac_only)
 
     if args.print_current:
         print("（--print-current：仅测量/打印，不判定，也不影响退出码）")
@@ -611,6 +666,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--exclude-path", action="append", default=None, metavar="SEGMENT",
                         help="总覆盖率排除的路径片段，可重复（默认 /Views/；"
                              "指定后覆盖默认值，如 --exclude-path TingFi/Views）")
+    parser.add_argument("--mac-only-allowlist", default=str(DEFAULT_MAC_ONLY_ALLOWLIST),
+                        help="纯 macOS 文件名单（每行一个仓库相对路径，# 注释）："
+                             "命中的文件不参与 diff 覆盖率分母与 fail-closed；"
+                             "文件缺失/为空 = 不跳过任何文件"
+                             "（默认 scripts/coverage-gate-mac-only.txt）")
     parser.add_argument("--total-policy", choices=TOTAL_POLICIES, default=None,
                         help="总覆盖闸门策略（默认取基线 totalGatePolicy；缺字段按 enforce）")
     parser.add_argument("--repo", default=".", help="仓库根（默认当前目录）")
@@ -847,9 +907,13 @@ def selftest() -> int:
         zero_counts = write_report("zero.json", 0, 15, [0] * 15)
 
         def argv(report: Path, sha: str = "", extra: list[str] | None = None,
-                 bl: Path | None = None) -> list[str]:
+                 bl: Path | None = None,
+                 allowlist: Path | None = None) -> list[str]:
+            # 默认指向不存在的名单文件：既有用例显式证明「没有名单时行为不变」。
             return ["--report", str(report), "--baseline", str(bl or baseline),
-                    "--base", sha, "--repo", str(repo)] + (extra or [])
+                    "--base", sha, "--repo", str(repo),
+                    "--mac-only-allowlist", str(allowlist or (base / "no-allowlist.txt")),
+                    ] + (extra or [])
 
         print("1) 总覆盖达标 → 绿；SPM 包低覆盖不得稀释产品 target")
         code, out = _capture(argv(pass_report))
@@ -1003,6 +1067,71 @@ def selftest() -> int:
         expect("warn + diff 50% < 60% → 仍红", code, 1, out, "diff 覆盖率")
         code, out = _capture(argv(diff_good, rev1, bl=warn_baseline))
         expect("warn + diff 70% → 绿（证明上面的红来自 diff）", code, 0, out)
+
+        # 2026-12-07 方案 A：纯 macOS 文件名单（只编译 macOS target，iOS 报告里没有）。
+        print("19) 纯 macOS 名单：命中的文件新增行整体跳过（不计分母、不 fail-closed）")
+        mac_file = repo / "TingFi" / "Services" / "PlayerEngine+PlaybackControl+Mac.swift"
+        mac_file.write_text("import Foundation" + nl, encoding="utf-8")
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", "mac base")
+        rev3 = _git(repo, "rev-parse", "HEAD")
+        mac_file.write_text(
+            mac_file.read_text(encoding="utf-8")
+            + nl.join(f"macAdded{i} = {i}" for i in range(1, 11)) + nl,
+            encoding="utf-8",
+        )
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", "mac feature")
+        rev4 = _git(repo, "rev-parse", "HEAD")
+
+        # 该文件 11 行，新增行 2–11 全部未命中 → 没有名单时必须红。
+        mac_report = base / "mac-only.json"
+        mac_report.write_text(json.dumps(_report_json(0, 0, [
+            _file_entry(foo, [1] * 15),
+            _file_entry(mac_file, [0] * 11),
+        ])), encoding="utf-8")
+        allow_hit = base / "allow-hit.txt"
+        allow_hit.write_text(
+            "# 纯 macOS 文件（只编 macOS target）" + nl + nl
+            + "TingFi/Services/PlayerEngine+PlaybackControl+Mac.swift" + nl,
+            encoding="utf-8",
+        )
+        allow_other = base / "allow-other.txt"
+        allow_other.write_text("TingFi/Services/OtherMacOnly.swift" + nl, encoding="utf-8")
+        allow_comments = base / "allow-comments.txt"
+        allow_comments.write_text("# 只有注释，没有路径" + nl + nl, encoding="utf-8")
+
+        code, out = _capture(argv(mac_report, rev3, allowlist=allow_hit))
+        expect("名单命中 → 跳过该文件，diff 不误红", code, 0, out,
+               "ℹ️ 跳过纯 macOS 文件 1 个（allowlist）")
+        expect("跳过明细列出路径", code, 0, out,
+               "· TingFi/Services/PlayerEngine+PlaybackControl+Mac.swift")
+        expect("跳过后的收尾说明", code, 0, out, "新增行全部来自 allowlist")
+
+        code, out = _capture(argv(mac_report, rev3, allowlist=allow_other))
+        expect("名单不含该文件 → 仍按 0/10 红（非名单文件照常 fail-closed）",
+               code, 1, out, "diff 覆盖率")
+        no_skip_ok = code == 1 and "跳过纯 macOS" not in out
+        print(("  ✅ " if no_skip_ok else "  ❌ ") + "未命中时不得打印跳过行")
+        if not no_skip_ok:
+            failures.append("未命中仍打印跳过行")
+
+        code, out = _capture(argv(mac_report, rev3))
+        missing_ok = code == 1 and "跳过纯 macOS" not in out
+        print(("  ✅ " if missing_ok else "  ❌ ")
+              + f"名单文件不存在 → 行为不变（退出 {code}，无跳过行）")
+        if not missing_ok:
+            failures.append("名单缺失行为不变")
+
+        code, out = _capture(argv(mac_report, rev3, allowlist=allow_comments))
+        empty_ok = code == 1 and "跳过纯 macOS" not in out
+        print(("  ✅ " if empty_ok else "  ❌ ")
+              + f"名单只有注释（空名单）→ 行为不变（退出 {code}）")
+        if not empty_ok:
+            failures.append("空名单行为不变")
+
+        code, out = _capture(argv(mac_report, rev4, allowlist=allow_hit))
+        expect("base == HEAD 时名单不影响「无新增行」结论", code, 0, out)
     except GateError as exc:
         print(f"❌ selftest 环境异常：{exc}")
         return 1
