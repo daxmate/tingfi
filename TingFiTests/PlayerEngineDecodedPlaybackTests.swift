@@ -175,14 +175,14 @@ private final class FakeDecodedProber: DecodedSourceProbing {
 @MainActor
 private final class RecordingBufferSink: DecodedBufferSinking {
     private(set) var buffers: [AVAudioPCMBuffer] = []
-    private(set) var handlers: [(AVAudioPlayerNodeCompletionCallbackType) -> Void] = []
+    private(set) var handlers: [@Sendable (AVAudioPlayerNodeCompletionCallbackType) -> Void] = []
     /// true = 排入即视为「播完」（等价于队列立刻消费），false = 由测试手动驱动。
     var autoComplete = true
 
     func scheduleBuffer(
         _ buffer: AVAudioPCMBuffer,
         completionCallbackType: AVAudioPlayerNodeCompletionCallbackType,
-        completionHandler: @escaping (AVAudioPlayerNodeCompletionCallbackType) -> Void
+        completionHandler: @escaping @Sendable (AVAudioPlayerNodeCompletionCallbackType) -> Void
     ) {
         buffers.append(buffer)
         handlers.append(completionHandler)

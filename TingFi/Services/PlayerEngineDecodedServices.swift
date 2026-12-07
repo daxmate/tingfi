@@ -25,12 +25,16 @@ import SFBAudioEngine
 ///
 /// 为什么协议化：未挂载 / 未建图节点上调用 `scheduleBuffer` 会抛 ObjC 异常（测试进程直接崩），
 /// 收进协议后 pump 可以用替身驱动 `.dataPlayedBack` 回调链。
+///
+/// 完成回调标 `@Sendable`：`AVAudioPlayerNode.scheduleBuffer` 的回调可能在其队列线程执行，
+/// SDK 已把该参数声明为 `@Sendable`；seam 与生产实现保持同一契约才能逐字转调
+/// （否则 Swift 6 严格并发会在转调处报「non-Sendable 参数传给 @Sendable 闭包」）。
 @MainActor
 protocol DecodedBufferSinking: AnyObject {
     func scheduleBuffer(
         _ buffer: AVAudioPCMBuffer,
         completionCallbackType: AVAudioPlayerNodeCompletionCallbackType,
-        completionHandler: @escaping (AVAudioPlayerNodeCompletionCallbackType) -> Void
+        completionHandler: @escaping @Sendable (AVAudioPlayerNodeCompletionCallbackType) -> Void
     )
 }
 
@@ -39,7 +43,7 @@ extension AVAudioPlayerNode: DecodedBufferSinking {
     func scheduleBuffer(
         _ buffer: AVAudioPCMBuffer,
         completionCallbackType: AVAudioPlayerNodeCompletionCallbackType,
-        completionHandler: @escaping (AVAudioPlayerNodeCompletionCallbackType) -> Void
+        completionHandler: @escaping @Sendable (AVAudioPlayerNodeCompletionCallbackType) -> Void
     ) {
         scheduleBuffer(
             buffer,
