@@ -105,7 +105,7 @@ struct LyricsDraftSheet: View {
             }
             .buttonStyle(.plain)
 
-            Spacer(minLength: 0)
+            Spacer(minLength: DesignTokens.space0)
         }
     }
 
@@ -128,7 +128,7 @@ struct LyricsDraftSheet: View {
                         .multilineTextAlignment(.leading)
                 }
             }
-            Spacer(minLength: 0)
+            Spacer(minLength: DesignTokens.space0)
         }
         .padding(DesignTokens.space16)
         .frame(maxWidth: .infinity, alignment: .leading)
