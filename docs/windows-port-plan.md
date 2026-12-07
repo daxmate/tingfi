@@ -674,4 +674,4 @@ windows/
 - `docs/ui-design-tokens.md` — UI 令牌
 - `docs/coverage-gate.md` — 覆盖率门禁
 - `docs/logging.md` — 日志规范
-- `docs/feature-completeness-2026-11-23.md` — 功能完整度基线
+- 功能完整度基线（本地文档 feature-completeness-2026-11-23.md，未入库）
