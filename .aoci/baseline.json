@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-07T14:50:44Z",
+  "updated_at": "2026-12-07T15:22:29Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -5990,9 +5990,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "aae1635833990259b04937eb960e00832798b665d3ce20c0887b02c8bc025029",
-      "size": 278877,
-      "normalized_sha256": "aae1635833990259b04937eb960e00832798b665d3ce20c0887b02c8bc025029"
+      "sha256": "b5d4226bde391145ea3bf5751f969f3ea80c506d06fcd02288301d0207204ab6",
+      "size": 279423,
+      "normalized_sha256": "b5d4226bde391145ea3bf5751f969f3ea80c506d06fcd02288301d0207204ab6"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -8954,9 +8954,9 @@
     },
     "TingFi/Services/PlayerEngine+SFBGapless+Mac.swift": {
       "role": "index",
-      "sha256": "e228b5e3618775b08a5818fe975f8833964125e3381b99655254a0e1966631ab",
-      "size": 5266,
-      "normalized_sha256": "e228b5e3618775b08a5818fe975f8833964125e3381b99655254a0e1966631ab"
+      "sha256": "7f2e1026a0571a01593cdba1511a33ebd27013910a4bdaf7ffde0fc04de6bd60",
+      "size": 5335,
+      "normalized_sha256": "7f2e1026a0571a01593cdba1511a33ebd27013910a4bdaf7ffde0fc04de6bd60"
     },
     "TingFi/Services/PlayerEngine+SkipSilence.swift": {
       "role": "index",
@@ -9323,6 +9323,12 @@
       "sha256": "0a2ee9ec355e912ced55ebec9dbe419a148e2074630ff6f6fe6dc34a64878c0b",
       "size": 8091,
       "normalized_sha256": "0a2ee9ec355e912ced55ebec9dbe419a148e2074630ff6f6fe6dc34a64878c0b"
+    },
+    "TingFi/Services/SFBGaplessPlans.swift": {
+      "role": "index",
+      "sha256": "0688f137c0ab110b964d9ed3f3c0a1a65bf2ca8b5bbfce9608b7a6d8b64665d0",
+      "size": 3697,
+      "normalized_sha256": "0688f137c0ab110b964d9ed3f3c0a1a65bf2ca8b5bbfce9608b7a6d8b64665d0"
     },
     "TingFi/Services/ScanCoalescingPolicy.swift": {
       "role": "index",
@@ -12216,6 +12222,12 @@
       "size": 28550,
       "normalized_sha256": "ceab25c925a87c9bf62fe237a3f24822b528d2d83f539c672bac6e79494181d2"
     },
+    "TingFiTests/SFBGaplessPlansTests.swift": {
+      "role": "index",
+      "sha256": "8300c0e4f59a480c6c4f4e243e6302928673d2d5549a3c1e189ffe7a9acc69b8",
+      "size": 9935,
+      "normalized_sha256": "8300c0e4f59a480c6c4f4e243e6302928673d2d5549a3c1e189ffe7a9acc69b8"
+    },
     "TingFiTests/ScanCoalescingPolicyTests.swift": {
       "role": "index",
       "sha256": "2ed6b96d9f68620e2122805718380cc87e2d0a2a88b22b0c9db99846bd2c8c97",
@@ -12872,9 +12884,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "c04ccdf589df2e942348acd006b97acae1e21127faef3cc70db4484f161a3499",
-      "size": 629480,
-      "normalized_sha256": "c04ccdf589df2e942348acd006b97acae1e21127faef3cc70db4484f161a3499"
+      "sha256": "973e9e3c9f9022aeb4aebe08d87cca694f314be89f5d8ea34236755ac0cb2a6c",
+      "size": 630524,
+      "normalized_sha256": "973e9e3c9f9022aeb4aebe08d87cca694f314be89f5d8ea34236755ac0cb2a6c"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -13094,9 +13106,9 @@
     },
     "scripts/coverage-gate-mac-only.txt": {
       "role": "index",
-      "sha256": "63989b6f660bc20beaeb347dc6d64883a498f6c1df376d51ffe8494998cd12d4",
-      "size": 1246,
-      "normalized_sha256": "63989b6f660bc20beaeb347dc6d64883a498f6c1df376d51ffe8494998cd12d4"
+      "sha256": "9bed8e64df1dffcf5902af6c9ea7868fe137a337f0666ed1ae5687c7af5c8213",
+      "size": 1296,
+      "normalized_sha256": "9bed8e64df1dffcf5902af6c9ea7868fe137a337f0666ed1ae5687c7af5c8213"
     },
     "scripts/coverage-gate.py": {
       "role": "index",
