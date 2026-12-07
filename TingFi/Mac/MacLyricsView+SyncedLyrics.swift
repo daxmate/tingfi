@@ -320,19 +320,36 @@ extension MacLyricsView {
         // 直到回中（isFollowing 恢复 true）。跟唱模式不受影响（reading 恒 false）。
         let reading = !isKaraoke && !isFollowing
         return VStack(spacing: DesignTokens.space4) {
-            Text(line.displayText)
-                .lineLimit(3)
-                .fixedSize(horizontal: false, vertical: true)
-                .multilineTextAlignment(.center)
-                .modifier(
-                    LyricLineEmphasis(
-                        emphasis: emphasis,
-                        accent: appAccentColor,
-                        fontScale: fontScale,
-                        karaoke: isKaraoke,
-                        reading: reading
+            // 逐字高亮（D）：只给 active 行且该行有逐字时间时启用；其余行走普通 Text。
+            // 时间轴必须与行级高亮完全同一条：currentTime - lyricOffset（不许另算）。
+            // font 传 nil：字号 / 字重由 LyricLineEmphasis 的 Animatable 插值提供，
+            // 这里只按时间改前景色，不改变行高（不触发滚动重锚）。
+            Group {
+                if isActive, let timings = line.charTimings, !timings.isEmpty {
+                    LyricKaraokeText(
+                        text: line.displayText,
+                        timings: timings,
+                        time: currentTime - lyricOffset,
+                        font: nil,
+                        baseColor: appAccentColor.opacity(LyricKaraokeText.unfilledOpacity),
+                        accentColor: appAccentColor
                     )
+                } else {
+                    Text(line.displayText)
+                }
+            }
+            .lineLimit(3)
+            .fixedSize(horizontal: false, vertical: true)
+            .multilineTextAlignment(.center)
+            .modifier(
+                LyricLineEmphasis(
+                    emphasis: emphasis,
+                    accent: appAccentColor,
+                    fontScale: fontScale,
+                    karaoke: isKaraoke,
+                    reading: reading
                 )
+            )
 
             if showRoman, let roman = line.displayRoman, !roman.isEmpty {
                 Text(roman)

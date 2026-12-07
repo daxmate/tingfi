@@ -156,20 +156,37 @@ extension LyricsView {
         // 阅读态（用户拍板 2026-10-12）：普通模式用户手动滚动后，整页关距离分级「灰度」+ 正常字号，
         // 直到回中（isFollowing 恢复 true）。跟唱模式不受影响（reading 恒 false）。
         let reading = !karaoke.isKaraokeOn && !isFollowing
+        let lineFont = fontForLine(isActive: isActive, distance: distance, reading: reading)
         return VStack(spacing: DesignTokens.space4) {
-            Text(line.displayText)
-                .font(fontForLine(isActive: isActive, distance: distance, reading: reading))
-                .fontWeight(isActive ? .bold : .semibold)
-                .lineLimit(3)
-                .fixedSize(horizontal: false, vertical: true)
-                .foregroundColor(lineColor(distance: distance, isActive: isActive, reading: reading))
-                .multilineTextAlignment(.center)
-                .shadow(
-                    color: isActive ? accentColor.opacity(0.5) : .clear,
-                    radius: isActive ? 20 : 0,
-                    x: 0,
-                    y: 0
-                )
+            // 逐字高亮（D）：只给 active 行且该行有逐字时间时启用；其余行走普通 Text。
+            // 跟唱 / 普通模式同一路径（不按 karaoke.isKaraokeOn 分叉）；字号 / 字重 / 行高不变，
+            // 只有原文填充色按时间推进。罗马音 / 译文保持整行渲染，不逐字。
+            Group {
+                if isActive, let timings = line.charTimings, !timings.isEmpty {
+                    LyricKaraokeText(
+                        text: line.displayText,
+                        timings: timings,
+                        time: currentTime,
+                        font: lineFont,
+                        baseColor: accentColor.opacity(LyricKaraokeText.unfilledOpacity),
+                        accentColor: accentColor
+                    )
+                } else {
+                    Text(line.displayText)
+                        .foregroundColor(lineColor(distance: distance, isActive: isActive, reading: reading))
+                }
+            }
+            .font(lineFont)
+            .fontWeight(isActive ? .bold : .semibold)
+            .lineLimit(3)
+            .fixedSize(horizontal: false, vertical: true)
+            .multilineTextAlignment(.center)
+            .shadow(
+                color: isActive ? accentColor.opacity(0.5) : .clear,
+                radius: isActive ? 20 : 0,
+                x: 0,
+                y: 0
+            )
 
             // 罗马音（网易云 romalrc；仅日语等有数据的曲目非空）—— 原文下、译文上，比译文小一档
             if settings.lyricShowRoman, let roman = line.displayRoman, !roman.isEmpty {

@@ -398,6 +398,7 @@
 		3799B6350DF342F8BDB2102A /* LyricGenerationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 112C6F99BC334EBFAED2B0BC /* LyricGenerationServiceTests.swift */; };
 		E3CB4066EAF14D2DAFC58E78 /* LyricsDraftBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BA090BF19F745A0A7D0E90C /* LyricsDraftBuilderTests.swift */; };
 		4271EC93F9CE454B9D863CB6 /* LyricsDraftControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5735868B834242E9BF898E1A /* LyricsDraftControllerTests.swift */; };
+		98ACA88389554C149D54E615 /* LyricKaraokeProgressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04F8302CE79F42D993DD6F3A /* LyricKaraokeProgressTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -851,6 +852,7 @@
 		112C6F99BC334EBFAED2B0BC /* LyricGenerationServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricGenerationServiceTests.swift; sourceTree = "<group>"; };
 		9BA090BF19F745A0A7D0E90C /* LyricsDraftBuilderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricsDraftBuilderTests.swift; sourceTree = "<group>"; };
 		5735868B834242E9BF898E1A /* LyricsDraftControllerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricsDraftControllerTests.swift; sourceTree = "<group>"; };
+		04F8302CE79F42D993DD6F3A /* LyricKaraokeProgressTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricKaraokeProgressTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1316,6 +1318,7 @@
 				Services/LyricsAlignment/LyricAlignmentTextNormalizer.swift,
 				Services/LyricsAlignment/LyricAlignmentTypes.swift,
 				Services/LyricsAlignment/LyricCharTimingBuilder.swift,
+				Services/LyricKaraokeProgress.swift,
 				Services/LyricsAlignment/LyricsAlignmentAudioFile.swift,
 				Services/LyricsAlignment/LyricsSpeechEngine.swift,
 				Services/LyricsAlignment/SpeechAssetInstallPlanner.swift,
@@ -1601,6 +1604,7 @@
 				Views/Player/KaraokeControlBar.swift,
 				Views/Player/LyricAlignmentProgressSheet.swift,
 				Views/Player/PlayerGestureLogic.swift,
+				Views/Shared/LyricKaraokeText.swift,
 				Views/Shared/LyricsDraftSheet.swift,
 				Views/Stats/ListeningStatsHistorySection.swift,
 				Views/Stats/ListeningStatsView.swift,
@@ -2150,6 +2154,7 @@
 				112C6F99BC334EBFAED2B0BC /* LyricGenerationServiceTests.swift */,
 				9BA090BF19F745A0A7D0E90C /* LyricsDraftBuilderTests.swift */,
 				5735868B834242E9BF898E1A /* LyricsDraftControllerTests.swift */,
+				04F8302CE79F42D993DD6F3A /* LyricKaraokeProgressTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2888,6 +2893,7 @@
 				3799B6350DF342F8BDB2102A /* LyricGenerationServiceTests.swift in Sources */,
 				E3CB4066EAF14D2DAFC58E78 /* LyricsDraftBuilderTests.swift in Sources */,
 				4271EC93F9CE454B9D863CB6 /* LyricsDraftControllerTests.swift in Sources */,
+				98ACA88389554C149D54E615 /* LyricKaraokeProgressTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
