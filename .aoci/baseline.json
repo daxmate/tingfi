@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-07T10:14:33Z",
+  "updated_at": "2026-12-07T11:32:35Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -5984,9 +5984,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "a28a6292f36e911f92fbebd786244a1bf883763805d5c12b8eb841a2727a1437",
-      "size": 277735,
-      "normalized_sha256": "a28a6292f36e911f92fbebd786244a1bf883763805d5c12b8eb841a2727a1437"
+      "sha256": "79f190bc62d6b9f5bccc38068b634b22246ecad14ce6619a27d11b036dbad617",
+      "size": 278295,
+      "normalized_sha256": "79f190bc62d6b9f5bccc38068b634b22246ecad14ce6619a27d11b036dbad617"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -9278,9 +9278,9 @@
     },
     "TingFi/Services/SFBAudioEngineManager+Decoder.swift": {
       "role": "index",
-      "sha256": "d4e5719115d0038a16b84674138cfb13952400edd534fc148261fec1d8274e2d",
-      "size": 17032,
-      "normalized_sha256": "d4e5719115d0038a16b84674138cfb13952400edd534fc148261fec1d8274e2d"
+      "sha256": "51fa031e4075ba25f2d91888b495d63d86a5a95316ee18b586da08d302d677f1",
+      "size": 16676,
+      "normalized_sha256": "51fa031e4075ba25f2d91888b495d63d86a5a95316ee18b586da08d302d677f1"
     },
     "TingFi/Services/SFBAudioEngineManager+Mac.swift": {
       "role": "index",
@@ -9290,21 +9290,27 @@
     },
     "TingFi/Services/SFBAudioEngineManager+Playback.swift": {
       "role": "index",
-      "sha256": "1d0f7b3452be7a94adcc6258df21c2779c2041c95de5387f3f6165b81d36aa8f",
-      "size": 18128,
-      "normalized_sha256": "1d0f7b3452be7a94adcc6258df21c2779c2041c95de5387f3f6165b81d36aa8f"
+      "sha256": "38cd5626a843b147cc0256c2042cf05cdd9f7a55db5c22d1bf5e656e07fa7cb2",
+      "size": 17930,
+      "normalized_sha256": "38cd5626a843b147cc0256c2042cf05cdd9f7a55db5c22d1bf5e656e07fa7cb2"
     },
     "TingFi/Services/SFBAudioEngineManager+Queue.swift": {
       "role": "index",
-      "sha256": "9cecd9c0a8c20e7912dddff90515638965185fc7c2e5aeedc0fc9fd90aa384a7",
-      "size": 3738,
-      "normalized_sha256": "9cecd9c0a8c20e7912dddff90515638965185fc7c2e5aeedc0fc9fd90aa384a7"
+      "sha256": "f9f63bbb05ad9f089a451b876ed3a7a334d949649324b3239ee697ac539f34b8",
+      "size": 3741,
+      "normalized_sha256": "f9f63bbb05ad9f089a451b876ed3a7a334d949649324b3239ee697ac539f34b8"
     },
     "TingFi/Services/SFBAudioEngineManager.swift": {
       "role": "index",
-      "sha256": "fe0f86f8373f95453010e6e57c5826f01af19427caa77d4dfad5535a2b1f2df0",
-      "size": 24367,
-      "normalized_sha256": "fe0f86f8373f95453010e6e57c5826f01af19427caa77d4dfad5535a2b1f2df0"
+      "sha256": "22d309870d34eb3b6aa1cda08b6a12285a42caa6a4f57604cd98d4b04038cf1b",
+      "size": 25826,
+      "normalized_sha256": "22d309870d34eb3b6aa1cda08b6a12285a42caa6a4f57604cd98d4b04038cf1b"
+    },
+    "TingFi/Services/SFBEngineServices.swift": {
+      "role": "index",
+      "sha256": "0a2ee9ec355e912ced55ebec9dbe419a148e2074630ff6f6fe6dc34a64878c0b",
+      "size": 8091,
+      "normalized_sha256": "0a2ee9ec355e912ced55ebec9dbe419a148e2074630ff6f6fe6dc34a64878c0b"
     },
     "TingFi/Services/ScanCoalescingPolicy.swift": {
       "role": "index",
@@ -12186,6 +12192,12 @@
       "size": 2866,
       "normalized_sha256": "f1c9129ac56aa56cd778dee8244e37d22e8b403269cd6a085d1a2ac5feb49d5f"
     },
+    "TingFiTests/SFBEngineServicesTests.swift": {
+      "role": "index",
+      "sha256": "ceab25c925a87c9bf62fe237a3f24822b528d2d83f539c672bac6e79494181d2",
+      "size": 28550,
+      "normalized_sha256": "ceab25c925a87c9bf62fe237a3f24822b528d2d83f539c672bac6e79494181d2"
+    },
     "TingFiTests/ScanCoalescingPolicyTests.swift": {
       "role": "index",
       "sha256": "2ed6b96d9f68620e2122805718380cc87e2d0a2a88b22b0c9db99846bd2c8c97",
@@ -12842,9 +12854,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "dcbfdde66dcca87d14fa347da69d15af1894f7b20077b3babf968e37bdaa6608",
-      "size": 619708,
-      "normalized_sha256": "dcbfdde66dcca87d14fa347da69d15af1894f7b20077b3babf968e37bdaa6608"
+      "sha256": "c77fa4525517a3ad3b060749daa752b045c6ecff2e50eb1b2845fbf6d5a2798b",
+      "size": 621351,
+      "normalized_sha256": "c77fa4525517a3ad3b060749daa752b045c6ecff2e50eb1b2845fbf6d5a2798b"
     },
     "aoci.meta.txt": {
       "role": "index",
