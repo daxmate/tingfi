@@ -57,6 +57,34 @@ enum LyricsCenterMetrics {
         return (value / quantum).rounded() * quantum
     }
 
+    /// 颜色 / 混色 fraction 的量化步长（1/32）。
+    ///
+    /// 为什么需要（2026-12-07 真机实测，xhome，Debug 可 attach）：播放两分钟内 CGPath +485、
+    /// CTRun +85、NSCTFont +70、`ResolvedStyledText.StringDrawing` +69；而播放 tick = 4 次/秒
+    /// ⇒ 两分钟 480 次，**增量与 tick 数一一对应**。字号已于 2026-12-06 量化到 0.5pt，颜色却仍是
+    /// 逐帧连续插值（alpha / 语义色→accent 的混色 fraction）→ 每帧给文本一个新颜色，SwiftUI /
+    /// CoreText 按「字体 + 颜色」各建一份文本渲染缓存，进程级不回收，是持续斜率的剩余来源。
+    /// 量化到 1/32 ⇒ 唯一颜色数从「无穷」压到 ≤ 33，缓存条目随之有界。
+    /// 1/32 = 0.03125 的相邻档差在 0…1 的 alpha / 混色区间内肉眼不可辨。
+    static let colorFractionQuantum: CGFloat = 1.0 / 32.0
+
+    /// 混色 fraction 量化到 `colorFractionQuantum` 的整数倍（先 clamp 到 0…1）。
+    /// 端点必须精确：0 → 0、1 → 1（`(1 / quantum).rounded() * quantum` 的浮点误差用末次 clamp 抹平）。
+    static func quantizedColorFraction(_ value: CGFloat) -> CGFloat {
+        let quantum = colorFractionQuantum
+        let clamped = min(1, max(0, value))
+        let steps = (clamped / quantum).rounded()
+        return min(1, max(0, steps * quantum))
+    }
+
+    /// 同一口径的 alpha 量化（返回 Double，与 `lerp` 的返回类型对齐，供 `.opacity(_:)` 直接用）。
+    static func quantizedAlpha(_ value: Double) -> Double {
+        let quantum = Double(colorFractionQuantum)
+        let clamped = min(1, max(0, value))
+        let steps = (clamped / quantum).rounded()
+        return min(1, max(0, steps * quantum))
+    }
+
     /// 高亮行字号（× fontScale）：分段线性插值（节点 = 改前的静态档位值）。
     /// 普通 1.0 → 26 / 0.66 → 19 / 0.40 及更远 → 16；跟唱 1.0 → 22 / 0.66 及更远 → 19。
     /// ⚠️ 逐帧插值是视觉要求（高亮行平滑放大 / 缩小），居中靠滚动时机 + 落定后重锚。

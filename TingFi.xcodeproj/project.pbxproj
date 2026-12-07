@@ -376,6 +376,7 @@
 		21BF3A27DF1A459E87185FB4 /* ViewCopyPlansTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3EACD9EC2EB4088807EA664 /* ViewCopyPlansTests.swift */; };
 		D44AE389BDEA4F63BFC990E5 /* ViewsCLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E58B35A6CF4E499C4FDCA8 /* ViewsCLogicTests.swift */; };
 		7D14EADAADAB4E40AA7CB377 /* SyncPairOutcomePresenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABFBCBD73F3B41A9ABD658F5 /* SyncPairOutcomePresenterTests.swift */; };
+		7EC56C2A86CF47DC8E0E948C /* LyricsCenterMetricsColorQuantumTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C47FA53E5A454BE9BABCCE19 /* LyricsCenterMetricsColorQuantumTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -807,6 +808,7 @@
 		C3EACD9EC2EB4088807EA664 /* ViewCopyPlansTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ViewCopyPlansTests.swift; sourceTree = "<group>"; };
 		59E58B35A6CF4E499C4FDCA8 /* ViewsCLogicTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ViewsCLogicTests.swift; sourceTree = "<group>"; };
 		ABFBCBD73F3B41A9ABD658F5 /* SyncPairOutcomePresenterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncPairOutcomePresenterTests.swift; sourceTree = "<group>"; };
+		C47FA53E5A454BE9BABCCE19 /* LyricsCenterMetricsColorQuantumTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricsCenterMetricsColorQuantumTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2070,6 +2072,7 @@
 				C3EACD9EC2EB4088807EA664 /* ViewCopyPlansTests.swift */,
 				59E58B35A6CF4E499C4FDCA8 /* ViewsCLogicTests.swift */,
 				ABFBCBD73F3B41A9ABD658F5 /* SyncPairOutcomePresenterTests.swift */,
+				C47FA53E5A454BE9BABCCE19 /* LyricsCenterMetricsColorQuantumTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2786,6 +2789,7 @@
 				21BF3A27DF1A459E87185FB4 /* ViewCopyPlansTests.swift in Sources */,
 				D44AE389BDEA4F63BFC990E5 /* ViewsCLogicTests.swift in Sources */,
 				7D14EADAADAB4E40AA7CB377 /* SyncPairOutcomePresenterTests.swift in Sources */,
+				7EC56C2A86CF47DC8E0E948C /* LyricsCenterMetricsColorQuantumTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

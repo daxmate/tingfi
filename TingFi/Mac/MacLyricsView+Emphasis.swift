@@ -20,8 +20,19 @@ private func lyricLerp(_ value: Double, _ nodes: [(Double, Double)]) -> Double {
 }
 
 /// 0.66 → 1.0 的归一化进度：只有这一段跨色相（语义色 → accent），低段只动 alpha。
+/// 返回前量化到 1/32 台阶：它是混色 fraction 的唯一来源（主行 / 译文 / 阴影共用），
+/// 逐帧连续小数会让每帧的颜色都成为新的文本渲染缓存键（见 `LyricsCenterMetrics.colorFractionQuantum`）；1/32 视觉不可辨。
 private func lyricEmphasisProgress(_ emphasis: Double) -> CGFloat {
-    CGFloat(min(max((emphasis - 0.66) / 0.34, 0), 1))
+    LyricsCenterMetrics.quantizedColorFraction(
+        CGFloat(min(max((emphasis - 0.66) / 0.34, 0), 1))
+    )
+}
+
+/// 布局量（行内边距）量化到 0.5pt 台阶（与字号量化同一步长）。
+/// 为什么量化：padding 逐帧插值 16…24 会产生连续小数 → 每帧行高都在变、布局抖动；
+/// 0.5pt 档视觉不可辨。这是布局量不是颜色，故只在本文件用私有辅助。
+private func quantizedPadding(_ value: CGFloat) -> CGFloat {
+    (value / 0.5).rounded() * 0.5
 }
 
 /// 语义色 → accent 的跨档位混色（fraction 0 = 语义色，1 = accent）。
@@ -136,7 +147,7 @@ struct LyricLineEmphasis: ViewModifier, Animatable {
     /// 必须放在行的 `.animation(value: emphasis)` **内层**才会随动画连续变化。
     static func linePadding(_ emphasis: Double, karaoke: Bool) -> CGFloat {
         guard !karaoke else { return 18 }
-        return CGFloat(lyricLerp(emphasis, [(1.0, 24), (0.66, 16)]))
+        return quantizedPadding(CGFloat(lyricLerp(emphasis, [(1.0, 24), (0.66, 16)])))
     }
 
     // MARK: 主行样式
@@ -152,7 +163,8 @@ struct LyricLineEmphasis: ViewModifier, Animatable {
         }
         guard fraction > 0 else {
             let alpha = lyricLerp(emphasis, [(0.66, 0.75), (0.40, 0.4), (0.20, 0.18), (0.08, 0.18)])
-            return .primary.opacity(alpha)
+            // alpha 量化到 1/32：逐帧新 alpha = 新文本渲染缓存键（见 `colorFractionQuantum`）；1/32 视觉不可辨。
+            return .primary.opacity(LyricsCenterMetrics.quantizedAlpha(alpha))
         }
         return blendSemantic(.labelColor, alpha: 0.75, with: accent, fraction: fraction)
     }
@@ -168,7 +180,10 @@ struct LyricLineEmphasis: ViewModifier, Animatable {
 
     private var shadowColor: Color {
         guard !karaoke else { return .clear }
-        return accent.opacity(0.5 * Double(lyricEmphasisProgress(emphasis)))
+        // 阴影色同样逐帧变化：系数再量化到 1/32（缓存键有界）；1/32 视觉不可辨。
+        return accent.opacity(
+            LyricsCenterMetrics.quantizedAlpha(0.5 * Double(lyricEmphasisProgress(emphasis)))
+        )
     }
 }
 
@@ -253,7 +268,10 @@ struct LyricTranslationEmphasis: ViewModifier, Animatable {
         if reading { return .secondary } // 阅读态：译文/罗马音全亮，不再叠加 opacity
         let fraction = lyricEmphasisProgress(emphasis)
         if karaoke {
-            guard fraction > 0 else { return .secondary.opacity(0.7) }
+            guard fraction > 0 else {
+                // 常量 alpha 也过同一口径，保证唯一颜色集合只有量化档（缓存键有界）；1/32 视觉不可辨。
+                return .secondary.opacity(LyricsCenterMetrics.quantizedAlpha(0.7))
+            }
             return blendSemantic(
                 .secondaryLabelColor,
                 alpha: 0.7,
@@ -263,7 +281,8 @@ struct LyricTranslationEmphasis: ViewModifier, Animatable {
         }
         guard fraction > 0 else {
             let alpha = lyricLerp(emphasis, [(0.66, 0.85), (0.40, 0.5), (0.20, 0.25)])
-            return .secondary.opacity(alpha)
+            // 同主行：alpha 量化到 1/32（缓存键有界）；1/32 视觉不可辨。
+            return .secondary.opacity(LyricsCenterMetrics.quantizedAlpha(alpha))
         }
         return blendSemantic(
             .secondaryLabelColor,
