@@ -18,3 +18,4 @@
 # 加入/删除都算口径变更：提交信息写清原因。
 TingFi/Services/PlayerEngine+PlaybackControl+Mac.swift
 TingFi/Services/PlayerEngine+NowPlaying+Mac.swift
+TingFi/Services/PlayerEngine+SFBGapless+Mac.swift
