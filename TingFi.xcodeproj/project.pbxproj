@@ -382,6 +382,8 @@
 		D38DABC19A884CC3BC9EA749 /* MemoryReliefPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 936D05C389FC426A830151CB /* MemoryReliefPolicy.swift */; };
 		89F1181145E54F7F8FBFF7DE /* MacVisualizerMemoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CE39BD8DF124ED297D1D671 /* MacVisualizerMemoryTests.swift */; };
 		B2A100000000000000003202 /* MacSpectrumBarsGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A100000000000000003201 /* MacSpectrumBarsGeometry.swift */; };
+		B2A100000000000000003302 /* MacWindowRestorationPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A100000000000000003301 /* MacWindowRestorationPolicy.swift */; };
+		B2A100000000000000003304 /* MacWindowRestorationPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A100000000000000003303 /* MacWindowRestorationPolicyTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -819,6 +821,8 @@
 		936D05C389FC426A830151CB /* MemoryReliefPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MemoryReliefPolicy.swift; path = "TingFi/Services/MemoryReliefPolicy.swift"; sourceTree = SOURCE_ROOT; };
 		4CE39BD8DF124ED297D1D671 /* MacVisualizerMemoryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacVisualizerMemoryTests.swift; sourceTree = "<group>"; };
 		B2A100000000000000003201 /* MacSpectrumBarsGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacSpectrumBarsGeometry.swift; path = "TingFi/Mac/MacSpectrumBarsGeometry.swift"; sourceTree = SOURCE_ROOT; };
+		B2A100000000000000003301 /* MacWindowRestorationPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacWindowRestorationPolicy.swift; path = "TingFi/Mac/MacWindowRestorationPolicy.swift"; sourceTree = SOURCE_ROOT; };
+		B2A100000000000000003303 /* MacWindowRestorationPolicyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacWindowRestorationPolicyTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -914,6 +918,7 @@
 				Mac/MacSmartPlaylistRuleViews.swift,
 				Mac/MacSpectrumAnalyzer.swift,
 				Mac/MacSpectrumBarsGeometry.swift,
+				Mac/MacWindowRestorationPolicy.swift,
 				Mac/MacSyncCenterView.swift,
 				"Mac/MacSyncContentModel+SmartSnapshot.swift",
 				Mac/MacSyncContentModel.swift,
@@ -1170,6 +1175,7 @@
 				Mac/MacSmartPlaylistRuleViews.swift,
 				Mac/MacSpectrumAnalyzer.swift,
 				Mac/MacSpectrumBarsGeometry.swift,
+				Mac/MacWindowRestorationPolicy.swift,
 				Mac/MacSyncCenterView.swift,
 				"Mac/MacSyncContentModel+SmartSnapshot.swift",
 				Mac/MacSyncContentModel.swift,
@@ -2152,6 +2158,8 @@
 				936D05C389FC426A830151CB /* MemoryReliefPolicy.swift */,
 				4CE39BD8DF124ED297D1D671 /* MacVisualizerMemoryTests.swift */,
 				B2A100000000000000003201 /* MacSpectrumBarsGeometry.swift */,
+				B2A100000000000000003301 /* MacWindowRestorationPolicy.swift */,
+				B2A100000000000000003303 /* MacWindowRestorationPolicyTests.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -2880,6 +2888,8 @@
 				D38DABC19A884CC3BC9EA749 /* MemoryReliefPolicy.swift in Sources */,
 				89F1181145E54F7F8FBFF7DE /* MacVisualizerMemoryTests.swift in Sources */,
 				B2A100000000000000003202 /* MacSpectrumBarsGeometry.swift in Sources */,
+				B2A100000000000000003302 /* MacWindowRestorationPolicy.swift in Sources */,
+				B2A100000000000000003304 /* MacWindowRestorationPolicyTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

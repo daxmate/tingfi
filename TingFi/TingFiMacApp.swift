@@ -57,8 +57,14 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
             guard let window = note.object as? NSWindow else { return }
             MainActor.assumeIsolated {
                 MacAppDelegate.clampMainWindowIfNeeded(window)
+                MacAppDelegate.disableWindowRestoration(on: window)
             }
         }
+
+        // 关掉 AppKit 窗口状态恢复的快照（口径见 MacWindowRestorationPolicy）：带标题栏的可恢复
+        // 窗口会被 NSPersistentUIWindowSnapshotter 持续拍位图（播放态稳定 13MB）。这里先扫一遍
+        // 启动时已存在的窗口；SwiftUI 主窗此刻常还没建出来 → 上面的 became-key 路径对新窗口补上。
+        Self.disableWindowRestorationForExistingWindows()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -108,6 +114,24 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         targetFrame.origin.x = window.frame.minX
         targetFrame.origin.y = window.frame.maxY - targetFrame.height
         window.setFrame(targetFrame, display: true)
+    }
+
+    /// 启动扫描：现存窗口全部套一遍可恢复性策略（无边框浮层不动；重复调用无副作用）。
+    private static func disableWindowRestorationForExistingWindows() {
+        for window in MacMainWindowResolver.appWindows() {
+            disableWindowRestoration(on: window)
+        }
+    }
+
+    /// 单个窗口套策略：主窗判据与 became-key / 帧观察器同源（`MacMainWindowResolver`）。
+    private static func disableWindowRestoration(on window: NSWindow) {
+        MacWindowRestorationApplicator.apply(
+            to: window,
+            isMainWindow: MacMainWindowResolver.isMainWindow(
+                window,
+                registered: DesktopWindowsManager.shared.registeredMainWindow
+            )
+        )
     }
 }
 

@@ -39,6 +39,13 @@ enum MacMainWindowResolver {
         resolve(in: NSApp.windows, registered: registered)
     }
 
+    /// 应用当前全部窗口（`NSApp.windows` 的**唯一**枚举出口）。
+    /// 其它用途（如启动时的窗口策略扫描）从这里取，不要各自写 `NSApp.windows` ——
+    /// `MacMainWindowLookupContractTests`「窗口枚举入口唯一」守着这条。
+    static func appWindows() -> [NSWindow] {
+        NSApp.windows
+    }
+
     /// 可注入窗口列表的版本（单测/harness 用）。
     static func resolve(
         in windows: [NSWindow],
