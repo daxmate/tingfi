@@ -141,9 +141,13 @@ extension ArtworkManager {
 
     // MARK: - Downsampling
 
-    /// Ceiling for artwork kept in memory or written to the disk cache; big
-    /// enough for the full-screen player, ~10-30x smaller than raw embedded art
-    nonisolated static let maxFullArtworkPixelSize: CGFloat = 1024
+    /// Ceiling for artwork kept in memory or written to the disk cache.
+    ///
+    /// 2026-12-07 真机取证（xhome Release，带栈实例归因）：按 1024px 解码的全尺寸封面单张
+    /// 4112KB（1024²×4 + 块头），切歌时 CG raster 涨约 4MB、footprint 台阶式上涨
+    /// 139 → 167 → 199MB。播放页最大展示约 360pt，2x ≈ 720px ⇒ 768 足够；
+    /// 内存上限同批降到 8MB ≈ 2 张 768px。只降上限不降解码尺寸不生效，两者必须一起改。
+    nonisolated static let maxFullArtworkPixelSize: CGFloat = 768
 
     nonisolated static func downsampledImage(at url: URL, maxPixelSize: CGFloat) -> ArtworkImage? {
         let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary

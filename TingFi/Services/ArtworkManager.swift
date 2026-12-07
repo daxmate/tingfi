@@ -60,17 +60,19 @@ class ArtworkManager {
 
     /// 全尺寸封面内存缓存的字节上限（NSCache 的 cost 口径 = 解码后像素字节）。
     ///
-    /// 2026-12-07 真机取证（xhome）：干净实例稳态 99–118MB，其中本类两处 NSCache 的
-    /// **上限之和本身就是 70MB**（memoryCache 40MB + thumbnailCache 30MB）——
-    /// 上限是硬保留量，上限不降稳态就不会降。现降至 24MB + 12MB = 36MB；
-    /// 单张 1024px 全尺寸封面约 4MB ⇒ 24MB ≈ 6 张全尺寸。
-    static let memoryCacheCostLimit = 24 * 1024 * 1024
-    /// 列表/网格缩略图内存缓存的字节上限。
-    static let thumbnailCacheCostLimit = 12 * 1024 * 1024
-    /// 全尺寸封面缓存的条数上限。
-    static let memoryCacheCountLimit = 150
-    /// 缩略图缓存的条数上限。
-    static let thumbnailCacheCountLimit = 400
+    /// 2026-12-07 真机取证（xhome Release，带栈实例归因）：切歌时 CG raster 每次涨约 4MB，
+    /// footprint 台阶式上涨 139 → 167 → 199MB；`DefaultPurgeableMallocZone` 里 9 块共 20.5MB
+    /// 全是 4112KB（1024²×4 + 块头）级别的全尺寸封面位图 ⇒ 旧上限 24MB 允许留 6 张 1024px。
+    /// 现降至 8MB ≈ 2 张 768px（768²×4 ≈ 2.25MB）。
+    /// 注意：上限 ≠ 已占用；本批同时把解码尺寸降到 768（见 `ArtworkCache.maxFullArtworkPixelSize`），
+    /// 两处一起改才真正削掉这些台阶。
+    static let memoryCacheCostLimit = 8 * 1024 * 1024
+    /// 列表/网格缩略图内存缓存的字节上限（12MB → 6MB，2026-12-07 同批下调）。
+    static let thumbnailCacheCostLimit = 6 * 1024 * 1024
+    /// 全尺寸封面缓存的条数上限（150 → 24，与 8MB cost 上限一起兜底）。
+    static let memoryCacheCountLimit = 24
+    /// 缩略图缓存的条数上限（400 → 200）。
+    static let thumbnailCacheCountLimit = 200
 
     private init() {
         // Create artwork cache directory
