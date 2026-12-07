@@ -102,6 +102,12 @@
         var timers: (any PlaybackTimerScheduling)?
         /// 时间源（Q7-2 B2）。nil = 生产：Date()。
         var clock: (any PlaybackClockProviding)?
+        /// 会话硬件出口（Q7-2 B3）。nil = 生产：系统 `AVAudioSession`。
+        var audioSessionDevice: (any AudioSessionDeviceControlling)?
+        /// 会话通知注册出口（Q7-2 B3）。nil = 生产：`NotificationCenter.default`。
+        var audioSessionNotifications: (any AudioSessionNotificationRegistering)?
+        /// 后台执行 / 延时出口（Q7-2 B3）。nil = 生产：全局队列 + `Task.sleep`。
+        var work: (any PlaybackWorkScheduling)?
 
         /// 生产默认实现：四个面全部落回引擎自身（转调原方法，行为零变化）。
         @MainActor

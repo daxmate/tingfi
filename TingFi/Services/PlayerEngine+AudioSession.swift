@@ -29,9 +29,9 @@
         // MARK: - Audio Session Management
 
         private func setupAudioSessionCategory() throws {
-            let s = AVAudioSession.sharedInstance()
+            let session = audioSessionDevice
             let isCarPlayEnvironment = sfbAudioManager.isCarPlayEnvironment
-                || s.currentRoute.outputs.contains { $0.portType == .carAudio }
+                || session.routeOutputPortTypes.contains(.carAudio)
 
             // For background audio, avoid mixWithOthers - be the primary audio app
             let options: AVAudioSession.CategoryOptions = [.allowAirPlay, .allowBluetoothA2DP]
@@ -39,36 +39,36 @@
             // A connected CarPlay scene can own the session before `.carAudio`
             // appears in currentRoute. If the category is already playback, keep
             // CarPlay's mode/options instead of forcing another live reconfigure.
-            if s.category != .playback || (!isCarPlayEnvironment && s.mode != .default) {
-                try s.setCategory(.playback, mode: .default, options: options)
+            if session.category != .playback || (!isCarPlayEnvironment && session.mode != .default) {
+                try session.setCategory(.playback, mode: .default, options: options)
             }
 
             // CarPlay owns the hardware I/O settings for its active route. Asking to
             // change the buffer while that route is active fails with paramErr (-50)
             // and can trigger an unnecessary mediaserverd reconfiguration.
             if !isCarPlayEnvironment {
-                try s.setPreferredIOBufferDuration(0.023) // 23ms buffer - good balance for iOS 18
+                try session.setPreferredIOBufferDuration(0.023) // 23ms buffer - good balance for iOS 18
             }
 
             AppLog.info(.general, "🎧 Audio session category configured for primary playback (no mixWithOthers)")
         }
 
         func activateAudioSession() throws {
-            let s = AVAudioSession.sharedInstance()
+            let session = audioSessionDevice
             let isCarPlayEnvironment = sfbAudioManager.isCarPlayEnvironment
-                || s.currentRoute.outputs.contains { $0.portType == .carAudio }
+                || session.routeOutputPortTypes.contains(.carAudio)
 
-            AppLog.info(.general, "🎧 Audio session state - Category: \(s.category), Other audio: \(s.isOtherAudioPlaying)")
+            AppLog.info(.general, "🎧 Audio session state - Category: \(session.category), Other audio: \(session.isOtherAudioPlaying)")
 
             // Changing category/options on an already configured CarPlay session
             // forces another hardware route rebuild. Configure only when the
             // session is not already in the mode we need.
-            if s.category != .playback || (!isCarPlayEnvironment && s.mode != .default) {
+            if session.category != .playback || (!isCarPlayEnvironment && session.mode != .default) {
                 try setupAudioSessionCategory()
             }
 
             // Always try to activate (iOS manages the actual state)
-            try s.setActive(true, options: [])
+            try session.setActive(true, options: [])
             AppLog.info(.general, "🎧 Audio session activation attempted successfully")
 
             UIApplication.shared.beginReceivingRemoteControlEvents()
@@ -120,32 +120,28 @@
         func resetAudioSessionForNative() async {
             // AVAudioSession calls are blocking XPC round-trips to mediaserverd -
             // run them off the main thread so the UI never freezes
-            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                DispatchQueue.global(qos: .userInitiated).async {
-                    do {
-                        let session = AVAudioSession.sharedInstance()
+            let session = audioSessionDevice
+            await playbackWork.runOffMain {
+                do {
+                    AppLog.info(.general, "🔄 Resetting audio session for native playback after SFBAudioEngine")
 
-                        AppLog.info(.general, "🔄 Resetting audio session for native playback after SFBAudioEngine")
+                    // Deactivate first to clear any SFBAudioEngine DoP/DSD configuration
+                    try session.setActive(false, options: [])
 
-                        // Deactivate first to clear any SFBAudioEngine DoP/DSD configuration
-                        try session.setActive(false)
+                    // Set standard category for native playback
+                    try session.setCategory(.playback, mode: .default, options: [.allowBluetoothA2DP])
 
-                        // Set standard category for native playback
-                        try session.setCategory(.playback, mode: .default, options: [.allowBluetoothA2DP])
+                    // Reset to standard sample rate and buffer for native AVAudioEngine
+                    try session.setPreferredSampleRate(44_100) // Start with standard rate
+                    try session.setPreferredIOBufferDuration(0.020) // 20ms buffer for native
 
-                        // Reset to standard sample rate and buffer for native AVAudioEngine
-                        try session.setPreferredSampleRate(44100) // Start with standard rate
-                        try session.setPreferredIOBufferDuration(0.020) // 20ms buffer for native
+                    // Reactivate with new settings
+                    try session.setActive(true, options: [])
+                    AppLog.info(.general, "✅ Audio session reset and reactivated for native playback")
 
-                        // Reactivate with new settings
-                        try session.setActive(true)
-                        AppLog.info(.general, "✅ Audio session reset and reactivated for native playback")
-
-                    } catch {
-                        AppLog.warn(.general, "⚠️ Audio session reset failed (continuing): \(error)")
-                        // Continue anyway - the next configureAudioSession call will fix it
-                    }
-                    continuation.resume()
+                } catch {
+                    AppLog.warn(.general, "⚠️ Audio session reset failed (continuing): \(error)")
+                    // Continue anyway - the next configureAudioSession call will fix it
                 }
             }
         }
@@ -153,36 +149,34 @@
         func configureAudioSession(for format: AVAudioFormat) async {
             let targetSampleRate = currentTrack?.sampleRate
             let carPlaySceneIsActive = sfbAudioManager.isCarPlayEnvironment
-            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                DispatchQueue.global(qos: .userInitiated).async {
-                    do {
-                        let session = AVAudioSession.sharedInstance()
-                        let isCarPlayEnvironment = carPlaySceneIsActive
-                            || session.currentRoute.outputs.contains { $0.portType == .carAudio }
+            let session = audioSessionDevice
+            let formatSampleRate = format.sampleRate
+            await playbackWork.runOffMain {
+                do {
+                    let isCarPlayEnvironment = carPlaySceneIsActive
+                        || session.routeOutputPortTypes.contains(.carAudio)
 
-                        // Only touch the session when the rate actually changes -
-                        // setPreferredSampleRate + setActive are blocking XPC calls
-                        // and can force an audio hardware reconfiguration
-                        if !isCarPlayEnvironment,
-                           let sampleRate = targetSampleRate,
-                           abs(session.sampleRate - Double(sampleRate)) > 1.0 {
-                            try session.setPreferredSampleRate(Double(sampleRate))
-                            // CRITICAL: Must activate session for sample rate change to take effect
-                            try session.setActive(true)
-                        } else if isCarPlayEnvironment {
-                            // CarPlay owns the hardware sample rate (commonly 48 kHz).
-                            // AVAudioEngine performs the conversion from the file
-                            // rate; requesting 44.1/96/192 kHz here can tear down
-                            // the live route and crash while starting playback.
-                            AppLog.info(.general, "🚗 Keeping CarPlay hardware sample rate: \(session.sampleRate)")
-                        }
-
-                        AppLog.info(.general, "Configured audio session - session rate: \(session.sampleRate), file rate: \(format.sampleRate)")
-
-                    } catch {
-                        AppLog.error(.general, "Failed to configure audio session: \(error)")
+                    // Only touch the session when the rate actually changes -
+                    // setPreferredSampleRate + setActive are blocking XPC calls
+                    // and can force an audio hardware reconfiguration
+                    if !isCarPlayEnvironment,
+                       let sampleRate = targetSampleRate,
+                       abs(session.sampleRate - Double(sampleRate)) > 1.0 {
+                        try session.setPreferredSampleRate(Double(sampleRate))
+                        // CRITICAL: Must activate session for sample rate change to take effect
+                        try session.setActive(true, options: [])
+                    } else if isCarPlayEnvironment {
+                        // CarPlay owns the hardware sample rate (commonly 48 kHz).
+                        // AVAudioEngine performs the conversion from the file
+                        // rate; requesting 44.1/96/192 kHz here can tear down
+                        // the live route and crash while starting playback.
+                        AppLog.info(.general, "🚗 Keeping CarPlay hardware sample rate: \(session.sampleRate)")
                     }
-                    continuation.resume()
+
+                    AppLog.info(.general, "Configured audio session - session rate: \(session.sampleRate), file rate: \(formatSampleRate)")
+
+                } catch {
+                    AppLog.error(.general, "Failed to configure audio session: \(error)")
                 }
             }
         }

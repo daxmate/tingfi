@@ -59,6 +59,17 @@ class PlayerEngine: NSObject {
     @ObservationIgnored var playbackClockSeam: (any PlaybackClockProviding)?
 
     #if os(iOS)
+        /// 会话硬件注入缝（Q7-2 B3）。nil = 生产：系统 `AVAudioSession`。
+        @ObservationIgnored var audioSessionDeviceSeam: (any AudioSessionDeviceControlling)?
+
+        /// 会话通知注册注入缝（Q7-2 B3）。nil = 生产：`NotificationCenter.default`。
+        @ObservationIgnored var audioSessionNotificationSeam: (any AudioSessionNotificationRegistering)?
+
+        /// 后台执行 / 延时注入缝（Q7-2 B3）。nil = 生产：全局队列 + `Task.sleep`。
+        @ObservationIgnored var playbackWorkSeam: (any PlaybackWorkScheduling)?
+    #endif
+
+    #if os(iOS)
         /// 播放清理出口的注入缝（S3）。nil = 生产路径：三个出口落回引擎自身。
         /// 只由测试写入；生产实例永远为 nil。
         @ObservationIgnored var teardownSeam: (any PlaybackTeardownServing)?
@@ -370,6 +381,9 @@ class PlayerEngine: NSObject {
             crossfadeDeckSeam = dependencies.decks
             playbackTimerSeam = dependencies.timers
             playbackClockSeam = dependencies.clock
+            audioSessionDeviceSeam = dependencies.audioSessionDevice
+            audioSessionNotificationSeam = dependencies.audioSessionNotifications
+            playbackWorkSeam = dependencies.work
         }
     #endif
 
