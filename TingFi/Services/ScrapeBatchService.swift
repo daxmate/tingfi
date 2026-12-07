@@ -150,7 +150,20 @@ enum ScrapeBatchService {
         batchEnabled: Bool,
         // 逐首进度回调：在 MainActor 上派发（Swift 6 下跨并发域必须 Sendable；
         // 视图侧直接落 @State，不再自己 hop，顺序仍与处理顺序一致）。
-        progress: @escaping @MainActor @Sendable (ScrapeBatchResult) -> Void
+        progress: @escaping @MainActor @Sendable (ScrapeBatchResult) -> Void,
+        // 测试注入缝（生产默认值 = 原行为，逐项等价）：
+        //   search     单源检索实现（默认 liveSearch 三源真检索）
+        //   settings   源顺序设置（默认 DeleteSettings.load()）
+        //   libraryPaths library 模式目标集（默认查 DatabaseManager.shared）
+        //   sleep      逐首防限流间隔（默认 Task.sleep；注入可让批量用例不等 0.8s/首）
+        search: @escaping ScrapeSourceSearch = liveSearch,
+        settings: DeleteSettings = .load(),
+        libraryPaths: @Sendable () throws -> [String] = {
+            try DatabaseManager.shared.getTracksMissingYearOrGenre().map(\.path)
+        },
+        sleep: @Sendable (TimeInterval) async throws -> Void = { seconds in
+            try await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
+        }
     ) async throws -> (results: [ScrapeBatchResult], truncated: Bool) {
         guard batchEnabled else {
             throw ScrapeBatchError.disabled
@@ -159,7 +172,7 @@ enum ScrapeBatchService {
         // 目标文件集
         let files: [String]
         if libraryMode {
-            files = try DatabaseManager.shared.getTracksMissingYearOrGenre().map(\.path)
+            files = try libraryPaths()
         } else {
             files = paths.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .filter { !$0.isEmpty }
@@ -172,7 +185,6 @@ enum ScrapeBatchService {
         let truncated = files.count > ScrapeLogic.batchLimit
         let targetFiles = Array(files.prefix(ScrapeLogic.batchLimit))
 
-        let settings = DeleteSettings.load()
         // 源顺序取自设置，并补齐缺失的源（旧设置无 itunes → 追加到末尾，保证新源参与合并）
         let sourceOrder = ScrapeSource.resolvedOrder(from: settings.scrapingSourceOrder)
 
@@ -182,11 +194,16 @@ enum ScrapeBatchService {
             try Task.checkCancellation()
             // 逐首防限流间隔（web BATCH_SLEEP_SECONDS；Task.sleep 可取消）
             if index > 0 {
-                try await Task.sleep(nanoseconds: UInt64(ScrapeLogic.batchSleepSeconds * 1_000_000_000))
+                try await sleep(ScrapeLogic.batchSleepSeconds)
             }
             try Task.checkCancellation()
 
-            let result = await processFile(path: path, libraryMode: libraryMode, sourceOrder: sourceOrder)
+            let result = await processFile(
+                path: path,
+                libraryMode: libraryMode,
+                sourceOrder: sourceOrder,
+                search: search
+            )
             results.append(result)
             await MainActor.run { progress(result) }
 
@@ -323,7 +340,8 @@ enum ScrapeBatchService {
     private static func processFile(
         path: String,
         libraryMode: Bool,
-        sourceOrder: [ScrapeSource]
+        sourceOrder: [ScrapeSource],
+        search: @escaping ScrapeSourceSearch
     ) async -> ScrapeBatchResult {
         let url = URL(fileURLWithPath: path)
         let fileName = url.lastPathComponent
@@ -352,7 +370,7 @@ enum ScrapeBatchService {
         let query = ScrapeLogic.searchQuery(title: fileTitle, fileName: fileName)
 
         // 三源搜索（单源失败返回空，绝不 throw；MB 内部含取消都吞 → 外层检查点兜底）
-        let sources = await scrapeSources(query: query, artist: fileArtist ?? "")
+        let sources = await scrapeSources(query: query, artist: fileArtist ?? "", search: search)
 
         let candidates = ScrapeLogic.mergedCandidates(
             sources: sources,
