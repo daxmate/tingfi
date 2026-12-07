@@ -393,6 +393,7 @@
 		6A91CAEF36234816B06B96B3 /* PlayerEngineNowPlayingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6612D18A9EB846AA9BA0397A /* PlayerEngineNowPlayingTests.swift */; };
 		C856630791064E17875DCF1D /* SFBEngineServicesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30D4B54DF2914C77B04702C4 /* SFBEngineServicesTests.swift */; };
 		4106D928A2C64C419B6DDEE3 /* PlayerEngineDecodedPlaybackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FAE9B2998E94BCF9DD8F9E3 /* PlayerEngineDecodedPlaybackTests.swift */; };
+		2DCCA86700914EACA0D07D87 /* SFBGaplessPlansTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 112D545C44F14590B8EBCC59 /* SFBGaplessPlansTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -841,6 +842,7 @@
 		6612D18A9EB846AA9BA0397A /* PlayerEngineNowPlayingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlayerEngineNowPlayingTests.swift; sourceTree = "<group>"; };
 		30D4B54DF2914C77B04702C4 /* SFBEngineServicesTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SFBEngineServicesTests.swift; sourceTree = "<group>"; };
 		5FAE9B2998E94BCF9DD8F9E3 /* PlayerEngineDecodedPlaybackTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlayerEngineDecodedPlaybackTests.swift; sourceTree = "<group>"; };
+		112D545C44F14590B8EBCC59 /* SFBGaplessPlansTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SFBGaplessPlansTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2129,6 +2131,7 @@
 				6612D18A9EB846AA9BA0397A /* PlayerEngineNowPlayingTests.swift */,
 				30D4B54DF2914C77B04702C4 /* SFBEngineServicesTests.swift */,
 				5FAE9B2998E94BCF9DD8F9E3 /* PlayerEngineDecodedPlaybackTests.swift */,
+				112D545C44F14590B8EBCC59 /* SFBGaplessPlansTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2862,6 +2865,7 @@
 				6A91CAEF36234816B06B96B3 /* PlayerEngineNowPlayingTests.swift in Sources */,
 				C856630791064E17875DCF1D /* SFBEngineServicesTests.swift in Sources */,
 				4106D928A2C64C419B6DDEE3 /* PlayerEngineDecodedPlaybackTests.swift in Sources */,
+				2DCCA86700914EACA0D07D87 /* SFBGaplessPlansTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
