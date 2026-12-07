@@ -15,9 +15,9 @@
         // MARK: - Audio Session Management
 
         /// Configure audio session to match decoder's exact requirements (critical for DoP)
-        func configureAudioSessionForDecoder(decoder: PCMDecoding, isDSD: Bool, enableDoP: Bool) throws {
-            let audioSession = AVAudioSession.sharedInstance()
-            let decoderSampleRate = decoder.processingFormat.sampleRate
+        func configureAudioSessionForDecoder(_ media: SFBProbedMedia, isDSD: Bool, enableDoP: Bool) throws {
+            let audioSession = sessionServices
+            let decoderSampleRate = media.processingFormat.sampleRate
 
             AppLog.info(.general, "🎵 Configuring audio session for decoder: sampleRate=\(decoderSampleRate)Hz, isDSD=\(isDSD), enableDoP=\(enableDoP)")
 
@@ -47,7 +47,7 @@
 
                 // CRITICAL: Deactivate session first as recommended by SFBAudioEngine wiki
                 do {
-                    try audioSession.setActive(false)
+                    try audioSession.setActive(false, options: [])
                     AppLog.info(.general, "✅ Audio session deactivated")
                 } catch {
                     AppLog.warn(.general, "⚠️ Session deactivation failed (continuing): \(error)")
@@ -62,19 +62,14 @@
                 // DoP sample rate = DSD sample rate / 16
                 if decoderSampleRate <= 0 {
                     AppLog.warn(.general, "⚠️ Decoder reports invalid sample rate (\(decoderSampleRate)Hz), using DSD rate calculation")
-                    if let track = currentTrack {
-                        let originalRate = track.sampleRate
-                        if originalRate > 0 {
-                            targetSampleRate = originalRate / 16.0  // Correct DoP formula from GitHub issue #185
-                            AppLog.info(.general, "🔄 DSD rate calculation: \(originalRate)Hz ÷ 16 = \(targetSampleRate)Hz (DoP)")
-                            AppLog.info(.general, "🔄 Track properties: sampleRate=\(track.sampleRate), frameLength=\(track.frameLength), duration=\(track.duration)")
-                        } else {
-                            targetSampleRate = 176400 // Default to DSD64 DoP rate
-                            AppLog.info(.general, "🔄 Track also has invalid rate, using default DoP rate: \(targetSampleRate)Hz")
-                        }
+                    if probedTrackSampleRate > 0 {
+                        let originalRate = probedTrackSampleRate
+                        targetSampleRate = originalRate / 16.0  // Correct DoP formula from GitHub issue #185
+                        AppLog.info(.general, "🔄 DSD rate calculation: \(originalRate)Hz ÷ 16 = \(targetSampleRate)Hz (DoP)")
+                        AppLog.info(.general, "🔄 Track properties: sampleRate=\(probedTrackSampleRate), frameLength=\(probedTrackFrameLength), duration=\(duration)")
                     } else {
                         targetSampleRate = 176400 // Default to DSD64 DoP rate
-                        AppLog.info(.general, "🔄 No track available, using default DoP rate: \(targetSampleRate)Hz")
+                        AppLog.info(.general, "🔄 Track also has invalid rate, using default DoP rate: \(targetSampleRate)Hz")
                     }
                 } else {
                     targetSampleRate = decoderSampleRate
@@ -133,7 +128,7 @@
 
                 // Reactivate with new settings
                 do {
-                    try audioSession.setActive(true)
+                    try audioSession.setActive(true, options: [])
                     AppLog.info(.general, "✅ Audio session reactivated with new DoP settings")
                 } catch {
                     AppLog.warn(.general, "⚠️ Session reactivation failed: \(error)")
@@ -173,13 +168,13 @@
                 try audioSession.setCategory(.playback, mode: .default, options: [.allowBluetoothA2DP, .allowAirPlay])
 
                 // Deactivate first
-                try audioSession.setActive(false)
+                try audioSession.setActive(false, options: [])
 
                 // For DSD PCM, use the decoder's output rate
                 try audioSession.setPreferredSampleRate(decoderSampleRate)
                 try audioSession.setPreferredIOBufferDuration(0.040) // 40ms buffer for ring buffer stability
 
-                try audioSession.setActive(true)
+                try audioSession.setActive(true, options: [])
 
                 AppLog.info(.general, "🎵 DSD PCM audio session configured: requested=\(decoderSampleRate)Hz, actual=\(audioSession.sampleRate)Hz")
                 lastConfiguredSampleRate = audioSession.sampleRate
@@ -188,10 +183,10 @@
                 // For non-DSD files, use standard configuration but still match decoder rate
                 try audioSession.setCategory(.playback, mode: .default, options: [.allowBluetoothA2DP])
 
-                try audioSession.setActive(false)
+                try audioSession.setActive(false, options: [])
                 try audioSession.setPreferredSampleRate(decoderSampleRate)
                 try audioSession.setPreferredIOBufferDuration(0.040) // 40ms buffer for ring buffer stability
-                try audioSession.setActive(true)
+                try audioSession.setActive(true, options: [])
 
                 AppLog.info(.general, "🔊 Standard audio session configured: requested=\(decoderSampleRate)Hz, actual=\(audioSession.sampleRate)Hz")
                 lastConfiguredSampleRate = audioSession.sampleRate
@@ -202,13 +197,10 @@
 
         /// 分片：跨文件可见（原 private）
         func checkForExternalDAC() async -> Bool {
-            let audioSession = AVAudioSession.sharedInstance()
-            let currentRoute = audioSession.currentRoute
-
             AppLog.info(.general, "🔍 Checking iOS audio route for external DAC...")
 
             // Check all audio outputs for iOS-specific DAC detection
-            for output in currentRoute.outputs {
+            for output in sessionServices.routeOutputs {
                 if AppLog.isEnabled(.debug, .general) { AppLog.debug(.general, "🔍 Audio output: \(output.portName) (type: \(output.portType.rawValue))") }
 
                 // Consider various external audio devices as potential DACs on iOS
@@ -279,7 +271,7 @@
             }
 
             // Also check inputs for USB audio interfaces (less common on iOS but possible)
-            for input in currentRoute.inputs where input.portType == .usbAudio {
+            for input in sessionServices.routeInputs where input.portType == .usbAudio {
                 AppLog.info(.general, "🎵 Found USB audio interface: \(input.portName)")
                 return true
             }

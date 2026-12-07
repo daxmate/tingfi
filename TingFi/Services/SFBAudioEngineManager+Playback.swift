@@ -30,32 +30,21 @@
             setupAudioPlayer()
 
             // If AudioPlayer failed to initialize, throw error to fall back to native playback
-            guard audioPlayer != nil else {
+            guard playerServices != nil else {
                 throw NSError(domain: "SFBAudioEngine", code: -1, userInfo: [
                     NSLocalizedDescriptionKey: "SFBAudioEngine unavailable - AudioPlayer initialization failed",
                 ])
             }
 
             // Stop any current playback and cleanup
-            audioPlayer?.stop()
+            playerServices?.stop()
             cleanupEqualizer()
             try Task.checkCancellation()
 
             AppLog.info(.general, "🔍 SFBAudioEngine attempting to load: \(url.lastPathComponent)")
 
-            // Create track and get properties/metadata first to get sample rate.
-            // SFBTrack's init does a synchronous TagLib read of the whole file's
-            // metadata - run it off the main actor so the UI doesn't hitch
-            AppLog.info(.general, "🔍 Creating SFBTrack for: \(url.lastPathComponent)")
-            let track = await Task.detached(priority: .userInitiated) { SFBTrack(url: url) }.value
-            try Task.checkCancellation()
-            currentTrack = track
-
-            // Set duration from track
-            duration = track.duration
-            AppLog.info(.general, "📊 Track duration: \(duration) seconds")
-
-            // Check user's DSD playback preference
+            // Check user's DSD playback preference before probing: the flag decides
+            // the decoder variant (DoP vs PCM), and probing creates the decoder.
             let settings = DeleteSettings.load()
             let isDSDFile = url.pathExtension.lowercased() == "dsf" || url.pathExtension.lowercased() == "dff"
 
@@ -79,41 +68,45 @@
                 enableDoP = false
             }
 
+            // Track metadata + decoder creation/open (TagLib read runs off the main actor)
+            AppLog.info(.general, "🔍 Creating SFBTrack for: \(url.lastPathComponent)")
             AppLog.info(.general, "🔍 Getting decoder for: \(url.lastPathComponent), enableDoP: \(enableDoP)")
-            try Task.checkCancellation()
-
-            guard let decoder = try track.decoder(enableDoP: enableDoP) else {
+            guard let media = try await mediaProber.probe(url: url, enableDoP: enableDoP) else {
                 AppLog.error(.general, "❌ No decoder available for: \(url.lastPathComponent)")
                 throw NSError(domain: "SFBAudioEngineManager", code: 1, userInfo: [
                     NSLocalizedDescriptionKey: "Unsupported audio format",
                 ])
             }
+            try Task.checkCancellation()
+
+            currentTrack = media.track
+            probedTrackURL = media.url
+            probedTrackSampleRate = media.trackSampleRate
+            probedTrackFrameLength = media.trackFrameLength
+
+            // Set duration from track
+            duration = media.trackDuration
+            AppLog.info(.general, "📊 Track duration: \(duration) seconds")
 
             AppLog.info(.general, "🔧 Decoder created successfully")
-
-            // Try to open the decoder to ensure format properties are available
-            do {
-                try decoder.open()
-                try Task.checkCancellation()
-                AppLog.info(.general, "🔧 Decoder opened successfully")
-            } catch {
-                AppLog.warn(.general, "⚠️ Failed to open decoder: \(error)")
+            if let openError = media.decoderOpenError {
+                AppLog.warn(.general, "⚠️ Failed to open decoder: \(openError)")
                 // Continue anyway - some decoders might work without explicit opening
             }
 
-            AppLog.info(.general, "🔧 Decoder format: \(decoder.processingFormat)")
-            AppLog.info(.general, "🔧 Decoder sample rate: \(decoder.processingFormat.sampleRate)")
-            AppLog.info(.general, "🔧 Decoder channel count: \(decoder.processingFormat.channelCount)")
+            AppLog.info(.general, "🔧 Decoder format: \(media.processingFormat)")
+            AppLog.info(.general, "🔧 Decoder sample rate: \(media.processingFormat.sampleRate)")
+            AppLog.info(.general, "🔧 Decoder channel count: \(media.processingFormat.channelCount)")
 
             // Also try to get source format for comparison
-            let sourceFormat = decoder.sourceFormat
+            let sourceFormat = media.sourceFormat
             AppLog.info(.general, "🔧 Source format: \(sourceFormat)")
             AppLog.info(.general, "🔧 Source sample rate: \(sourceFormat.sampleRate)")
             AppLog.info(.general, "🔧 Source channel count: \(sourceFormat.channelCount)")
 
             // Validate decoder properties before proceeding
-            let decoderSampleRate = decoder.processingFormat.sampleRate
-            let decoderChannelCount = decoder.processingFormat.channelCount
+            let decoderSampleRate = media.processingFormat.sampleRate
+            let decoderChannelCount = media.processingFormat.channelCount
 
             // Also check source format as fallback
             let sourceSampleRate = sourceFormat.sampleRate
@@ -136,7 +129,7 @@
             }
 
             // Store decoder properties for seeking when AudioFile properties are unavailable
-            decoderFrameLength = decoder.length
+            decoderFrameLength = media.decoderLength
             AppLog.info(.general, "🔄 Stored decoder properties: frameLength=\(decoderFrameLength), sampleRate=\(self.decoderSampleRate)")
 
             // Update duration from decoder if it wasn't available from AudioFile and we have valid properties
@@ -152,7 +145,7 @@
             try Task.checkCancellation()
 
             do {
-                try configureAudioSessionForDecoder(decoder: decoder, isDSD: isDSDFile, enableDoP: enableDoP)
+                try configureAudioSessionForDecoder(media, isDSD: isDSDFile, enableDoP: enableDoP)
             } catch {
                 AppLog.warn(.general, "⚠️ Audio session configuration had warnings (ignoring): \(error)")
             }
@@ -160,22 +153,22 @@
             if isDSDFile {
                 AppLog.info(.general, "🔄 Resetting AudioPlayer for DSD file to prevent state issues")
                 resetAudioPlayer()
-            } else if audioPlayer?.isPlaying == true {
+            } else if playerServices?.isPlaying == true {
                 AppLog.info(.general, "🔄 Stopping existing playback before starting new track")
-                audioPlayer?.stop()
-                try await Task.sleep(nanoseconds: 100_000_000)
+                playerServices?.stop()
+                try await workServices.sleep(milliseconds: 100)
             }
 
             // Start playback with proper error handling
             AppLog.info(.general, "🎵 Starting SFBAudioEngine playback...")
             try Task.checkCancellation()
             do {
-                guard let player = audioPlayer else {
+                guard let player = playerServices else {
                     throw NSError(domain: "SFBAudioEngine", code: -1, userInfo: [
                         NSLocalizedDescriptionKey: "AudioPlayer not initialized",
                     ])
                 }
-                try player.play(decoder)
+                try player.play(media)
                 // New decoder starts at frame 0 - reset the stored position so the
                 // nil-snapshot fallback in updatePlaybackPosition never carries a
                 // stale value from a previous track (which would fake an
@@ -186,7 +179,7 @@
 
                 // Attach EQ if user enabled it (will be skipped if previously failed)
                 // Note: This is redundant as EQ is attached in delegate, but kept for safety
-                attachEqualizerToEngine(with: decoder.processingFormat)
+                attachEqualizerToEngine(with: media.processingFormat)
 
                 AppLog.info(.general, "✅ SFBAudioEngine playback started successfully")
             } catch {
@@ -200,11 +193,10 @@
         }
 
         func play() throws {
-            if let player = audioPlayer {
+            if let player = playerServices {
                 // Reactivate audio session when resuming
                 do {
-                    let audioSession = AVAudioSession.sharedInstance()
-                    try audioSession.setActive(true)
+                    try sessionServices.setActive(true, options: [])
                     AppLog.info(.general, "✅ Audio session reactivated on resume")
                 } catch {
                     AppLog.warn(.general, "⚠️ Failed to reactivate audio session on resume: \(error)")
@@ -225,7 +217,7 @@
             AppLog.info(.general, "⏸️ SFBAudioEngineManager.pause() called")
 
             // Pause the audio player
-            audioPlayer?.pause()
+            playerServices?.pause()
             isPlaying = false
             updateTimer?.invalidate()
 
@@ -246,17 +238,20 @@
         /// already stopped the engine by the time the notification arrives, so
         /// doing so aborts the app (App Store crash group on 1.2.2).
         func stopEngineForInterruption() {
-            audioPlayer?.pause()
+            playerServices?.pause()
             isPlaying = false
             updateTimer?.invalidate()
             AppLog.info(.general, "⏸️ SFBAudioEngine paused for interruption")
         }
 
         func stop() {
-            audioPlayer?.stop()
+            playerServices?.stop()
             isPlaying = false
             currentTime = 0
             currentTrack = nil
+            probedTrackURL = nil
+            probedTrackSampleRate = 0
+            probedTrackFrameLength = 0
             decoderFrameLength = 0
             decoderSampleRate = 0
             updateTimer?.invalidate()
@@ -264,7 +259,7 @@
         }
 
         func seek(to time: TimeInterval) throws {
-            guard let player = audioPlayer, let track = currentTrack else {
+            guard let player = playerServices, probedTrackURL != nil else {
                 AppLog.error(.general, "❌ No audio player or track available for seeking")
                 throw NSError(domain: "SFBAudioEngineManager", code: 4, userInfo: [
                     NSLocalizedDescriptionKey: "No audio player available",
@@ -283,12 +278,12 @@
             }
 
             // For DSD files, try time-based seeking only (frame seeking can cause issues)
-            let fileExtension = track.url.pathExtension.lowercased()
+            let fileExtension = probedTrackURL?.pathExtension.lowercased() ?? ""
             let isDSDFile = fileExtension == "dsf" || fileExtension == "dff"
 
             if isDSDFile {
                 AppLog.info(.general, "🔍 DSD file detected - trying time-based seeking only")
-                let timeSeekResult = audioPlayer?.seek(time: time) ?? false
+                let timeSeekResult = player.seek(time: time)
                 guard timeSeekResult else {
                     throw seekFailed("DSD time-based seeking failed")
                 }
@@ -299,8 +294,8 @@
 
             // Calculate frame position based on time and sample rate for non-DSD files
             // Use decoder properties if track properties are unavailable (common for M4A files)
-            let useSampleRate = track.sampleRate > 0 ? track.sampleRate : decoderSampleRate
-            let useTotalFrames = track.frameLength > 0 ? track.frameLength : decoderFrameLength
+            let useSampleRate = probedTrackSampleRate > 0 ? probedTrackSampleRate : decoderSampleRate
+            let useTotalFrames = probedTrackFrameLength > 0 ? probedTrackFrameLength : decoderFrameLength
 
             if useSampleRate > 0 && duration > 0 && time <= duration && useTotalFrames > 0 {
                 let framePosition = Int64(time * useSampleRate)
@@ -344,10 +339,8 @@
 
         private func startUpdateTimer() {
             updateTimer?.invalidate()
-            updateTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
-                Task { @MainActor in
-                    self?.updatePlaybackPosition()
-                }
+            updateTimer = timerServices.scheduleRepeating(interval: 0.1) { [weak self] in
+                self?.updatePlaybackPosition()
             }
         }
 

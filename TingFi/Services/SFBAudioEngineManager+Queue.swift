@@ -11,7 +11,7 @@ import SFBAudioEngine
 
 extension SFBAudioEngineManager {
     func updatePlaybackPosition() {
-        guard isPlaying, let player = audioPlayer else { return }
+        guard isPlaying, let player = playerServices else { return }
 
         // Read the player's real playback position: frames rendered by the
         // audio engine divided by the decoder sample rate (SFBAudioPlayer

@@ -30,6 +30,17 @@ class SFBAudioEngineManager: NSObject, AudioPlayer.Delegate {
     // 非 UI 状态（迁移前即非 @Published ⇒ 不参与刷新信号）：保留 @ObservationIgnored，刷新时机与迁移前一致。
     @ObservationIgnored var audioPlayer: AudioPlayer?
     @ObservationIgnored var currentTrack: SFBTrack?
+
+    // MARK: - Q7-2 B5 注入面（生产实例恒 nil / 未注入）
+
+    /// SFB 外壳注入集合（B5）。nil = 生产：全部落回系统实现。
+    @ObservationIgnored var injectedDependencies: SFBEngineDependencies?
+    /// 注入的播放面实例（由 makePlayer 造出）。nil = 生产：走 audioPlayer。
+    @ObservationIgnored var injectedPlayer: (any SFBAudioPlayerControlling)?
+    /// 本曲探测事实（seek 帧换算的来源；与 currentTrack 同源同寿命，供替身路径使用）。
+    @ObservationIgnored var probedTrackURL: URL?
+    @ObservationIgnored var probedTrackSampleRate: Double = 0
+    @ObservationIgnored var probedTrackFrameLength: Int64 = 0
     @ObservationIgnored var updateTimer: Timer?
     @ObservationIgnored private var eqAttachmentFailed = false
 
@@ -47,7 +58,7 @@ class SFBAudioEngineManager: NSObject, AudioPlayer.Delegate {
 
     /// SFBAudioPlayer 队列里是否还有已排入的下一首（引擎自身即事实源）。
     var hasQueuedGaplessNext: Bool {
-        audioPlayer?.queueIsEmpty == false
+        playerServices?.queueIsEmpty == false
     }
 
     /// 睡眠定时淡出增益（0...1），只写 SFB 处理图主混音器；不动 EQ / ReplayGain / 系统音量。
@@ -423,6 +434,12 @@ class SFBAudioEngineManager: NSObject, AudioPlayer.Delegate {
         var isCarPlayEnvironment = false
     #endif
 
+    /// B5 测试入口：注入替身后绝不触碰真实解码器 / 音频设备 / 音频会话。
+    init(dependencies: SFBEngineDependencies) {
+        injectedDependencies = dependencies
+        super.init()
+    }
+
     private override init() {
         super.init()
         #if os(iOS)
@@ -477,6 +494,12 @@ class SFBAudioEngineManager: NSObject, AudioPlayer.Delegate {
     #endif
 
     func setupAudioPlayer() {
+        // 注入路径：构造替身，绝不创建真实 AudioPlayer。
+        if let makePlayer = injectedDependencies?.makePlayer {
+            if injectedPlayer == nil { injectedPlayer = makePlayer() }
+            return
+        }
+
         guard audioPlayer == nil else { return }
 
         #if os(iOS)
@@ -501,6 +524,14 @@ class SFBAudioEngineManager: NSObject, AudioPlayer.Delegate {
     }
 
     func resetAudioPlayer() {
+        // 注入路径：停旧替身 + 重建（等价「stop / cleanup / 新建」的时序）。
+        if let makePlayer = injectedDependencies?.makePlayer {
+            injectedPlayer?.stop()
+            cleanupEqualizer()
+            injectedPlayer = makePlayer()
+            return
+        }
+
         audioPlayer?.stop()
         cleanupEqualizer()
         audioPlayer = nil
