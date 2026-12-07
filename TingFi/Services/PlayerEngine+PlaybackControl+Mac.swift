@@ -67,6 +67,15 @@
             sfbPendingGaplessNext = nil
             sfbGaplessWatchdogDeadline = nil
 
+            // SFB 与 AVAudioEngine 是两套独立引擎：切歌时必须显式停掉 SFBAudioPlayer，
+            // 否则从 Opus/DSD 切到 native 时旧曲会继续出声，且 usingSFBEngine 随后置 false，
+            // 暂停/停止分支也再不会停它（2026-12-07 实测）。
+            if usingSFBEngine || sfbAudioManager.isPlaying {
+                AppLog.info(.general, "🛑 macOS loadTrack: 切歌前停掉 SFBAudioEngine")
+                sfbAudioManager.stop()
+                usingSFBEngine = false
+            }
+
             // Stop current playback and clean up.
             // 换曲先收掉交叉淡化（含两个 deck），随后统一按 active deck 重新调度。
             stopAllCrossfadeDecks()
