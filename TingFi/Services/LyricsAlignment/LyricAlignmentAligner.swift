@@ -259,7 +259,14 @@ struct LyricAlignmentAligner {
         let end: TimeInterval
     }
 
-    /// token → 字符流；字符时间在 token 内部线性摊派（提高行首/行尾精度）。
+    /// token → 字符流。
+    ///
+    /// 粒度按脚本分流：
+    /// - **音节文字**（Han / Hiragana / Katakana / Hangul）：字符时间在 token 内部线性摊派，
+    ///   即「按字」推进（中文 / 日文 / 韩文一字一亮）；
+    /// - **其他文字**（拉丁、西里尔、希腊等）：同一 token 的所有字母共用 `token.start`，
+    ///   end 取 `token.end` —— 即「按词」推进：整词同刻到达，不做词内摊派。
+    ///   英文按字母跳会碎成一串半音节，观感上完全对不上人声。
     private static func asrCharacters(from tokens: [AsrToken]) -> [AsrCharacter] {
         var characters: [AsrCharacter] = []
         for token in tokens {
@@ -268,17 +275,55 @@ struct LyricAlignmentAligner {
                 simplifyChinese: false
             )
             guard !normalized.isEmpty else { continue }
-            let span = max(token.end - token.start, 0)
-            let step = span / Double(normalized.count)
-            for (offset, character) in normalized.enumerated() {
-                let start = token.start + step * Double(offset)
-                let end = token.start + step * Double(offset + 1)
-                characters.append(
-                    AsrCharacter(character: character, start: start, end: max(end, start))
-                )
+            let tokenEnd = max(token.end, token.start)
+            if normalized.contains(where: isSyllabicScript) {
+                let span = tokenEnd - token.start
+                let step = span / Double(normalized.count)
+                for (offset, character) in normalized.enumerated() {
+                    let start = token.start + step * Double(offset)
+                    let end = token.start + step * Double(offset + 1)
+                    characters.append(
+                        AsrCharacter(character: character, start: start, end: max(end, start))
+                    )
+                }
+            } else {
+                // 按词：整词共用一个时间窗，词内字母 start / end 完全相同。
+                for character in normalized {
+                    characters.append(
+                        AsrCharacter(character: character, start: token.start, end: tokenEnd)
+                    )
+                }
             }
         }
         return characters
+    }
+
+    /// 该字符是否属于「按字推进」的音节文字（Han / Hiragana / Katakana / Hangul）。
+    ///
+    /// 不用「是否非 ASCII」判据：西里尔 / 希腊是拉丁式字母（按字跳只剩半音节），泰文 / 阿拉伯文
+    /// 是连写文字（词内没有「一字一亮」）；只有一音节一字的文字才逐字点亮。也用不了 script
+    /// 属性：Swift 的 `Unicode.Scalar.Properties` 不暴露它（无 `Unicode.Script`，实测编不过）。
+    /// 故用 `isIdeographic`（Han 派生属性，含 〇 等，自动覆盖 CJK 扩展区）+ 音节文字 block 区间。
+    static func isSyllabicScript(_ character: Character) -> Bool {
+        character.unicodeScalars.contains(where: { scalar in
+            if scalar.properties.isIdeographic { return true }
+            switch scalar.value {
+            case 0x3040 ... 0x309F, // Hiragana
+                 0x30A0 ... 0x30FF, // Katakana
+                 0x31F0 ... 0x31FF, // Katakana Phonetic Extensions
+                 0xFF66 ... 0xFF9F, // Halfwidth Katakana（含浊点）
+                 0x1B000 ... 0x1B16F, // Kana Supplement / Extended-A
+                 0x1100 ... 0x11FF, // Hangul Jamo
+                 0x3130 ... 0x318F, // Hangul Compatibility Jamo
+                 0xA960 ... 0xA97F, // Hangul Jamo Extended-A
+                 0xAC00 ... 0xD7AF, // Hangul Syllables
+                 0xD7B0 ... 0xD7FF, // Hangul Jamo Extended-B
+                 0xFFA0 ... 0xFFDC: // Halfwidth Hangul
+                return true
+            default:
+                return false
+            }
+        })
     }
 
     // MARK: - 先验窄带

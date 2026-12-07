@@ -3,6 +3,7 @@
 //  TingFi
 //
 //  卡拉OK逐字高亮的共享文本视图（iOS + macOS）。
+//  粒度复用对齐层的逐字时间：中文 / 日文 / 韩文按字，拉丁等按词（整词同时点亮）。
 //
 //  v1 = 「按字跳变」：沿用播放页已有的 0.25s currentTime 刷新，不新开定时器；
 //  当前行只在填充字数变化时才重建 AttributedString（EquatableView 短路，

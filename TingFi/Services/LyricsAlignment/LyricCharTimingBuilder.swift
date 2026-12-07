@@ -7,6 +7,12 @@
 //
 //  与 row 级结果零耦合：调用方传入已定稿的 [lineStart, lineEnd]，本文件只负责行内分配。
 //
+//  粒度：中文 / 日文 / 韩文按字推进；拉丁等拼音文字按词推进 —— 同一个单词的所有字母
+//  start / end 完全相同（整词同刻点亮），因此**允许字符之间时间窗重叠**。
+//  `end` 的唯一用途是给「未命中字符」算插值缺口（上一个命中 end → 下一个命中 start），
+//  重叠不影响该计算；渲染只读 `start`（`LyricKaraokeProgress.filledCount`），从不读 end。
+//  所以收口只要求 start 单调不减、end >= start + 0.01，不要求严格不重叠。
+//
 
 import Foundation
 
@@ -28,6 +34,7 @@ enum LyricCharTimingBuilder {
     /// 2. 行内未命中的字符在左右最近命中之间线性插值，行首/行尾缺口向行边界收敛；
     /// 3. 整行无命中（isInterpolated）时在最终 [start,end] 内按字符数等分；
     /// 4. 结果全部落在行内、start 单调不减、end > start（≥ 0.01s）；
+    ///    同一单词的字母共用同一 [start,end] 是正常输出，不强行摊开；
     /// 5. count == 有效字符数；无有效字符、或行时长 < 0.01s（结尾被截成 0 时长）给 nil。
     static func timings(
         characterCount: Int,
@@ -92,19 +99,19 @@ enum LyricCharTimingBuilder {
         }
 
         // 收口：夹在行内、start 单调不减、end > start。
-        let latestStart = lineEnd - minCharDuration
+        // 只压 start（不参考上一字符的 end）—— 按词推进时同词字母共用同一时间窗，
+        // 用 previousEnd 收口会把它们按 0.01s/字母摊开，正好抵消「整词同时点亮」。
+        let latestStart = max(lineEnd - minCharDuration, lineStart)
         var timings: [LyricCharTiming] = []
         timings.reserveCapacity(characterCount)
         var previousStart = lineStart
-        var previousEnd = lineStart
         for offset in 0 ..< characterCount {
-            let desiredStart = starts[offset] ?? lineStart
-            let start = min(max(desiredStart, previousStart, previousEnd), latestStart)
+            let desiredStart = starts[offset] ?? previousStart
+            let start = min(max(desiredStart, previousStart), latestStart)
             let desiredEnd = ends[offset] ?? (start + minCharDuration)
             let end = min(max(desiredEnd, start + minCharDuration), lineEnd)
             timings.append(LyricCharTiming(start: start, end: end))
             previousStart = start
-            previousEnd = end
         }
         return timings
     }
