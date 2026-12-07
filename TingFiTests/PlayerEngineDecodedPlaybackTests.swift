@@ -464,7 +464,7 @@ struct PlayerEngineDecodedPlaybackTests {
         #expect(deps.calls == ["ensureEngine", "stopDecks", "startBackground", "playNode"])
         #expect(engine.seekTimeOffset == 3)
         #expect(engine.nodeTimelineStartSampleTime == 0)
-        await settleStable(sink)
+        await settleStable(sink, expected: 76)
         // 3s 起播（132_300 帧）→ 剩 308_700 帧：75 块 4096 + 尾块 1500 = 76 块。
         let scheduledFrames = sink.buffers.reduce(AVAudioFramePosition(0)) {
             $0 + AVAudioFramePosition($1.frameLength)
@@ -564,7 +564,7 @@ struct PlayerEngineDecodedPlaybackTests {
         #expect(deps.count("startBackground") >= 1)
         #expect(deps.count("nowPlaying") == 1)
         #expect(deps.count("widget") == 1)
-        await settleStable(sink)
+        await settleStable(sink, expected: 54)
         // 5s 起播（220_500 帧）→ 剩 220_500 帧：53 块 4096 + 尾块 3412 = 54 块。
         let scheduledFrames = sink.buffers.reduce(AVAudioFramePosition(0)) {
             $0 + AVAudioFramePosition($1.frameLength)
@@ -917,20 +917,11 @@ private extension PlayerEngineDecodedPlaybackTests {
         }
     }
 
-    /// 等到 sink 不再新增排段（连续 50 次让步无变化）——用于需要断言「最终总块数」的用例。
-    func settleStable(_ sink: RecordingBufferSink, maxYields: Int = 6000) async {
-        var lastCount = -1
-        var stableRounds = 0
+    /// 等到 sink 排段数达到 expected（每次让步推进一次 actor hop），上限后返回由断言报实际值。
+    func settleStable(_ sink: RecordingBufferSink, expected: Int, maxYields: Int = 6000) async {
         for _ in 0 ..< maxYields {
             await Task.yield()
-            let count = sink.buffers.count
-            if count == lastCount {
-                stableRounds += 1
-                if stableRounds >= 50 { return }
-            } else {
-                stableRounds = 0
-                lastCount = count
-            }
+            if sink.buffers.count >= expected { return }
         }
     }
 }
