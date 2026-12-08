@@ -70,6 +70,9 @@ struct PlayerView: View {
     @State var showLyricsSheet = false
     /// 分片：跨文件可见（原 private）
     @State var showLyricsSearch = false
+    /// 自制歌词页的曲目 + 呈现开关（Track 的 Identifiable 只在 Mac 侧声明，iOS 用显式 bool 驱动）
+    @State private var lyricsDraftTrack: Track?
+    @State private var showsLyricsDraft = false
     /// 分片：跨文件可见（原 private）
     @State var currentLyrics: Lyrics?
     /// 分片：跨文件可见（原 private）
@@ -184,6 +187,15 @@ struct PlayerView: View {
                             // 恢复自动：重新走自动链路加载
                             loadLyrics()
                         }
+                    },
+                    onCreateLyrics: {
+                        // 搜索页是 ZStack 浮层（不是 sheet）：先收起它，再把草稿页挂到本页宿主，
+                        // 避免「浮层底下还压着搜索页」。保存回调统一走 loadLyrics。
+                        lyricsDraftTrack = currentTrack
+                        withAnimation(.easeOut(duration: 0.26)) {
+                            showLyricsSearch = false
+                        }
+                        showsLyricsDraft = true
                     }
                 )
                 .transition(.asymmetric(
@@ -323,6 +335,12 @@ struct PlayerView: View {
             }
             .sheet(isPresented: $showQueueSheet) {
                 queueSheet
+            }
+            // 自制歌词页：挂在播放页宿主（与歌词页内的自制入口同一份 sheet）
+            .sheet(isPresented: $showsLyricsDraft) {
+                if let lyricsDraftTrack {
+                    LyricsDraftSheet(track: lyricsDraftTrack, onSaved: { loadLyrics() })
+                }
             }
             // 对齐进度 sheet 的第二个宿主：播放页在 fullScreenCover 里，根视图（ContentView）
             // 上的 sheet 无法在 cover 之上 present（2026-11-19 修复：点了完全没反应）。

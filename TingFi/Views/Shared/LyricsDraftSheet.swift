@@ -300,3 +300,66 @@ struct LyricsDraftSheet: View {
         dismiss()
     }
 }
+
+// MARK: - 入口
+
+/// 「自制歌词」入口的可见判据（纯逻辑，双端共用；单测见 `LyricsCreateEntryTests`）。
+///
+/// 入口三处：歌词搜索页常驻行（双端）、无歌词空态按钮（双端）、Mac 极矮面板紧凑按钮。
+/// 一律只在宿主提供了回调时出现；空态还要限定「无歌词」（纯音乐 / 加载中不给自制入口）。
+enum LyricsCreateEntry {
+    /// 歌词搜索页常驻入口：宿主提供回调就显示——**有没有手动歌词都一样**，
+    /// 因为它同时是「编辑 / 替换自制歌词」的入口。
+    static func showsSearchPageEntry(hasHandler: Bool) -> Bool {
+        hasHandler
+    }
+
+    /// 空态入口：仅「无歌词」态 + 宿主提供回调时显示。
+    static func showsEmptyStateEntry(isNotFound: Bool, hasHandler: Bool) -> Bool {
+        isNotFound && hasHandler
+    }
+}
+
+/// 歌词页「胶囊按钮」视觉（毛玻璃胶囊 + 主题色描边）：回到当前行 / 自制歌词入口共用同一实现。
+struct LyricsCapsuleButtonChrome: ViewModifier {
+    @Environment(\.appAccentColor) private var accentColor
+    /// 紧凑档（Mac 极矮面板 < 200pt）：字号与内边距降一档。
+    var compact: Bool = false
+
+    func body(content: Content) -> some View {
+        content
+            .font(.system(size: compact ? DesignTokens.font12 : DesignTokens.font13, weight: .semibold))
+            .padding(.horizontal, compact ? DesignTokens.space10 : DesignTokens.space16)
+            .padding(.vertical, compact ? DesignTokens.space4 : DesignTokens.space8)
+            .background(Capsule().fill(.ultraThinMaterial))
+            .overlay(Capsule().stroke(accentColor.opacity(0.35), lineWidth: 1))
+            .foregroundColor(accentColor)
+    }
+}
+
+extension View {
+    /// 歌词页胶囊按钮视觉；见 `LyricsCapsuleButtonChrome`。
+    func lyricsCapsuleButtonChrome(compact: Bool = false) -> some View {
+        modifier(LyricsCapsuleButtonChrome(compact: compact))
+    }
+}
+
+/// 「自制歌词」入口按钮（搜索页常驻行 / 无歌词空态 / Mac 极矮面板共用同一视觉：
+/// 沿用既有空态按钮的胶囊样式，不另造视觉）。
+struct LyricsCreateEntryButton: View {
+    let action: () -> Void
+    /// 紧凑档（Mac 极矮面板 < 200pt）：字号与内边距降一档，保住 < 200 的布局高度假设。
+    var compact: Bool = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: DesignTokens.space4) {
+                Image(systemName: "square.and.pencil")
+                Text("lyrics.generate.action".localized)
+            }
+            .lyricsCapsuleButtonChrome(compact: compact)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("lyrics.generate.action".localized)
+    }
+}

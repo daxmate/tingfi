@@ -98,6 +98,9 @@ struct MacPlayerView: View {
     @State private var lyricsSearchTrack: Track?
     /// 自制歌词 sheet（生成 / 粘贴草稿）；同样由 item 非空驱动
     @State private var lyricsDraftTrack: Track?
+    /// 从歌词搜索页点「自制歌词」时先记下曲目：等搜索 sheet 真正收起（onDismiss）再开草稿，
+    /// 同一帧里「关一个、开一个」会被 SwiftUI 忽略其一（表现为点了没反应）
+    @State private var pendingDraftTrack: Track?
     /// 播放队列面板（B 组队列排序持久化：可拖排/删除/点行跳转，重排即持久化）
     /// 分片：跨文件可见（原 private）
     @State var showQueuePanel = false
@@ -234,7 +237,15 @@ struct MacPlayerView: View {
         }
         // 歌词搜索 sheet 由 item 非空驱动：present 瞬间读 player.currentTrack 可能为 nil ⇒ 空 sheet（白框）。
         // sheet 关闭时 SwiftUI 把 item 置 nil，同一首歌也能再次弹出。
-        .sheet(item: $lyricsSearchTrack) { track in
+        .sheet(
+            item: $lyricsSearchTrack,
+            onDismiss: {
+                // 搜索页里点了「自制歌词」：收起动画结束后再开草稿页（同帧切换会被吞掉）
+                guard let pending = pendingDraftTrack else { return }
+                pendingDraftTrack = nil
+                lyricsDraftTrack = pending
+            }
+        ) { track in
             MacLyricsSearchView(
                 track: track,
                 onClose: { lyricsSearchTrack = nil },
@@ -242,6 +253,10 @@ struct MacPlayerView: View {
                     // 应用搜索结果：更新歌词显示 + 跟唱行注入（nil = 恢复自动）
                     lyrics = newLyrics
                     karaoke.setLyrics(newLyrics?.syncedLyrics ?? [])
+                },
+                onCreateLyrics: {
+                    pendingDraftTrack = track
+                    lyricsSearchTrack = nil
                 }
             )
         }

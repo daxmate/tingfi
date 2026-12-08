@@ -502,12 +502,7 @@ extension LyricsView {
                 Image(systemName: "arrow.down.to.line.compact")
                 Text(Localized.backToCurrentLine)
             }
-            .font(.system(size: DesignTokens.font13, weight: .semibold))
-            .padding(.horizontal, DesignTokens.space16)
-            .padding(.vertical, DesignTokens.space8)
-            .background(Capsule().fill(.ultraThinMaterial))
-            .overlay(Capsule().stroke(accentColor.opacity(0.35), lineWidth: 1))
-            .foregroundColor(accentColor)
+            .lyricsCapsuleButtonChrome()
         }
         .buttonStyle(.plain)
     }

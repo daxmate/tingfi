@@ -18,6 +18,8 @@ struct MacLyricsSearchView: View {
     let onClose: () -> Void
     /// 应用搜索结果（选中候选）或恢复自动（nil）；由外层负责刷新歌词显示
     let onApply: (Lyrics?) -> Void
+    /// 「自制歌词」入口（页面常驻行）；nil = 不显示（既有调用点保持原样可编译）
+    let onCreateLyrics: (() -> Void)?
 
     @State private var searchTitle: String
     @State private var searchArtist: String
@@ -35,11 +37,13 @@ struct MacLyricsSearchView: View {
     init(
         track: Track,
         onClose: @escaping () -> Void,
-        onApply: @escaping (Lyrics?) -> Void
+        onApply: @escaping (Lyrics?) -> Void,
+        onCreateLyrics: (() -> Void)? = nil
     ) {
         self.track = track
         self.onClose = onClose
         self.onApply = onApply
+        self.onCreateLyrics = onCreateLyrics
         _searchTitle = State(initialValue: track.title)
         // 歌手名预填在 onAppear 的 Task 里异步读（对齐 iOS，避免 init 阻塞）
         _searchArtist = State(initialValue: "")
@@ -49,6 +53,10 @@ struct MacLyricsSearchView: View {
         VStack(spacing: DesignTokens.space0) {
             header
             searchBar
+                .padding(.horizontal, DesignTokens.space20)
+                .padding(.top, DesignTokens.space8)
+
+            createLyricsRow
                 .padding(.horizontal, DesignTokens.space20)
                 .padding(.top, DesignTokens.space8)
 
@@ -169,6 +177,21 @@ struct MacLyricsSearchView: View {
             .disabled(searching)
             .opacity(searching ? 0.5 : 1)
             .help("lyrics_search_button".localized)
+        }
+    }
+
+    // MARK: - Create Lyrics Entry
+
+    /// 常驻「自制歌词」入口：搜索栏下方；有手动歌词时同样显示（它就是编辑 / 替换入口）。
+    @ViewBuilder
+    private var createLyricsRow: some View {
+        if LyricsCreateEntry.showsSearchPageEntry(hasHandler: onCreateLyrics != nil),
+           let onCreateLyrics {
+            HStack(spacing: DesignTokens.space0) {
+                LyricsCreateEntryButton(action: onCreateLyrics)
+                Spacer(minLength: DesignTokens.space0)
+            }
+            .help("lyrics.generate.action".localized)
         }
     }
 

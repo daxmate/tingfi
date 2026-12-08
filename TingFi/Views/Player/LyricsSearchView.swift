@@ -18,6 +18,8 @@ struct LyricsSearchView: View {
     let onClose: () -> Void
     /// 应用搜索结果（选中候选）或恢复自动（nil）；由外层负责刷新歌词显示
     let onApply: (Lyrics?) -> Void
+    /// 「自制歌词」入口（页面常驻行）；nil = 不显示（既有调用点保持原样可编译）
+    let onCreateLyrics: (() -> Void)?
 
     @State private var searchTitle: String
     @State private var searchArtist: String
@@ -36,11 +38,13 @@ struct LyricsSearchView: View {
     init(
         track: Track,
         onClose: @escaping () -> Void,
-        onApply: @escaping (Lyrics?) -> Void
+        onApply: @escaping (Lyrics?) -> Void,
+        onCreateLyrics: (() -> Void)? = nil
     ) {
         self.track = track
         self.onClose = onClose
         self.onApply = onApply
+        self.onCreateLyrics = onCreateLyrics
         // 显示值≠查询值：这里是发给网易云/lrclib 的查询串（按 UI 语言转字形会降低命中率），保持原文
         _searchTitle = State(initialValue: track.title)
         // 歌手名预填原本在 init 内同步 DB 读（阻塞初始化），改到 onAppear 的 Task 里
@@ -52,6 +56,10 @@ struct LyricsSearchView: View {
             VStack(spacing: DesignTokens.space0) {
                 header
                 searchBar
+                    .padding(.horizontal, DesignTokens.space20)
+                    .padding(.top, DesignTokens.space8)
+
+                createLyricsRow
                     .padding(.horizontal, DesignTokens.space20)
                     .padding(.top, DesignTokens.space8)
 
@@ -221,6 +229,20 @@ struct LyricsSearchView: View {
                 .disabled(searching)
                 .opacity(searching ? 0.5 : 1)
                 .accessibilityLabel(NSLocalizedString("lyrics_search_button", value: "Search", comment: ""))
+            }
+        }
+    }
+
+    // MARK: - Create Lyrics Entry
+
+    /// 常驻「自制歌词」入口：搜索栏下方；有手动歌词时同样显示（它就是编辑 / 替换入口）。
+    @ViewBuilder
+    private var createLyricsRow: some View {
+        if LyricsCreateEntry.showsSearchPageEntry(hasHandler: onCreateLyrics != nil),
+           let onCreateLyrics {
+            HStack(spacing: DesignTokens.space0) {
+                LyricsCreateEntryButton(action: onCreateLyrics)
+                Spacer(minLength: DesignTokens.space0)
             }
         }
     }

@@ -19,7 +19,7 @@ extension MacLyricsView {
             let height = geometry.size.height
             Group {
                 if height < 200 {
-                    // 极矮面板（最小 140pt）：只留图标 + 标题，不套卡片，保证不裁切
+                    // 极矮面板（最小 140pt）：图标 + 标题 + （无歌词时）紧凑自制入口，不套卡片，保证不裁切
                     VStack(spacing: DesignTokens.space8) {
                         emptyIcon(kind, size: 28)
                         Text(kind.title)
@@ -27,7 +27,16 @@ extension MacLyricsView {
                             .fontWeight(.semibold)
                             .foregroundColor(.primary)
                             .multilineTextAlignment(.center)
+
+                        // 极矮档同样给入口：用户实测默认小面板根本看不到自制歌词入口
+                        if LyricsCreateEntry.showsEmptyStateEntry(
+                            isNotFound: kind == .notFound,
+                            hasHandler: onCreateLyrics != nil
+                        ), let onCreateLyrics {
+                            LyricsCreateEntryButton(action: onCreateLyrics, compact: true)
+                        }
                     }
+                    .padding(.horizontal, DesignTokens.space8)
                 } else {
                     emptyCard(kind, compact: height < 340)
                 }
@@ -65,22 +74,13 @@ extension MacLyricsView {
                         .multilineTextAlignment(.center)
                 }
 
-                // 网上没有歌词时的自制入口（极窄档 < 200pt 不加，保持布局）
-                if kind == .notFound, let onCreateLyrics {
-                    Button(action: onCreateLyrics) {
-                        HStack(spacing: DesignTokens.space4) {
-                            Image(systemName: "square.and.pencil")
-                            Text("lyrics.generate.action".localized)
-                        }
-                        .font(.system(size: DesignTokens.font13, weight: .semibold))
-                        .padding(.horizontal, DesignTokens.space16)
-                        .padding(.vertical, DesignTokens.space8)
-                        .background(Capsule().fill(.ultraThinMaterial))
-                        .overlay(Capsule().stroke(appAccentColor.opacity(0.35), lineWidth: 1))
-                        .foregroundColor(appAccentColor)
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, DesignTokens.space4)
+                // 网上没有歌词时的自制入口（< 200pt 的极矮档有单独的紧凑版，见 emptyState）
+                if LyricsCreateEntry.showsEmptyStateEntry(
+                    isNotFound: kind == .notFound,
+                    hasHandler: onCreateLyrics != nil
+                ), let onCreateLyrics {
+                    LyricsCreateEntryButton(action: onCreateLyrics)
+                        .padding(.top, DesignTokens.space4)
                 }
             }
         }
