@@ -75,10 +75,12 @@ class ShareViewController: SLComposeServiceViewController {
     }
 
     /// 分享扩展接收的音频扩展名，与主 App `LibraryAudioFormats.allSupported` 一致
-    /// （mp3 / flac / m4a / wav / ogg / aac / opus / dsf / dff）。
+    /// （mp3 / flac / m4a / wav / ogg / aac / opus / dsf / dff / ape）。
     /// 白名单只在这里声明一次，文件夹递归扫描与单文件判定共用。
+    /// ape 自 2026-12-09 补入：主 App 白名单随 CUE 分轨放开，分享扩展需同步，
+    /// 否则整轨 ape 无法从「分享」进曲库（B2 遗留项）。
     private static let sharedAudioExtensions = [
-        "mp3", "flac", "m4a", "wav", "ogg", "aac", "opus", "dsf", "dff",
+        "mp3", "flac", "m4a", "wav", "ogg", "aac", "opus", "dsf", "dff", "ape",
     ]
 
     /// 音频类型标识符：按 UTType 解析，不做文件名字符串比对。

@@ -9,7 +9,9 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<!-- 系统未内置的音频容器：声明为 public.audio 子类型，`UTType(filenameExtension:)` 才能解析出类型标识符，
-	     单个 ogg / opus / dsf / dff 文件才匹配得到（文件夹内仍按扩展名扫描）。 -->
+	     单个 ogg / opus / dsf / dff / ape 文件才匹配得到（文件夹内仍按扩展名扫描）。
+	     ape 由 B2 放开主 App 白名单后补入（2026-12-09）：实测本机 `UTType(filenameExtension: "ape")`
+	     落到 dyn.* 动态类型且 **不 conform public.audio**，不声明就收不到分享项。 -->
 	<key>UTImportedTypeDeclarations</key>
 	<array>
 		<dict>
@@ -61,6 +63,23 @@
 				<key>public.filename-extension</key>
 				<array>
 					<string>dsf</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>public.monkeys-audio</string>
+			<key>UTTypeDescription</key>
+			<string>Monkey's Audio</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.audio</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>ape</string>
 				</array>
 			</dict>
 		</dict>
