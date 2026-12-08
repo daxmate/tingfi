@@ -58,7 +58,11 @@ struct TrackContentHashTests {
         replaygain_source TEXT,
         replaygain_analysis_state TEXT,
         replaygain_analyzed_at INTEGER,
-        replaygain_album_analysis_at INTEGER
+        replaygain_album_analysis_at INTEGER,
+        cue_source_path TEXT,
+        cue_track_no INTEGER,
+        start_offset REAL,
+        end_offset REAL
     )
     """
 

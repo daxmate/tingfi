@@ -54,6 +54,8 @@ class PlaybackRouter {
             return ("DSD", "DSD")
         case "dff":
             return ("DSDIFF", "DSD")
+        case "ape":
+            return ("APE", nil)
         default:
             return ("Unknown", nil)
         }

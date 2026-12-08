@@ -29,8 +29,10 @@
         /// B1b 必须补 pause/resume 语义：暂停时停止补排、恢复时按已播位置重排
         /// （当前实现假定一次连续播放，暂停即整段停止）。
         @discardableResult
+        /// - Parameter playSeconds: 本次要播的秒数（CUE 虚拟曲目的窗口长度）；nil = 播到源末尾。
         func scheduleDecoded(
             start: TimeInterval,
+            playSeconds: TimeInterval? = nil,
             source: DecodedTrackSource,
             completion: (@Sendable (Bool) -> Void)? = nil
         ) -> Bool {
@@ -46,6 +48,7 @@
             let pump = DecodedPlaybackPump(
                 sink: sink,
                 source: source,
+                playSeconds: playSeconds,
                 isPipelineValid: { [weak self] in
                     guard let self else { return false }
                     return self.scheduleGeneration.canCommit(generation, isCancelled: false)

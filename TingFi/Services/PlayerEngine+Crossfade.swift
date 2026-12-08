@@ -118,6 +118,11 @@ extension PlayerEngine {
             let candidate = (track: next, index: nextIndex, file: nextFile, plan: plan)
         #endif
         guard candidate.plan.actualFadeSeconds > 0 else { return false }
+        // CUE 虚拟曲目不做淡化（同文件两段会重叠加播；入曲 deck 按 0 帧起排会播错位置）。
+        guard !CrossfadePolicy.suppressForCue(current: currentTrack, next: candidate.track) else {
+            AppLog.info(.general, "ℹ️ CUE 虚拟曲目：跳过交叉淡化，走普通切换")
+            return false
+        }
 
         let input = crossfadeEligibilityInput(
             track: candidate.track,
@@ -530,6 +535,10 @@ extension PlayerEngine {
         }
 
         let target = playbackQueue[targetIndex]
+        guard !CrossfadePolicy.suppressForCue(current: currentTrack, next: target) else {
+            AppLog.info(.general, "ℹ️ CUE 虚拟曲目：跳过手动交叉淡化，走普通切换")
+            return false
+        }
         let remaining = max(0, duration - currentTimeForCurrentNativeFile())
         let plan = CrossfadePolicy.manualFade(remainingSeconds: remaining)
         guard plan.actualFadeSeconds > 0 else { return false }

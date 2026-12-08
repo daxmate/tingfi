@@ -86,6 +86,7 @@
     protocol PlaybackEngineHandoffServing: AnyObject {
         func sfbLoadAndPlay(url: URL) async throws
         func sfbStop()
+        func sfbSeek(to time: TimeInterval) throws
         var sfbDuration: TimeInterval { get }
         var sfbIsPlaying: Bool { get }
         func configureAudioSession(for format: AVAudioFormat) async
@@ -99,6 +100,10 @@
         }
 
         func sfbStop() { sfbAudioManager.stop() }
+
+        func sfbSeek(to time: TimeInterval) throws {
+            try sfbAudioManager.seek(to: time)
+        }
 
         var sfbDuration: TimeInterval { sfbAudioManager.duration }
         var sfbIsPlaying: Bool { sfbAudioManager.isPlaying }
@@ -308,8 +313,15 @@
 
                         // Note: SFBAudioEngine now handles its own native EQ setup
 
-                        // Sync duration from SFB engine
-                        duration = (engineHandoffSeam ?? self).sfbDuration
+                        // Sync duration from SFB engine（CUE 虚拟曲目按窗口长度对外）。
+                        let sfbFileDuration = (engineHandoffSeam ?? self).sfbDuration
+                        duration = applyCueDuration(for: track, fileDuration: sfbFileDuration)
+                        if let window = cueWindow(for: track) {
+                            // SFB 不支持段长控制：载入后先 seek 到窗口起点，到终点由
+                            // 播放计时器判定「一曲结束」（与既有 SFB 曲终判定同一路径）。
+                            try (engineHandoffSeam ?? self).sfbSeek(to: window.start)
+                            playbackTime = 0
+                        }
                         isPlaying = (engineHandoffSeam ?? self).sfbIsPlaying
                         AppLog.info(.general, "🔄 PlayerEngine duration synced from SFBAudioEngine: \(duration)s")
 
@@ -342,7 +354,10 @@
                         throw PlayerError.invalidAudioFile
                     }
 
-                    duration = Double(audioFile.length) / audioFile.processingFormat.sampleRate
+                    duration = applyCueDuration(
+                        for: track,
+                        fileDuration: Double(audioFile.length) / audioFile.processingFormat.sampleRate
+                    )
                 case .decodedSFB:
                     usingSFBEngine = false
                     // 解码路由不写 audioFile（它与 decodedSource 互斥）：清掉上一首的残留，
@@ -355,7 +370,7 @@
                     guard isCurrentLoad(generation) else { return false }
                     decodedSource = prepared.source
                     decodedTargetFormat = prepared.format
-                    duration = prepared.duration
+                    duration = applyCueDuration(for: track, fileDuration: prepared.duration)
                 }
 
                 guard isCurrentLoad(generation) else { return false }

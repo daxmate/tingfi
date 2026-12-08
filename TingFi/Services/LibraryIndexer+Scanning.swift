@@ -70,8 +70,11 @@ extension LibraryIndexer {
 
         do {
             let musicFiles = try await findMusicFiles(in: musicDirectory, recursive: false)
+            // CUE 分轨：被 cue 引用的整轨文件不按单曲入库（只出 cue 展开的虚拟曲目）。
+            let cuePlan = await cueScanPlan(in: musicDirectory, recursive: false)
+            let filesToIndex = CueLibraryScanner.audioFilesToIndex(musicFiles, excluding: cuePlan)
 
-            let totalFiles = musicFiles.count
+            let totalFiles = filesToIndex.count
 
             // Same bounded-concurrency treatment as the macOS scan so first
             // runs don't serialize every file behind the main actor.
@@ -81,7 +84,7 @@ extension LibraryIndexer {
 
             await withTaskGroup(of: Void.self) { group in
                 while nextIndex < min(maxConcurrentFiles, totalFiles) {
-                    let url = musicFiles[nextIndex]
+                    let url = filesToIndex[nextIndex]
                     group.addTask { [weak self] in await self?.indexFile(url) }
                     nextIndex += 1
                 }
@@ -99,7 +102,7 @@ extension LibraryIndexer {
                     }
 
                     if nextIndex < totalFiles {
-                        let url = musicFiles[nextIndex]
+                        let url = filesToIndex[nextIndex]
                         group.addTask { [weak self] in await self?.indexFile(url) }
                         nextIndex += 1
                     }
@@ -108,6 +111,9 @@ extension LibraryIndexer {
 
             // Only a current scan may finalize.
             guard generation == indexingGeneration else { return }
+            // cue 展开写库（必须先于 reconcile：整轨单曲行由这里接管后清理）。
+            await indexCueSheets(cuePlan)
+            await pruneVanishedCueTracks(scannedRoots: rootExists ? [musicDirectory] : [])
             await FileCleanupManager.shared.reconcileMissingFiles(in: rootExists ? [musicDirectory] : [])
             postPendingLibraryRefresh()
 
@@ -193,6 +199,9 @@ extension LibraryIndexer {
                 AppLog.info(.general, "📁 macOS found \(totalFiles) music files")
                 MacScanLogger.log("total files: \(totalFiles)")
 
+                // CUE 分轨：被 cue 引用的整轨文件不按单曲入库（只出 cue 展开的虚拟曲目）。
+                let cuePlan = await cueScanPlan(inFolders: folders)
+
                 // iCloud Drive dataless（云端未下载）本轮不 parse：无 iCloud
                 // entitlement 时 startDownloadingUbiquitousItem 无效（2026-09-02
                 // 实测），等待会让索引卡死。只索引已本地化文件；云端文件由用户
@@ -204,12 +213,14 @@ extension LibraryIndexer {
                     await Self.partitionLocalFiles(filesForPartition)
                 }.value
                 musicFiles = localFiles
+                let filesToIndex = CueLibraryScanner.audioFilesToIndex(musicFiles, excluding: cuePlan)
                 if skippedDataless > 0 {
                     MacScanLogger.log("skipped dataless (cloud not downloaded): \(skippedDataless)")
                     AppLog.warn(.general, "⏭️ Skipping \(skippedDataless) dataless iCloud files (not downloaded locally)")
                 }
 
-                guard !musicFiles.isEmpty else {
+                // 只有 cue 曲目、没有独立单曲文件时也要继续（cue 仍需展开写库）。
+                guard !filesToIndex.isEmpty || !cuePlan.sheets.isEmpty else {
                     // 全为云端未下载：不 reconcile（避免误删本地入列曲目）
                     guard generation == indexingGeneration else { return }
                     markScanEnded()
@@ -219,22 +230,21 @@ extension LibraryIndexer {
                 }
 
                 await MainActor.run {
-                    queuedFiles = musicFiles.map { $0.lastPathComponent }
+                    queuedFiles = filesToIndex.map { $0.lastPathComponent }
                     currentlyProcessing = ""
                 }
 
-                let allFileNames = musicFiles.map { $0.lastPathComponent }
-                // 进度以分区后实际处理数为准：totalFiles 是全量（含 dataless），
-                // 用它做 musicFiles 下标会数组越界 fatal error——2026-09-02
-                // 主线程卡死根因（sample 定位 Array.subscript → assertionFailure）
-                let processTotal = musicFiles.count
+                let allFileNames = filesToIndex.map { $0.lastPathComponent }
+                // 进度以分区后实际处理数为准：totalFiles 是全量（含 dataless / cue 整轨），
+                // 用它做下标会数组越界 fatal error——2026-09-02 主线程卡死根因。
+                let processTotal = filesToIndex.count
                 let maxConcurrentFiles = 6
                 var completedCount = 0
                 var nextIndex = 0
 
                 await withTaskGroup(of: Void.self) { group in
                     while nextIndex < min(maxConcurrentFiles, processTotal) {
-                        let url = musicFiles[nextIndex]
+                        let url = filesToIndex[nextIndex]
                         group.addTask { [weak self] in await self?.indexFile(url) }
                         nextIndex += 1
                     }
@@ -254,7 +264,7 @@ extension LibraryIndexer {
                         }
 
                         if nextIndex < processTotal {
-                            let url = musicFiles[nextIndex]
+                            let url = filesToIndex[nextIndex]
                             group.addTask { [weak self] in await self?.indexFile(url) }
                             nextIndex += 1
                         }
@@ -267,6 +277,9 @@ extension LibraryIndexer {
                 }
 
                 guard generation == indexingGeneration else { return }
+                // cue 展开写库（必须先于 reconcile：整轨单曲行由这里接管后清理）。
+                await indexCueSheets(cuePlan)
+                await pruneVanishedCueTracks(scannedRoots: folders)
                 await FileCleanupManager.shared.reconcileMissingFiles(in: folders)
                 postPendingLibraryRefresh()
 

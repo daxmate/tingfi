@@ -82,6 +82,10 @@ extension DatabaseManager {
             // 已含；老库在此补列。幂等：列已存在即跳过。
             try Self.addTrackReplayGainAnalysisColumnsIfNeeded(db)
 
+            // B2 CUE 分轨：虚拟曲目列（cue 来源 / 轨道号 / 起止偏移）。新库 createTables
+            // 已含；老库在此补列。全部可空 ⇒ 旧行原样保留（升级不丢数据）。
+            try Self.addTrackCueColumnsIfNeeded(db)
+
             // Migration: Add custom_cover_image_path column to playlist table
             do {
                 try db.execute(sql: "ALTER TABLE playlist ADD COLUMN custom_cover_image_path TEXT")

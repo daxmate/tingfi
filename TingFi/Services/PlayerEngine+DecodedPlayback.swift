@@ -128,7 +128,9 @@
             deps.audioGraph.ensureAudioEngineSetup(with: format)
             (queueSeam ?? self).cancelPendingCompletions()
             deps.audioGraph.stopAllCrossfadeDecks()
-            seekTimeOffset = position
+            // seekTimeOffset 恒为文件内绝对位置（CUE 虚拟曲目 = start + 曲目内时间）。
+            let filePosition = fileTime(forTrackTime: position, track: currentTrack)
+            seekTimeOffset = filePosition
             nodeTimelineStartSampleTime = 0
 
             if !deps.audioGraph.isAudioEngineRunning {
@@ -141,7 +143,8 @@
             }
 
             let generation = scheduleGeneration.current
-            let scheduled = scheduleDecoded(start: position, source: source) { [weak self] success in
+            let playSeconds = cueWindow(for: currentTrack)?.end.map { max(0, $0 - filePosition) }
+            let scheduled = scheduleDecoded(start: filePosition, playSeconds: playSeconds, source: source) { [weak self] success in
                 Task { @MainActor [weak self] in
                     guard let self, self.scheduleGeneration.isCurrent(generation) else { return }
                     self.handleDecodedPlaybackCompletion(success: success)
@@ -196,6 +199,7 @@
             guard let source = decodedSource, let format = decodedTargetFormat else { return }
             let wasPlaying = isPlaying
             let target = PlaybackPositionMath.clamp(time, duration: duration)
+            let fileTarget = fileTime(forTrackTime: target, track: currentTrack)
 
             let deps = transportDependencies
             if wasPlaying {
@@ -205,7 +209,7 @@
             }
 
             do {
-                try await source.seek(to: target)
+                try await source.seek(to: fileTarget)
             } catch {
                 AppLog.error(.general, "❌ 解码路由 seek 失败：\(error.localizedDescription)")
                 if wasPlaying {
@@ -224,7 +228,7 @@
                 return
             }
 
-            seekTimeOffset = target
+            seekTimeOffset = fileTarget
             playbackTime = target
             nodeTimelineStartSampleTime = 0
 
@@ -266,10 +270,15 @@
             }
 
             let relativeSampleTime = max(0, currentSampleTime - nodeTimelineStartSampleTime)
-            let clamped = PlaybackPositionMath.playbackSeconds(
+            // 先在文件内位置累计（不按曲目窗口 clamp），再换算成曲目内相对时间。
+            let fileTime = PlaybackPositionMath.playbackSeconds(
                 seekOffset: seekTimeOffset,
                 relativeSampleTime: relativeSampleTime,
                 sampleRate: sampleRate,
+                duration: .greatestFiniteMagnitude
+            )
+            let clamped = PlaybackPositionMath.clamp(
+                trackTime(forFileTime: fileTime, track: currentTrack),
                 duration: duration
             )
             // 中断诊断（2026-08-30）：引擎存活、sampleTime 有效时刷新实时位置缓存。

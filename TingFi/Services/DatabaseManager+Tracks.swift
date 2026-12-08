@@ -26,7 +26,10 @@ extension DatabaseManager {
         // 已存在（非 nil）不重算；文件缺失/读失败保持 nil，由惰性回填
         // （backfillTrackContentHashesIfNeeded）或下次入库补。哈希在写事务外
         // （audit 纪律：文件 IO 不进写事务）。
-        if trackToSave.contentHash == nil {
+        // CUE 虚拟曲目共享同一整轨文件：若按文件内容算指纹，同一 cue 的每首都会得到
+        // 同一个 content_hash（跨端身份键/对账会互相覆盖）。虚拟曲目的身份 = cue + 轨道号
+        // （stableId 已保证），故这里不算内容指纹。
+        if trackToSave.contentHash == nil, trackToSave.cueSourcePath == nil {
             trackToSave.contentHash = Self.contentHashIfFilePresent(atPath: trackToSave.path)
         }
         var savedTrack: Track?
@@ -54,7 +57,14 @@ extension DatabaseManager {
             // 2026-09-22：track.path 已成「存储形态」（iOS = 相对 Music 根）——
             // 标准化走 standardizedStoredPath（相对路径不得走 fileURL 标准化）。
             let normalizedPath = Self.standardizedStoredPath(trackToSave.path)
-            let duplicates = try Track.filter(Column("path") == normalizedPath && Column("stable_id") != trackToSave.stableId).fetchAll(db)
+            // CUE 虚拟曲目**共享同一文件路径**：按 path 去重只对普通单曲生效，
+            // 否则同一 cue 的第二首会把第一首删掉（B2）。整轨单曲行由扫描端
+            // 排除 / 剪枝，不靠这条兜底删除。
+            let duplicates = try Track
+                .filter(Column("path") == normalizedPath
+                    && Column("stable_id") != trackToSave.stableId
+                    && Column("cue_source_path") == nil)
+                .fetchAll(db)
             if !duplicates.isEmpty {
                 AppLog.warn(.db, "⚠️ Found \(duplicates.count) duplicate(s) for path: \(normalizedPath)")
                 for duplicate in duplicates {

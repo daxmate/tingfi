@@ -16,14 +16,15 @@ import Testing
 struct LibraryAudioFormatsTests {
     // MARK: - 默认全集
 
-    @Test("默认启用集 = 全部支持格式（9 种，含 DSD）")
+    @Test("默认启用集 = 全部支持格式（10 种，含 DSD 与 APE）")
     func defaultEnabledEqualsAllSupported() {
         #expect(LibraryAudioFormats.defaultEnabled == LibraryAudioFormats.allSupported)
-        #expect(LibraryAudioFormats.allSupported.count == 9)
+        #expect(LibraryAudioFormats.allSupported.count == 10)
         #expect(LibraryAudioFormats.allSupported.contains("mp3"))
         #expect(LibraryAudioFormats.allSupported.contains("flac"))
         #expect(LibraryAudioFormats.allSupported.contains("dsf"))
         #expect(LibraryAudioFormats.allSupported.contains("dff"))
+        #expect(LibraryAudioFormats.allSupported.contains("ape"))
     }
 
     @Test("allSupported 小写不带点（内部过滤用 pathExtension 比较）")

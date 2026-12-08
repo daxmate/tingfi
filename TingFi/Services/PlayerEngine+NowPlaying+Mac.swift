@@ -128,7 +128,8 @@
         private func updateMacPlaybackTime() async {
             // SFBAudioEngine timing: progress + end-of-track detection.
             if usingSFBEngine {
-                playbackTime = sfbAudioManager.currentTime
+                // CUE 虚拟曲目：SFB 报的是文件内时间，对外按曲目内相对时间。
+                playbackTime = trackTime(forFileTime: sfbAudioManager.currentTime, track: currentTrack)
                 playbackTimeUpdatedAt = Date()
 
                 if duration > 0, playbackTime >= duration {
@@ -178,7 +179,7 @@
 
         func nowPlayingElapsedTime() -> TimeInterval {
             if usingSFBEngine {
-                return sfbAudioManager.currentTime
+                return trackTime(forFileTime: sfbAudioManager.currentTime, track: currentTrack)
             }
             return playbackTime
         }

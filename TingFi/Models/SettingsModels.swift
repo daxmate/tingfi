@@ -7,12 +7,14 @@ import SwiftUI
 /// 曲库可收录的音频扩展名（单一事实源）。
 ///
 /// web 版（对齐对象）有 7 种（.mp3/.flac/.m4a/.wav/.ogg/.aac/.opus），但
-/// Swift 原生端播放引擎额外支持 Opus/OGG/DSD（SFBAudioEngine，macOS/iOS），
-/// 故收录全集为 9 种 = web 7 种 + dsf/dff。默认全选 = 与历史行为一致
+/// Swift 原生端播放引擎额外支持 Opus/OGG/DSD/APE（SFBAudioEngine，macOS/iOS），
+/// 故收录全集为 10 种 = web 7 种 + dsf/dff + ape。默认全选 = 与历史行为一致
 /// （2026-09-02 前硬编码过滤列表），用户可自行取消个别格式。
 enum LibraryAudioFormats {
     /// 全部受支持扩展名（小写、不带点），顺序即设置页 chips 显示顺序
-    static let allSupported: [String] = ["mp3", "flac", "m4a", "wav", "ogg", "aac", "opus", "dsf", "dff"]
+    /// ape（Monkey's Audio）自 2026-12-08 起收录：SFBAudioEngine 内置
+    /// CXXMonkeysAudio 解码（走解码路由），无需新依赖。
+    static let allSupported: [String] = ["mp3", "flac", "m4a", "wav", "ogg", "aac", "opus", "dsf", "dff", "ape"]
 
     /// 设置未配置（首次启动/旧数据）时的默认启用集 = 全部
     static let defaultEnabled: [String] = allSupported

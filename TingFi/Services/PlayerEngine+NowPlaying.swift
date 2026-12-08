@@ -201,7 +201,8 @@
         private func updatePlaybackTime() async {
             // Handle SFBAudioEngine timing
             if usingSFBEngine {
-                playbackTime = sfbAudioManager.currentTime
+                // CUE 虚拟曲目：SFB 报的是文件内时间，对外按曲目内相对时间。
+                playbackTime = trackTime(forFileTime: sfbAudioManager.currentTime, track: currentTrack)
                 playbackTimeUpdatedAt = Date()
 
                 // Check for completion
@@ -326,7 +327,7 @@
 
         func nowPlayingElapsedTime() -> TimeInterval {
             if usingSFBEngine {
-                return sfbAudioManager.currentTime
+                return trackTime(forFileTime: sfbAudioManager.currentTime, track: currentTrack)
             }
             return currentTimeForCurrentNativeFile()
         }

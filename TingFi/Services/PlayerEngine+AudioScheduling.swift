@@ -26,7 +26,12 @@
                 return false
             }
 
-            let remaining = file.length - startFrame
+            // CUE 虚拟曲目：到窗口终点就结束（不依赖文件 EOF）。
+            var remaining = file.length - startFrame
+            if let track, track.stableId == currentTrack?.stableId,
+               let endFrame = cueEndFrame(for: track, file: file) {
+                remaining = min(remaining, max(0, endFrame - startFrame))
+            }
             guard remaining > 0 else {
                 AppLog.error(.general, "❌ No remaining frames to schedule: startFrame=\(startFrame), length=\(file.length)")
                 return false
@@ -94,6 +99,9 @@
         }
 
         func preloadAndScheduleNextIfNeeded() {
+            // CUE 虚拟曲目：切曲要重新开文件并 seek 到窗口起点（不做同文件重开优化），
+            // 且 gapless 排段按文件 0 帧起排会播错位置 —— 一律不预排。
+            guard currentCueWindow == nil else { return }
             // 解码路由（B1b）不预排、不 gapless：等 B2 把解码源纳入淡化状态机。
             guard !usingSFBEngine,
                   decodedSource == nil,
@@ -455,14 +463,21 @@
 
         @discardableResult
         func scheduleSegment(from startFrame: AVAudioFramePosition, file: AVAudioFile, track: Track? = nil, trackIndex: Int? = nil) -> Bool {
+            // CUE 虚拟曲目：排段上限收到窗口终点（到点即「一曲结束」，不依赖文件 EOF）。
+            var effectiveLength = file.length
+            if let track, track.stableId == currentTrack?.stableId,
+               let endFrame = cueEndFrame(for: track, file: file) {
+                effectiveLength = min(effectiveLength, endFrame)
+            }
+
             // 决策上收：guard 链语义与 MacPlaybackGate.segmentPlan 一一对应（有单测锁定）。
             guard case let .success(remaining) = MacPlaybackGate.segmentPlan(
                 engineIsRunning: audioEngine.isRunning,
                 startFrame: startFrame,
-                fileLength: file.length,
+                fileLength: effectiveLength,
                 maxFrameCount: Int64(AVAudioFrameCount.max)
             ) else {
-                AppLog.error(.general, "❌ macOS scheduleSegment rejected (engine running=\(audioEngine.isRunning) start=\(startFrame) len=\(file.length))")
+                AppLog.error(.general, "❌ macOS scheduleSegment rejected (engine running=\(audioEngine.isRunning) start=\(startFrame) len=\(effectiveLength))")
                 return false
             }
 
@@ -521,8 +536,9 @@
             }
 
             let relativeSampleTime = max(0, currentSampleTime - nodeTimelineStartSampleTime)
-            let time = seekTimeOffset + Double(relativeSampleTime) / audioFile.processingFormat.sampleRate
-            let clamped = min(max(time, 0), duration)
+            let filePosition = seekTimeOffset + Double(relativeSampleTime) / audioFile.processingFormat.sampleRate
+            // CUE 虚拟曲目：先得到文件内位置，再换算成曲目内相对时间。
+            let clamped = min(max(trackTime(forFileTime: filePosition, track: currentTrack), 0), duration)
             lastKnownPlaybackPosition = clamped
             lastKnownPlaybackPositionUpdatedAt = Date()
             return clamped

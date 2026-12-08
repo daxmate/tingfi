@@ -58,7 +58,11 @@ extension DatabaseManager {
                     replaygain_source TEXT,
                     replaygain_analysis_state TEXT,
                     replaygain_analyzed_at INTEGER,
-                    replaygain_album_analysis_at INTEGER
+                    replaygain_album_analysis_at INTEGER,
+                    cue_source_path TEXT,
+                    cue_track_no INTEGER,
+                    start_offset REAL,
+                    end_offset REAL
                 )
             """)
 
@@ -330,6 +334,23 @@ extension DatabaseManager {
         if try !db.columns(in: "track").contains(where: { $0.name == "is_offline" }) {
             try db.execute(sql: "ALTER TABLE track ADD COLUMN is_offline INTEGER DEFAULT 0")
             AppLog.info(.db, "✅ Database: Added is_offline column to track table")
+        }
+    }
+
+    /// 老库补 CUE 虚拟曲目列（B2 CUE 分轨）。新库 createTables 已含，老库在此补列。
+    /// 幂等：列已存在即跳过；全部可空 ⇒ 旧行零改写（升级不丢数据）。
+    static func addTrackCueColumnsIfNeeded(_ db: Database) throws {
+        let columns = try db.columns(in: "track")
+        let existing = Set(columns.map { $0.name })
+        let additions: [(name: String, ddl: String)] = [
+            ("cue_source_path", "cue_source_path TEXT"),
+            ("cue_track_no", "cue_track_no INTEGER"),
+            ("start_offset", "start_offset REAL"),
+            ("end_offset", "end_offset REAL"),
+        ]
+        for addition in additions where !existing.contains(addition.name) {
+            try db.execute(sql: "ALTER TABLE track ADD COLUMN " + addition.ddl)
+            AppLog.info(.db, "✅ Database: Added " + addition.name + " column to track table")
         }
     }
 

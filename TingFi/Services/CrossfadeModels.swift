@@ -355,6 +355,15 @@ enum CrossfadePolicy {
     }
 
     /// 手动 next/prev 的固定短淡化计划（不受设置开关影响）。
+    /// CUE 分轨的淡化门禁（B2，用户拍板「cue 内部相邻曲目不参与交叉淡化」）。
+    ///
+    /// 实现口径取**保守式**：只要出曲或入曲是 cue 虚拟曲目就不淡化。原因：
+    /// ① 同 cue 相邻曲目是同一文件的两段，淡化会重叠加播；② 入曲 deck 按文件 0 帧排段，
+    /// 对「窗口起点 > 0」的虚拟曲目会播错位置。两次以上都不能保证正确的场景回退为普通切歌。
+    static func suppressForCue(current: Track?, next: Track?) -> Bool {
+        current?.cueSourcePath != nil || next?.cueSourcePath != nil
+    }
+
     static func manualFade(remainingSeconds: Double) -> CrossfadePlan {
         CrossfadePlan(configuredSeconds: manualFadeSeconds, remainingSeconds: remainingSeconds)
     }

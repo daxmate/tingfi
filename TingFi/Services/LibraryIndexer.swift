@@ -29,7 +29,8 @@ class LibraryIndexer: NSObject, IndexingStateProviding {
     var currentlyProcessing: String = ""
     var queuedFiles: [String] = []
     var onScanCompleted: (@MainActor () -> Void)? // B11：扫描成功结束后（组合根接线；取消/失败不调用）
-    private var hasPendingLibraryRefresh = false
+    /// 分片：跨文件可见（原 private；CUE 写库在 LibraryIndexer+Cue.swift 置位）。
+    var hasPendingLibraryRefresh = false
     /// 排队补扫标记：唯一读写入口 = requestScan() / markScanEnded()（stop() 先清位）。
     private(set) var pendingRescanRequested = false
     /// 上次扫描结束时刻（自动重扫合并的间隔基准）。写入唯一入口 = `markScanEnded()`。

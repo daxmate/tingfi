@@ -414,6 +414,10 @@
 		0E14FBACF725432C82890466 /* MacPlayerMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61BB5552E2B94213B785AEF7 /* MacPlayerMetrics.swift */; };
 		10DE6169235C4431BD01BD16 /* MacSplitDividerNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B73838631C4648F78EF6B073 /* MacSplitDividerNormalizer.swift */; };
 		898875FD460B43AB93EDABC9 /* MacSplitDividerHairlineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47B466ADC6B34824873C249E /* MacSplitDividerHairlineTests.swift */; };
+		5E2FA7D77CE741D182CE2594 /* CueSheetParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22C6D8E3DA94C3594EC4059 /* CueSheetParserTests.swift */; };
+		2079D1D53FCA43C5B94AA2FD /* TrackPlaybackWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75DEC877FC264AD198413B32 /* TrackPlaybackWindowTests.swift */; };
+		78F0CA51703443B788BE010C /* CueLibraryScanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE70C4DAD3604F76B7FEA875 /* CueLibraryScanTests.swift */; };
+		F9217ADCE5704D80B901CAE9 /* CueMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 491807F67A0341B289E8946A /* CueMigrationTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -883,6 +887,10 @@
 		61BB5552E2B94213B785AEF7 /* MacPlayerMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacPlayerMetrics.swift; path = "TingFi/Mac/MacPlayerMetrics.swift"; sourceTree = SOURCE_ROOT; };
 		B73838631C4648F78EF6B073 /* MacSplitDividerNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacSplitDividerNormalizer.swift; path = "TingFi/Mac/MacSplitDividerNormalizer.swift"; sourceTree = SOURCE_ROOT; };
 		47B466ADC6B34824873C249E /* MacSplitDividerHairlineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacSplitDividerHairlineTests.swift; sourceTree = "<group>"; };
+		D22C6D8E3DA94C3594EC4059 /* CueSheetParserTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CueSheetParserTests.swift; sourceTree = "<group>"; };
+		75DEC877FC264AD198413B32 /* TrackPlaybackWindowTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrackPlaybackWindowTests.swift; sourceTree = "<group>"; };
+		EE70C4DAD3604F76B7FEA875 /* CueLibraryScanTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CueLibraryScanTests.swift; sourceTree = "<group>"; };
+		491807F67A0341B289E8946A /* CueMigrationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CueMigrationTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1432,6 +1440,13 @@
 				"Services/LibraryIndexer+Parsing.swift",
 				"Services/LibraryIndexer+Coalescing.swift",
 				"Services/LibraryIndexer+Scanning.swift",
+				"Services/LibraryIndexer+Cue.swift",
+				Services/CueLibraryIndexer.swift,
+				Services/CueLibraryScanner.swift,
+				Services/CueSheetParser.swift,
+				"Services/DatabaseManager+Cue.swift",
+				"Services/PlayerEngine+CueWindow.swift",
+				Services/TrackPlaybackWindow.swift,
 				Services/LibraryMutationSpotlightRefresh.swift,
 				"Services/LibraryIndexer+SharedImport.swift",
 				Services/LibraryIndexerModels.swift,
@@ -2207,6 +2222,10 @@
 				6197181480364F2BBF7D8CE1 /* ActionFeedbackCenterTests.swift */,
 				32AD358881E448779D911C9A /* ActionFeedbackContractTests.swift */,
 				FB2AADAD84144B49A35FD666 /* UIRefreshBatchFTests.swift */,
+				D22C6D8E3DA94C3594EC4059 /* CueSheetParserTests.swift */,
+				75DEC877FC264AD198413B32 /* TrackPlaybackWindowTests.swift */,
+				EE70C4DAD3604F76B7FEA875 /* CueLibraryScanTests.swift */,
+				491807F67A0341B289E8946A /* CueMigrationTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2961,6 +2980,10 @@
 				13D9B1B44FDD435C9ECD2172 /* ActionFeedbackCenterTests.swift in Sources */,
 				5B77468CE4014524BCA37EAC /* ActionFeedbackContractTests.swift in Sources */,
 				85D01F82245848009F9AE386 /* UIRefreshBatchFTests.swift in Sources */,
+				5E2FA7D77CE741D182CE2594 /* CueSheetParserTests.swift in Sources */,
+				2079D1D53FCA43C5B94AA2FD /* TrackPlaybackWindowTests.swift in Sources */,
+				78F0CA51703443B788BE010C /* CueLibraryScanTests.swift in Sources */,
+				F9217ADCE5704D80B901CAE9 /* CueMigrationTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

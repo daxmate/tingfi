@@ -25,6 +25,8 @@
         /// 候选判定见 `SFBGaplessPreloadDecision`（与 iOS 预调度同一套队列语义）；
         /// 格式判定交给引擎（`formatWillBeGaplessIfEnqueued`）——不在这里复制第二套格式语义。
         func preloadSFBGaplessNextIfNeeded() {
+            // CUE 虚拟曲目：切曲要重新开文件并 seek 到窗口起点，SFB 预排会从文件 0 帧播。
+            guard currentCueWindow == nil else { return }
             guard let nextIndex = SFBGaplessPreloadDecision.candidateIndex(
                 usingSFBEngine: usingSFBEngine,
                 isPlaying: isPlaying,
@@ -38,6 +40,7 @@
             ) else { return }
 
             let candidate = playbackQueue[nextIndex]
+            guard candidate.cueSourcePath == nil else { return }
             let url = LibraryRoot.absoluteURL(forStoredPath: candidate.path)
             sfbPendingGaplessNext = candidate
             sfbAudioManager.onGaplessNextStarted = { [weak self] in

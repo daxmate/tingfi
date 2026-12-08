@@ -77,6 +77,15 @@ struct Track: Codable, FetchableRecord, PersistableRecord, Equatable, Sendable {
     var replaygainAlbumAnalysisAt: Int?
     /// 导入时文件缺失 = true（离线曲目）；文件重新出现后由导入 / 扫描清除。
     var isOffline: Bool?
+    /// CUE 虚拟曲目：来源 cue 文件的**存储形态**路径（相对曲库根）；NULL = 普通单曲。
+    /// 与 startOffset / endOffset 一起标识「整轨文件里的这一段」。
+    var cueSourcePath: String?
+    /// CUE 曲目号（文件里的 TRACK n）。
+    var cueTrackNo: Int?
+    /// 文件内播放起点（秒，cue INDEX）；NULL = 从文件开头。
+    var startOffset: Double?
+    /// 文件内播放终点（秒，同 FILE 下一首起点）；NULL = 到文件末尾。
+    var endOffset: Double?
 
     static let databaseTableName = "track"
 
@@ -106,6 +115,10 @@ struct Track: Codable, FetchableRecord, PersistableRecord, Equatable, Sendable {
         case replaygainAnalyzedAt = "replaygain_analyzed_at"
         case replaygainAlbumAnalysisAt = "replaygain_album_analysis_at"
         case isOffline = "is_offline"
+        case cueSourcePath = "cue_source_path"
+        case cueTrackNo = "cue_track_no"
+        case startOffset = "start_offset"
+        case endOffset = "end_offset"
     }
 }
 

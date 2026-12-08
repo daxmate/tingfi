@@ -131,6 +131,7 @@ private final class RecordingHandoff: PlaybackEngineHandoffServing {
 
     func sfbLoadAndPlay(url _: URL) async throws { calls.append("sfbLoadAndPlay") }
     func sfbStop() { calls.append("sfbStop") }
+    func sfbSeek(to _: TimeInterval) throws { calls.append("sfbSeek") }
     var sfbDuration: TimeInterval { duration }
     var sfbIsPlaying: Bool { isPlaying }
     func configureAudioSession(for _: AVAudioFormat) async { calls.append("configureSession") }

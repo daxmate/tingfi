@@ -115,7 +115,12 @@
                         return false
                     }
                     usingSFBEngine = true
-                    duration = sfbAudioManager.duration
+                    duration = applyCueDuration(for: track, fileDuration: sfbAudioManager.duration)
+                    if let window = cueWindow(for: track) {
+                        // SFB 无段长控制：载入后 seek 到窗口起点；到终点由播放计时器判定曲终。
+                        try sfbAudioManager.seek(to: window.start)
+                        playbackTime = 0
+                    }
                     isPlaying = sfbAudioManager.isPlaying
                     currentTrack = track
                     playbackState = .stopped
@@ -151,7 +156,10 @@
                     guard isCurrentLoad(generation) else { return false }
                 }
                 audioFile = file
-                duration = Double(file.length) / file.processingFormat.sampleRate
+                duration = applyCueDuration(
+                    for: track,
+                    fileDuration: Double(file.length) / file.processingFormat.sampleRate
+                )
                 currentTrack = track
                 playbackState = .stopped
                 isLoadingTrack = false
@@ -247,7 +255,9 @@
                 }
             }
 
-            let requestedFrame = AVAudioFramePosition(playbackTime * audioFile.processingFormat.sampleRate)
+            // CUE 虚拟曲目：播放位置是曲目内相对时间，帧位置 = start + t。
+            let filePosition = fileTime(forTrackTime: playbackTime, track: currentTrack)
+            let requestedFrame = AVAudioFramePosition(filePosition * audioFile.processingFormat.sampleRate)
             // 起始位置决策上收（MacPlaybackGate.playStartPlan，有单测锁定）：末尾/越界位置
             // 直接送进 scheduleSegment 会被 segmentPlan 拒绝 → 无调度、无 completion、永不自愈，
             // 但 isPlaying 仍被置 true（界面在播、实际无声；2026-09-12 审计 P1）。回零重播，
@@ -258,8 +268,10 @@
             case let .resume(frame):
                 startFrame = frame
             case .restartFromStart:
-                startFrame = 0
-                seekTimeOffset = 0
+                startFrame = AVAudioFramePosition(
+                    fileTime(forTrackTime: 0, track: currentTrack) * audioFile.processingFormat.sampleRate
+                )
+                seekTimeOffset = fileTime(forTrackTime: 0, track: currentTrack)
                 playbackTime = 0
                 nodeTimelineStartSampleTime = 0
                 lastKnownPlaybackPosition = 0
@@ -296,9 +308,9 @@
 
         func pause(fromControlCenter: Bool = false) {
             if usingSFBEngine {
-                let currentPosition = sfbAudioManager.currentTime
-                playbackTime = currentPosition
-                seekTimeOffset = currentPosition
+                // 文件内绝对位置进 seekTimeOffset；对外位置用曲目内相对时间。
+                seekTimeOffset = sfbAudioManager.currentTime
+                playbackTime = trackTime(forFileTime: seekTimeOffset, track: currentTrack)
                 sfbAudioManager.pause()
                 isPlaying = false
                 playbackState = .paused
@@ -357,7 +369,7 @@
             if usingSFBEngine {
                 let clamped = min(max(time, 0), duration)
                 do {
-                    try sfbAudioManager.seek(to: clamped)
+                    try sfbAudioManager.seek(to: fileTime(forTrackTime: clamped, track: currentTrack))
                 } catch {
                     AppLog.error(.general, "❌ macOS SFB seek failed: \(error)")
                     return
@@ -380,7 +392,7 @@
             // isPlaying 变 false，第二次点击才真正播放）
             cancelPendingCompletions()
             crossfadeActivePlayerNode.stop()
-            seekTimeOffset = clamped
+            seekTimeOffset = fileTime(forTrackTime: clamped, track: currentTrack)
             playbackTime = clamped
             nodeTimelineStartSampleTime = 0
 
@@ -404,7 +416,7 @@
                         guard scheduleGeneration.isCurrent(seekGeneration) else { return }
                     }
                 }
-                let startFrame = AVAudioFramePosition(clamped * audioFile.processingFormat.sampleRate)
+                let startFrame = AVAudioFramePosition(seekTimeOffset * audioFile.processingFormat.sampleRate)
                 scheduleSegment(from: startFrame, file: audioFile, track: currentTrack, trackIndex: currentIndex)
                 crossfadeActivePlayerNode.play()
             }

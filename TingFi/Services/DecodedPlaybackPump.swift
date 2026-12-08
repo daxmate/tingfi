@@ -19,6 +19,8 @@ final class DecodedPlaybackPump {
     private let source: DecodedTrackSource
     private let isPipelineValid: @MainActor () -> Bool
     private let completion: (@Sendable (Bool) -> Void)?
+    /// 本次要播的剩余秒数（CUE 虚拟曲目窗口）；nil = 播到源末尾。
+    private var remainingSeconds: TimeInterval?
 
     private var pipeline = DecodedSchedulePipeline()
     /// 已解码、等队列腾位置的下一块。
@@ -31,11 +33,13 @@ final class DecodedPlaybackPump {
     init(
         sink: any DecodedBufferSinking,
         source: DecodedTrackSource,
+        playSeconds: TimeInterval? = nil,
         isPipelineValid: @escaping @MainActor () -> Bool,
         completion: (@Sendable (Bool) -> Void)?
     ) {
         self.sink = sink
         self.source = source
+        self.remainingSeconds = playSeconds
         self.isPipelineValid = isPipelineValid
         self.completion = completion
     }
@@ -74,9 +78,34 @@ final class DecodedPlaybackPump {
         pipeline.beginFetch()
         fetchTask = Task { @MainActor [weak self] in
             guard let self else { return }
+            // CUE 窗口已播满：不再解码，让流水线自然收尾。
+            if let remaining = self.remainingSeconds, remaining <= 0 {
+                self.pipeline.finishFetch(hasBuffer: false)
+                self.fetchTask = nil
+                self.signal()
+                return
+            }
             do {
                 if let decoded = try await self.source.nextBuffer() {
-                    self.readyBuffer = decoded.buffer
+                    let buffer = decoded.buffer
+                    if let remaining = self.remainingSeconds {
+                        let sampleRate = buffer.format.sampleRate
+                        let available = sampleRate > 0 ? Double(buffer.frameLength) / sampleRate : 0
+                        if available >= remaining {
+                            let frames = AVAudioFrameCount((remaining * sampleRate).rounded())
+                            buffer.frameLength = min(frames, buffer.frameLength)
+                            self.remainingSeconds = 0
+                            if buffer.frameLength == 0 {
+                                self.pipeline.finishFetch(hasBuffer: false)
+                                self.fetchTask = nil
+                                self.signal()
+                                return
+                            }
+                        } else {
+                            self.remainingSeconds = remaining - available
+                        }
+                    }
+                    self.readyBuffer = buffer
                     self.pipeline.finishFetch(hasBuffer: true)
                 } else {
                     self.pipeline.finishFetch(hasBuffer: false)

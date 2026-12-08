@@ -229,10 +229,11 @@
 
             // CRITICAL: Update seekTimeOffset to match the resume position
             // This ensures time calculation (seekTimeOffset + nodePlaybackTime) is correct
-            seekTimeOffset = playbackTime
+            // seekTimeOffset 恒为文件内绝对位置（CUE 虚拟曲目 = start + 曲目内时间）。
+            seekTimeOffset = fileTime(forTrackTime: playbackTime, track: currentTrack)
             nodeTimelineStartSampleTime = 0
 
-            let framePosition = AVAudioFramePosition(playbackTime * audioFile.processingFormat.sampleRate)
+            let framePosition = AVAudioFramePosition(seekTimeOffset * audioFile.processingFormat.sampleRate)
 
             // IMPORTANT: Ensure audio engine is running BEFORE scheduling
             do {
@@ -285,12 +286,13 @@
 
             // Preserve current seek offset and playback time when resuming
             let currentPosition = playbackTime
-            let startFrame = AVAudioFramePosition(currentPosition * audioFile.processingFormat.sampleRate)
+            let filePosition = fileTime(forTrackTime: currentPosition, track: currentTrack)
+            let startFrame = AVAudioFramePosition(filePosition * audioFile.processingFormat.sampleRate)
 
             // Schedule appropriate segment based on current position
             if startFrame > 0 && startFrame < audioFile.length {
                 // Continue from current position
-                seekTimeOffset = currentPosition
+                seekTimeOffset = filePosition
                 nodeTimelineStartSampleTime = 0
                 deps.audioGraph.scheduleSegment(from: startFrame, file: audioFile, track: currentTrack, trackIndex: currentIndex)
                 AppLog.info(.general, "✅ Resuming playback from \(currentPosition)s (frame: \(startFrame))")
@@ -298,8 +300,8 @@
                 // Start from beginning - but only reset if we're actually at the beginning
                 if playbackTime > 1.0 {
                     // We're not actually at the beginning, so preserve current position
-                    let startFrame2 = AVAudioFramePosition(playbackTime * audioFile.processingFormat.sampleRate)
-                    seekTimeOffset = playbackTime
+                    let startFrame2 = AVAudioFramePosition(filePosition * audioFile.processingFormat.sampleRate)
+                    seekTimeOffset = filePosition
                     nodeTimelineStartSampleTime = 0
                     deps.audioGraph.scheduleSegment(from: startFrame2, file: audioFile, track: currentTrack, trackIndex: currentIndex)
                     AppLog.info(.general, "✅ Resuming playback from current position: \(playbackTime)s")
@@ -311,10 +313,10 @@
                         + "fileLength=\(audioFile.length) sampleRate=\(audioFile.processingFormat.sampleRate)"
                     AppLog.warn(.general, fromBeginningDiag)
                     InterruptionDiagnostics.log(fromBeginningDiag)
-                    seekTimeOffset = 0
+                    seekTimeOffset = filePosition
                     playbackTime = 0
                     nodeTimelineStartSampleTime = 0
-                    deps.audioGraph.scheduleSegment(from: 0, file: audioFile, track: currentTrack, trackIndex: currentIndex)
+                    deps.audioGraph.scheduleSegment(from: startFrame, file: audioFile, track: currentTrack, trackIndex: currentIndex)
                     AppLog.info(.general, "✅ Starting playback from beginning")
                 }
             }

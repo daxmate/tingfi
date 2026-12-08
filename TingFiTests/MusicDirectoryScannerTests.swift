@@ -38,7 +38,7 @@ struct MusicDirectoryScannerTests {
         var settings = DeleteSettings()
         settings.audioExtensions = []
         #expect(MusicDirectoryScanner.enabledExtensions(from: settings) == LibraryAudioFormats.defaultEnabled)
-        #expect(MusicDirectoryScanner.enabledExtensions(from: settings).count == 9)
+        #expect(MusicDirectoryScanner.enabledExtensions(from: settings).count == 10)
     }
 
     @Test("audioExtensions 非空 → 原样保留（用户裁剪生效）")

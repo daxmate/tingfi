@@ -57,6 +57,7 @@ private final class LoadHarness: PlaybackTrackSourceServing,
         case prepareDecoded(String)
         case sfbLoad(String)
         case sfbStop
+        case sfbSeek(Double)
         case resetSessionForNative
         case resetEngineForNative
         case ensureSession
@@ -168,6 +169,10 @@ private final class LoadHarness: PlaybackTrackSourceServing,
     }
 
     func sfbStop() { calls.append(.sfbStop) }
+
+    func sfbSeek(to time: TimeInterval) throws {
+        calls.append(.sfbSeek(time))
+    }
 
     var sfbDuration: TimeInterval {
         enter(.sfbDuration)

@@ -196,6 +196,12 @@ extension LibraryIndexer {
 
         for track in tracks {
             if Task.isCancelled { break }
+            // CUE 虚拟曲目共享整轨文件：cue 的 FILE 行按文件名引用它，改名会直接让 cue
+            // 失效（下次扫描整轨会回落成单曲）。故虚拟曲目一律不参与自动改名。
+            if track.cueSourcePath != nil {
+                report.notRenameable += 1
+                continue
+            }
             let url = LibraryRoot.absoluteURL(forStoredPath: track.path, fileManager: fileManager)
             // 备份/台账目录内绝不处理（防御：备份文件不该被当作曲目）
             if LibraryFileNaming.isInsideRenameBackup(url) {
