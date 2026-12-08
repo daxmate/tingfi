@@ -26,6 +26,8 @@ struct PlaylistDetailScreen: View {
     @Environment(\.playCountsProvider) var playCountsProvider
     /// 分片：跨文件可见（原 private）
     @State var tracks: [Track] = []
+    /// 通知驱动的重拉已排队（.playlistsChanged 与 .libraryNeedsRefresh 合并成一次）。
+    @State var tracksReloadScheduled = false
     @State private var isEditMode: Bool = false
     /// 分片：跨文件可见（原 private）
     @State var artworks: [UIImage] = []
@@ -428,8 +430,12 @@ struct PlaylistDetailScreen: View {
         .task(id: tracks.count) {
             prepareSortContext(for: sortSpec.field)
         }
+        // 歌单变了（增删改 / 加曲移除）与曲库变了都可能同一动作前后脚到达 → 合并重拉。
+        .onReceive(NotificationCenter.default.publisher(for: .playlistsChanged)) { _ in
+            schedulePlaylistTracksReload()
+        }
         .onReceive(NotificationCenter.default.publisher(for: .libraryNeedsRefresh)) { _ in
-            loadPlaylistTracks()
+            schedulePlaylistTracksReload()
         }
         .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
             settings = DeleteSettings.load()

@@ -47,8 +47,8 @@ enum MacFileMenuCommands {
     // MARK: - 新建播放列表…（⌘N）
 
     /// NSAlert + NSTextField 输入名称（不依赖主窗：迷你模式 / 设置窗前台也能用）。
-    /// 唯一写入口 = `AppCoordinator.createPlaylist(title:)`；成功后 post `.playlistsChanged`
-    /// （与侧栏一致），失败用既有 `playlist_create_failed` 文案弹错，不再静默关闭。
+    /// 唯一写入口 = `AppCoordinator.createPlaylist(title:)`（入口内部负责 post
+    /// `.playlistsChanged`），失败用既有 `playlist_create_failed` 文案弹错，不再静默关闭。
     static func newPlaylist() {
         let alert = NSAlert()
         alert.messageText = Localized.createNewPlaylist
@@ -68,7 +68,6 @@ enum MacFileMenuCommands {
 
         do {
             let playlist = try AppCoordinator.shared.createPlaylist(title: title)
-            NotificationCenter.default.post(name: .playlistsChanged, object: nil)
             AppLog.info(.ui, "➕ 文件菜单新建歌单：\(playlist.title)")
         } catch {
             AppLog.error(.ui, "❌ 文件菜单新建歌单失败：\(error)")

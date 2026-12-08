@@ -164,7 +164,6 @@ struct MacManualPlaylistDetailView: View {
         do {
             try appCoordinator.renamePlaylist(playlistId: playlist.id ?? 0, newTitle: title)
             currentTitle = title
-            NotificationCenter.default.post(name: .playlistsChanged, object: nil)
         } catch {
             AppLog.error(.ui, "❌ renamePlaylist failed: \(error)")
         }
@@ -173,7 +172,6 @@ struct MacManualPlaylistDetailView: View {
     private func deletePlaylist() {
         do {
             try appCoordinator.deletePlaylist(playlistId: playlist.id ?? 0)
-            NotificationCenter.default.post(name: .playlistsChanged, object: nil)
             onExit()
         } catch {
             AppLog.error(.ui, "❌ deletePlaylist failed: \(error)")

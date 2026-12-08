@@ -327,6 +327,10 @@ struct PlayerView: View {
                 loadLyrics()
                 loadTrackMetadata()
             }
+            // 收藏在别处被改（行内红心 / 批量 / Siri / 同步到达）→ 播放页红心跟着变。
+            .onReceive(NotificationCenter.default.publisher(for: .favoritesChanged)) { _ in
+                checkFavoriteStatus()
+            }
             .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
                 settings = DeleteSettings.load()
             }

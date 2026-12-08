@@ -37,6 +37,15 @@ class AppCoordinator {
     /// 只有 token 真的变了才做 widget 同步。
     private var lastSyncedAccentKey: String = ""
 
+    // MARK: - 歌单变更通知的批量语义（2026-12-08 批 1）
+
+    /// 歌单写入口的批量嵌套深度：>0 时写入口只记 dirty，归零时统一发一次
+    /// `.playlistsChanged`——M3U / 拖入歌单这类逐条写不能逐条广播。
+    /// 计数器不是 UI 状态（`@ObservationIgnored`：变它不该让视图重算）。
+    @ObservationIgnored var playlistMutationDepth = 0
+    /// 本批次内是否真的改过歌单（没改就不发，避免空广播触发整页重拉）。
+    @ObservationIgnored var playlistMutationDirty = false
+
     private init() {
         // 组合根装配：控制器只依赖两个闭包；曲终拦截 / 手动换曲通知接到引擎挂点（唯一装配点）。
         let player = PlayerEngine.shared

@@ -229,8 +229,7 @@ extension MacLibraryView {
         guard !title.isEmpty else { return }
         do {
             let playlist = try appCoordinator.createPlaylist(title: title)
-            NotificationCenter.default.post(name: .playlistsChanged, object: nil)
-            // 新建后直接选中它（playlists 由 .playlistsChanged → reloadLibrary 刷新）
+            // 新建后直接选中它（.playlistsChanged 由写入口发出 → reloadLibrary 刷新）
             if let id = playlist.id {
                 selection = .userPlaylist(id)
             }

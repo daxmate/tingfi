@@ -548,7 +548,6 @@ struct MacPlaylistListView: View {
         guard !title.isEmpty else { return }
         do {
             _ = try appCoordinator.createPlaylist(title: title)
-            NotificationCenter.default.post(name: .playlistsChanged, object: nil)
         } catch {
             // 审计 L7：不再弹窗静默关闭——用户至少知道没建成
             createError = "playlist_create_failed".localized(with: error.localizedDescription)

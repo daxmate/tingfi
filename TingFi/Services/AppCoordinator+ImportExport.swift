@@ -111,26 +111,72 @@ extension AppCoordinator {
         }
     }
 
+    // MARK: - 歌单变更通知（全 App 唯一 post 点）
+
+    /// 歌单写入口成功后在这里发 `.playlistsChanged`（**全 App 唯一 post 点**）。
+    ///
+    /// 为什么要批量语义：M3U / 拖入歌单是「一次导入逐条写 N 首」，逐条广播会让每个订阅
+    /// 视图整页重拉 N 次（抖动 + 卡顿）。批量写用 `performPlaylistMutationBatch` 包住，
+    /// 期间只记 dirty，整批结束（depth 归零）发一次。
+    func postPlaylistsChanged() {
+        guard playlistMutationDepth == 0 else {
+            playlistMutationDirty = true
+            return
+        }
+        broadcastPlaylistsChanged()
+    }
+
+    /// 唯一的字面 post 点（上面两个入口都经它，契约测试守「全 App 只有这一处」）。
+    private func broadcastPlaylistsChanged() {
+        NotificationCenter.default.post(name: .playlistsChanged, object: nil)
+    }
+
+    /// 开一个批量写歌单的作用域：整批只广播一次 `.playlistsChanged`。
+    /// 与 `endPlaylistMutationBatch()` 成对；推荐直接用 `performPlaylistMutationBatch { … }`
+    /// （defer 保证异常路径也会收尾，depth 不会卡住）。
+    func beginPlaylistMutationBatch() {
+        playlistMutationDepth += 1
+    }
+
+    func endPlaylistMutationBatch() {
+        guard playlistMutationDepth > 0 else { return }
+        playlistMutationDepth -= 1
+        guard playlistMutationDepth == 0, playlistMutationDirty else { return }
+        playlistMutationDirty = false
+        broadcastPlaylistsChanged()
+    }
+
+    /// 批量写歌单的唯一包装入口：逐条 DB 写 + 一次广播。
+    func performPlaylistMutationBatch<T>(_ body: () throws -> T) rethrows -> T {
+        beginPlaylistMutationBatch()
+        defer { endPlaylistMutationBatch() }
+        return try body()
+    }
+
     // MARK: - Playlist operations
 
     func addToPlaylist(playlistId: Int64, trackStableId: String) throws {
         try databaseManager.addToPlaylist(playlistId: playlistId, trackStableId: trackStableId)
         syncPlaylistsToCloud()
+        postPlaylistsChanged()
     }
 
     func removeFromPlaylist(playlistId: Int64, trackStableId: String) throws {
         try databaseManager.removeFromPlaylist(playlistId: playlistId, trackStableId: trackStableId)
         syncPlaylistsToCloud()
+        postPlaylistsChanged()
     }
 
     func reorderPlaylistItems(playlistId: Int64, from sourceIndex: Int, to destinationIndex: Int) throws {
         try databaseManager.reorderPlaylistItems(playlistId: playlistId, from: sourceIndex, to: destinationIndex)
         syncPlaylistsToCloud()
+        postPlaylistsChanged()
     }
 
     func createPlaylist(title: String) throws -> Playlist {
         let playlist = try databaseManager.createPlaylist(title: title)
         syncPlaylistsToCloud()
+        postPlaylistsChanged()
         return playlist
     }
 
@@ -165,6 +211,7 @@ extension AppCoordinator {
         // Delete from iCloud and local storage
         try stateManager.deletePlaylist(slug: playlistSlug)
 
+        postPlaylistsChanged()
         AppLog.info(.general, "✅ Playlist '\(playlist.title)' deleted from database and cloud storage")
     }
 
@@ -174,6 +221,7 @@ extension AppCoordinator {
         // 改名后不同步 → 下次读镜像（小组件歌单列表 / 状态恢复）拿到的还是旧标题。
         // 与 deletePlaylist 清镜像同一族：入口负责把本地镜像跟 DB 对齐。
         syncPlaylistsToCloud()
+        postPlaylistsChanged()
         AppLog.info(.general, "✅ Playlist renamed to '\(newTitle)'")
     }
 
@@ -182,6 +230,8 @@ extension AppCoordinator {
     /// 同步只会重写同一份 JSON（白写 IO）。
     func updatePlaylistCustomCover(playlistId: Int64, imagePath: String?) throws {
         try databaseManager.updatePlaylistCustomCover(playlistId: playlistId, imagePath: imagePath)
+        // 封面影响歌单卡片/详情显示 → 同样广播（批量语义由 postPlaylistsChanged 处理）
+        postPlaylistsChanged()
     }
 
     /// 曲目换路径后迁移库内引用（改名场景）。纯 DB 动作：

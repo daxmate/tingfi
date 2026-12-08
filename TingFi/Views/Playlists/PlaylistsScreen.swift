@@ -226,6 +226,10 @@ struct PlaylistsScreen: View {
             .onReceive(NotificationCenter.default.publisher(for: .libraryNeedsRefresh)) { _ in
                 loadPlaylists()
             }
+            // 歌单增删改（iOS 本页 / Siri / AppIntents / 其它面）：写入口统一广播 → 重拉。
+            .onReceive(NotificationCenter.default.publisher(for: .playlistsChanged)) { _ in
+                loadPlaylists()
+            }
 
             #if canImport(FoundationModels)
                 if isAIAvailable {
@@ -407,8 +411,7 @@ struct PlaylistsScreen: View {
                     duplicates: outcome.duplicateCount
                 )
                 showM3UAlert = true
-                // 导入走的是 DB 直写 + .playlistsChanged；本页不订阅通知，显式重拉。
-                loadPlaylists()
+                // 本页订阅 .playlistsChanged（导入入口整批只广播一次）→ 列表自动重拉。
             } catch {
                 if let m3uError = error as? M3UPlaylistError, case .allUnmatched = m3uError {
                     m3uAlertTitle = Localized.m3uImportNothingTitle

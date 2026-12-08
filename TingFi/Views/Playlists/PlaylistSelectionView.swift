@@ -159,6 +159,10 @@ struct PlaylistSelectionView: View {
         .onAppear {
             loadPlaylists()
         }
+        // 新建 / 加曲 / 移出都会广播 → 从库重拉（含「本曲在哪些歌单」集合）。
+        .onReceive(NotificationCenter.default.publisher(for: .playlistsChanged)) { _ in
+            loadPlaylists()
+        }
     }
 
     private func loadPlaylists() {
@@ -177,7 +181,7 @@ struct PlaylistSelectionView: View {
 
         do {
             let playlist = try appCoordinator.createPlaylist(title: newPlaylistName)
-            playlists.append(playlist)
+            // 不本地 append：写入口广播的 .playlistsChanged 会从库重拉（append 会重复一条）。
             newPlaylistName = ""
 
             // Automatically add the track to the new playlist

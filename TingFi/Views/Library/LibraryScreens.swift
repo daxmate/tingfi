@@ -103,6 +103,11 @@ struct LikedSongsScreen: View {
             .onReceive(NotificationCenter.default.publisher(for: .libraryNeedsRefresh)) { _ in
                 loadLikedTracks()
             }
+            // 收藏变化（取消红心 / 批量移出 / Siri / 同步到达）→ 列表立即重算，
+            // 取消喜欢的歌即时消失。
+            .onReceive(NotificationCenter.default.publisher(for: .favoritesChanged)) { _ in
+                loadLikedTracks()
+            }
             .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
                 settings = DeleteSettings.load()
             }

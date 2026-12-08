@@ -40,6 +40,18 @@ extension PlaylistDetailScreen {
         return cache
     }
 
+    /// 通知驱动的重拉：把同一次动作里的 .playlistsChanged / .libraryNeedsRefresh
+    /// 合并成一次 loadPlaylistTracks()（两个通知常一前一后到达，直接各拉一次会双刷抖动）。
+    /// 先记「已排队」，本次 runloop 结束前再来的通知一律忽略。
+    func schedulePlaylistTracksReload() {
+        guard !tracksReloadScheduled else { return }
+        tracksReloadScheduled = true
+        Task { @MainActor in
+            tracksReloadScheduled = false
+            loadPlaylistTracks()
+        }
+    }
+
     /// 分片：跨文件可见（原 private）
     func loadPlaylistTracks() {
         guard let playlistId = playlist.id else { return }

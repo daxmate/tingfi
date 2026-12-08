@@ -78,6 +78,10 @@ struct PlaylistManagementView: View {
         .onAppear {
             loadPlaylists()
         }
+        // 歌单增删改（本页删除 / 其它面新建）→ 重拉，列表不靠本地 removeAll 的一致性。
+        .onReceive(NotificationCenter.default.publisher(for: .playlistsChanged)) { _ in
+            loadPlaylists()
+        }
     }
 
     private func loadPlaylists() {

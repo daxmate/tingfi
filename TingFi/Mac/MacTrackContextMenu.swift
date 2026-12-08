@@ -120,7 +120,6 @@ struct MacTrackContextMenuContent: View {
             Divider()
             Button("playlist_manage_remove_from_playlist".localized, role: .destructive) {
                 try? appCoordinator.removeFromPlaylist(playlistId: playlistId, trackStableId: track.stableId)
-                NotificationCenter.default.post(name: .playlistsChanged, object: nil)
             }
         }
 
@@ -228,9 +227,11 @@ struct MacAddToPlaylistMenu: View {
     var body: some View {
         ForEach(model.playlists, id: \.id) { playlist in
             Button(playlist.title) {
-                // 整批逐首加入（addToPlaylist 自带「已在歌单 → 跳过」判据）
-                tracks.forEach { try? appCoordinator.addToPlaylist(playlistId: playlist.id ?? 0, trackStableId: $0.stableId) }
-                NotificationCenter.default.post(name: .playlistsChanged, object: nil)
+                // 整批逐首加入（addToPlaylist 自带「已在歌单 → 跳过」判据）；
+                // 批量包住 → 整批只广播一次 .playlistsChanged。
+                appCoordinator.performPlaylistMutationBatch {
+                    tracks.forEach { try? appCoordinator.addToPlaylist(playlistId: playlist.id ?? 0, trackStableId: $0.stableId) }
+                }
             }
         }
         Divider()
@@ -325,12 +326,14 @@ struct MacTrackMenuModifier: ViewModifier {
         let pending = model.pendingTracks
         guard !title.isEmpty, !pending.isEmpty else { return }
         do {
-            let playlist = try appCoordinator.createPlaylist(title: title)
-            let playlistId = playlist.id ?? 0
-            for track in pending {
-                try appCoordinator.addToPlaylist(playlistId: playlistId, trackStableId: track.stableId)
+            // 新建 + 逐首加入 = 一批：只广播一次 .playlistsChanged。
+            try appCoordinator.performPlaylistMutationBatch {
+                let playlist = try appCoordinator.createPlaylist(title: title)
+                let playlistId = playlist.id ?? 0
+                for track in pending {
+                    try appCoordinator.addToPlaylist(playlistId: playlistId, trackStableId: track.stableId)
+                }
             }
-            NotificationCenter.default.post(name: .playlistsChanged, object: nil)
         } catch {
             AppLog.error(.ui, "❌ MacTrackContextMenu createPlaylistAndAdd failed: \(error)")
         }
@@ -382,7 +385,9 @@ struct MacTrackMenuModifier: ViewModifier {
                 // 先刷新全库（tracks/歌单），再刷新收藏列表——顺序相关：
                 // reloadLibrary 先重拉 tracks，reloadLikedTracks 才能用新数据过滤
                 NotificationCenter.default.post(name: .libraryNeedsRefresh, object: nil)
-                NotificationCenter.default.post(name: .playlistsChanged, object: nil)
+                // 删歌会让曲目从歌单消失（playlist_item 清理），但不经过歌单写入口 →
+                // 仍在这里补一次；走协调器唯一 post 点，避免第二处手写广播。
+                appCoordinator.postPlaylistsChanged()
                 NotificationCenter.default.post(name: .favoritesChanged, object: nil)
             } else if failedCount > 0 {
                 // 全部失败（文件仍在）：也发一次 LibraryNeedsRefresh，让列表与 DB 对齐

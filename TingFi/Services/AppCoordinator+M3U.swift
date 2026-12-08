@@ -120,15 +120,19 @@ extension AppCoordinator {
 
         let baseName = url.deletingPathExtension().lastPathComponent
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        let playlist = try createPlaylist(title: try uniquePlaylistTitle(base: baseName))
-        guard let playlistId = playlist.id else { throw M3UPlaylistError.missingPlaylist }
+        // 建歌单 + 逐条加曲属于「一次导入」：整批只广播一次 .playlistsChanged，
+        // 否则每个订阅视图会整页重拉 N 次。
+        let playlist = try performPlaylistMutationBatch {
+            let playlist = try createPlaylist(title: try uniquePlaylistTitle(base: baseName))
+            guard let playlistId = playlist.id else { throw M3UPlaylistError.missingPlaylist }
 
-        for stableId in outcome.matchedStableIds {
-            try databaseManager.addToPlaylist(playlistId: playlistId, trackStableId: stableId)
+            for stableId in outcome.matchedStableIds {
+                try databaseManager.addToPlaylist(playlistId: playlistId, trackStableId: stableId)
+            }
+            // 逐条 addToPlaylist 只写库；云端镜像一次收口，避免每条都重写一份歌单 JSON。
+            syncPlaylistsToCloud()
+            return playlist
         }
-        // 逐条 addToPlaylist 只写库；云端镜像一次收口，避免每条都重写一份歌单 JSON。
-        syncPlaylistsToCloud()
-        NotificationCenter.default.post(name: .playlistsChanged, object: nil)
         AppLog.info(
             .general,
             "📥 M3U 导入：匹配 \(outcome.matchedCount)/\(outcome.totalEntries)（未匹配 \(outcome.unmatchedCount)，重复 \(outcome.duplicateCount)，同名取首 \(outcome.ambiguousFileNameCount)）→ \(playlist.title)"

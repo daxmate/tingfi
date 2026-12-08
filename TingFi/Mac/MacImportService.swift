@@ -97,11 +97,13 @@ enum MacImportService {
         // 拖到歌单：按 final path 的 stableId 立即插入歌单引用（无 FK，可先于入库）
         if let playlistId {
             do {
-                for path in copiedPaths {
-                    let stableId = DatabaseManager.generatePathStableId(forPath: path)
-                    try DatabaseManager.shared.addToPlaylist(playlistId: playlistId, trackStableId: stableId)
+                // 一次拖入 = 一批写：走协调器的批量语义，整批只广播一次 .playlistsChanged。
+                try await AppCoordinator.shared.performPlaylistMutationBatch {
+                    for path in copiedPaths {
+                        let stableId = DatabaseManager.generatePathStableId(forPath: path)
+                        try DatabaseManager.shared.addToPlaylist(playlistId: playlistId, trackStableId: stableId)
+                    }
                 }
-                NotificationCenter.default.post(name: .playlistsChanged, object: nil)
             } catch {
                 MacScanLogger.log("import: add to playlist failed: \(error)")
             }

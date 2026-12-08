@@ -323,6 +323,41 @@ enum AppNotificationContract {
             }
     }
 
+    // MARK: - 写入口方法体解析（2026-12-08 批 1）
+
+    /// 歌单写入口（`AppCoordinator+ImportExport.swift`）：每个方法体必须调
+    /// `postPlaylistsChanged()`——广播由写入口负责，调用方不再手发。
+    static let playlistWriteEntryMethods = [
+        "addToPlaylist", "removeFromPlaylist", "reorderPlaylistItems",
+        "createPlaylist", "deletePlaylist", "renamePlaylist", "updatePlaylistCustomCover",
+    ]
+
+    /// 只读白名单：纯查询方法，不得发通知（否则任何读都会触发整页重拉）。
+    static let playlistReadOnlyMethods = ["isTrackInPlaylist"]
+
+    /// 纯函数：取 `func <name>(` 起的花括号函数体（入参须是去注释后的掩码文本：
+    /// 字符串内容已抹成空格，花括号计数不会被字符串里的括号带偏）。
+    /// 找不到方法 / 花括号不配对 → nil（测试按「解析失败」红，防静默跳过）。
+    static func functionBody(named name: String, in code: String) -> String? {
+        let marker = "func \(name)("
+        guard let start = code.range(of: marker)?.lowerBound,
+              let open = code[start...].firstIndex(of: "{")
+        else { return nil }
+        var depth = 0
+        var index = open
+        while index < code.endIndex {
+            switch code[index] {
+            case "{": depth += 1
+            case "}":
+                depth -= 1
+                if depth == 0 { return String(code[open ... index]) }
+            default: break
+            }
+            index = code.index(after: index)
+        }
+        return nil
+    }
+
     /// 掩码文本上的 NSRange → 原始文本上的同位置子串（按 Character 偏移映射）
     static func originalSubstring(masked: String, source: String, range: NSRange) -> String? {
         guard let maskedRange = Range(range, in: masked) else { return nil }
@@ -665,5 +700,77 @@ struct AppNotificationContractTests {
         let expected = rules.flatMap { rule in rule.whitelist.indices.map { "\(rule.name)|\($0)" } }
         let dead = expected.filter { !result.hits.contains($0) }
         #expect(dead.isEmpty, "白名单条目已不再命中（代码改了 → 条目要同步删/改）：\n\(dead.joined(separator: "\n"))")
+    }
+
+    // MARK: - 批 1（2026-12-08）：歌单写入口统一广播
+
+    @Test("歌单写入口必发通知：每个写方法体内都调 postPlaylistsChanged()")
+    func playlistWriteEntriesBroadcast() throws {
+        let url = Self.repoRoot.appendingPathComponent("TingFi/Services/AppCoordinator+ImportExport.swift")
+        let source = try String(contentsOf: url, encoding: .utf8)
+        let code = AppNotificationContract.stripComments(source: source).code
+
+        var missing: [String] = []
+        for name in AppNotificationContract.playlistWriteEntryMethods {
+            guard let body = AppNotificationContract.functionBody(named: name, in: code) else {
+                missing.append("\(name)（函数体解析失败）")
+                continue
+            }
+            if !body.contains("postPlaylistsChanged(") { missing.append(name) }
+        }
+        #expect(missing.isEmpty, "这些歌单写入口没有广播 .playlistsChanged：\(missing)")
+
+        // 只读白名单：纯查询不得发通知（否则任何读都触发整页重拉）
+        for name in AppNotificationContract.playlistReadOnlyMethods {
+            let body = AppNotificationContract.functionBody(named: name, in: code) ?? ""
+            #expect(!body.contains("postPlaylistsChanged("), "只读方法 \(name) 不该广播")
+        }
+
+        // 全 App 只有一个字面 post 点（写入口 helper 内部）；调用点不得再手写广播。
+        let allCode = Self.strippedAppCode(AppNotificationContract.appSourceFiles(repoRoot: Self.repoRoot))
+        let posts = AppNotificationContract.postSites(constant: "playlistsChanged", in: allCode)
+        #expect(posts == 1, "App 源码里 .playlistsChanged 的字面 post 应只有 1 处（AppCoordinator+ImportExport 的广播 helper），实际 \(posts) 处")
+    }
+
+    @Test("iOS 消费端订阅：排除 Mac 后 .favoritesChanged / .playlistsChanged 都有订阅点")
+    func iosConsumersSubscribe() {
+        let files = AppNotificationContract.appSourceFiles(repoRoot: Self.repoRoot)
+            .filter { !Self.relativePath($0).hasPrefix("TingFi/Mac/") }
+        let code = Self.strippedAppCode(files)
+        for name in ["favoritesChanged", "playlistsChanged"] {
+            let subs = AppNotificationContract.subscribeSites(constant: name, in: code)
+            #expect(subs >= 1, "iOS（非 Mac）目标里 .\(name) 没有订阅点 → 通知发了界面不刷新")
+        }
+
+        // 具体消费点：播放页 / 喜欢的歌曲页（收藏）；两个歌单页（歌单）
+        let expectations: [(file: String, constant: String)] = [
+            ("TingFi/Views/Player/PlayerView.swift", "favoritesChanged"),
+            ("TingFi/Views/Library/LibraryScreens.swift", "favoritesChanged"),
+            ("TingFi/Views/Playlists/PlaylistsScreen.swift", "playlistsChanged"),
+            ("TingFi/Views/Playlists/PlaylistDetailScreen.swift", "playlistsChanged"),
+        ]
+        for expectation in expectations {
+            let source = (try? String(
+                contentsOf: Self.repoRoot.appendingPathComponent(expectation.file), encoding: .utf8
+            )) ?? ""
+            let fileCode = AppNotificationContract.stripComments(source: source).code
+            #expect(
+                AppNotificationContract.subscribeSites(constant: expectation.constant, in: fileCode) >= 1,
+                "\(expectation.file) 应订阅 .\(expectation.constant)"
+            )
+        }
+    }
+
+    @Test("批量写歌单：M3U / Mac 拖入导入走 performPlaylistMutationBatch，整批只广播一次")
+    func playlistBatchWritesAreWrapped() throws {
+        for path in ["TingFi/Services/AppCoordinator+M3U.swift", "TingFi/Mac/MacImportService.swift"] {
+            let source = try String(contentsOf: Self.repoRoot.appendingPathComponent(path), encoding: .utf8)
+            let code = AppNotificationContract.stripComments(source: source).code
+            #expect(code.contains("performPlaylistMutationBatch"), "\(path) 的逐条写歌单没有包进批量（会逐条广播）")
+            #expect(
+                AppNotificationContract.postSites(constant: "playlistsChanged", in: code) == 0,
+                "\(path) 仍手写 post（应统一走写入口的批量广播）"
+            )
+        }
     }
 }
