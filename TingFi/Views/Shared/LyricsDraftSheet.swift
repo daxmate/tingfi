@@ -393,54 +393,46 @@ extension View {
     }
 }
 
-/// 歌词搜索栏里的「自制歌词」入口（2026-12-08 方案 A：从搜索栏下方常驻行并入搜索栏）。
-/// Mac 跟随动作条外观档位（图标 / 文字 / 图标+文字），iOS 固定只显示图标。
+/// 歌词搜索栏里的「自制歌词」入口（2026-12-08 方案 A：与主搜索按钮做成一对按钮组）。
+/// 两端固定纯图标，不跟随动作条外观档位；尺寸/圆角与同平台主搜索按钮一致。
 struct LyricsSearchCreateEntryButton: View {
     let action: () -> Void
 
     @Environment(\.appAccentColor) private var accentColor
-    #if os(macOS)
-        @AppStorage(ActionButtonStyle.storageKey) private var styleRaw = ActionButtonStyle.defaultStyle.rawValue
-    #endif
 
     private var title: String { "lyrics.generate.action".localized }
 
-    private var style: ActionButtonStyle {
-        #if os(macOS)
-            ActionButtonStyle.resolved(from: styleRaw)
-        #else
-            .icon
-        #endif
-    }
-
     var body: some View {
-        Button(action: action) {
-            label
-                .foregroundColor(accentColor)
-        }
-        .buttonStyle(.plain)
-        .help(title)
-        .accessibilityLabel(title)
-    }
-
-    @ViewBuilder
-    private var label: some View {
-        switch style {
-        case .icon:
-            Image(systemName: "square.and.pencil")
-                .font(.system(size: DesignTokens.font14, weight: .semibold))
-                .frame(width: 28, height: 28)
-        case .text:
-            Text(title)
-                .font(.system(size: DesignTokens.font13, weight: .semibold))
-                .padding(.horizontal, DesignTokens.space8)
-                .frame(minHeight: 28)
-        case .iconAndText:
-            Label(title, systemImage: "square.and.pencil")
-                .font(.system(size: DesignTokens.font13, weight: .semibold))
-                .padding(.horizontal, DesignTokens.space8)
-                .frame(minHeight: 28)
-        }
+        #if os(macOS)
+            // 系统次级按钮外观：与相邻 .borderedProminent 主按钮同高同圆角，不自行仿制。
+            Button(action: action) {
+                Image(systemName: "square.and.pencil")
+                    .font(.system(size: DesignTokens.font14, weight: .semibold))
+                    .frame(width: 28, height: 28)
+            }
+            .buttonStyle(.bordered)
+            .tint(accentColor)
+            .help(title)
+            .accessibilityLabel(title)
+        #else
+            Button(action: action) {
+                Image(systemName: "square.and.pencil")
+                    .font(.system(size: DesignTokens.font15, weight: .semibold))
+                    .foregroundStyle(accentColor)
+                    .frame(width: 34, height: 34)
+                    .background(
+                        RoundedRectangle(cornerRadius: DesignTokens.radius10)
+                            .fill(accentColor.opacity(0.12))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: DesignTokens.radius10)
+                            .strokeBorder(accentColor, lineWidth: 1)
+                    )
+            }
+            .buttonStyle(PlainButtonStyle())
+            .help(title)
+            .accessibilityLabel(title)
+        #endif
     }
 }
 

@@ -164,18 +164,21 @@ struct MacLyricsSearchView: View {
                 .macSettingsGlassField()
                 .onSubmit { doSearch() }
 
-            Button(action: doSearch) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: DesignTokens.font14, weight: .semibold))
-                    .frame(width: 28, height: 28)
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(searching)
-            .opacity(searching ? 0.5 : 1)
-            .help("lyrics_search_button".localized)
+            // 搜索 / 自制歌词做成一对按钮组：与字段之间保持 10pt，两按钮间距 8pt。
+            HStack(spacing: DesignTokens.space8) {
+                Button(action: doSearch) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: DesignTokens.font14, weight: .semibold))
+                        .frame(width: 28, height: 28)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(searching)
+                .opacity(searching ? 0.5 : 1)
+                .help("lyrics_search_button".localized)
 
-            if let onCreateLyrics {
-                LyricsSearchCreateEntryButton(action: onCreateLyrics)
+                if let onCreateLyrics {
+                    LyricsSearchCreateEntryButton(action: onCreateLyrics)
+                }
             }
         }
     }

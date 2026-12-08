@@ -214,20 +214,24 @@ struct LyricsSearchView: View {
                     .submitLabel(.search)
                     .onSubmit { doSearch() }
 
-                Button(action: doSearch) {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: DesignTokens.font15, weight: .semibold))
-                        .foregroundColor(.white)
-                        .frame(width: 34, height: 34)
-                        .background(accentColor, in: RoundedRectangle(cornerRadius: DesignTokens.radius10))
-                }
-                .buttonStyle(PlainButtonStyle())
-                .disabled(searching)
-                .opacity(searching ? 0.5 : 1)
-                .accessibilityLabel("lyrics_search_button".localized)
+                // 搜索 / 自制歌词做成一对按钮组：同尺寸、同圆角、间距 8pt；
+                // 与歌手输入框之间仍保持外层 10pt。
+                HStack(spacing: DesignTokens.space8) {
+                    Button(action: doSearch) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: DesignTokens.font15, weight: .semibold))
+                            .foregroundColor(.white)
+                            .frame(width: 34, height: 34)
+                            .background(accentColor, in: RoundedRectangle(cornerRadius: DesignTokens.radius10))
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                    .disabled(searching)
+                    .opacity(searching ? 0.5 : 1)
+                    .accessibilityLabel("lyrics_search_button".localized)
 
-                if let onCreateLyrics {
-                    LyricsSearchCreateEntryButton(action: onCreateLyrics)
+                    if let onCreateLyrics {
+                        LyricsSearchCreateEntryButton(action: onCreateLyrics)
+                    }
                 }
             }
         }
