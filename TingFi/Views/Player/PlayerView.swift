@@ -28,6 +28,8 @@ struct PlayerView: View {
     /// 收藏状态唯一事实源（组合根注入；红心不再用本地 @State，见 FavoritesStore 文件头）
     /// 分片：跨文件可见（原 private）
     @Environment(FavoritesStore.self) var favorites
+    /// 动作结果反馈（唯一入口见 Views/Shared/ActionFeedback.swift）
+    @Environment(ActionFeedbackCenter.self) var actionFeedback
     /// 分片：跨文件可见（原 private）
     @State var currentArtwork: UIImage?
     /// 分片：跨文件可见（原 private）

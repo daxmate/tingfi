@@ -25,6 +25,8 @@ struct AlbumTrackRowView: View {
     @Environment(AppCoordinator.self) private var appCoordinator
     /// 收藏状态唯一事实源（组合根注入；本视图不得再存本地副本）
     @Environment(FavoritesStore.self) private var favorites
+    /// 动作结果反馈（唯一入口见 Views/Shared/ActionFeedback.swift）
+    @Environment(ActionFeedbackCenter.self) private var actionFeedback
     @State private var showPlaylistDialog = false
     @State private var showDeleteConfirmation = false
     @State private var deleteSettings = DeleteSettings.load()
@@ -88,6 +90,8 @@ struct AlbumTrackRowView: View {
                     do {
                         try appCoordinator.toggleFavorite(trackStableId: track.stableId)
                     } catch {
+                        favorites.refresh()
+                        actionFeedback.didFail("feedback_favorite_failed".localized)
                         AppLog.error(.ui, "Failed to toggle favorite: \(error)")
                     }
                 }) {
@@ -170,7 +174,8 @@ struct AlbumTrackRowView: View {
     private func deleteFile() {
         Task {
             // 删除仪式（设置分支 / 删文件 / 删 DB 引用 / 通知刷新）见 TrackDeletionService
-            TrackDeletionService.delete(items: [TrackDeletionService.Item(track: track)])
+            let outcome = TrackDeletionService.delete(items: [TrackDeletionService.Item(track: track)])
+            TrackDeletionFeedback.present(outcome, actionFeedback: actionFeedback)
         }
     }
 }

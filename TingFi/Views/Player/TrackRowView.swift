@@ -19,6 +19,10 @@ struct TrackRowView: View, @MainActor Equatable {
     let onEnterBulkMode: (() -> Void)?
 
     @Environment(AppCoordinator.self) private var appCoordinator
+    /// 收藏状态唯一事实源（写库失败时 refresh 回到真值，不保留乐观态）
+    @Environment(FavoritesStore.self) private var favorites
+    /// 动作结果反馈（唯一入口见 Views/Shared/ActionFeedback.swift）
+    @Environment(ActionFeedbackCenter.self) private var actionFeedback
 
     // Internal state only (does not trigger external redraws)
     @State private var showPlaylistDialog = false
@@ -141,7 +145,11 @@ struct TrackRowView: View, @MainActor Equatable {
                     Button(action: {
                         do {
                             try appCoordinator.toggleFavorite(trackStableId: track.stableId)
-                        } catch { AppLog.error(.ui, "Failed to toggle favorite: \(error)") }
+                        } catch {
+                            favorites.refresh()
+                            actionFeedback.didFail("feedback_favorite_failed".localized)
+                            AppLog.error(.ui, "Failed to toggle favorite: \(error)")
+                        }
                     }) {
                         HStack {
                             Image(systemName: isFavorite ? "heart.slash" : "heart")
@@ -232,7 +240,8 @@ struct TrackRowView: View, @MainActor Equatable {
     private func deleteFile() {
         Task {
             // 删除仪式（设置分支 / 删文件 / 删 DB 引用 / 通知刷新）见 TrackDeletionService
-            TrackDeletionService.delete(items: [TrackDeletionService.Item(track: track)])
+            let outcome = TrackDeletionService.delete(items: [TrackDeletionService.Item(track: track)])
+            TrackDeletionFeedback.present(outcome, actionFeedback: actionFeedback)
         }
     }
 
@@ -242,7 +251,10 @@ struct TrackRowView: View, @MainActor Equatable {
             do {
                 try appCoordinator.removeFromPlaylist(playlistId: playlistId, trackStableId: track.stableId)
                 NotificationCenter.default.post(name: .libraryNeedsRefresh, object: nil)
-            } catch { AppLog.error(.ui, "❌ Failed to remove from playlist: \(error)") }
+            } catch {
+                actionFeedback.didFail("feedback_playlist_update_failed".localized)
+                AppLog.error(.ui, "❌ Failed to remove from playlist: \(error)")
+            }
         }
     }
 

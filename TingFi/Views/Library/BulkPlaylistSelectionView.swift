@@ -9,6 +9,8 @@ struct BulkPlaylistSelectionView: View {
     let onComplete: () -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(AppCoordinator.self) private var appCoordinator
+    /// 动作结果反馈（唯一入口见 Views/Shared/ActionFeedback.swift）
+    @Environment(ActionFeedbackCenter.self) private var actionFeedback
     @State private var playlists: [Playlist] = []
     @State private var showCreatePlaylist = false
     @State private var newPlaylistName = ""
@@ -112,16 +114,23 @@ struct BulkPlaylistSelectionView: View {
             playlists.append(playlist)
             newPlaylistName = ""
 
-            // Automatically add the tracks to the new playlist
+            // Automatically add the tracks to the new playlist（逐首失败不阻断其余，最后统一反馈）
             if let playlistId = playlist.id {
-                for trackId in trackIds {
-                    try? appCoordinator.addToPlaylist(playlistId: playlistId, trackStableId: trackId)
+                let result = addAllTracks(to: playlistId)
+                if result.added > 0 {
+                    actionFeedback.didSucceed(
+                        "feedback_added_to_playlist".localized(with: result.added)
+                    )
+                }
+                if result.failed > 0 {
+                    actionFeedback.didFail("feedback_playlist_update_failed".localized)
                 }
             }
 
             onComplete()
             dismiss()
         } catch {
+            actionFeedback.didFail("feedback_playlist_create_failed".localized)
             AppLog.error(.ui, "Failed to create playlist: \(error)")
         }
     }
@@ -131,12 +140,32 @@ struct BulkPlaylistSelectionView: View {
             return
         }
 
-        // 循环内已是 try?，无抛错操作 → 去掉 do/catch（2026-08-30 警告清理）
-        for trackId in trackIds {
-            try? appCoordinator.addToPlaylist(playlistId: playlistId, trackStableId: trackId)
+        let result = addAllTracks(to: playlistId)
+        if result.added > 0 {
+            actionFeedback.didSucceed("feedback_added_to_playlist".localized(with: result.added))
+        }
+        if result.failed > 0 {
+            actionFeedback.didFail("feedback_playlist_update_failed".localized)
         }
 
         onComplete()
         dismiss()
+    }
+
+    /// 逐首加入（addToPlaylist 自带「已在歌单 → 跳过」判据），返回成功/失败计数：
+    /// 单首失败不阻断整批，反馈在调用点统一给一次（批 5 / C）。
+    private func addAllTracks(to playlistId: Int64) -> (added: Int, failed: Int) {
+        var added = 0
+        var failed = 0
+        for trackId in trackIds {
+            do {
+                try appCoordinator.addToPlaylist(playlistId: playlistId, trackStableId: trackId)
+                added += 1
+            } catch {
+                failed += 1
+                AppLog.error(.ui, "Failed to add \(trackId) to playlist: \(error)")
+            }
+        }
+        return (added, failed)
     }
 }

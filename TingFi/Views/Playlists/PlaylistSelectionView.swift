@@ -5,6 +5,8 @@ struct PlaylistSelectionView: View {
     let track: Track
     @Environment(\.dismiss) private var dismiss
     @Environment(AppCoordinator.self) private var appCoordinator
+    /// 动作结果反馈（唯一入口见 Views/Shared/ActionFeedback.swift）
+    @Environment(ActionFeedbackCenter.self) private var actionFeedback
     @State private var playlists: [Playlist] = []
     /// 本曲所在歌单 id 集合（loadPlaylists 时一次性查出，替代排序比较器/每行逐次同步 DB 读）
     @State private var playlistsContainingTrack: Set<Int64> = []
@@ -163,6 +165,8 @@ struct PlaylistSelectionView: View {
         .onReceive(NotificationCenter.default.publisher(for: .playlistsChanged)) { _ in
             loadPlaylists()
         }
+        // 本页是 sheet（根 overlay 被盖住）→ 复用同一个提示条修饰器，失败原因才看得见。
+        .actionFeedbackToast()
     }
 
     private func loadPlaylists() {
@@ -191,6 +195,7 @@ struct PlaylistSelectionView: View {
             try appCoordinator.addToPlaylist(playlistId: playlistId, trackStableId: track.stableId)
             dismiss()
         } catch {
+            actionFeedback.didFail("feedback_playlist_create_failed".localized)
             AppLog.error(.ui, "Failed to create playlist: \(error)")
         }
     }
@@ -203,6 +208,7 @@ struct PlaylistSelectionView: View {
             try appCoordinator.addToPlaylist(playlistId: playlistId, trackStableId: track.stableId)
             dismiss()
         } catch {
+            actionFeedback.didFail("feedback_playlist_update_failed".localized)
             AppLog.error(.ui, "Failed to add to playlist: \(error)")
         }
     }
@@ -215,6 +221,7 @@ struct PlaylistSelectionView: View {
             try appCoordinator.removeFromPlaylist(playlistId: playlistId, trackStableId: track.stableId)
             dismiss()
         } catch {
+            actionFeedback.didFail("feedback_playlist_update_failed".localized)
             AppLog.error(.ui, "Failed to remove from playlist: \(error)")
         }
     }
@@ -228,6 +235,7 @@ struct PlaylistSelectionView: View {
             playlists.removeAll { $0.id == playlistId }
             playlistToDelete = nil
         } catch {
+            actionFeedback.didFail("feedback_playlist_delete_failed".localized)
             AppLog.error(.ui, "Failed to delete playlist: \(error)")
         }
     }

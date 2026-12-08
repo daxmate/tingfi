@@ -190,6 +190,8 @@ struct SearchSongRowView: View {
                     do {
                         try appCoordinator.toggleFavorite(trackStableId: track.stableId)
                     } catch {
+                        favorites.refresh()
+                        actionFeedback.didFail("feedback_favorite_failed".localized)
                         AppLog.error(.ui, "Failed to toggle favorite: \(error)")
                     }
                 }) {
@@ -258,7 +260,8 @@ struct SearchSongRowView: View {
     private func deleteFile() {
         Task {
             // 删除仪式（设置分支 / 删文件 / 删 DB 引用 / 通知刷新）见 TrackDeletionService
-            TrackDeletionService.delete(items: [TrackDeletionService.Item(track: track)])
+            let outcome = TrackDeletionService.delete(items: [TrackDeletionService.Item(track: track)])
+            TrackDeletionFeedback.present(outcome, actionFeedback: actionFeedback)
         }
     }
 

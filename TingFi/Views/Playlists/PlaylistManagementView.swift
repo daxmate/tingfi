@@ -2,6 +2,8 @@ import SwiftUI
 struct PlaylistManagementView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppCoordinator.self) private var appCoordinator
+    /// 动作结果反馈（唯一入口见 Views/Shared/ActionFeedback.swift）
+    @Environment(ActionFeedbackCenter.self) private var actionFeedback
     @State private var playlists: [Playlist] = []
     @State private var playlistToDelete: Playlist?
     @State private var showDeleteConfirmation = false
@@ -82,6 +84,8 @@ struct PlaylistManagementView: View {
         .onReceive(NotificationCenter.default.publisher(for: .playlistsChanged)) { _ in
             loadPlaylists()
         }
+        // 本页是 sheet（根 overlay 被盖住）→ 复用同一个提示条修饰器，失败原因才看得见。
+        .actionFeedbackToast()
     }
 
     private func loadPlaylists() {
@@ -101,6 +105,7 @@ struct PlaylistManagementView: View {
             playlists.removeAll { $0.id == playlistId }
             playlistToDelete = nil
         } catch {
+            actionFeedback.didFail("feedback_playlist_delete_failed".localized)
             AppLog.error(.ui, "Failed to delete playlist: \(error)")
         }
     }

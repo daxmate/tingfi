@@ -8,6 +8,8 @@ struct PlaylistsScreen: View {
     /// App 强调色（读环境值；根注入见 ContentView / TingFiMacApp）
     @Environment(\.appAccentColor) private var accentColor
     @Environment(AppCoordinator.self) private var appCoordinator
+    /// 动作结果反馈（唯一入口见 Views/Shared/ActionFeedback.swift）
+    @Environment(ActionFeedbackCenter.self) private var actionFeedback
     @State private var playlists: [Playlist] = []
     /// 歌单 id → 曲目（loadPlaylists 时批量加载一次，替代网格每卡片每次 body 求值查库）
     @State private var playlistTracksCache: [Int64: [Track]] = [:]
@@ -367,6 +369,7 @@ struct PlaylistsScreen: View {
             loadPlaylists()
             newPlaylistName = ""
         } catch {
+            actionFeedback.didFail("feedback_playlist_create_failed".localized)
             AppLog.error(.ui, "Failed to create playlist: \(error)")
         }
     }
@@ -379,6 +382,7 @@ struct PlaylistsScreen: View {
             playlistToEdit = nil
             editPlaylistName = ""
         } catch {
+            actionFeedback.didFail("feedback_playlist_rename_failed".localized)
             AppLog.error(.ui, "Failed to rename playlist: \(error)")
         }
     }
@@ -390,6 +394,7 @@ struct PlaylistsScreen: View {
             loadPlaylists()
             playlistToDelete = nil
         } catch {
+            actionFeedback.didFail("feedback_playlist_delete_failed".localized)
             AppLog.error(.ui, "Failed to delete playlist: \(error)")
         }
     }

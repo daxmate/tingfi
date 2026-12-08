@@ -4,6 +4,8 @@ struct ContentView: View {
     @Environment(AppCoordinator.self) private var appCoordinator
     @Environment(AppServices.self) private var services
     @Environment(LibraryIndexer.self) private var libraryIndexer
+    /// 动作结果反馈（唯一入口见 Views/Shared/ActionFeedback.swift）
+    @Environment(ActionFeedbackCenter.self) private var actionFeedback
 
     @State private var tracks: [Track] = []
     @State private var selectedTab = 0
@@ -93,7 +95,16 @@ struct ContentView: View {
             }
         } catch {
             AppLog.error(.ui, "Failed to refresh library: \(error)")
+            reportRefreshFailure()
         }
+    }
+
+    /// 曲库刷新失败的用户提示（批 5 / E05）。
+    /// 选顶部 toast 而不是页内失败条：本函数是全局刷新（通知 / 手动同步都会走），
+    /// 没有固定的「页内」落点；重试路径 = 曲库页已有的下拉刷新。
+    @MainActor
+    private func reportRefreshFailure() {
+        actionFeedback.didFail("feedback_library_refresh_failed".localized)
     }
 
     @Sendable private func performManualSync() async -> (before: Int, after: Int) {

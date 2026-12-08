@@ -243,6 +243,8 @@ extension PlayerView {
         do {
             try appCoordinator.toggleFavorite(trackStableId: currentTrack.stableId)
         } catch {
+            favorites.refresh()
+            actionFeedback.didFail("feedback_favorite_failed".localized)
             AppLog.error(.ui, "Failed to toggle favorite: \(error)")
         }
     }

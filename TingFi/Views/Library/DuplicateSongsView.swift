@@ -15,13 +15,14 @@
 import SwiftUI
 
 struct DuplicateSongsView: View {
+    /// 动作结果反馈（唯一入口见 Views/Shared/ActionFeedback.swift）
+    @Environment(ActionFeedbackCenter.self) private var actionFeedback
     @State private var groups: [DuplicateGroup] = []
     @State private var selectedStableIds = Set<String>()
     @State private var scannedTrackCount = 0
     @State private var isScanning = true
     @State private var isDeleting = false
     @State private var showsDeleteConfirm = false
-    @State private var failureMessage: String?
 
     var body: some View {
         List {
@@ -91,12 +92,7 @@ struct DuplicateSongsView: View {
 
     private var actionBar: some View {
         VStack(spacing: DesignTokens.space8) {
-            if let failureMessage {
-                Text(failureMessage)
-                    .font(.caption)
-                    .foregroundColor(.orange)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else if !isScanning {
+            if !isScanning {
                 Text("duplicates_selection_summary".localized(with: selectedStableIds.count))
                     .font(.caption)
                     .foregroundColor(.secondary)
@@ -200,22 +196,18 @@ struct DuplicateSongsView: View {
             TrackDeletionService.Item(stableId: $0.stableId, title: $0.displayTitle, path: $0.path)
         }
         isDeleting = true
-        failureMessage = nil
 
         Task {
             // 删除仪式（设置分支 / 删文件 / 删 DB 引用 / 一次通知刷新）见 TrackDeletionService。
             let outcome = TrackDeletionService.delete(items: items)
             isDeleting = false
-            await scan(clearingFailure: false)
-            if outcome.failed > 0 {
-                failureMessage = "duplicates_delete_failed".localized(with: outcome.failed)
-            }
+            TrackDeletionFeedback.present(outcome, actionFeedback: actionFeedback)
+            await scan()
         }
     }
 
-    private func scan(clearingFailure: Bool = true) async {
+    private func scan() async {
         isScanning = true
-        if clearingFailure { failureMessage = nil }
         let snapshot = await Task.detached(priority: .userInitiated) {
             (try? DuplicateLibraryService.scan()) ?? .empty
         }.value

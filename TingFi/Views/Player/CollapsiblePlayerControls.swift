@@ -12,6 +12,8 @@ import SwiftUI
 /// 「删除当前歌曲」按钮并入主工具行（播放顺序/歌单/输出源/删除 四项均分），二次确认后走 `TrackDeletionService` 唯一入口。
 struct CollapsiblePlayerControls: View {
     @Environment(PlayerEngine.self) private var playerEngine
+    /// 动作结果反馈（唯一入口见 Views/Shared/ActionFeedback.swift）
+    @Environment(ActionFeedbackCenter.self) private var actionFeedback
     /// 展开状态由 PlayerView 持有（整页手势要读写）：上滑展开 / 下滑先收起 / 封面让位
     @Binding var isExpanded: Bool
     /// 删除当前歌曲的二次确认弹窗
@@ -310,7 +312,8 @@ struct CollapsiblePlayerControls: View {
                 playerEngine.stopAndClearQueue()
             }
             // 删除仪式（设置分支 / 删文件 / 删 DB 引用 / 通知刷新）见 TrackDeletionService
-            TrackDeletionService.delete(items: [TrackDeletionService.Item(track: track)])
+            let outcome = TrackDeletionService.delete(items: [TrackDeletionService.Item(track: track)])
+            TrackDeletionFeedback.present(outcome, actionFeedback: actionFeedback)
         }
     }
 }

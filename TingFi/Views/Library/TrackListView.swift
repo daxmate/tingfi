@@ -10,6 +10,8 @@ struct TrackListView: View {
     let isLikedSongsScreen: Bool
 
     @Environment(AppCoordinator.self) private var appCoordinator
+    /// 动作结果反馈（唯一入口见 Views/Shared/ActionFeedback.swift）
+    @Environment(ActionFeedbackCenter.self) private var actionFeedback
     /// 播放次数数据源（跨文件分片可见；默认注入进程内共享聚合器）
     @Environment(\.playCountsProvider) var playCountsProvider
 
@@ -129,9 +131,22 @@ struct TrackListView: View {
     }
 
     /// 批量收藏：文案即目标状态（「加入喜欢」= 全部设为已喜欢），幂等，不是逐曲取反（审计 B5 · 🔴-1）。
+    /// 成功给一次汇总（0 首变更不提示）；失败给人话原因（批 5 / E01 + C）。
     private func bulkAddToLikedSongs() {
         let desired = FavoriteBatchLogic.desiredState(isLikedContext: isLikedSongsScreen)
-        _ = try? appCoordinator.setFavorites(trackStableIds: selectedTracksInListOrder(), isFavorite: desired)
+        do {
+            let changed = try appCoordinator.setFavorites(
+                trackStableIds: selectedTracksInListOrder(),
+                isFavorite: desired
+            )
+            if changed > 0 {
+                let key = desired ? "feedback_added_to_liked" : "feedback_removed_from_liked"
+                actionFeedback.didSucceed(key.localized(with: changed))
+            }
+        } catch {
+            actionFeedback.didFail("feedback_favorite_failed".localized)
+            AppLog.error(.ui, "Failed to bulk update favorites: \(error)")
+        }
         exitBulkMode()
     }
 
@@ -146,7 +161,8 @@ struct TrackListView: View {
             let tracksByStableId = Dictionary(uniqueKeysWithValues: sortedTracks.map { ($0.stableId, $0) })
             let items = selectedTracks.compactMap { tracksByStableId[$0] }.map { TrackDeletionService.Item(track: $0) }
             // 删除仪式（设置分支 / 删文件 / 删 DB 引用 / 一次通知刷新）见 TrackDeletionService
-            TrackDeletionService.delete(items: items)
+            let outcome = TrackDeletionService.delete(items: items)
+            TrackDeletionFeedback.present(outcome, actionFeedback: actionFeedback)
             exitBulkMode()
         }
     }
