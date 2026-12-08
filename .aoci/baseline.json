@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-08T09:13:08Z",
+  "updated_at": "2026-12-08T09:14:00Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -11018,9 +11018,9 @@
     },
     "TingFiTests/AppNotificationContractTests.swift": {
       "role": "index",
-      "sha256": "2c99a824b3945d6a846e288804c40b2df9aa35d9a13569a01e6040627fc5f5f5",
-      "size": 42316,
-      "normalized_sha256": "2c99a824b3945d6a846e288804c40b2df9aa35d9a13569a01e6040627fc5f5f5"
+      "sha256": "22b6e17ad951a13e6a13cbdb083608cab10aefaf597eabbcd73e587fd0f40e08",
+      "size": 43297,
+      "normalized_sha256": "22b6e17ad951a13e6a13cbdb083608cab10aefaf597eabbcd73e587fd0f40e08"
     },
     "TingFiTests/AppearanceResolverTests.swift": {
       "role": "index",
@@ -13532,9 +13532,9 @@
     },
     "scripts/sync-harness/Stubs.swift": {
       "role": "index",
-      "sha256": "3ba83e3836a6fe4e643701d24681cc82a8356422b1e21f29c263b8dd3c9c13e2",
-      "size": 13309,
-      "normalized_sha256": "3ba83e3836a6fe4e643701d24681cc82a8356422b1e21f29c263b8dd3c9c13e2"
+      "sha256": "ace2e23f962822326681c6bd3aa1e474ee0d3d2c5b9b44d5022ded095f5df598",
+      "size": 13310,
+      "normalized_sha256": "ace2e23f962822326681c6bd3aa1e474ee0d3d2c5b9b44d5022ded095f5df598"
     },
     "scripts/sync-harness/blacklist.txt": {
       "role": "index",

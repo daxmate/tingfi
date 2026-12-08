@@ -173,7 +173,7 @@ enum DatabaseSyncCollectionFacts {
     /// `Documents/Music`，见 `Services/DatabaseSyncCollectionFacts.swift`）——那个文件
     /// 依赖 macOS-only 的 `MacLibraryRoot`（`TingFi/Mac/**`，不在候选池）与真 GRDB 的
     /// `DatabaseManager.getAllPlaylists()`，编不进命令行，故由本同形桩替代
-    ///（`static var defaultLibraryRoot: URL`）。harness 不跑启动回填路径，故取值不参与断言。
+    /// （`static var defaultLibraryRoot: URL`）。harness 不跑启动回填路径，故取值不参与断言。
     static var defaultLibraryRoot: URL {
         FileManager.default.temporaryDirectory
     }
