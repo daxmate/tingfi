@@ -404,14 +404,23 @@ struct LyricsSearchCreateEntryButton: View {
 
     var body: some View {
         #if os(macOS)
-            // 系统次级按钮外观：与相邻 .borderedProminent 主按钮同高同圆角，不自行仿制。
+            // 自绘描边淡底：视觉规则与 iOS 一致，仅尺寸/圆角/字号取 Mac 档，
+            // 与相邻主搜索按钮严格同尺寸同圆角（系统 .bordered 与 .borderedProminent 高度对不齐）。
             Button(action: action) {
                 Image(systemName: "square.and.pencil")
                     .font(.system(size: DesignTokens.font14, weight: .semibold))
+                    .foregroundStyle(accentColor)
                     .frame(width: 28, height: 28)
+                    .background(
+                        RoundedRectangle(cornerRadius: DesignTokens.radius8)
+                            .fill(accentColor.opacity(0.12))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: DesignTokens.radius8)
+                            .strokeBorder(accentColor, lineWidth: 1)
+                    )
             }
-            .buttonStyle(.bordered)
-            .tint(accentColor)
+            .buttonStyle(PlainButtonStyle())
             .help(title)
             .accessibilityLabel(title)
         #else

@@ -166,15 +166,23 @@ struct MacLyricsSearchView: View {
 
             // 搜索 / 自制歌词做成一对按钮组：与字段之间保持 10pt，两按钮间距 8pt。
             HStack(spacing: DesignTokens.space8) {
+                // 自绘实心强调色：与相邻「自制歌词」描边按钮严格同尺寸同圆角，
+                // 不再靠系统 .borderedProminent（其高度/圆角与自绘按钮对不齐）。
                 Button(action: doSearch) {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: DesignTokens.font14, weight: .semibold))
+                        .foregroundColor(.white)
                         .frame(width: 28, height: 28)
+                        .background(
+                            appAccentColor,
+                            in: RoundedRectangle(cornerRadius: DesignTokens.radius8)
+                        )
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(PlainButtonStyle())
                 .disabled(searching)
                 .opacity(searching ? 0.5 : 1)
                 .help("lyrics_search_button".localized)
+                .accessibilityLabel("lyrics_search_button".localized)
 
                 if let onCreateLyrics {
                     LyricsSearchCreateEntryButton(action: onCreateLyrics)
