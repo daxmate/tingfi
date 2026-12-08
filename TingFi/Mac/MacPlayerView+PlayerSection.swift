@@ -198,7 +198,8 @@ extension MacPlayerView {
                             Button(Localized.cancelSleepTimer, role: .destructive) { sleepTimer.cancel() }
                         }
                     } label: {
-                        Image(systemName: sleepTimer.isActive ? "timer.circle.fill" : "timer")
+                        // 图标恒为 outline（用户 2026-12-08：不要实心圆，激活时只要线变强调色）
+                        Image(systemName: "timer")
                             .font(.system(size: DesignTokens.font16))
                             // 配色挂在 label 上：Menu 外层 foregroundColor 会被菜单强调色覆盖，
                             // 导致未设置时也显示强调色（2026-12-08）；未设置必须是 secondary。
