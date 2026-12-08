@@ -110,7 +110,16 @@ struct MacTrackContextMenuContent: View {
 
         let isFavorite = model.favoriteIds.contains(track.stableId)
         Button {
-            try? appCoordinator.toggleFavorite(trackStableId: track.stableId)
+            do {
+                try appCoordinator.toggleFavorite(trackStableId: track.stableId)
+            } catch {
+                AppLog.error(.ui, "❌ MacTrackContextMenu toggleFavorite failed: \(error)")
+                MacM3UActions.showAlert(
+                    style: .warning,
+                    title: "feedback_favorite_failed".localized,
+                    message: error.localizedDescription
+                )
+            }
         } label: {
             Label(isFavorite ? Localized.removeFromLikedSongs : Localized.addToLikedSongs,
                   systemImage: "heart.fill")
@@ -119,7 +128,16 @@ struct MacTrackContextMenuContent: View {
         if let playlistId {
             Divider()
             Button("playlist_manage_remove_from_playlist".localized, role: .destructive) {
-                try? appCoordinator.removeFromPlaylist(playlistId: playlistId, trackStableId: track.stableId)
+                do {
+                    try appCoordinator.removeFromPlaylist(playlistId: playlistId, trackStableId: track.stableId)
+                } catch {
+                    AppLog.error(.ui, "❌ MacTrackContextMenu removeFromPlaylist failed: \(error)")
+                    MacM3UActions.showAlert(
+                        style: .warning,
+                        title: "feedback_playlist_update_failed".localized,
+                        message: error.localizedDescription
+                    )
+                }
             }
         }
 
@@ -229,8 +247,24 @@ struct MacAddToPlaylistMenu: View {
             Button(playlist.title) {
                 // 整批逐首加入（addToPlaylist 自带「已在歌单 → 跳过」判据）；
                 // 批量包住 → 整批只广播一次 .playlistsChanged。
+                // 单首失败不阻断整批，整批结束后给一次失败提示（批 5 / E04）。
+                var failed = 0
                 appCoordinator.performPlaylistMutationBatch {
-                    tracks.forEach { try? appCoordinator.addToPlaylist(playlistId: playlist.id ?? 0, trackStableId: $0.stableId) }
+                    for track in tracks {
+                        do {
+                            try appCoordinator.addToPlaylist(playlistId: playlist.id ?? 0, trackStableId: track.stableId)
+                        } catch {
+                            failed += 1
+                            AppLog.error(.ui, "❌ MacAddToPlaylistMenu add failed: \(error)")
+                        }
+                    }
+                }
+                if failed > 0 {
+                    MacM3UActions.showAlert(
+                        style: .warning,
+                        title: "feedback_playlist_update_failed".localized,
+                        message: "feedback_playlist_add_partial_failed".localized(with: failed)
+                    )
                 }
             }
         }

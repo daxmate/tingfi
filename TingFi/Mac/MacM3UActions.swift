@@ -119,7 +119,8 @@ enum MacM3UActions {
         alert.runModal()
     }
 
-    private static func showAlert(style: NSAlert.Style, title: String, message: String) {
+    /// 共享失败提示（批 5 / E04：Mac 侧收藏 / 加歌单失败复用本形状，不复制第二份 NSAlert 代码）。
+    static func showAlert(style: NSAlert.Style, title: String, message: String) {
         let alert = NSAlert()
         alert.alertStyle = style
         alert.messageText = title

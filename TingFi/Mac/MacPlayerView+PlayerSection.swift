@@ -145,7 +145,16 @@ extension MacPlayerView {
                 // 当前曲目收藏（红心）
                 Button {
                     guard let track = displayTrack else { return }
-                    try? appCoordinator.toggleFavorite(trackStableId: track.stableId)
+                    do {
+                        try appCoordinator.toggleFavorite(trackStableId: track.stableId)
+                    } catch {
+                        AppLog.error(.ui, "❌ MacPlayerView toggleFavorite failed: \(error)")
+                        MacM3UActions.showAlert(
+                            style: .warning,
+                            title: "feedback_favorite_failed".localized,
+                            message: error.localizedDescription
+                        )
+                    }
                 } label: {
                     Image(systemName: currentTrackIsFavorite ? "heart.fill" : "heart")
                         .font(.system(size: DesignTokens.font16))
