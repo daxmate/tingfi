@@ -251,6 +251,13 @@ struct AlbumDetailScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: .libraryNeedsRefresh)) { _ in
             loadAlbumTracks()
         }
+        // 封面被重写（刮削保存 / 重刮）后 stableId 不变，@State 里的封面不会自己失效；
+        // 只在本专辑曲目命中时才重取封面（不整页重载）。
+        .onReceive(NotificationCenter.default.publisher(for: .tingfiArtworkRefreshed)) { notification in
+            guard let refreshedId = notification.object as? String,
+                  albumTracks.contains(where: { $0.stableId == refreshedId }) else { return }
+            loadAlbumArtwork()
+        }
         .task {
             // Ensure data loads even if onAppear doesn't trigger
             if albumTracks.isEmpty {

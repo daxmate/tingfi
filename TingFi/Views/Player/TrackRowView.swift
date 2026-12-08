@@ -229,6 +229,13 @@ struct TrackRowView: View, @MainActor Equatable {
         .onAppear {
             if artworkImage == nil { loadArtwork() }
         }
+        // 封面被重写（刮削保存 / 重刮）后 stableId 不变，@State 缓存不会自己失效 →
+        // 按 stableId 命中才清本地缓存重取（对齐 Mac MacArtworkThumbnail 的做法）。
+        .onReceive(NotificationCenter.default.publisher(for: .tingfiArtworkRefreshed)) { notification in
+            guard (notification.object as? String) == track.stableId else { return }
+            artworkImage = nil
+            loadArtwork()
+        }
     }
 
     private func loadArtwork() {
