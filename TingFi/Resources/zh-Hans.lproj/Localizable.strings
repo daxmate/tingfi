@@ -1674,3 +1674,5 @@
 "feedback_removed_from_playlist" = "已移出歌单 %d 首";
 "feedback_library_refresh_failed" = "曲库刷新失败，下拉重试";
 "feedback_playlist_add_partial_failed" = "有 %d 首无法加入歌单";
+"sample_rate_matching" = "输出采样率跟随曲目";
+"sample_rate_matching_description" = "切歌时把输出设备的标称采样率设为曲目采样率，跳过系统重采样。仅本机 macOS 生效；设备不支持时自动跳过。停止播放 30 秒或退出 App 时恢复原采样率。";

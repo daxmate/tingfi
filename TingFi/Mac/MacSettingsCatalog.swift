@@ -146,6 +146,13 @@ enum MacSettingsCatalog {
         aliases: ["静音", "跳过静音", "开头静音", "silence", "skip", "gap"]
     )
 
+    static let playbackSampleRateMatching = Item(
+        id: "settings.playback.sampleRateMatching",
+        category: .playback,
+        titleKey: "sample_rate_matching",
+        aliases: ["采样率", "输出采样率", "采样率跟随", "重采样", "sample rate", "samplerate", "resample"]
+    )
+
     static let playbackCrossfade = Item(
         id: "settings.playback.crossfade",
         category: .playback,
@@ -473,6 +480,7 @@ enum MacSettingsCatalog {
         playbackSleepTimerButton,
         playbackVisualizer,
         playbackSkipSilence,
+        playbackSampleRateMatching,
         playbackCrossfade,
         playbackCrossfadeDuration,
         lyricsFontSize,

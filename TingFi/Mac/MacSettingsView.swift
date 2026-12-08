@@ -217,6 +217,16 @@ private struct MacPlaybackSettingsView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
 
+                // 输出采样率匹配（macOS 专属，默认开）：关闭即完全不动设备。
+                Toggle(Localized.sampleRateMatching, isOn: $deleteSettings.sampleRateMatchingEnabled)
+                    .onChange(of: deleteSettings.sampleRateMatchingEnabled) { _, _ in
+                        deleteSettings.save()
+                    }
+                    .settingsAnchor(MacSettingsCatalog.playbackSampleRateMatching)
+                Text(Localized.sampleRateMatchingDescription)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+
                 Toggle(Localized.crossfadeEnabled, isOn: $deleteSettings.crossfadeEnabled)
                     .onChange(of: deleteSettings.crossfadeEnabled) { _, _ in
                         deleteSettings.save()

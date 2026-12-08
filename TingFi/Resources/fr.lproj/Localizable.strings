@@ -1668,3 +1668,5 @@
 "feedback_removed_from_playlist" = "%d titres retirés de la playlist";
 "feedback_library_refresh_failed" = "Impossible d'actualiser la bibliothèque. Tirez vers le bas pour réessayer.";
 "feedback_playlist_add_partial_failed" = "Impossible d'ajouter %d titres à la playlist";
+"sample_rate_matching" = "Aligner la fréquence d'échantillonnage de sortie sur la piste";
+"sample_rate_matching_description" = "Lors du changement de piste, règle la fréquence d'échantillonnage nominale du périphérique de sortie sur celle de la piste, en évitant le rééchantillonnage système. macOS uniquement ; ignoré si le périphérique ne la prend pas en charge. La fréquence d'origine est rétablie après 30 secondes à l'arrêt ou à la fermeture.";

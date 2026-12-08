@@ -418,6 +418,7 @@
 		2079D1D53FCA43C5B94AA2FD /* TrackPlaybackWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75DEC877FC264AD198413B32 /* TrackPlaybackWindowTests.swift */; };
 		78F0CA51703443B788BE010C /* CueLibraryScanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE70C4DAD3604F76B7FEA875 /* CueLibraryScanTests.swift */; };
 		F9217ADCE5704D80B901CAE9 /* CueMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 491807F67A0341B289E8946A /* CueMigrationTests.swift */; };
+		FDF688E5CD104E7790440EB5 /* OutputSampleRatePolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3F27B04BF6D4CC4B60ECD41 /* OutputSampleRatePolicyTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -891,6 +892,7 @@
 		75DEC877FC264AD198413B32 /* TrackPlaybackWindowTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrackPlaybackWindowTests.swift; sourceTree = "<group>"; };
 		EE70C4DAD3604F76B7FEA875 /* CueLibraryScanTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CueLibraryScanTests.swift; sourceTree = "<group>"; };
 		491807F67A0341B289E8946A /* CueMigrationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CueMigrationTests.swift; sourceTree = "<group>"; };
+		A3F27B04BF6D4CC4B60ECD41 /* OutputSampleRatePolicyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OutputSampleRatePolicyTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1109,6 +1111,7 @@
 				"Helpers/Localized+Crossfade.swift",
 				"Helpers/Localized+Notifications.swift",
 				"Helpers/Localized+SkipSilence.swift",
+				"Helpers/Localized+SampleRate.swift",
 				"Helpers/Localized+SmartPlaylistRule.swift",
 				Helpers/ObjCExceptionCatcher.m,
 				Mac/AccentInjector.swift,
@@ -1484,6 +1487,9 @@
 				"Services/NeteaseOnlineClient+Logic.swift",
 				"Services/NeteaseOnlineClient+Transport.swift",
 				Services/NeteaseOnlineClient.swift,
+				Services/OutputDeviceSampleRate.swift,
+				Services/OutputSampleRateMatcher.swift,
+				Services/OutputSampleRatePolicy.swift,
 				Services/PlaybackModels.swift,
 				Services/PlaybackQueuePruning.swift,
 				Services/PlaybackRouter.swift,
@@ -2226,6 +2232,7 @@
 				75DEC877FC264AD198413B32 /* TrackPlaybackWindowTests.swift */,
 				EE70C4DAD3604F76B7FEA875 /* CueLibraryScanTests.swift */,
 				491807F67A0341B289E8946A /* CueMigrationTests.swift */,
+				A3F27B04BF6D4CC4B60ECD41 /* OutputSampleRatePolicyTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2984,6 +2991,7 @@
 				2079D1D53FCA43C5B94AA2FD /* TrackPlaybackWindowTests.swift in Sources */,
 				78F0CA51703443B788BE010C /* CueLibraryScanTests.swift in Sources */,
 				F9217ADCE5704D80B901CAE9 /* CueMigrationTests.swift in Sources */,
+				FDF688E5CD104E7790440EB5 /* OutputSampleRatePolicyTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

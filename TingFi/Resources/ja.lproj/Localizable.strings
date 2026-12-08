@@ -1670,3 +1670,5 @@
 "feedback_removed_from_playlist" = "%d 曲をプレイリストから削除しました";
 "feedback_library_refresh_failed" = "ライブラリを更新できませんでした。下に引いて再試行してください。";
 "feedback_playlist_add_partial_failed" = "%d 曲をプレイリストに追加できませんでした";
+"sample_rate_matching" = "出力サンプルレートを曲に合わせる";
+"sample_rate_matching_description" = "曲を切り替えるとき、出力デバイスの公称サンプルレートを曲のサンプルレートに設定し、システムのリサンプリングを避けます。macOS のみ。デバイスが未対応の場合は自動でスキップします。停止から 30 秒経過、またはアプリ終了時に元のレートへ戻します。";

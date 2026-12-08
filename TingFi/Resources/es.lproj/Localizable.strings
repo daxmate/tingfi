@@ -1670,3 +1670,5 @@
 "feedback_removed_from_playlist" = "Se quitaron %d canciones de la lista de reproducción";
 "feedback_library_refresh_failed" = "No se pudo actualizar la biblioteca. Desliza hacia abajo para reintentar.";
 "feedback_playlist_add_partial_failed" = "No se pudieron añadir %d canciones a la lista de reproducción";
+"sample_rate_matching" = "Igualar la frecuencia de muestreo de salida a la pista";
+"sample_rate_matching_description" = "Al cambiar de pista, ajusta la frecuencia de muestreo nominal del dispositivo de salida a la de la pista para evitar el remuestreo del sistema. Solo macOS; se omite si el dispositivo no la admite. La frecuencia original se restaura tras 30 segundos detenido o al salir.";

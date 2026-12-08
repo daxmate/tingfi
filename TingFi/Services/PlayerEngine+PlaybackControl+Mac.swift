@@ -62,6 +62,11 @@
             // Play history: settle the outgoing session before tearing down.
             PlayHistoryRecorder.shared.playbackEnded(track: currentTrack, at: nowPlayingElapsedTime())
 
+            // 采样率匹配（默认开，设置→播放可关）：在停旧曲之前把输出设备标称采样率
+            // 对齐到本曲采样率（淡出 → 切换 → 淡入，见 OutputSampleRateMatcher）。
+            // 设备不支持 / 已是该值 / 关闭时只记日志；任何失败都不影响播放。
+            await OutputSampleRateMatcher.shared.prepareForTrack(sampleRate: track.sampleRate.map(Double.init))
+
             // 手动/自动切歌：先作废 SFB 已预排的下一首（player.stop() 随后会清空解码队列）。
             sfbAudioManager.clearQueuedGaplessNext()
             sfbPendingGaplessNext = nil

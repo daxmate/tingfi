@@ -261,6 +261,14 @@ struct DeleteSettings: Codable {
     /// UI 只有这一个总开关。旧设置文件无该 key 时必须解码为 false（见 init(from:)）。
     var skipSilenceEnabled: Bool = false
 
+    // MARK: - 输出设备采样率匹配（macOS，2026-12-09 拍板：默认开）
+
+    /// 切歌时把输出设备标称采样率设为曲目采样率（去掉系统混音器重采样）。
+    ///
+    /// 默认 true（用户拍板「默认开」）；旧设置文件无该 key 时必须解码为 true（见 init(from:)）。
+    /// 关闭 = 完全不动设备；只在本机 macOS 生效（iOS 无此概念）。
+    var sampleRateMatchingEnabled: Bool = true
+
     // MARK: - 交叉淡化（2026-12-02 拍板：默认关；仅 native 同格式；手动 next/prev 固定 0.4s 不读此值）
 
     /// 自动切曲交叉淡化总开关（默认关：老用户升级行为不变）。
@@ -394,6 +402,10 @@ struct DeleteSettings: Codable {
         visualizerEnabled = try container.decodeIfPresent(Bool.self, forKey: .visualizerEnabled) ?? true
         // 切曲跳静音：旧设置文件无 key → 关（禁止整份解码失败）。
         skipSilenceEnabled = try container.decodeIfPresent(Bool.self, forKey: .skipSilenceEnabled) ?? false
+        // 输出采样率匹配：旧设置文件无 key → 默认开（用户拍板；绝不解码失败）。
+        sampleRateMatchingEnabled = try container.decodeIfPresent(
+            Bool.self, forKey: .sampleRateMatchingEnabled
+        ) ?? true
         crossfadeEnabled = try container.decodeIfPresent(Bool.self, forKey: .crossfadeEnabled) ?? false
         let storedCrossfadeSeconds = try container.decodeIfPresent(Double.self, forKey: .crossfadeSeconds)
         crossfadeSeconds = CrossfadePolicy.clamp(storedCrossfadeSeconds ?? CrossfadePolicy.defaultSeconds)

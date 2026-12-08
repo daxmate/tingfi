@@ -1994,3 +1994,5 @@
 "feedback_removed_from_playlist" = "已移出播放列表 %d 首";
 "feedback_library_refresh_failed" = "曲庫重新整理失敗，下拉重試";
 "feedback_playlist_add_partial_failed" = "有 %d 首無法加入播放列表";
+"sample_rate_matching" = "輸出取樣率跟隨曲目";
+"sample_rate_matching_description" = "切歌時把輸出裝置的標稱取樣率設為曲目取樣率，跳過系統重新取樣。僅本機 macOS 生效；裝置不支援時自動跳過。停止播放 30 秒或結束 App 時恢復原取樣率。";

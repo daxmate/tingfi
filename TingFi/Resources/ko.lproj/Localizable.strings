@@ -1670,3 +1670,5 @@
 "feedback_removed_from_playlist" = "%d곡을 재생목록에서 제거했습니다";
 "feedback_library_refresh_failed" = "라이브러리를 새로 고치지 못했습니다. 아래로 당겨 다시 시도하세요.";
 "feedback_playlist_add_partial_failed" = "%d곡을 재생목록에 추가하지 못했습니다";
+"sample_rate_matching" = "출력 샘플 레이트를 곡에 맞추기";
+"sample_rate_matching_description" = "곡을 전환할 때 출력 장치의 공칭 샘플 레이트를 곡의 샘플 레이트로 설정해 시스템 리샘플링을 건너뜁니다. macOS 전용이며 장치가 지원하지 않으면 자동으로 건너뜁니다. 재생을 멈춘 뒤 30초가 지나거나 앱을 종료하면 원래 레이트로 복원합니다.";
