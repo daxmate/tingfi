@@ -214,6 +214,10 @@ extension AppCoordinator {
         try stateManager.deletePlaylist(slug: playlistSlug)
 
         postPlaylistsChanged()
+        // 小组件数据由本机库重建（不走 iCloud 门闸）：删掉的歌单不能继续出现在桌面小组件里。
+        rebuildWidgetPlaylists()
+        // Spotlight 失效（L03）：删掉的歌单不能继续被 Siri / Spotlight 搜到。
+        LibraryMutationSpotlightRefresh.scheduleReindex()
         AppLog.info(.general, "✅ Playlist '\(playlist.title)' deleted from database and cloud storage")
     }
 

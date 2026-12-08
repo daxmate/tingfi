@@ -126,6 +126,21 @@ extension AppCoordinator {
         }
     }
 
+    /// 本机小组件数据重建（iOS）：读库 → 写 group 容器 JSON → reloadAllTimelines。
+    ///
+    /// 与 `syncPlaylistsToCloud()` 分开：删除这类本机副作用不能被「初始索引未完成 /
+    /// 已在同步中」的门闸挡住（iCloud 未启用也要刷新本机小组件）。
+    func rebuildWidgetPlaylists() {
+        Task { @MainActor in
+            do {
+                let playlists = try databaseManager.getAllPlaylists()
+                await updateWidgetPlaylists(playlists: playlists)
+            } catch {
+                AppLog.error(.general, "❌ Widget: rebuild playlists failed: \(error)")
+            }
+        }
+    }
+
     private func updateWidgetPlaylists(playlists: [Playlist]) async {
         // Widget playlist data is iOS WidgetKit-only; on macOS this is a no-op.
         #if os(iOS)
