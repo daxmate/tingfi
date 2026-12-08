@@ -28,13 +28,17 @@ extension MacLibraryView {
     /// 共用链上；@State 全在 MacLibraryView 上 —— 切模式不会丢列表选中（滚动位置由列表
     /// 内部维护，分栏子树重建时会回到顶部）。
     /// 分片：跨文件可见（原 private）
-    @ViewBuilder
     var splitLayout: some View {
-        if viewMenuState.isPlayerBarVisible {
-            playerBarLayout
-        } else {
-            threeColumnLayout
+        Group {
+            if viewMenuState.isPlayerBarVisible {
+                playerBarLayout
+            } else {
+                threeColumnLayout
+            }
         }
+        // 列分隔线颜色归一化（暗色下 AppKit 在玻璃上画纯黑 1pt 线，见 MacSplitDividerNormalizer）：
+        // 挂在两种版式共用的这层，三栏与底部条都生效；只换绘制、不动栏宽与拖动。
+        .background(MacSplitDividerNormalizer())
     }
 
     /// 默认版式（改版前）：三栏 —— 侧栏 + 列表 + 右栏播放区（上控制、下歌词）。

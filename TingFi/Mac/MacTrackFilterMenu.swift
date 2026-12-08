@@ -66,6 +66,8 @@ struct MacTrackFilterMenu: View {
             .simultaneousGesture(TapGesture().onEnded { onPrepare() })
         }
         .menuStyle(.borderlessButton)
+        // 去掉系统下拉箭头（与排序菜单一致，2026-12-08）
+        .menuIndicator(.hidden)
         .fixedSize()
         .help("filter".localized)
     }

@@ -200,9 +200,13 @@ extension MacPlayerView {
                     } label: {
                         Image(systemName: sleepTimer.isActive ? "timer.circle.fill" : "timer")
                             .font(.system(size: DesignTokens.font16))
+                            // 配色挂在 label 上：Menu 外层 foregroundColor 会被菜单强调色覆盖，
+                            // 导致未设置时也显示强调色（2026-12-08）；未设置必须是 secondary。
+                            .foregroundStyle(sleepTimer.isActive ? appAccentColor : Color.secondary)
                     }
                     .menuStyle(.borderlessButton)
-                    .foregroundColor(sleepTimer.isActive ? appAccentColor : .secondary)
+                    // 去掉系统下拉箭头（纯图标按钮，2026-12-08）
+                    .menuIndicator(.hidden)
                     .help("sleep_timer".localized)
                 }
 

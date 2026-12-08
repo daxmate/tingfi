@@ -137,6 +137,8 @@ struct MacTrackSortMenu: View {
                 .font(.callout)
         }
         .menuStyle(.borderlessButton)
+        // 去掉系统下拉箭头：标题本身就是图标+文字，箭头多余（2026-12-08）
+        .menuIndicator(.hidden)
         .fixedSize()
         .help("sort".localized)
     }
