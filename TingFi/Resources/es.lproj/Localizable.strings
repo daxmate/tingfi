@@ -1649,3 +1649,22 @@
 "lyrics.generate.savedHint" = "Guardada como letra personalizada.";
 "lyrics.generate.restoreHint" = "Puedes recuperar la letra automática en la página de búsqueda de letras.";
 "lyrics.generate.sourceLabel" = "Letra personalizada";
+
+/* Action feedback (UI refresh batch 5, 2026-12-08) */
+"feedback_favorite_failed" = "No se pudieron actualizar las canciones que te gustan";
+"feedback_playlist_update_failed" = "No se pudo actualizar la lista de reproducción";
+"feedback_playlist_create_failed" = "No se pudo crear la lista de reproducción";
+"feedback_playlist_rename_failed" = "No se pudo cambiar el nombre de la lista de reproducción";
+"feedback_playlist_delete_failed" = "No se pudo eliminar la lista de reproducción";
+"feedback_add_to_playlist_failed" = "No se pudo añadir a la lista de reproducción";
+"feedback_delete_success_one" = "Canción eliminada";
+"feedback_delete_success_many" = "Se eliminaron %d canciones";
+"feedback_delete_failed_one" = "No se pudo eliminar la canción";
+"feedback_delete_failed_many" = "No se pudieron eliminar %d canciones";
+"feedback_delete_partial" = "No se pudieron eliminar %1$d canciones; se eliminaron %2$d";
+"feedback_added_to_liked" = "Se añadieron %d canciones a Favoritas";
+"feedback_removed_from_liked" = "Se quitaron %d canciones de Favoritas";
+"feedback_added_to_playlist" = "Se añadieron %d canciones a la lista de reproducción";
+"feedback_removed_from_playlist" = "Se quitaron %d canciones de la lista de reproducción";
+"feedback_library_refresh_failed" = "No se pudo actualizar la biblioteca. Desliza hacia abajo para reintentar.";
+"feedback_playlist_add_partial_failed" = "No se pudieron añadir %d canciones a la lista de reproducción";

@@ -2,17 +2,17 @@
 //  ActionFeedback.swift
 //  TingFi
 //
-//  曲目行「滑动操作」反馈的**唯一入口**（2026-10-12 新增）：
-//    · `ActionFeedbackCenter` —— `@Observable` 反馈中心：轻震 + 顶部提示条状态，约 2s 自动隐藏；
+//  「用户点了按钮」的即时反馈**唯一入口**（2026-10-12 新增；2026-12-08 批 5 扩展为通用反馈）：
+//    · `ActionFeedbackCenter` —— `@Observable` 反馈中心：轻震 + 顶部提示条状态，
+//      成功约 2s / 失败约 3s 自动隐藏；
 //    · `.actionFeedbackToast()` —— 顶部居中提示条的**唯一呈现点**（iOS 根视图挂一次；
-//      三处滑动消费点只调 `didPlayNext()` / `didAddToQueue()`，**不得各写一份 overlay**）。
+//      搜索页 / 歌单选择 sheet 复用同一个修饰器，**不得各写一份 overlay**）。
 //
-//  为什么收口：
-//    · 轻震（`UIImpactFeedbackGenerator`）与提示条此前不存在；散写会重演「同一语义多处手工维护」。
-//      本文件是轻震 + 提示条的唯一实现（`ActionFeedbackHaptics` 为轻震唯一出口）。
-//    · **语义边界**：本中心只管「曲目行滑动操作」的即时反馈；曲库**同步**结果 toast
-//      （`LibraryView+SyncFeedback.swift` 的 `presentToast`）语义不同，本批**不改、不合并**
-//      （同类语义，未来可统一）。
+//  语义边界：
+//    · 曲目行滑动操作 `didPlayNext()` / `didAddToQueue()` 文案与行为保持不变（既有调用点不动）；
+//    · 通用动作结果走 `didSucceed(_:)` / `didFail(_:)`（成功=对勾+强调色，失败=警告+红色）；
+//    · 曲库**同步**结果 toast（`LibraryView+SyncFeedback.swift` 的 `presentToast`）语义不同，
+//      本文件**不改、不合并**（同类语义，未来可统一）。
 //
 //  注入：经 iOS 组合根（`TingFiApp` 的 `WindowGroup` 根）`.environment(ActionFeedbackCenter.shared)`
 //  注入；视图层**不得直连** `.shared`（棘轮 `ViewSharedSingletonContractTests` / 装配契约
@@ -31,6 +31,20 @@ enum TrackActionFeedback: Equatable {
     case addToQueue
 }
 
+/// 通用动作结果的语气（成功 / 失败）。图标与着色由呈现层映射。
+enum ActionFeedbackTone: Equatable {
+    case success
+    case failure
+}
+
+/// 顶部提示条的**当前条目**（中心只带事实，图标 / 着色 / 文案由呈现层映射）。
+enum ActionFeedbackItem: Equatable {
+    /// 曲目行滑动操作（语义与文案沿用既有实现）。
+    case trackAction(TrackActionFeedback)
+    /// 通用动作结果（成功 / 失败 + 已本地化文案）。
+    case message(tone: ActionFeedbackTone, text: String)
+}
+
 /// 轻震的**唯一出口**（共享 helper）——别处不得裸写 `UIImpactFeedbackGenerator`。
 enum ActionFeedbackHaptics {
     /// 一次轻震（主线程调用；`UIImpactFeedbackGenerator` 是 MainActor 隔离，故此处显式标注）。
@@ -41,10 +55,11 @@ enum ActionFeedbackHaptics {
     }
 }
 
-/// 曲目行滑动操作反馈中心：轻震 + 顶部提示条状态。
+/// 动作反馈中心：轻震 + 顶部提示条状态。
 ///
 /// 组合根唯一实例（`shared`），视图经 `@Environment(ActionFeedbackCenter.self)` 取。
-/// 三处消费点只调 `didPlayNext()` / `didAddToQueue()`，不直接摆弄状态。
+/// 消费点只调 `didPlayNext()` / `didAddToQueue()` / `didSucceed(_:)` / `didFail(_:)`，
+/// 不直接摆弄状态。
 @MainActor
 @Observable
 final class ActionFeedbackCenter {
@@ -52,30 +67,50 @@ final class ActionFeedbackCenter {
     static let shared = ActionFeedbackCenter()
 
     /// 当前要展示的反馈（`nil` = 不显示）。视图的 `.actionFeedbackToast()` 按属性追踪它。
-    private(set) var active: TrackActionFeedback?
+    private(set) var active: ActionFeedbackItem?
 
     /// 自动隐藏计时（连续操作时**重置**，避免上一轮的隐藏盖住新一轮）。
     @ObservationIgnored private var hideTask: Task<Void, Never>?
 
-    private init() {}
+    /// 成功 / 失败各自停留时长（测试注入短时长，避免真等 2/3 秒）。
+    private let successHideNanoseconds: UInt64
+    private let failureHideNanoseconds: UInt64
+
+    init(
+        successHideNanoseconds: UInt64 = 2_000_000_000,
+        failureHideNanoseconds: UInt64 = 3_000_000_000
+    ) {
+        self.successHideNanoseconds = successHideNanoseconds
+        self.failureHideNanoseconds = failureHideNanoseconds
+    }
 
     /// 「设为下一首」滑动完成。
     func didPlayNext() {
-        show(.playNext)
+        show(.trackAction(.playNext), hideAfter: successHideNanoseconds)
     }
 
     /// 「加入播放队列」滑动完成。
     func didAddToQueue() {
-        show(.addToQueue)
+        show(.trackAction(.addToQueue), hideAfter: successHideNanoseconds)
     }
 
-    /// 唯一落点：轻震 + 置状态 + 2s 后隐藏（重置上一轮计时）。
-    private func show(_ feedback: TrackActionFeedback) {
+    /// 通用动作成功（文案须已本地化；停留约 2s）。
+    func didSucceed(_ message: String) {
+        show(.message(tone: .success, text: message), hideAfter: successHideNanoseconds)
+    }
+
+    /// 通用动作失败（人话原因，文案须已本地化；停留约 3s）。
+    func didFail(_ message: String) {
+        show(.message(tone: .failure, text: message), hideAfter: failureHideNanoseconds)
+    }
+
+    /// 唯一落点：轻震 + 置状态 + 到点隐藏（重置上一轮计时）。
+    private func show(_ item: ActionFeedbackItem, hideAfter nanoseconds: UInt64) {
         ActionFeedbackHaptics.lightImpact()
-        active = feedback
+        active = item
         hideTask?.cancel()
         hideTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            try? await Task.sleep(nanoseconds: nanoseconds)
             guard !Task.isCancelled else { return }
             self?.active = nil
         }
@@ -89,8 +124,8 @@ struct ActionFeedbackToastModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content.overlay(alignment: .top) {
-            if let feedback = center.active {
-                ActionFeedbackToastView(feedback: feedback, accentColor: accentColor)
+            if let item = center.active {
+                ActionFeedbackToastView(item: item, accentColor: accentColor)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
@@ -100,15 +135,15 @@ struct ActionFeedbackToastModifier: ViewModifier {
 
 /// 顶部居中提示条本体（风格与既有一致：material 背景 + 圆角 + 图标 + 文案）。
 private struct ActionFeedbackToastView: View {
-    let feedback: TrackActionFeedback
+    let item: ActionFeedbackItem
     let accentColor: Color
 
     var body: some View {
         HStack(spacing: DesignTokens.space8) {
-            Image(systemName: feedback.systemImage)
-                .foregroundStyle(feedback.tintColor(accent: accentColor))
+            Image(systemName: item.systemImage)
+                .foregroundStyle(item.tintColor(accent: accentColor))
                 .font(.system(size: DesignTokens.font16, weight: .medium))
-            Text(feedback.message)
+            Text(item.message)
                 .font(.system(size: DesignTokens.font14, weight: .medium))
                 .foregroundStyle(.primary)
         }
@@ -121,6 +156,42 @@ private struct ActionFeedbackToastView: View {
         )
         .padding(.top, DesignTokens.space8)
         .safeAreaPadding(.top)
+    }
+}
+
+private extension ActionFeedbackItem {
+    /// 图标：滑动操作与旧实现一致；成功 = 对勾，失败 = 警告三角。
+    var systemImage: String {
+        switch self {
+        case .trackAction(let action):
+            return action.systemImage
+        case .message(tone: .success, text: _):
+            return "checkmark.circle.fill"
+        case .message(tone: .failure, text: _):
+            return "exclamationmark.triangle.fill"
+        }
+    }
+
+    /// 着色：滑动操作与旧实现一致；成功 = 强调色，失败 = 红色。
+    func tintColor(accent: Color) -> Color {
+        switch self {
+        case .trackAction(let action):
+            return action.tintColor(accent: accent)
+        case .message(tone: .success, text: _):
+            return accent
+        case .message(tone: .failure, text: _):
+            return .red
+        }
+    }
+
+    /// 文案（本地化唯一入口 `Localized` / `"key".localized`，禁硬编码）。
+    var message: String {
+        switch self {
+        case .trackAction(let action):
+            return action.message
+        case .message(tone: _, text: let text):
+            return text
+        }
     }
 }
 
@@ -151,7 +222,7 @@ private extension TrackActionFeedback {
 }
 
 extension View {
-    /// 挂载顶部曲目操作提示条（**唯一实现**：iOS 根视图挂一次；搜索 sheet 根复用同一个修饰器）。
+    /// 挂载顶部操作提示条（**唯一实现**：iOS 根视图挂一次；搜索页 / 歌单选择 sheet 复用同一个修饰器）。
     func actionFeedbackToast() -> some View {
         modifier(ActionFeedbackToastModifier())
     }

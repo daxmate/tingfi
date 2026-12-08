@@ -1973,3 +1973,22 @@
 "lyrics.generate.savedHint" = "已儲存為自製歌詞。";
 "lyrics.generate.restoreHint" = "可在歌詞搜尋頁恢復自動取得。";
 "lyrics.generate.sourceLabel" = "自製歌詞";
+
+/* Action feedback (UI refresh batch 5, 2026-12-08) */
+"feedback_favorite_failed" = "無法更新我喜歡的音樂";
+"feedback_playlist_update_failed" = "無法更新播放列表";
+"feedback_playlist_create_failed" = "無法新建播放列表";
+"feedback_playlist_rename_failed" = "無法重命名播放列表";
+"feedback_playlist_delete_failed" = "無法刪除播放列表";
+"feedback_add_to_playlist_failed" = "無法加入播放列表";
+"feedback_delete_success_one" = "已刪除歌曲";
+"feedback_delete_success_many" = "已刪除 %d 首歌曲";
+"feedback_delete_failed_one" = "無法刪除這首歌";
+"feedback_delete_failed_many" = "無法刪除 %d 首歌曲";
+"feedback_delete_partial" = "有 %1$d 首無法刪除，已刪除 %2$d 首";
+"feedback_added_to_liked" = "已加入喜歡 %d 首";
+"feedback_removed_from_liked" = "已移出喜歡 %d 首";
+"feedback_added_to_playlist" = "已加入播放列表 %d 首";
+"feedback_removed_from_playlist" = "已移出播放列表 %d 首";
+"feedback_library_refresh_failed" = "曲庫重新整理失敗，下拉重試";
+"feedback_playlist_add_partial_failed" = "有 %d 首無法加入播放列表";

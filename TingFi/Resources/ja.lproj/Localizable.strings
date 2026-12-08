@@ -1649,3 +1649,22 @@
 "lyrics.generate.savedHint" = "自作歌詞として保存しました。";
 "lyrics.generate.restoreHint" = "歌詞検索ページで自動取得に戻せます。";
 "lyrics.generate.sourceLabel" = "自作歌詞";
+
+/* Action feedback (UI refresh batch 5, 2026-12-08) */
+"feedback_favorite_failed" = "お気に入りを更新できませんでした";
+"feedback_playlist_update_failed" = "プレイリストを更新できませんでした";
+"feedback_playlist_create_failed" = "プレイリストを作成できませんでした";
+"feedback_playlist_rename_failed" = "プレイリストの名前を変更できませんでした";
+"feedback_playlist_delete_failed" = "プレイリストを削除できませんでした";
+"feedback_add_to_playlist_failed" = "プレイリストに追加できませんでした";
+"feedback_delete_success_one" = "曲を削除しました";
+"feedback_delete_success_many" = "%d 曲を削除しました";
+"feedback_delete_failed_one" = "曲を削除できませんでした";
+"feedback_delete_failed_many" = "%d 曲を削除できませんでした";
+"feedback_delete_partial" = "%1$d 曲を削除できませんでした（%2$d 曲は削除済み）";
+"feedback_added_to_liked" = "%d 曲をお気に入りに追加しました";
+"feedback_removed_from_liked" = "%d 曲をお気に入りから削除しました";
+"feedback_added_to_playlist" = "%d 曲をプレイリストに追加しました";
+"feedback_removed_from_playlist" = "%d 曲をプレイリストから削除しました";
+"feedback_library_refresh_failed" = "ライブラリを更新できませんでした。下に引いて再試行してください。";
+"feedback_playlist_add_partial_failed" = "%d 曲をプレイリストに追加できませんでした";

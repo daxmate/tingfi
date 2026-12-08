@@ -1649,3 +1649,22 @@
 "lyrics.generate.savedHint" = "사용자 가사로 저장했습니다.";
 "lyrics.generate.restoreHint" = "가사 검색 페이지에서 자동 가져오기로 되돌릴 수 있습니다.";
 "lyrics.generate.sourceLabel" = "사용자 가사";
+
+/* Action feedback (UI refresh batch 5, 2026-12-08) */
+"feedback_favorite_failed" = "좋아하는 노래를 업데이트하지 못했습니다";
+"feedback_playlist_update_failed" = "재생목록을 업데이트하지 못했습니다";
+"feedback_playlist_create_failed" = "재생목록을 만들지 못했습니다";
+"feedback_playlist_rename_failed" = "재생목록 이름을 바꾸지 못했습니다";
+"feedback_playlist_delete_failed" = "재생목록을 삭제하지 못했습니다";
+"feedback_add_to_playlist_failed" = "재생목록에 추가하지 못했습니다";
+"feedback_delete_success_one" = "노래를 삭제했습니다";
+"feedback_delete_success_many" = "%d곡을 삭제했습니다";
+"feedback_delete_failed_one" = "노래를 삭제하지 못했습니다";
+"feedback_delete_failed_many" = "%d곡을 삭제하지 못했습니다";
+"feedback_delete_partial" = "%1$d곡을 삭제하지 못했습니다(%2$d곡은 삭제됨)";
+"feedback_added_to_liked" = "%d곡을 좋아하는 노래에 추가했습니다";
+"feedback_removed_from_liked" = "%d곡을 좋아하는 노래에서 제거했습니다";
+"feedback_added_to_playlist" = "%d곡을 재생목록에 추가했습니다";
+"feedback_removed_from_playlist" = "%d곡을 재생목록에서 제거했습니다";
+"feedback_library_refresh_failed" = "라이브러리를 새로 고치지 못했습니다. 아래로 당겨 다시 시도하세요.";
+"feedback_playlist_add_partial_failed" = "%d곡을 재생목록에 추가하지 못했습니다";

@@ -1644,3 +1644,22 @@
 "lyrics.generate.savedHint" = "Сохранено как собственный текст.";
 "lyrics.generate.restoreHint" = "Автоматический текст можно вернуть на странице поиска текстов.";
 "lyrics.generate.sourceLabel" = "Собственный текст";
+
+/* Action feedback (UI refresh batch 5, 2026-12-08) */
+"feedback_favorite_failed" = "Не удалось обновить избранные песни";
+"feedback_playlist_update_failed" = "Не удалось обновить плейлист";
+"feedback_playlist_create_failed" = "Не удалось создать плейлист";
+"feedback_playlist_rename_failed" = "Не удалось переименовать плейлист";
+"feedback_playlist_delete_failed" = "Не удалось удалить плейлист";
+"feedback_add_to_playlist_failed" = "Не удалось добавить в плейлист";
+"feedback_delete_success_one" = "Песня удалена";
+"feedback_delete_success_many" = "Удалено песен: %d";
+"feedback_delete_failed_one" = "Не удалось удалить песню";
+"feedback_delete_failed_many" = "Не удалось удалить песен: %d";
+"feedback_delete_partial" = "Не удалось удалить %1$d песен; %2$d уже удалены";
+"feedback_added_to_liked" = "Добавлено в избранное: %d";
+"feedback_removed_from_liked" = "Удалено из избранного: %d";
+"feedback_added_to_playlist" = "Добавлено в плейлист: %d";
+"feedback_removed_from_playlist" = "Удалено из плейлиста: %d";
+"feedback_library_refresh_failed" = "Не удалось обновить медиатеку. Потяните вниз, чтобы повторить.";
+"feedback_playlist_add_partial_failed" = "Не удалось добавить в плейлист песен: %d";

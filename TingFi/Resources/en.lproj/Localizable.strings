@@ -1649,3 +1649,22 @@
 "lyrics.generate.savedHint" = "Saved as custom lyrics.";
 "lyrics.generate.restoreHint" = "You can restore automatic lyrics on the lyrics search page.";
 "lyrics.generate.sourceLabel" = "Custom lyrics";
+
+/* Action feedback (UI refresh batch 5, 2026-12-08) */
+"feedback_favorite_failed" = "Couldn't update Liked Songs";
+"feedback_playlist_update_failed" = "Couldn't update the playlist";
+"feedback_playlist_create_failed" = "Couldn't create the playlist";
+"feedback_playlist_rename_failed" = "Couldn't rename the playlist";
+"feedback_playlist_delete_failed" = "Couldn't delete the playlist";
+"feedback_add_to_playlist_failed" = "Couldn't add to the playlist";
+"feedback_delete_success_one" = "Song deleted";
+"feedback_delete_success_many" = "Deleted %d songs";
+"feedback_delete_failed_one" = "Couldn't delete the song";
+"feedback_delete_failed_many" = "Couldn't delete %d songs";
+"feedback_delete_partial" = "%1$d songs couldn't be deleted; %2$d were deleted";
+"feedback_added_to_liked" = "Added %d songs to Liked Songs";
+"feedback_removed_from_liked" = "Removed %d songs from Liked Songs";
+"feedback_added_to_playlist" = "Added %d songs to the playlist";
+"feedback_removed_from_playlist" = "Removed %d songs from the playlist";
+"feedback_library_refresh_failed" = "Couldn't refresh the library. Pull down to try again.";
+"feedback_playlist_add_partial_failed" = "%d songs couldn't be added to the playlist";

@@ -1647,3 +1647,22 @@
 "lyrics.generate.savedHint" = "Enregistrées comme paroles personnalisées.";
 "lyrics.generate.restoreHint" = "Vous pouvez rétablir les paroles automatiques dans la page de recherche de paroles.";
 "lyrics.generate.sourceLabel" = "Paroles personnalisées";
+
+/* Action feedback (UI refresh batch 5, 2026-12-08) */
+"feedback_favorite_failed" = "Impossible de mettre à jour les titres aimés";
+"feedback_playlist_update_failed" = "Impossible de mettre à jour la playlist";
+"feedback_playlist_create_failed" = "Impossible de créer la playlist";
+"feedback_playlist_rename_failed" = "Impossible de renommer la playlist";
+"feedback_playlist_delete_failed" = "Impossible de supprimer la playlist";
+"feedback_add_to_playlist_failed" = "Impossible d'ajouter à la playlist";
+"feedback_delete_success_one" = "Titre supprimé";
+"feedback_delete_success_many" = "%d titres supprimés";
+"feedback_delete_failed_one" = "Impossible de supprimer le titre";
+"feedback_delete_failed_many" = "Impossible de supprimer %d titres";
+"feedback_delete_partial" = "Impossible de supprimer %1$d titres ; %2$d ont été supprimés";
+"feedback_added_to_liked" = "%d titres ajoutés aux Titres aimés";
+"feedback_removed_from_liked" = "%d titres retirés des Titres aimés";
+"feedback_added_to_playlist" = "%d titres ajoutés à la playlist";
+"feedback_removed_from_playlist" = "%d titres retirés de la playlist";
+"feedback_library_refresh_failed" = "Impossible d'actualiser la bibliothèque. Tirez vers le bas pour réessayer.";
+"feedback_playlist_add_partial_failed" = "Impossible d'ajouter %d titres à la playlist";
