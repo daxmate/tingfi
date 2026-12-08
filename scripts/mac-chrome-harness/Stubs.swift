@@ -37,4 +37,9 @@ enum AppLog {
         _ = category
         _ = message
     }
+
+    static func warn(_ category: AppLogCategory, _ message: @autoclosure () -> String) {
+        _ = category
+        _ = message
+    }
 }
