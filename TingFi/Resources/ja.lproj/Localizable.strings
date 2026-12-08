@@ -1672,3 +1672,10 @@
 "feedback_playlist_add_partial_failed" = "%d 曲をプレイリストに追加できませんでした";
 "sample_rate_matching" = "出力サンプルレートを曲に合わせる";
 "sample_rate_matching_description" = "曲を切り替えるとき、出力デバイスの公称サンプルレートを曲のサンプルレートに設定し、システムのリサンプリングを避けます。macOS のみ。デバイスが未対応の場合は自動でスキップします。停止から 30 秒経過、またはアプリ終了時に元のレートへ戻します。";
+"sort_presets" = "保存した並び順";
+"sort_preset_save_current" = "現在の並び順を保存…";
+"sort_preset_manage" = "並び順を管理…";
+"sort_preset_name" = "並び順の名前";
+"sort_preset_empty" = "保存された並び順はありません";
+"sort_preset_delete" = "並び順を削除";
+"sort_preset_save_hint" = "並び順はこの端末に保存されます。「並び順を管理」で名前の変更や削除ができます。";

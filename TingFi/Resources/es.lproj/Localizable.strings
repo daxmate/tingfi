@@ -1672,3 +1672,10 @@
 "feedback_playlist_add_partial_failed" = "No se pudieron añadir %d canciones a la lista de reproducción";
 "sample_rate_matching" = "Igualar la frecuencia de muestreo de salida a la pista";
 "sample_rate_matching_description" = "Al cambiar de pista, ajusta la frecuencia de muestreo nominal del dispositivo de salida a la de la pista para evitar el remuestreo del sistema. Solo macOS; se omite si el dispositivo no la admite. La frecuencia original se restaura tras 30 segundos detenido o al salir.";
+"sort_presets" = "Ordenaciones guardadas";
+"sort_preset_save_current" = "Guardar ordenación actual…";
+"sort_preset_manage" = "Gestionar ordenaciones…";
+"sort_preset_name" = "Nombre de la ordenación";
+"sort_preset_empty" = "Aún no hay ordenaciones guardadas";
+"sort_preset_delete" = "Eliminar ordenación";
+"sort_preset_save_hint" = "Las ordenaciones se guardan en este dispositivo; cambia el nombre o bórralas en «Gestionar ordenaciones».";

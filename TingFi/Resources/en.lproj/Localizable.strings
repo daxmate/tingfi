@@ -1672,3 +1672,10 @@
 "feedback_playlist_add_partial_failed" = "%d songs couldn't be added to the playlist";
 "sample_rate_matching" = "Match Output Sample Rate to Track";
 "sample_rate_matching_description" = "Sets the output device's nominal sample rate to the track's sample rate when switching tracks, bypassing system resampling. macOS only; skipped automatically if the device doesn't support the rate. The original rate is restored after 30 seconds stopped or when quitting.";
+"sort_presets" = "Saved Sorts";
+"sort_preset_save_current" = "Save Current Sort…";
+"sort_preset_manage" = "Manage Sorts…";
+"sort_preset_name" = "Sort Name";
+"sort_preset_empty" = "No saved sorts yet";
+"sort_preset_delete" = "Delete Sort";
+"sort_preset_save_hint" = "Sorts are stored on this device; rename or delete them in Manage Sorts.";

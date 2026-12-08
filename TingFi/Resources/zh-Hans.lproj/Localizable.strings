@@ -1676,3 +1676,10 @@
 "feedback_playlist_add_partial_failed" = "有 %d 首无法加入歌单";
 "sample_rate_matching" = "输出采样率跟随曲目";
 "sample_rate_matching_description" = "切歌时把输出设备的标称采样率设为曲目采样率，跳过系统重采样。仅本机 macOS 生效；设备不支持时自动跳过。停止播放 30 秒或退出 App 时恢复原采样率。";
+"sort_presets" = "排序方案";
+"sort_preset_save_current" = "保存当前排序…";
+"sort_preset_manage" = "管理方案…";
+"sort_preset_name" = "方案名称";
+"sort_preset_empty" = "还没有保存的排序方案";
+"sort_preset_delete" = "删除方案";
+"sort_preset_save_hint" = "方案保存在本机，可在「管理方案」中改名或删除。";

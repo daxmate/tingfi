@@ -1670,3 +1670,10 @@
 "feedback_playlist_add_partial_failed" = "Impossible d'ajouter %d titres à la playlist";
 "sample_rate_matching" = "Aligner la fréquence d'échantillonnage de sortie sur la piste";
 "sample_rate_matching_description" = "Lors du changement de piste, règle la fréquence d'échantillonnage nominale du périphérique de sortie sur celle de la piste, en évitant le rééchantillonnage système. macOS uniquement ; ignoré si le périphérique ne la prend pas en charge. La fréquence d'origine est rétablie après 30 secondes à l'arrêt ou à la fermeture.";
+"sort_presets" = "Tris enregistrés";
+"sort_preset_save_current" = "Enregistrer le tri actuel…";
+"sort_preset_manage" = "Gérer les tris…";
+"sort_preset_name" = "Nom du tri";
+"sort_preset_empty" = "Aucun tri enregistré";
+"sort_preset_delete" = "Supprimer le tri";
+"sort_preset_save_hint" = "Les tris sont enregistrés sur cet appareil ; renommez-les ou supprimez-les dans « Gérer les tris ».";

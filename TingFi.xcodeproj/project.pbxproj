@@ -419,6 +419,8 @@
 		78F0CA51703443B788BE010C /* CueLibraryScanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE70C4DAD3604F76B7FEA875 /* CueLibraryScanTests.swift */; };
 		F9217ADCE5704D80B901CAE9 /* CueMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 491807F67A0341B289E8946A /* CueMigrationTests.swift */; };
 		FDF688E5CD104E7790440EB5 /* OutputSampleRatePolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3F27B04BF6D4CC4B60ECD41 /* OutputSampleRatePolicyTests.swift */; };
+		8EDF94AFFAF245A5A9052372 /* TrackSortPresetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 498AC7E29C0D46C7A52CF8B1 /* TrackSortPresetTests.swift */; };
+		479534687E094477A1B7E206 /* TimeABLoopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70A18FEFF58141B9A11D3D27 /* TimeABLoopTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -893,6 +895,8 @@
 		EE70C4DAD3604F76B7FEA875 /* CueLibraryScanTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CueLibraryScanTests.swift; sourceTree = "<group>"; };
 		491807F67A0341B289E8946A /* CueMigrationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CueMigrationTests.swift; sourceTree = "<group>"; };
 		A3F27B04BF6D4CC4B60ECD41 /* OutputSampleRatePolicyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OutputSampleRatePolicyTests.swift; sourceTree = "<group>"; };
+		498AC7E29C0D46C7A52CF8B1 /* TrackSortPresetTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrackSortPresetTests.swift; sourceTree = "<group>"; };
+		70A18FEFF58141B9A11D3D27 /* TimeABLoopTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TimeABLoopTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1152,7 +1156,9 @@
 				Mac/MacTrackTableRow.swift,
 				Mac/MacWindowVisibility.swift,
 				Mac/Update/SparkleUpdater.swift,
+				Models/TimeABLoop.swift,
 				Models/TrackFiltering.swift,
+				Models/TrackSortPreset.swift,
 				Models/TrackSorting.swift,
 				"Services/AppCoordinator+M3U.swift",
 				Services/AudioMetadata/MP3/MP3AssetLoader.swift,
@@ -1176,6 +1182,7 @@
 				Services/LyricsGeneration/LyricsDraftController.swift,
 				Services/MemoryReliefPolicy.swift,
 				Services/PlaybackQueuePlans.swift,
+				"Services/PlayerEngine+TimeABLoop.swift",
 				Services/PlayerEngineDeckServices.swift,
 				Services/SFBEngineServices.swift,
 				Services/SFBGaplessPlans.swift,
@@ -1670,6 +1677,7 @@
 				Views/Shared/LyricKaraokeText.swift,
 				Views/Shared/LyricsDraftSheet.swift,
 				Views/Shared/LyricsSourceBadge.swift,
+				Views/Shared/TrackSortPresetUI.swift,
 				Views/Stats/ListeningStatsHistorySection.swift,
 				Views/Stats/ListeningStatsView.swift,
 				Views/Utility/ArtworkBlurBackground.swift,
@@ -2235,6 +2243,8 @@
 				EE70C4DAD3604F76B7FEA875 /* CueLibraryScanTests.swift */,
 				491807F67A0341B289E8946A /* CueMigrationTests.swift */,
 				A3F27B04BF6D4CC4B60ECD41 /* OutputSampleRatePolicyTests.swift */,
+				498AC7E29C0D46C7A52CF8B1 /* TrackSortPresetTests.swift */,
+				70A18FEFF58141B9A11D3D27 /* TimeABLoopTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2994,6 +3004,8 @@
 				78F0CA51703443B788BE010C /* CueLibraryScanTests.swift in Sources */,
 				F9217ADCE5704D80B901CAE9 /* CueMigrationTests.swift in Sources */,
 				FDF688E5CD104E7790440EB5 /* OutputSampleRatePolicyTests.swift in Sources */,
+				8EDF94AFFAF245A5A9052372 /* TrackSortPresetTests.swift in Sources */,
+				479534687E094477A1B7E206 /* TimeABLoopTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

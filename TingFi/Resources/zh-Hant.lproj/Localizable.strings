@@ -1996,3 +1996,10 @@
 "feedback_playlist_add_partial_failed" = "有 %d 首無法加入播放列表";
 "sample_rate_matching" = "輸出取樣率跟隨曲目";
 "sample_rate_matching_description" = "切歌時把輸出裝置的標稱取樣率設為曲目取樣率，跳過系統重新取樣。僅本機 macOS 生效；裝置不支援時自動跳過。停止播放 30 秒或結束 App 時恢復原取樣率。";
+"sort_presets" = "排序方案";
+"sort_preset_save_current" = "儲存目前排序…";
+"sort_preset_manage" = "管理方案…";
+"sort_preset_name" = "方案名稱";
+"sort_preset_empty" = "還沒有儲存的排序方案";
+"sort_preset_delete" = "刪除方案";
+"sort_preset_save_hint" = "方案儲存在本機，可在「管理方案」中改名或刪除。";

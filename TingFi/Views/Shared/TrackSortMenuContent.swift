@@ -16,6 +16,12 @@ struct TrackSortMenuContent: View {
     /// 选中后回调（宿主用它持久化偏好）。
     let onSelect: () -> Void
 
+    // B18 自定义排序方案：宿主不传 = 不显示方案区（默认值保持旧调用点可编译）。
+    var presets: [TrackSortPreset] = []
+    var onApplyPreset: ((TrackSortPreset) -> Void)?
+    var onSavePreset: (() -> Void)?
+    var onManagePresets: (() -> Void)?
+
     var body: some View {
         ForEach(fields, id: \.self) { field in
             if field == .manualOrder {
@@ -40,6 +46,14 @@ struct TrackSortMenuContent: View {
                     fieldLabel(field)
                 }
             }
+        }
+        if let onSavePreset {
+            TrackSortPresetMenuContent(
+                presets: presets,
+                onApply: { onApplyPreset?($0) },
+                onSaveCurrent: onSavePreset,
+                onManage: { onManagePresets?() }
+            )
         }
     }
 

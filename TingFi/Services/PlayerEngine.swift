@@ -174,6 +174,8 @@ class PlayerEngine: NSObject {
     @ObservationIgnored var decodedTargetFormat: AVAudioFormat? // 解码路由的引擎目标格式（位置换算/引擎图）
     @ObservationIgnored var playbackTimer: Timer?
 
+    @ObservationIgnored var timeABLoopCoordinator = TimeABLoopCoordinator() // B19 时间 AB 循环状态机（门面见 +TimeABLoop）
+
     // MARK: - 交叉淡化双 deck（批 2 iOS / 批 3 macOS，两端共享）
 
     /// deck B 播放节点。deck A 沿用既有 `playerNode`，二者由 `crossfadeActiveDeck` 决定谁在出声。

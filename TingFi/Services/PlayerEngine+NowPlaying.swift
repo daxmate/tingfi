@@ -215,6 +215,7 @@
                 }
                 // 跟唱 tick：SFB 无 timePitch 变速，但句末自动停/单句循环/AB 循环有效
                 KaraokeController.shared.handlePlaybackTick(time: playbackTime, duration: duration)
+                await applyTimeABLoopIfNeeded()
                 return
             }
 
@@ -254,6 +255,8 @@
             }
             // 跟唱 tick：句末自动停/单句循环/AB 循环决策
             KaraokeController.shared.handlePlaybackTick(time: playbackTime, duration: duration)
+            // 时间 AB 循环：到 B 点回 A 点（普通播放语义；跟唱行号 AB 生效时让位）
+            await applyTimeABLoopIfNeeded()
         }
 
         func stopPlaybackTimer() {

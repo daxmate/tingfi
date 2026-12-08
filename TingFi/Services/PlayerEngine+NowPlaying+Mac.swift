@@ -147,6 +147,7 @@
                     updateNowPlayingElapsedTime()
                 }
                 KaraokeController.shared.handlePlaybackTick(time: playbackTime, duration: duration)
+                await applyTimeABLoopIfNeeded()
                 return
             }
 
@@ -170,6 +171,8 @@
             }
             // 跟唱 tick：句末自动停/单句循环/AB 循环决策（对齐 iOS updatePlaybackTime native 分支）
             KaraokeController.shared.handlePlaybackTick(time: playbackTime, duration: duration)
+            // 时间 AB 循环：到 B 点回 A 点（与 iOS 同一门面）
+            await applyTimeABLoopIfNeeded()
         }
 
         func stopPlaybackTimer() {

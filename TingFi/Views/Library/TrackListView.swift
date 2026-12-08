@@ -17,7 +17,9 @@ struct TrackListView: View {
 
     // Local State
     /// 排序规则（共享模型；默认按添加时间从新到旧，兼容旧 dateNewest）。
-    @State private var sortSpec: TrackSortSpec = .init(field: .dateAdded, direction: .descending)
+    @State var sortSpec: TrackSortSpec = .init(field: .dateAdded, direction: .descending)
+    /// B18 已存排序方案（按 listIdentifier 分 key；弹层状态一并由它持有）
+    @State private var presetHost = TrackSortPresetHostState()
     /// 单选筛选（nil = 无筛选；共享模型，先筛后排）。
     @State var filter: TrackFilter?
     /// 播放次数筛选上下文（只在需要时加载，见 TrackPlayCountsProvider）。
@@ -176,7 +178,7 @@ struct TrackListView: View {
         )
     }
 
-    private func saveSortPreference() {
+    func saveSortPreference() {
         guard let identifier = listIdentifier else { return }
         TrackSortPreference.save(sortSpec, key: "sortPreference_\(identifier)")
     }
@@ -265,7 +267,7 @@ struct TrackListView: View {
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Menu {
-                        TrackSortMenuContent(fields: sortFields, spec: $sortSpec, onSelect: saveSortPreference)
+                        TrackSortMenuContent(fields: sortFields, spec: $sortSpec, onSelect: saveSortPreference, presets: presetHost.presets, onApplyPreset: applySortPreset, onSavePreset: { presetHost.present(.save) }, onManagePresets: { presetHost.present(.manage) })
                     } label: {
                         Image(systemName: "arrow.up.arrow.down.circle")
                             .font(.title3)
@@ -309,6 +311,7 @@ struct TrackListView: View {
         .task(id: tracks.count) {
             prepareSortContext(for: sortSpec.field)
         }
+        .trackSortPresetSupport(host: $presetHost, key: sortPresetKey, spec: sortSpec, filter: filter, onApply: applySortPreset)
     }
 }
 

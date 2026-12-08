@@ -100,6 +100,12 @@ struct MacTrackSortMenu: View {
     /// nil = 默认顺序。
     @Binding var spec: TrackSortSpec?
 
+    // B18 自定义排序方案：宿主不传 = 不显示方案区（默认值保持旧调用点可编译）。
+    var presets: [TrackSortPreset] = []
+    var onApplyPreset: ((TrackSortPreset) -> Void)?
+    var onSavePreset: (() -> Void)?
+    var onManagePresets: (() -> Void)?
+
     private let fields = TrackSortField.menuOrder.filter { $0 != .manualOrder }
 
     var body: some View {
@@ -131,6 +137,14 @@ struct MacTrackSortMenu: View {
                         if spec?.field == field { Image(systemName: "checkmark") }
                     }
                 }
+            }
+            if let onSavePreset {
+                TrackSortPresetMenuContent(
+                    presets: presets,
+                    onApply: { onApplyPreset?($0) },
+                    onSaveCurrent: onSavePreset,
+                    onManage: { onManagePresets?() }
+                )
             }
         } label: {
             MacActionLabel(title: "sort".localized, systemImage: "arrow.up.arrow.down")

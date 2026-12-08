@@ -81,6 +81,23 @@ extension MacTrackListView {
         }
     }
 
+    // MARK: - B18 排序方案
+
+    /// 应用已存方案：排序走既有 SortDescriptor 翻译 + 持久化；筛选走 filterDidChange
+    /// （不复制求值逻辑，只写状态）。
+    func applySortPreset(_ preset: TrackSortPreset) {
+        guard let spec = preset.spec else {
+            AppLog.warn(.ui, "Ignoring sort preset \(preset.name): unsupported field \(preset.fieldToken)")
+            return
+        }
+        sortSpec = spec
+        sortOrder = MacTrackSortDescriptors.descriptors(for: spec)
+        TrackSortPreference.save(spec, key: TrackSortPreference.macKey)
+        filter = preset.filter
+        filterDidChange()
+        syncDisplayedRows(album: albumFilter)
+    }
+
     func filterDidChange() {
         TrackFilterPreference.save(filter, key: TrackFilterPreference.macKey)
         if filter?.field == .playCount {

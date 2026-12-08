@@ -37,6 +37,8 @@ struct PlaylistDetailScreen: View {
     @State var sortSpec: TrackSortSpec = .init(field: .manualOrder)
     /// 单选筛选（内存态，与歌单排序一致，不持久化）。
     @State var filter: TrackFilter?
+    /// B18 已存排序方案（按歌单 id 分 key）
+    @State private var presetHost = TrackSortPresetHostState()
     /// 播放次数筛选上下文（只在需要时加载）。
     @State var playCountsByStableId: [String: Int] = [:]
     @State private var showSortMenu = false
@@ -312,7 +314,11 @@ struct PlaylistDetailScreen: View {
                                 TrackSortMenuContent(
                                     fields: TrackSortField.menuOrder,
                                     spec: $sortSpec,
-                                    onSelect: saveSortPreference
+                                    onSelect: saveSortPreference,
+                                    presets: presetHost.presets,
+                                    onApplyPreset: applySortPreset,
+                                    onSavePreset: { presetHost.present(.save) },
+                                    onManagePresets: { presetHost.present(.manage) }
                                 )
                                 Divider()
                                 TrackFilterMenuContent(
@@ -427,6 +433,7 @@ struct PlaylistDetailScreen: View {
         .task(id: sortSpec.field) {
             prepareSortContext(for: sortSpec.field)
         }
+        .trackSortPresetSupport(host: $presetHost, key: sortPresetKey, spec: sortSpec, filter: filter, onApply: applySortPreset)
         .task(id: tracks.count) {
             prepareSortContext(for: sortSpec.field)
         }

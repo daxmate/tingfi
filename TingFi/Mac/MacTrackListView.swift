@@ -91,6 +91,8 @@ struct MacTrackListView: View {
     @State var sortSpec: TrackSortSpec?
     /// 单选筛选（nil = 无筛选；持久化 macFilterPreference；先筛后排）
     @State var filter: TrackFilter?
+    /// B18 已存排序方案（macSortPresetsV1）
+    @State private var presetHost = TrackSortPresetHostState()
     /// 播放次数筛选上下文（只在需要时加载）
     @State var playCountsByStableId: [String: Int] = [:]
     /// 当前显示的排序后行（播放队列跟随，与 Table 显示一致）
@@ -166,6 +168,7 @@ struct MacTrackListView: View {
                     loadPlayCounts()
                 }
             }
+            .trackSortPresetSupport(host: $presetHost, key: TrackSortPresetStore.macKey, spec: sortSpec ?? TrackSortSpec(field: .manualOrder), filter: filter, onApply: applySortPreset)
             .onChange(of: tracks) { _, newTracks in
                 // 关键修复（2026-09-03 现场探针定位）：onChange 闭包捕获的是变化前的
                 // 旧 self，读 self.tracks 会拿到删除前的旧数组 → 用旧数据重建会把刚
@@ -230,7 +233,7 @@ struct MacTrackListView: View {
                     onChange: filterDidChange,
                     onPrepare: prepareFilterOptions
                 )
-                MacTrackSortMenu(sortOrder: $sortOrder, spec: $sortSpec)
+                MacTrackSortMenu(sortOrder: $sortOrder, spec: $sortSpec, presets: presetHost.presets, onApplyPreset: applySortPreset, onSavePreset: { presetHost.present(.save) }, onManagePresets: { presetHost.present(.manage) })
             }
             viewModePicker
         }
