@@ -410,6 +410,8 @@
 		13D9B1B44FDD435C9ECD2172 /* ActionFeedbackCenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6197181480364F2BBF7D8CE1 /* ActionFeedbackCenterTests.swift */; };
 		5B77468CE4014524BCA37EAC /* ActionFeedbackContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32AD358881E448779D911C9A /* ActionFeedbackContractTests.swift */; };
 		85D01F82245848009F9AE386 /* UIRefreshBatchFTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2AADAD84144B49A35FD666 /* UIRefreshBatchFTests.swift */; };
+		4FF3756FF85949DD8DF6627B /* MacPlayerMetricsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 850BC82799334F599EB5070C /* MacPlayerMetricsTests.swift */; };
+		0E14FBACF725432C82890466 /* MacPlayerMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61BB5552E2B94213B785AEF7 /* MacPlayerMetrics.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -875,6 +877,8 @@
 		6197181480364F2BBF7D8CE1 /* ActionFeedbackCenterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ActionFeedbackCenterTests.swift; sourceTree = "<group>"; };
 		32AD358881E448779D911C9A /* ActionFeedbackContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ActionFeedbackContractTests.swift; sourceTree = "<group>"; };
 		FB2AADAD84144B49A35FD666 /* UIRefreshBatchFTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UIRefreshBatchFTests.swift; sourceTree = "<group>"; };
+		850BC82799334F599EB5070C /* MacPlayerMetricsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacPlayerMetricsTests.swift; sourceTree = "<group>"; };
+		61BB5552E2B94213B785AEF7 /* MacPlayerMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacPlayerMetrics.swift; path = "TingFi/Mac/MacPlayerMetrics.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -939,6 +943,7 @@
 				Mac/MacOnlineSettingsView.swift,
 				Mac/MacPairApprovalCardView.swift,
 				Mac/MacPlayerBar.swift,
+				Mac/MacPlayerMetrics.swift,
 				"Mac/MacPlayerView+PlayerSection.swift",
 				Mac/MacPlayerView.swift,
 				Mac/MacPlaylistDetailSheet.swift,
@@ -1205,6 +1210,7 @@
 				Mac/MacOnlineSettingsView.swift,
 				Mac/MacPairApprovalCardView.swift,
 				Mac/MacPlayerBar.swift,
+				Mac/MacPlayerMetrics.swift,
 				"Mac/MacPlayerView+PlayerSection.swift",
 				Mac/MacPlayerView.swift,
 				Mac/MacPlaylistDetailSheet.swift,
@@ -2253,6 +2259,8 @@
 				B2A100000000000000003201 /* MacSpectrumBarsGeometry.swift */,
 				B2A100000000000000003301 /* MacWindowRestorationPolicy.swift */,
 				B2A100000000000000003303 /* MacWindowRestorationPolicyTests.swift */,
+				850BC82799334F599EB5070C /* MacPlayerMetricsTests.swift */,
+				61BB5552E2B94213B785AEF7 /* MacPlayerMetrics.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3009,6 +3017,8 @@
 				B2A100000000000000003202 /* MacSpectrumBarsGeometry.swift in Sources */,
 				B2A100000000000000003302 /* MacWindowRestorationPolicy.swift in Sources */,
 				B2A100000000000000003304 /* MacWindowRestorationPolicyTests.swift in Sources */,
+				4FF3756FF85949DD8DF6627B /* MacPlayerMetricsTests.swift in Sources */,
+				0E14FBACF725432C82890466 /* MacPlayerMetrics.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

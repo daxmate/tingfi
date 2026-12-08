@@ -200,7 +200,7 @@ struct MacPlayerView: View {
                     isKaraokeOn: karaoke.isKaraokeOn,
                     isLyricsExpanded: lyricsExpanded
                 ) {
-                    playerSection
+                    playerSection(availableSize: geo.size)
                     lyricsResizeHandle(containerHeight: geo.size.height)
                 }
                 MacLyricsView(

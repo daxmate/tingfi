@@ -16,30 +16,38 @@ extension MacPlayerView {
     // MARK: - Player section
 
     /// 分片：跨文件可见（原 private）
-    var playerSection: some View {
-        VStack(spacing: DesignTokens.space16) {
+    /// - Parameter availableSize: 右栏详情区实测尺寸（不是播放区自身高度，避免布局反馈环，
+    ///   口径见 MacPlayerMetrics 文件头）。只用于封面边长，字号/间距/圆角一律不跟着变。
+    func playerSection(availableSize: CGSize) -> some View {
+        // 封面边长随详情区缩放（240 – 360，8pt 量化）；其余元素尺寸保持不变
+        let artworkSide = MacPlayerMetrics.artworkSide(
+            containerWidth: availableSize.width,
+            containerHeight: availableSize.height
+        )
+        return VStack(spacing: DesignTokens.space16) {
             Spacer()
 
             // Artwork
             ZStack {
                 RoundedRectangle(cornerRadius: DesignTokens.radius16)
                     .fill(Color.gray.opacity(0.15))
-                    .frame(width: 240, height: 240)
+                    .frame(width: artworkSide, height: artworkSide)
                     .shadow(radius: 8, y: 4)
 
                 if let artwork {
                     Image(nsImage: artwork)
                         .resizable()
                         .scaledToFill()
-                        .frame(width: 240, height: 240)
+                        .frame(width: artworkSide, height: artworkSide)
                         .clipShape(RoundedRectangle(cornerRadius: DesignTokens.radius16))
                 } else {
                     Image(systemName: "music.note")
-                        .font(.system(size: DesignTokens.font60))
+                        // 占位音符随封面等比缩放（240 宽时 60pt，保持原视觉比例）
+                        .font(.system(size: artworkSide * 0.25))
                         .foregroundColor(.secondary)
                 }
             }
-            .frame(width: 240, height: 240)
+            .frame(width: artworkSide, height: artworkSide)
 
             // Track info（displayTrack：真实播放曲目优先；空闲时是「上次播放」占位）
             VStack(spacing: DesignTokens.space4) {
