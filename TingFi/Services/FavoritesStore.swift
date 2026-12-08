@@ -17,6 +17,8 @@
 //      同步 post，故「点红心 → store 更新 → 所有消费视图重绘」在同一次事件里完成。
 //   3. **视图不许自持 isFavorite**：视图只读 `isFavorite(trackStableId:)`；本地 @State 副本
 //      会让不同视图对同一首歌给出不同答案（CI 由 FavoritesStoreTests 静态契约守）。
+//      唯一例外：被 `.equatable()` 包裹的 TrackRowView 由宿主传入 `isFavorite` 快照，
+//      且快照必须参与其 `==` 比较（否则 EquatableView 会短路收藏刷新）。
 //
 //  生命周期：跟随单例（App 进程级），observer 无需销毁。视图侧由组合根
 //  `TingFiApp` 的 `.environment(FavoritesStore.shared)` 注入（勿在视图里读 .shared）。

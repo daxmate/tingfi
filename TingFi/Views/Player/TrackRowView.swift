@@ -9,6 +9,9 @@ struct TrackRowView: View, @MainActor Equatable {
     let activeTrackId: String?
     let isAudioPlaying: Bool
     let artistName: String?
+    /// 收藏态快照（宿主从 FavoritesStore 读后传入）。
+    /// 本行被 TrackListView 以 `.equatable()` 包裹，`==` 必须带上它，否则收藏变化会被短路掉。
+    let isFavorite: Bool
 
     let onTap: () -> Void
     let playlist: Playlist?
@@ -16,8 +19,6 @@ struct TrackRowView: View, @MainActor Equatable {
     let onEnterBulkMode: (() -> Void)?
 
     @Environment(AppCoordinator.self) private var appCoordinator
-    /// 收藏状态唯一事实源（组合根注入；本视图不得再存本地副本）
-    @Environment(FavoritesStore.self) private var favorites
 
     // Internal state only (does not trigger external redraws)
     @State private var showPlaylistDialog = false
@@ -36,6 +37,7 @@ struct TrackRowView: View, @MainActor Equatable {
             lhs.activeTrackId == rhs.activeTrackId &&
             lhs.isAudioPlaying == rhs.isAudioPlaying &&
             lhs.artistName == rhs.artistName &&
+            lhs.isFavorite == rhs.isFavorite &&
             lhs.playlist?.id == rhs.playlist?.id
     }
 
@@ -142,8 +144,8 @@ struct TrackRowView: View, @MainActor Equatable {
                         } catch { AppLog.error(.ui, "Failed to toggle favorite: \(error)") }
                     }) {
                         HStack {
-                            Image(systemName: favorites.isFavorite(track.stableId) ? "heart.slash" : "heart")
-                            Text(favorites.isFavorite(track.stableId) ? Localized.removeFromLikedSongs : Localized.addToLikedSongs)
+                            Image(systemName: isFavorite ? "heart.slash" : "heart")
+                            Text(isFavorite ? Localized.removeFromLikedSongs : Localized.addToLikedSongs)
                         }
                     }
 

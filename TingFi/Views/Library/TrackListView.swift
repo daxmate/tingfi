@@ -319,6 +319,9 @@ struct TrackListContentView: View {
     // Only THIS view updates when the song progresses
     @Environment(PlayerEngine.self) private var playerEngine
     @Environment(AppCoordinator.self) private var appCoordinator
+    /// 收藏状态唯一事实源：行内红心经 `TrackRowView(isFavorite:)` 快照传入
+    /// （行被 `.equatable()` 包裹，必须让快照参与 == 比较，见 TrackRowView）。
+    @Environment(FavoritesStore.self) private var favorites
     /// 曲目行滑动操作的即时反馈（轻震 + 顶部提示条；唯一入口见 Views/Shared/ActionFeedback.swift）
     @Environment(ActionFeedbackCenter.self) private var actionFeedback
     @State private var settings = DeleteSettings.load()
@@ -486,6 +489,7 @@ struct TrackListContentView: View {
                                     activeTrackId: playerEngine.currentTrack?.stableId,
                                     isAudioPlaying: playerEngine.isPlaying,
                                     artistName: artistDisplayNameCache[track.stableId] ?? track.artistId.flatMap { artistNameCache[$0] },
+                                    isFavorite: favorites.isFavorite(track.stableId),
                                     onTap: {
                                         if isBulkMode {
                                             toggleSelection(for: track)
