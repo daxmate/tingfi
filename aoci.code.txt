@@ -1184,7 +1184,7 @@ MainInterface.storyboard[FU5T]: F:分享扩展 UI 定义：承载 SLComposeServi
 ===/<repository>/Share/===
 Info.plist[FE5T]: F:分享扩展配置：NSExtensionPointIdentifier=com.apple.share-services，声明接收的音频 UTI 与激活规则；为 ogg/opus/dsf/dff 补 UTImportedTypeDeclarations（public.audio） | R:code:TingFi.xcodeproj/project.pbxproj | A:com.apple.share-services | S:版本号走 $(MARKETING_VERSION)，勿写死；新增音频格式必须同时补 UTImportedTypeDeclarations，并与 ShareViewController 白名单对齐，否则系统解析不出类型
 Share.entitlements[FS5T]: F:分享扩展授权：只声明 App Group group.com.daxmate.qqplayer.ios | R:- | A:com.apple.security.application-groups | S:-
-ShareViewController.swift[EU5M]: F:分享扩展控制器：按 UTType 判定音频（9 种，与主 App LibraryAudioFormats.allSupported 一致）、文件夹递归扫描共用同一白名单、复制到 App Group 共享容器、记录共享 URL 并唤起主 App | R:code:Share/Info.plist | A:ShareViewController,audioTypeIdentifier,sharedAudioExtensions,processAudioFiles,copyAudioFile,storeSharedURL | S:白名单只声明一次（sharedAudioExtensions），单文件判定与文件夹扫描共用；系统未注册的容器用 UTType(tag:conformingTo: .audio) 动态类型兜底，不做扩展名字符串比对；跨进程经 App Group 共享容器传递
+ShareViewController.swift[EU5M]: F:分享扩展控制器：按 UTType 接收与主 App 白名单一致的音频（mp3/flac/m4a/wav/ogg/aac/opus/dsf/dff）与文件夹，复制到共享容器、记录共享 URL（App Group）、完成并唤起主 App | R:code:Share/Info.plist | A:ShareViewController,processAudioFiles,copyFileToSharedContainer,storeSharedURL,audioTypeIdentifier | S:音频类型按 UTType 判定，不猜后缀；单文件 ogg/opus/dsf/dff 依赖 plist 的类型声明；扩展只负责收，导入走主 App 既有路径
 
 ===/<repository>/SiriIntentsExtension/===
 Info.plist[FU5T]: F:Siri 意图扩展清单：intents-service 扩展点、支持 INPlayMediaIntent 与 INAddMediaIntent、媒体类别限音乐、principal class IntentHandler | R:code:SiriIntentsExtension/IntentHandler.swift | A:NSExtension,IntentsSupported | S:仅支持播放与添加媒体意图，且媒体类别限音乐

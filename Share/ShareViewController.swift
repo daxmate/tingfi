@@ -138,7 +138,6 @@ class ShareViewController: SLComposeServiceViewController {
 
     private func copyAudioFile(_ attachment: NSItemProvider, completion: @escaping () -> Void) {
         guard let typeIdentifier = audioTypeIdentifier(for: attachment) else {
-            print("❌ No supported audio type identifier for attachment")
             completion()
             return
         }
