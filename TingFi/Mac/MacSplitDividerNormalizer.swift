@@ -105,7 +105,7 @@ final class MacSplitDividerHairlineView: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
+        preconditionFailure("init(coder:) 未实现：MacSplitDividerHairlineView 仅由代码创建")
     }
 
     /// 不抢鼠标：拖动调宽 / 光标形状完全交给下面的分隔视图。
