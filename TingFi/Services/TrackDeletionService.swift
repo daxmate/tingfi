@@ -249,6 +249,10 @@ enum TrackDeletionService {
             environment: .live(log: { _ in })
         )
         NotificationCenter.default.post(name: .libraryNeedsRefresh, object: nil)
+        // Spotlight 失效（L03）：删除不触发曲库重扫，索引里的旧条目不会自己消失。
+        if !outcome.deletedStableIds.isEmpty {
+            LibraryMutationSpotlightRefresh.scheduleReindex()
+        }
         // 播放队列联动（批 4 / 审计 PL01）：删掉正在播或在队列里的曲目 → 队列随之修剪。
         // 顺序与 Mac 删除路径一致：通知先发（列表立即刷新），队列联动后置。
         // 播放页删除按钮已自行切歌/清队列 → 这里读到的队列不含被删曲目，decide = .none（幂等）。

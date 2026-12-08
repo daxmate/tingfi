@@ -228,6 +228,8 @@ extension AppCoordinator {
         // 与 deletePlaylist 清镜像同一族：入口负责把本地镜像跟 DB 对齐。
         syncPlaylistsToCloud()
         postPlaylistsChanged()
+        // Spotlight 索引按 id 存、标题是快照：改名后必须重建才会显示新名字（L03）。
+        LibraryMutationSpotlightRefresh.scheduleReindex()
         AppLog.info(.general, "✅ Playlist renamed to '\(newTitle)'")
     }
 
