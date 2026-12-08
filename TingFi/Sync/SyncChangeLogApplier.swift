@@ -84,6 +84,11 @@ struct SyncChangeLogApplier {
     /// 触发后错误**照原样抛**（批次中断语义不变，调用方的游标推进判据不变）。
     var onRowApplyFailed: (@Sendable (SyncChangeEntity) -> Void)?
 
+    /// **测试 seam**：非 nil 时替代「同步到达 → 界面刷新」的生产广播（默认 nil）。
+    /// 生产路径**不得**赋值：广播唯一入口是 `SyncApplyRefreshBroadcaster.shared`
+    /// （去抖 + 主线程，见该文件头）。测试注入记录闭包，避免碰全局通知/真实定时器。
+    var refreshRequester: (@Sendable () -> Void)?
+
     init(database: DatabaseManager, playbackPositionSyncEnabled: Bool? = nil) {
         self.database = database
         self.playbackPositionSyncEnabled = playbackPositionSyncEnabled
@@ -96,6 +101,12 @@ struct SyncChangeLogApplier {
     @discardableResult
     func apply(_ rows: [SyncChangeLogRow]) throws -> Int {
         var applied = 0
+        // 本批只要**有行真的落了库**，收尾就请求一次界面刷新（P07）。
+        // 用 defer：中途某行抛错时，前面已落库的行同样要让界面看到（不改游标/错误语义：
+        // 错误照原样抛，调用方判据不变）。0 行不广播——界面本就没有变化。
+        defer {
+            if applied > 0 { requestRefresh() }
+        }
         for row in rows {
             do {
                 if try applyOne(row) { applied += 1 }
@@ -109,6 +120,19 @@ struct SyncChangeLogApplier {
             }
         }
         return applied
+    }
+
+    /// 请求一次界面刷新（**唯一广播入口** = SyncApplyRefreshBroadcaster）。
+    /// 线程：apply 跑在会话后台线程，而广播必须主线程（订阅方是 @MainActor 视图），
+    /// 所以先 hop 主线程再交给 broadcaster 去抖（同批/连续 apply 合并成一轮）。
+    private func requestRefresh() {
+        if let refreshRequester {
+            refreshRequester()
+            return
+        }
+        Task { @MainActor in
+            SyncApplyRefreshBroadcaster.shared.scheduleRefresh()
+        }
     }
 
     /// 应用单行；返回 false = 无可应用对象（幂等跳过，不算失败）。

@@ -256,3 +256,14 @@ enum SmartPlaylistKind: String, CaseIterable, Identifiable {
 extension Notification.Name {
     static let tingfiLanguageDidChange = Notification.Name("TingFiLanguageDidChange")
 }
+
+// MARK: - Notification.Name 同步到达刷新（生产定义在 Models/AppNotifications.swift）
+//
+// 同一条理由：harness 不编 AppNotifications.swift（整套常量会与本文件重名），
+// 而 SyncApplyRefreshBroadcaster（TingFi/Sync/）用到这三个名字。同名同值；
+// 值以生产常量为准（契约测试 TingFiTests/AppNotificationContractTests.swift 守护生产侧）。
+extension Notification.Name {
+    static let libraryNeedsRefresh = Notification.Name("LibraryNeedsRefresh")
+    static let playlistsChanged = Notification.Name("PlaylistsChanged")
+    static let favoritesChanged = Notification.Name("FavoritesChanged")
+}

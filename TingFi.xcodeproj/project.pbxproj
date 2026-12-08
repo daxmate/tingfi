@@ -405,6 +405,7 @@
 		C7589A118D724F93B670F621 /* LyricsManualAlignedPrecedenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA8C8BF26AD34DC5AA92572E /* LyricsManualAlignedPrecedenceTests.swift */; };
 		0F4B11D79B5C4D1B815CF234 /* PlaylistChangeBroadcastTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 542B18EC0A7A45C38C6321C0 /* PlaylistChangeBroadcastTests.swift */; };
 		04C97B96BAF24581A78A7C2B /* FavoritesStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35BFA5BF82934467A68320B0 /* FavoritesStoreTests.swift */; };
+		DCFAAA66140042998BCD1C71 /* SyncApplyRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B94640E891C4216908EB74E /* SyncApplyRefreshTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -865,6 +866,7 @@
 		FA8C8BF26AD34DC5AA92572E /* LyricsManualAlignedPrecedenceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricsManualAlignedPrecedenceTests.swift; sourceTree = "<group>"; };
 		542B18EC0A7A45C38C6321C0 /* PlaylistChangeBroadcastTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaylistChangeBroadcastTests.swift; sourceTree = "<group>"; };
 		35BFA5BF82934467A68320B0 /* FavoritesStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FavoritesStoreTests.swift; sourceTree = "<group>"; };
+		8B94640E891C4216908EB74E /* SyncApplyRefreshTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncApplyRefreshTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1534,6 +1536,7 @@
 				Sync/PeerFileStateRow.swift,
 				Sync/PeerFileStateStore.swift,
 				Sync/SyncAlignedLyrics.swift,
+				Sync/SyncApplyRefreshBroadcaster.swift,
 				Sync/SyncBrowseSource.swift,
 				Sync/SyncChangeLogApplier.swift,
 				Sync/SyncChangeLogDeletionPolicy.swift,
@@ -2174,6 +2177,7 @@
 				FA8C8BF26AD34DC5AA92572E /* LyricsManualAlignedPrecedenceTests.swift */,
 				542B18EC0A7A45C38C6321C0 /* PlaylistChangeBroadcastTests.swift */,
 				35BFA5BF82934467A68320B0 /* FavoritesStoreTests.swift */,
+				8B94640E891C4216908EB74E /* SyncApplyRefreshTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2919,6 +2923,7 @@
 				C7589A118D724F93B670F621 /* LyricsManualAlignedPrecedenceTests.swift in Sources */,
 				0F4B11D79B5C4D1B815CF234 /* PlaylistChangeBroadcastTests.swift in Sources */,
 				04C97B96BAF24581A78A7C2B /* FavoritesStoreTests.swift in Sources */,
+				DCFAAA66140042998BCD1C71 /* SyncApplyRefreshTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
