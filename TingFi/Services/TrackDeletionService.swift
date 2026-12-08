@@ -155,6 +155,9 @@ enum TrackDeletionService {
         var processed: Int = 0
         /// 逐首之间被取消（剩余曲目未处理）。
         var cancelled: Bool = false
+        /// **删除成功**（DB 引用已清）的曲目 stableId——播放队列联动的输入（批 4 / 审计 PL01）。
+        /// 失败或取消的曲目不在其中；默认空（旧调用方构造的 `Outcome()` 语义不变）。
+        var deletedStableIds: Set<String> = []
 
         var deletedAny: Bool { deleted > 0 }
     }
@@ -246,6 +249,15 @@ enum TrackDeletionService {
             environment: .live(log: { _ in })
         )
         NotificationCenter.default.post(name: .libraryNeedsRefresh, object: nil)
+        // 播放队列联动（批 4 / 审计 PL01）：删掉正在播或在队列里的曲目 → 队列随之修剪。
+        // 顺序与 Mac 删除路径一致：通知先发（列表立即刷新），队列联动后置。
+        // 播放页删除按钮已自行切歌/清队列 → 这里读到的队列不含被删曲目，decide = .none（幂等）。
+        let deleted = outcome.deletedStableIds
+        if !deleted.isEmpty {
+            Task { @MainActor in
+                await PlaybackQueuePruner.applyDeleted(deleted, to: PlayerEngine.shared)
+            }
+        }
         return outcome
     }
 
@@ -361,6 +373,7 @@ enum TrackDeletionService {
             do {
                 try environment.deleteReference(item.stableId)
                 outcome.deleted += 1
+                outcome.deletedStableIds.insert(item.stableId)
                 outcome.processed += 1
                 environment.log("deleteTrack 成功: \(item.logLabel)")
                 onItemProcessed?(item, .deleted)

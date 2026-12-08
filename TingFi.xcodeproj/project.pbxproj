@@ -406,6 +406,7 @@
 		0F4B11D79B5C4D1B815CF234 /* PlaylistChangeBroadcastTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 542B18EC0A7A45C38C6321C0 /* PlaylistChangeBroadcastTests.swift */; };
 		04C97B96BAF24581A78A7C2B /* FavoritesStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35BFA5BF82934467A68320B0 /* FavoritesStoreTests.swift */; };
 		DCFAAA66140042998BCD1C71 /* SyncApplyRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B94640E891C4216908EB74E /* SyncApplyRefreshTests.swift */; };
+		3CDF81931FE34AE3908A7FFD /* PlaybackQueuePruningTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC0497C962A64733992417DA /* PlaybackQueuePruningTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -867,6 +868,7 @@
 		542B18EC0A7A45C38C6321C0 /* PlaylistChangeBroadcastTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaylistChangeBroadcastTests.swift; sourceTree = "<group>"; };
 		35BFA5BF82934467A68320B0 /* FavoritesStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FavoritesStoreTests.swift; sourceTree = "<group>"; };
 		8B94640E891C4216908EB74E /* SyncApplyRefreshTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncApplyRefreshTests.swift; sourceTree = "<group>"; };
+		EC0497C962A64733992417DA /* PlaybackQueuePruningTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackQueuePruningTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1447,6 +1449,7 @@
 				"Services/NeteaseOnlineClient+Transport.swift",
 				Services/NeteaseOnlineClient.swift,
 				Services/PlaybackModels.swift,
+				Services/PlaybackQueuePruning.swift,
 				Services/PlaybackRouter.swift,
 				"Services/PlayerEngine+AudioEngineRecovery.swift",
 				"Services/PlayerEngine+AudioEngineSetup.swift",
@@ -2178,6 +2181,7 @@
 				542B18EC0A7A45C38C6321C0 /* PlaylistChangeBroadcastTests.swift */,
 				35BFA5BF82934467A68320B0 /* FavoritesStoreTests.swift */,
 				8B94640E891C4216908EB74E /* SyncApplyRefreshTests.swift */,
+				EC0497C962A64733992417DA /* PlaybackQueuePruningTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2924,6 +2928,7 @@
 				0F4B11D79B5C4D1B815CF234 /* PlaylistChangeBroadcastTests.swift in Sources */,
 				04C97B96BAF24581A78A7C2B /* FavoritesStoreTests.swift in Sources */,
 				DCFAAA66140042998BCD1C71 /* SyncApplyRefreshTests.swift in Sources */,
+				3CDF81931FE34AE3908A7FFD /* PlaybackQueuePruningTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -397,49 +397,8 @@ struct MacTrackMenuModifier: ViewModifier {
                 model.trashFailureMessage = Localized.moveToTrashFailed(count: failedCount)
             }
 
-            await handleDeletedTracksInPlayback(requestedIds)
-        }
-    }
-
-    /// 播放队列联动（web removeSongsFromQueue 对齐）：从队列移除被删曲目；
-    /// 正在播放的被删曲目 → 队列仍有歌则自动续播原位置的下一首，否则停止。
-    /// 走 PlayerEngine 公开 API（playbackQueue/currentTrack 可写 + playTrack/pause），不绕引擎内部。
-    @MainActor
-    private func handleDeletedTracksInPlayback(_ deletedStableIds: Set<String>) async {
-        guard !deletedStableIds.isEmpty else { return }
-
-        let remaining = player.playbackQueue.filter { !deletedStableIds.contains($0.stableId) }
-        let currentWasDeleted = player.currentTrack.map { deletedStableIds.contains($0.stableId) } ?? false
-
-        if currentWasDeleted {
-            if remaining.isEmpty {
-                // 没有可续播的曲目：停止并清空当前曲目
-                player.playbackQueue = []
-                player.pause()
-                player.currentTrack = nil
-                return
-            }
-            // 原队列中被删曲目的下标 → remaining 里同位置的项 = 其后第一个存活曲目
-            // （下标越界循环到队首）。rem 保持原相对顺序，前面的删项只会让下标前移
-            let deletedIndex = player.playbackQueue.firstIndex {
-                deletedStableIds.contains($0.stableId)
-            } ?? 0
-            let next = remaining[deletedIndex % remaining.count]
-            player.playbackQueue = remaining
-            player.originalQueue.removeAll { deletedStableIds.contains($0) }
-            if player.isPlaying {
-                // 正在播放被删曲目 → 自动续播下一首（对齐 web）
-                await player.playTrack(next, queue: remaining)
-            } else {
-                // 暂停/停止状态删当前曲 → 清引用不自动播
-                player.pause()
-                player.currentTrack = nil
-            }
-        } else if remaining.count != player.playbackQueue.count {
-            // 只删了队列里的后续曲目：替换队列并修正 index
-            player.playbackQueue = remaining
-            player.originalQueue.removeAll { deletedStableIds.contains($0) }
-            player.normalizeIndexAndTrack()
+            // 播放队列联动（决策 + 执行唯一入口：PlaybackQueuePruner，两端共用）。
+            await PlaybackQueuePruner.applyDeleted(requestedIds, to: player)
         }
     }
 }
