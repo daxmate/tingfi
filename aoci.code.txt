@@ -11,7 +11,7 @@ LICENSE[SG3L]: F:GNU GPL-3.0 许可证全文，本仓库整体遵循该许可 | 
 NOTICE.md[SG6T]: F:来源声明：QQPlayer 是 Cosmos Music Player 的 GPL-3.0 衍生作品（列上游作者与修改范围），并指向第三方组件许可清单 | R:code:LICENSE,code:THIRD-PARTY-NOTICES.md | A:- | S:上游已就 GPLv3 §7 书面同意（2026-09-14）允许经 App Store 分发，不免除源码公开义务；三方清单由脚本生成，不在此手写
 PRIVACY.md[SG6S]: F:中英双语《婷听 TingFi 隐私政策》（原 QQPlayer）：不收集个人数据；音乐文件仅本地/iCloud；歌词请求会向第三方发送曲名与艺术家 | R:- | A:- | S:歌词功能联网向网易云音乐与 LRCLIB 发送歌曲标题与歌手名（政策已披露），新增联网或数据功能须同步更新本政策
 PlayerWidgetExtension.entitlements[FI4T]: F:PlayerWidgetExtension target 的 entitlements，App Group group.com.daxmate.qqplayer.ios | R:code:PlayerWidget/PlayerWidget.entitlements | A:- | S:App Group 必须与主 App 一致，否则 Widget 扩展无法访问共享容器
-README.md[SZ7L]: F:项目总览：现名「婷听 TingFi」（原 QQPlayer）、平台矩阵与版号口径、双端功能清单（含歌词时间轴对齐 / 逐字逐词高亮 / 自制歌词）、局域网配对与同步、目录与脚本清单、测试与构建；8 语言本地化 | R:code:docs/logging.md,code:scripts/build-app.sh | A:- | S:功能矩阵须与 target 能力同步；CI main 走自托管 tingfi-macos，PR 走 macos-latest；倍速上限 1.0x；跨端续播默认开；克隆目录 cd tingfi
+README.md[SZ7L]: F:项目总览：现名「婷听 TingFi」（原 QQPlayer）、平台矩阵与版号口径（当前 2.8.0 线）、双端功能清单（含歌词时间轴对齐 / 逐字逐词高亮 / 自制歌词；macOS 独有项已标注）、局域网配对与同步、目录与脚本清单、测试与构建；8 语言本地化 | R:code:docs/logging.md,code:scripts/build-app.sh | A:- | S:功能矩阵须与 target 能力同步；CI main 走自托管 tingfi-macos，PR 走 macos-latest；倍速上限 1.0x；跨端续播默认开；内置 EQ 预设 7 套（10 段）；克隆目录 cd tingfi
 CHANGELOG.md[SL5L]: F:版本变更日志（Keep a Changelog + 语义化版本，中文）：每版一节含新功能/修复与对比链接；2.8.0 歌词时间轴对齐·自制歌词·逐字逐词高亮，2.7.7 播放页内存与 CPU 大幅下降 | R:- | A:- | S:只写中文，英文只进 GitHub Release 正文（中英双语）；发版必带升号 + 本节 + 对比链接行；节末紧跟 [x.y.z]: compare 链接再进上一版
 THIRD-PARTY-NOTICES.md[SG6S]: F:第三方组件许可清单（机器生成）：22 个 SPM 依赖 + 6 个源码内置组件，按许可分组并标出需法务复核项 | R:code:docs/third-party-licenses.json,code:scripts/check-third-party-licenses.py | A:- | S:禁止手写编辑；改清单先改 JSON 再跑 --emit 重新生成；CI 校验生成物与 JSON 一致
 TingFiMac-Info.plist[FN5T]: F:macOS target 的 Info.plist 补充片段：数组键 NSBonjourServices（_tingfi-sync._tcp）＋ Sparkle 更新键（SUFeedURL/SUPublicEDKey/SUEnableAutomaticChecks/SUAutomaticallyUpdate） | R:code:TingFi/Info.plist,code:TingFi/Sync/SyncListener.swift,code:TingFi/Sync/SyncBrowser.swift,code:TingFi/Mac/Update/SparkleUpdater.swift | A:NSBonjourServices,SUFeedURL,SUPublicEDKey,SUEnableAutomaticChecks,SUAutomaticallyUpdate | S:INFOPLIST_KEY_NSBonjourServices 不被 Xcode 支持，须显式 plist 合并；服务类型三处必须一致；appcast 固定 https://www.daxmate.cn/downloads/tingfi/appcast.xml；SUAutomaticallyUpdate=false 只提示不静默装；SUPublicEDKey 可公开，私钥只在 Keychain
@@ -1182,9 +1182,9 @@ view-data-access-baseline.tsv[TQ4T]: F:视图层 DatabaseManager 直连存量棘
 MainInterface.storyboard[FU5T]: F:分享扩展 UI 定义：承载 SLComposeServiceViewController 的 storyboard，作为 Share 扩展入口界面 | R:code:Share/ShareViewController.swift | A:MainInterface | S:-
 
 ===/<repository>/Share/===
-Info.plist[FE5T]: F:分享扩展配置：NSExtensionPointIdentifier=com.apple.share-services，声明接收的音频类型与激活规则 | R:code:TingFi.xcodeproj/project.pbxproj | A:com.apple.share-services | S:版本号走 $(MARKETING_VERSION)，勿写死
+Info.plist[FE5S]: F:分享扩展配置：share-services 扩展点、激活规则（支持文件/文件夹，最多 100）与 ogg/opus/dsf/dff 的 UTImportedTypeDeclarations（public.audio） | R:code:TingFi.xcodeproj/project.pbxproj | A:com.apple.share-services,UTImportedTypeDeclarations | S:版本号走 $(MARKETING_VERSION)，勿写死；系统未内置的音频容器须在此声明，否则单文件分享匹配不到类型
 Share.entitlements[FS5T]: F:分享扩展授权：只声明 App Group group.com.daxmate.qqplayer.ios | R:- | A:com.apple.security.application-groups | S:-
-ShareViewController.swift[EU5M]: F:分享扩展控制器：接收音频文件与文件夹、复制到共享容器、记录共享 URL（App Group）、完成并唤起主 App | R:code:Share/Info.plist | A:ShareViewController,processAudioFiles,copyFileToSharedContainer,storeSharedURL | S:只处理音频文件，跨进程经 App Group 共享容器传递
+ShareViewController.swift[EU5M]: F:分享扩展控制器：按 UTType 接收与主 App 白名单一致的音频（mp3/flac/m4a/wav/ogg/aac/opus/dsf/dff）与文件夹，复制到共享容器、记录共享 URL（App Group）、完成并唤起主 App | R:code:Share/Info.plist | A:ShareViewController,processAudioFiles,copyFileToSharedContainer,storeSharedURL,audioTypeIdentifier | S:音频类型按 UTType 判定，不猜后缀；单文件 ogg/opus/dsf/dff 依赖 plist 的类型声明；扩展只负责收，导入走主 App 既有路径
 
 ===/<repository>/SiriIntentsExtension/===
 Info.plist[FU5T]: F:Siri 意图扩展清单：intents-service 扩展点、支持 INPlayMediaIntent 与 INAddMediaIntent、媒体类别限音乐、principal class IntentHandler | R:code:SiriIntentsExtension/IntentHandler.swift | A:NSExtension,IntentsSupported | S:仅支持播放与添加媒体意图，且媒体类别限音乐

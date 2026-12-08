@@ -74,11 +74,50 @@ class ShareViewController: SLComposeServiceViewController {
         }
     }
 
+    /// 分享扩展接收的音频扩展名，与主 App `LibraryAudioFormats.allSupported` 一致
+    /// （mp3 / flac / m4a / wav / ogg / aac / opus / dsf / dff）。
+    /// 白名单只在这里声明一次，文件夹递归扫描与单文件判定共用。
+    private static let sharedAudioExtensions = [
+        "mp3", "flac", "m4a", "wav", "ogg", "aac", "opus", "dsf", "dff",
+    ]
+
+    /// 音频类型标识符：按 UTType 解析，不做文件名字符串比对。
+    ///
+    /// 系统未注册的容器（ogg / opus / dsf / dff 等）用 `.audio` 兜底的动态类型占位，
+    /// 具体类型在前、`public.audio` 在最后，加载时优先取具体类型。
+    private static let audioTypeIdentifiers: [String] = {
+        var identifiers: [String] = []
+        for fileExtension in sharedAudioExtensions {
+            if let type = UTType(filenameExtension: fileExtension) {
+                identifiers.append(type.identifier)
+            } else if let dynamicType = UTType(
+                tag: fileExtension,
+                tagClass: .filenameExtension,
+                conformingTo: .audio
+            ) {
+                identifiers.append(dynamicType.identifier)
+            }
+        }
+        identifiers.append(UTType.audio.identifier)
+        return identifiers
+    }()
+
+    /// 该 attachment 可用的音频类型标识符；非音频返回 nil。
+    /// 顺序 = 具体类型 → `public.audio` → provider 自报的任意音频子类型。
+    private func audioTypeIdentifier(for attachment: NSItemProvider) -> String? {
+        if let typeIdentifier = Self.audioTypeIdentifiers.first(where: {
+            attachment.hasItemConformingToTypeIdentifier($0)
+        }) {
+            return typeIdentifier
+        }
+
+        return attachment.registeredTypeIdentifiers.first { identifier in
+            UTType(identifier)?.conforms(to: .audio) == true
+        }
+    }
+
     private func isAudioFile(_ attachment: NSItemProvider) -> Bool {
-        return attachment.hasItemConformingToTypeIdentifier(UTType.mp3.identifier) ||
-            attachment.hasItemConformingToTypeIdentifier("org.xiph.flac") ||
-            attachment.hasItemConformingToTypeIdentifier("com.microsoft.waveform-audio") ||
-            attachment.hasItemConformingToTypeIdentifier(UTType.wav.identifier)
+        audioTypeIdentifier(for: attachment) != nil
     }
 
     private func isFolder(_ attachment: NSItemProvider) -> Bool {
@@ -98,19 +137,10 @@ class ShareViewController: SLComposeServiceViewController {
     }
 
     private func copyAudioFile(_ attachment: NSItemProvider, completion: @escaping () -> Void) {
-        let typeIdentifier: String
-
-        if attachment.hasItemConformingToTypeIdentifier(UTType.mp3.identifier) {
-            typeIdentifier = UTType.mp3.identifier
-        } else if attachment.hasItemConformingToTypeIdentifier("org.xiph.flac") {
-            typeIdentifier = "org.xiph.flac"
-        } else if attachment.hasItemConformingToTypeIdentifier("com.microsoft.waveform-audio") {
-            typeIdentifier = "com.microsoft.waveform-audio"
-        } else if attachment.hasItemConformingToTypeIdentifier(UTType.wav.identifier) {
-            typeIdentifier = UTType.wav.identifier
-        } else {
-            // Fallback - shouldn't happen with our filtering
-            typeIdentifier = UTType.mp3.identifier
+        guard let typeIdentifier = audioTypeIdentifier(for: attachment) else {
+            print("❌ No supported audio type identifier for attachment")
+            completion()
+            return
         }
 
         attachment.loadItem(forTypeIdentifier: typeIdentifier, options: nil) { [weak self] (item, error) in
@@ -178,8 +208,7 @@ class ShareViewController: SLComposeServiceViewController {
                 print("❌ Path is not a directory: \(folderURL.path)")
                 // Maybe it's a single file, let's try to process it as such
                 let fileExtension = folderURL.pathExtension.lowercased()
-                let supportedExtensions = ["mp3", "flac", "wav"]
-                if supportedExtensions.contains(fileExtension) {
+                if Self.sharedAudioExtensions.contains(fileExtension) {
                     print("🎵 Treating as single audio file: \(folderURL.lastPathComponent)")
                     self?.storeSharedURL(folderURL)
                 }
@@ -199,7 +228,7 @@ class ShareViewController: SLComposeServiceViewController {
     }
 
     private func processFolder(at folderURL: URL) {
-        let supportedExtensions = ["mp3", "flac", "wav"]
+        let supportedExtensions = Self.sharedAudioExtensions
         var audioFilesFound = 0
 
         do {

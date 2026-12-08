@@ -77,7 +77,7 @@ Requirements: Xcode 16 or newer (26+ recommended) and Git; Swift packages are pi
 
 - **iOS 与 macOS 共享同一套 Core 逻辑**（数据库、播放引擎、歌词 / 跟唱、均衡器、元数据解析、本地化），两平台行为一致、同步演进。
 - 仓库：<https://github.com/daxmate/tingfi>（原 qqplayer-ios，2026-08-30 更名）
-- 版号口径：仓库版号随仓库迭代（见 [CHANGELOG.md](CHANGELOG.md) 与 git tag），iOS 与 macOS 同源共用；App Store 上架版本按商店节奏单独发布。
+- 版号口径：仓库版号随仓库迭代（见 [CHANGELOG.md](CHANGELOG.md) 与 git tag；当前仓库线 **2.8.0**），iOS 与 macOS 同源共用；App Store 上架版本按商店节奏单独发布。
 
 ---
 
@@ -160,7 +160,7 @@ Requirements: Xcode 16 or newer (26+ recommended) and Git; Swift packages are pi
 - 歌词页：当前句在首行（播放指示器标注）+ 后续 5 句逐句刷新（CarPlay 模板集无歌词控件，见 `CarPlay+Lyrics.swift` 头部说明）
 
 **🎧 均衡器与音频**
-- 10 段常用预设 + 自定义滑杆编辑器（新增）
+- 7 个内置预设（flat / pop / rock / jazz / classical / bass / vocal，10 段图形 EQ）+ 自定义滑杆编辑器
 - GraphicEQ 文本 / 手动编辑，多套配置保存切换
 - ReplayGain、内嵌封面、后台播放
 
@@ -202,7 +202,7 @@ Requirements: Xcode 16 or newer (26+ recommended) and Git; Swift packages are pi
 
 **🎧 播放**
 - SFBAudioEngine 全格式播放（Opus / OGG / DSD→PCM / FLAC 等），DSD 曲目播放
-- **播放页频谱可视化**（FFT 实时分析）与歌词面板同屏
+- **播放页频谱可视化**（FFT 实时分析，macOS 独有）与歌词面板同屏
 - 恢复播放：启动后从上次断点续播（不自动播放）
 - 媒体键桥接（MPRemoteCommandCenter / MPNowPlayingInfoCenter）
 - 倍速、跟唱、AB 循环与 iOS 一致（KaraokeController 共享）
@@ -232,6 +232,10 @@ Requirements: Xcode 16 or newer (26+ recommended) and Git; Swift packages are pi
 - 批量刮削：设置页一键整库或选区批量，按源优先级取第一个候选写入全部可获取字段（含封面，100 首上限；批量不改名）
 - 下载完成后自动刮削（默认关）：在线下载落盘后台取第一个候选写标签+封面并按重命名模板改名
 - genre 全链路：解析器读取 → 数据库落库 → 展示 / 编辑
+
+**🎯 推荐（macOS 独有）**
+- 本地推荐页：按曲库 / 播放 / 收藏 / 时近权重生成候选（设置 →「推荐」可调权重与 Last.fm 集成），支持换一批、忽略与「已下载」标记
+- 推荐条目可直接下载入曲库（复用在线搜索下载链路）
 
 **🪟 窗口与交互**
 - 三栏布局（侧边栏 / 列表 / 内容区），歌单详情内容区内嵌（非弹窗）
