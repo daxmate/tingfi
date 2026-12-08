@@ -3,7 +3,7 @@
 ===/<repository>/===
 .env.template[FC4T]: F:Spotify 与 Discogs 第三方 API 凭据的占位模板，供复制为 .env 后填入真实密钥 | R:- | A:- | S:真实 .env 由 .gitignore 排除，禁止提交填入真实密钥的文件
 .gitattributes[FV3T]: F:仓库级 Git 文本属性，* text=auto 统一按 LF 归一化文本文件 | R:- | A:- | S:-
-.gitignore[FV4S]: F:Git 忽略清单：Xcode/SwiftPM 产物、密钥文件、.worktrees/、docs/、__pycache__、/AGENTS.md | R:- | A:- | S:AGENTS.md 只本机保留不入库；.worktrees/、docs/、xcodecloud/ 亦不入库；忽略规则针对 TingFi.xcodeproj
+.gitignore[FV4S]: F:Git 忽略清单：Xcode/SwiftPM 产物、密钥文件、.worktrees/、__pycache__、/AGENTS.md；docs/ 自 2026-12-08 起纳入版本管理 | R:- | A:- | S:AGENTS.md 只本机保留不入库；.worktrees/、xcodecloud/ 不入库；docs/ 不再整体忽略（设计文档入库）；忽略规则针对 TingFi.xcodeproj
 .swiftformat[FQ4T]: F:SwiftFormat 配置，--disable all 白名单模式只启用格式类规则（缩进、import 排序、尾逗号等），不碰结构与逻辑 | R:code:.swiftlint.yml | A:- | S:Swift 6.0、indent 4；trailingCommas 与 .swiftlint.yml 的 trailing_comma 规则冲突，故 lint 侧禁用该规则
 .swiftlint.yml[FQ5T]: F:SwiftLint 配置，保守口径：禁用结构性/命名/强制解包类规则，只保留纯质量问题检查 | R:code:.swiftformat | A:- | S:刻意保留既有短变量风格；Discogs API 契约字段（masterID/masterUrl）导致 inclusive_language 被禁用
 ANALYSIS.md[SD5S]: F:2026-08-29 只读架构分析：技术栈、轻 MVVM 架构、15 个 Service 职责、数据模型与歌词/播放引擎要点 | R:- | A:- | S:快照式分析（基于当时单 commit），统计与结论会随代码演进而过期，引用前须复核现状
@@ -1197,6 +1197,7 @@ upstream-permission.md[SS7T]: F:GPLv3 §7 附加许可凭据，授权 QQPlayer �
 
 ===/<repository>/docs/===
 coverage-gate.md[SQ7S]: F:覆盖率闸门口径文档：唯一硬闸是 Services/Sync 新增可执行行 diff>=60%；总行覆盖降级为趋势/警告；含基线字段、容差、SKIP、校准流程与纯 macOS 文件 allowlist | R:code:scripts/coverage-gate.py,code:scripts/coverage-baseline.json,code:scripts/coverage-gate-mac-only.txt,code:.github/workflows/ci.yml | A:totalGatePolicy,diffThreshold,tolerancePoints,SKIP,COVERAGE_TREND | S:2026-12-07 用户拍板方案 A：纯 macOS 文件走显式名单剔除而非 fail-closed；名单准入三条（只编 macOS target / iOS 报告无该文件 / 纯平台胶水）；新文件默认不在名单，必须显式加入
+feature-completeness-2026-11-23.md[SW8L]: F:功能完整度与 P2 决策真本（2026-11-23 基线 + 2026-12-08 拍板）：播放器对标矩阵、A–D 分类缺口表、逐项决策（不做项与优先级）、已交付版本快照与路线 | R:code:README.md | A:- | S:「不做」的项不再排期，改口径须用户拍板；市场对标列只作参考，不作需求来源
 lan-sync-design.md[SN7M]: F:iOS↔macOS 局域网配对与同步 v1 设计（Ed25519 TOFU + QR 扫码，Host-Client 模型），§5.1 传输加速（滑动窗口 8 / 二进制块 / 诊断键），§6.1 覆盖判定 7 条与台账状态机 | R:code:docs/sync-contract.md,code:docs/sync-invariants.md,code:docs/sync-matrix.md | A:- | S:移动端为瘦客户端，无下载/刮削 UI；协议层平台无关，为 Windows/Android/web(NAS) 预留插槽；kept 语义以 2026-10-17 拍板为准
 library-storage-contract.md[SD7M]: F:曲库存储/扫描决策文字契约（iOS 隐藏布局 + macOS App Support 布局，2026-10-10）：布局、曲库判定、扫描时机、真删除、旧位置；每条规则附唯一实现处+行号+守护测试 | R:code:docs/sync-contract.md,code:docs/sync-invariants.md,code:docs/logging.md | A:- | S:每条规则附唯一实现处+行号+守护测试；只写 origin/main 查得到的，未定义入 §6 不臆造；docs/ 在 .gitignore 需 git add -f 强制入库
 logging.md[SO8S]: F:日志与同步状态可见规范：AppLog 统一出口、分类级别映射、落点与体积上限、读取方法、迁移守卫与 print 计数口径（扫描含三扩展） | R:code:TingFi/Services/AppLog.swift, code:TingFiTests/AppLogShapeContractTests.swift, code:TingFi/Sync/SyncFileTransferModels.swift | A:AppLog 统一出口 | S:速率只在日志行 SyncTransferMetrics.logLine，UI 不显示；print 口径权威实现在 StructuralBudgetRule.printCalls，文档只描述不另立一份

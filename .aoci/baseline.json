@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-08T14:50:48Z",
+  "updated_at": "2026-12-08T15:18:29Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -29,9 +29,9 @@
     },
     ".gitignore": {
       "role": "index",
-      "sha256": "76dbc9c197c0576b00528af967fa10f35a446d3d610385b4934968141cc0b21a",
-      "size": 2812,
-      "normalized_sha256": "76dbc9c197c0576b00528af967fa10f35a446d3d610385b4934968141cc0b21a"
+      "sha256": "9590c9ea3a5493b186be36f123f3fe3ac512184ad74c6f56bbb2b86799df9a28",
+      "size": 2840,
+      "normalized_sha256": "9590c9ea3a5493b186be36f123f3fe3ac512184ad74c6f56bbb2b86799df9a28"
     },
     ".swiftformat": {
       "role": "index",
@@ -13094,9 +13094,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "8c27f4b414b9d450953c5f72d7b99efd328e54b6999b36272e553f8fb13a3c73",
-      "size": 653717,
-      "normalized_sha256": "8c27f4b414b9d450953c5f72d7b99efd328e54b6999b36272e553f8fb13a3c73"
+      "sha256": "64a3f7cd6e4ecf8c450548658be7d28d6075fe812fa074411dbe8f3186a1a064",
+      "size": 654177,
+      "normalized_sha256": "64a3f7cd6e4ecf8c450548658be7d28d6075fe812fa074411dbe8f3186a1a064"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -13133,6 +13133,12 @@
       "sha256": "c8d672fd17237dc4dbe4690f3389efe1bb134ad90301ac2e4714ae3f36c61c8e",
       "size": 10129,
       "normalized_sha256": "c8d672fd17237dc4dbe4690f3389efe1bb134ad90301ac2e4714ae3f36c61c8e"
+    },
+    "docs/feature-completeness-2026-11-23.md": {
+      "role": "index",
+      "sha256": "de29053de2f51779475d07858b9cdcc567c3880977b8b9f6e469005d0f6af0e0",
+      "size": 31639,
+      "normalized_sha256": "de29053de2f51779475d07858b9cdcc567c3880977b8b9f6e469005d0f6af0e0"
     },
     "docs/lan-sync-design.md": {
       "role": "index",
