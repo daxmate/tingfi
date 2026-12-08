@@ -14,6 +14,18 @@ class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
     /// 播放页（封面 + 歌名/歌手 + 控制键 + 三行歌词）：didConnect 建立、didDisconnect 停订阅
     private(set) var playerPageController: CarPlayPlayerPageController?
     private var allSongsTemplate: CPListTemplate?
+    /// 收藏 / 歌单 tab（F06）：收藏或歌单变化时就地重建，只换受影响的那一个 tab
+    private var favoritesTemplate: CPListTemplate?
+    private var playlistsTemplate: CPListTemplate?
+    private var browseTemplate: CPListTemplate?
+    private var tabBarTemplate: CPTabBarTemplate?
+    /// 内容变化观察者（didConnect 装、didDisconnect / deinit 卸）。
+    /// 放进容器是因为 deinit 是 nonisolated：`[NSObjectProtocol]` 非 Sendable，
+    /// 直接读会编译报错；容器只在主线程增删。
+    private let contentObserverTokens = CarPlayObserverTokens()
+    /// 待重建的 tab（同一次变化里的多帧通知合并成一次重建）
+    private var pendingContentTabs: Set<CarPlayContentTab> = []
+    private var contentRefreshTask: Task<Void, Never>?
     var allSongsTracks: [Track] = []
     private var artistNameCache: [Int64: String] = [:]
 
@@ -55,6 +67,9 @@ class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
         let favoritesTemplate = createFavoritesTab()
         let playlistsTemplate = createPlaylistsTab()
         let browseTemplate = createBrowseTab()
+        self.favoritesTemplate = favoritesTemplate
+        self.playlistsTemplate = playlistsTemplate
+        self.browseTemplate = browseTemplate
 
         // TabBar 能显示几个 tab 由 entitlement 决定（Apple 文档：maximumTabCount 是运行时取值，
         // 本项目 entitlement 下为 5）。现有 4 个入口不会顶到上限；真超了按上限截尾并打日志，
@@ -72,7 +87,12 @@ class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
         }
 
         let tabBarTemplate = CPTabBarTemplate(templates: tabTemplates)
+        self.tabBarTemplate = tabBarTemplate
         interfaceController.setRootTemplate(tabBarTemplate, animated: true, completion: nil)
+
+        // F06：收藏 / 歌单在 App 内（或另一场景）变化后重建对应 tab。
+        // 模板只在 didConnect 建一次时，会话内收藏新歌 / 新建歌单在车机上永远看不到。
+        installContentObservers()
 
         // 曾在此 setupPlayerStateObserver()（监听 "PlayerStateChanged"）：2026-09-12 审计 P7 删除——
         // 该闭包无任何状态同步副作用，而 addObserver 的 token 从未保存/移除、didConnect 每次
@@ -92,6 +112,11 @@ class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didDisconnectInterfaceController interfaceController: CPInterfaceController) {
         self.interfaceController = nil
+        removeContentObservers()
+        tabBarTemplate = nil
+        favoritesTemplate = nil
+        playlistsTemplate = nil
+        browseTemplate = nil
         // 播放页订阅（播放进度/当前曲目）随场景断开解除，下次连接重新建立
         playerPageController?.stop()
         playerPageController = nil
@@ -115,6 +140,88 @@ class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
         let controller = CarPlayPlayerPageController()
         playerPageController = controller
         return controller
+    }
+
+    deinit {
+        // 场景断开后系统不一定再回调 didDisconnect（重连竞态 / 释放顺序），释放时兜底
+        // 摘掉观察者，避免回调落在已释放实例上。
+        for token in contentObserverTokens.values {
+            NotificationCenter.default.removeObserver(token)
+        }
+        contentRefreshTask?.cancel()
+    }
+
+    // MARK: - 内容变化 → 局部重建（F06）
+
+    /// 需要随内容变化重建的 tab：只重建受影响的那个，不动整棵树。
+    private enum CarPlayContentTab: Hashable {
+        case favorites
+        case playlists
+    }
+
+    private func installContentObservers() {
+        removeContentObservers()
+        let center = NotificationCenter.default
+        contentObserverTokens.values = [
+            center.addObserver(forName: .favoritesChanged, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.scheduleContentRefresh(.favorites) }
+            },
+            center.addObserver(forName: .playlistsChanged, object: nil, queue: .main) { [weak self] _ in
+                // 用户智能歌单规则也复用该事件（规则增删同样改变歌单 tab 内容）
+                MainActor.assumeIsolated { self?.scheduleContentRefresh(.playlists) }
+            },
+        ]
+    }
+
+    private func removeContentObservers() {
+        guard !contentObserverTokens.values.isEmpty else { return }
+        for token in contentObserverTokens.values {
+            NotificationCenter.default.removeObserver(token)
+        }
+        contentObserverTokens.values.removeAll()
+        contentRefreshTask?.cancel()
+        contentRefreshTask = nil
+        pendingContentTabs.removeAll()
+    }
+
+    /// 去抖：一次批量收藏 / 导入的 N 条通知只重建一次（模板重建有闪烁成本）。
+    private func scheduleContentRefresh(_ tab: CarPlayContentTab) {
+        pendingContentTabs.insert(tab)
+        contentRefreshTask?.cancel()
+        contentRefreshTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            guard !Task.isCancelled else { return }
+            self?.applyPendingContentRefresh()
+        }
+    }
+
+    private func applyPendingContentRefresh() {
+        guard let tabBarTemplate, !pendingContentTabs.isEmpty else {
+            pendingContentTabs.removeAll()
+            return
+        }
+        let tabs = pendingContentTabs
+        pendingContentTabs.removeAll()
+
+        if tabs.contains(.favorites) {
+            favoritesTemplate = createFavoritesTab()
+        }
+        if tabs.contains(.playlists) {
+            playlistsTemplate = createPlaylistsTab()
+        }
+        // 顺序与 didConnect 一致；未重建的 tab 复用原实例（选中态 / 滚动位置不丢）
+        let oldTemplates = tabBarTemplate.templates
+        let previousSelection = tabBarTemplate.selectedTemplate
+        let templates: [CPTemplate] = [allSongsTemplate, favoritesTemplate, playlistsTemplate, browseTemplate]
+            .compactMap { $0 }
+        tabBarTemplate.updateTemplates(templates)
+        // 被重建的恰好是当前 tab 时，系统会跳回第一个 tab → 按原位置选回新模板
+        if let previousSelection,
+           !templates.contains(where: { $0 === previousSelection }),
+           let index = oldTemplates.firstIndex(where: { $0 === previousSelection }),
+           templates.indices.contains(index) {
+            tabBarTemplate.select(templates[index])
+        }
     }
 
     private func loadInitialCarPlayData() {
@@ -431,145 +538,6 @@ class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
         return artistNameCache[artistId] ?? ""
     }
 }
-// Helper function to resize images for CarPlay with aspect-fill cropping
-@MainActor
-func resizeImageForCarPlay(_ image: UIImage, rounded: Bool = false) -> UIImage {
-    let maxSize = CPListItem.maximumImageSize
-
-    let squareSize = min(maxSize.width, maxSize.height)
-    let targetSize = CGSize(width: squareSize, height: squareSize)
-
-    let renderer = UIGraphicsImageRenderer(size: targetSize)
-    return renderer.image { _ in
-        if rounded {
-            let path = UIBezierPath(roundedRect: CGRect(origin: .zero, size: targetSize), cornerRadius: DesignTokens.radius8)
-            path.addClip()
-        }
-
-        drawAspectFill(image, in: CGRect(origin: .zero, size: targetSize))
-    }
-}
-
-/// aspect-fill 绘制：列表行封面（本文件）与播放页页头缩略图（CarPlay+PlayerPage.swift）共用，
-/// 「封面怎么裁」只有这一份实现。
-@MainActor
-func drawAspectFill(_ image: UIImage, in rect: CGRect) {
-    let imageSize = image.size
-    let scale = max(rect.width / imageSize.width, rect.height / imageSize.height)
-    let scaledWidth = imageSize.width * scale
-    let scaledHeight = imageSize.height * scale
-    let x = rect.midX - scaledWidth / 2
-    let y = rect.midY - scaledHeight / 2
-
-    image.draw(in: CGRect(x: x, y: y, width: scaledWidth, height: scaledHeight))
-}
-
-@MainActor
-private func loadCustomPlaylistCover(for playlist: Playlist) -> UIImage? {
-    // 解析走唯一入口；读不到**申报**（CarPlay 没有披露面板，但计数与诊断同样要记，
-    // 用户回到手机设置页能看到「有 N 个歌单的自定义封面读不到」）。
-    let key = PlaylistCoverResolver.playlistKey(id: playlist.id, slug: playlist.slug)
-    switch PlaylistCoverResolver.resolve(customCoverImagePath: playlist.customCoverImagePath) {
-    case .none:
-        PlaylistCoverLoadFailuresStore.shared.clear(playlistKey: key)
-        return nil
-    case let .unavailable(reason):
-        PlaylistCoverLoadFailuresStore.shared.record(
-            playlistKey: key,
-            path: playlist.customCoverImagePath ?? "",
-            reason: reason
-        )
-        return nil
-    case let .available(fileURL):
-        guard let data = try? Data(contentsOf: fileURL),
-              let image = UIImage(data: data) else {
-            PlaylistCoverLoadFailuresStore.shared.record(
-                playlistKey: key,
-                path: playlist.customCoverImagePath ?? "",
-                reason: PlaylistCoverResolver.Reason.decodeFailed
-            )
-            return nil
-        }
-        PlaylistCoverLoadFailuresStore.shared.clear(playlistKey: key)
-        return image
-    }
-}
-
-@MainActor
-func createPlaylistCollageImage(from artworks: [UIImage]) -> UIImage? {
-    guard !artworks.isEmpty else { return nil }
-
-    let maxSize = CPListItem.maximumImageSize
-    let squareSize = min(maxSize.width, maxSize.height)
-    let targetSize = CGSize(width: squareSize, height: squareSize)
-    let tileSize = squareSize / 2
-
-    let renderer = UIGraphicsImageRenderer(size: targetSize)
-    return renderer.image { _ in
-        let path = UIBezierPath(roundedRect: CGRect(origin: .zero, size: targetSize), cornerRadius: DesignTokens.radius8)
-        path.addClip()
-
-        UIColor.systemGray5.setFill()
-        UIRectFill(CGRect(origin: .zero, size: targetSize))
-
-        for index in 0 ..< 4 {
-            let image = artworks[index % artworks.count]
-            let origin = CGPoint(
-                x: index.isMultiple(of: 2) ? 0 : tileSize,
-                y: index < 2 ? 0 : tileSize
-            )
-            drawAspectFill(image, in: CGRect(origin: origin, size: CGSize(width: tileSize, height: tileSize)))
-        }
-    }
-}
-
-/// 曲目封面拼贴：按顺序取前若干首（按 stableId 去重）的封面拼成 2×2；
-/// 一张都取不到时返回 nil，调用方保留占位图。用户歌单与自动歌单共用本实现。
-@MainActor
-func loadPlaylistCollageArtwork(from tracks: [Track], limit: Int = 4) async -> UIImage? {
-    guard limit > 0 else { return nil }
-
-    var artworks: [UIImage] = []
-    var seenStableIds = Set<String>()
-
-    for track in tracks where artworks.count < limit {
-        guard !seenStableIds.contains(track.stableId) else { continue }
-        seenStableIds.insert(track.stableId)
-
-        if let artwork = await ArtworkManager.shared.getArtwork(for: track) {
-            artworks.append(artwork)
-        }
-    }
-
-    return createPlaylistCollageImage(from: artworks)
-}
-
-@MainActor
-func createPlaceholderImage(systemName: String = "music.note") -> UIImage {
-    let size = CPListItem.maximumImageSize
-    let renderer = UIGraphicsImageRenderer(size: size)
-
-    return renderer.image { _ in
-        let path = UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: DesignTokens.radius8)
-        UIColor.systemGray5.setFill()
-        path.fill()
-
-        let iconSize: CGFloat = size.width * 0.5
-        let iconRect = CGRect(
-            x: (size.width - iconSize) / 2,
-            y: (size.height - iconSize) / 2,
-            width: iconSize,
-            height: iconSize
-        )
-
-        if let musicIcon = UIImage(systemName: systemName)?.withConfiguration(
-            UIImage.SymbolConfiguration(pointSize: iconSize * 0.6, weight: .medium)
-        ) {
-            UIColor.systemGray3.setFill()
-            musicIcon.draw(in: iconRect, blendMode: .normal, alpha: 1.0)
-        }
-    }
-}
 
 // MARK: - 播放页可见性
 
@@ -585,4 +553,10 @@ extension CarPlaySceneDelegate: CPInterfaceControllerDelegate {
         guard aTemplate === playerPageController?.template else { return }
         playerPageController?.setVisible(false)
     }
+}
+
+/// 观察者 token 容器：`deinit` 是 nonisolated，`[NSObjectProtocol]` 非 Sendable
+/// 不能直接从隔离属性读；容器本身只在主线程增删（与回调节奏一致）。
+private final class CarPlayObserverTokens: @unchecked Sendable {
+    var values: [NSObjectProtocol] = []
 }
