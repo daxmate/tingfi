@@ -797,6 +797,7 @@ struct IOSPassiveSyncCenterTests {
             "onPlaybackPositionUnsupported",
             "onSkippedMissingParent",
             "onRowApplyFailed",
+            "refreshRequester",
         ],
         "TingFi/Sync/SyncLibraryPassiveHost.swift": [
             "membersProvider",
@@ -860,7 +861,7 @@ struct IOSPassiveSyncCenterTests {
         "TingFi/Sync/SyncLibraryFetchResponder.swift": 5,
         "TingFi/Sync/SyncChangeLogNotReadyResponder.swift": 3,
         "TingFi/Sync/SyncChangeLogPeer.swift": 18,
-        "TingFi/Sync/SyncChangeLogApplier.swift": 4,
+        "TingFi/Sync/SyncChangeLogApplier.swift": 5,
         "TingFi/Sync/SyncLibraryPassiveHost.swift": 10,
         "TingFi/Sync/SyncLocalLibraryProvider.swift": 7,
         "TingFi/Sync/SyncLibraryPushController.swift": 2,
