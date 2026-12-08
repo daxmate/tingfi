@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-08T16:51:38Z",
+  "updated_at": "2026-12-08T17:05:35Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -7934,9 +7934,9 @@
     },
     "TingFi/Services/DatabaseManager+Cue.swift": {
       "role": "index",
-      "sha256": "e3e358662267ca82471401f582ec236a980e9936714bf5b5ee699643107c2d2b",
-      "size": 3570,
-      "normalized_sha256": "e3e358662267ca82471401f582ec236a980e9936714bf5b5ee699643107c2d2b"
+      "sha256": "dba98adeebeebcbb8f9d926842ba6f619ab1517c0b44e1588ac332bd8e45d6fd",
+      "size": 3554,
+      "normalized_sha256": "dba98adeebeebcbb8f9d926842ba6f619ab1517c0b44e1588ac332bd8e45d6fd"
     },
     "TingFi/Services/DatabaseManager+Diagnostics.swift": {
       "role": "index",

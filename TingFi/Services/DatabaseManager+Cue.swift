@@ -11,7 +11,7 @@
 //
 
 import Foundation
-@preconcurrency import GRDB
+import GRDB
 
 extension DatabaseManager {
     /// 某个 cue 当前落库的虚拟曲目 stableId（按 cue 存储形态路径匹配）。
