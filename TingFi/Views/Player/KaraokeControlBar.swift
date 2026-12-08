@@ -44,7 +44,7 @@ struct KaraokeControlBar: View {
     var body: some View {
         VStack(spacing: DesignTokens.space10) {
             if isWaitingABEnd {
-                Text(NSLocalizedString("karaoke_ab_end_hint", value: "Tap a lyric line to set the AB end point", comment: ""))
+                Text("karaoke_ab_end_hint".localized)
                     .font(.caption2.weight(.medium))
                     .foregroundColor(accentColor)
                     .padding(.horizontal, DesignTokens.space12)
@@ -110,7 +110,7 @@ struct KaraokeControlBar: View {
                 .background(Circle().fill(.ultraThinMaterial))
         }
         .buttonStyle(PlainButtonStyle())
-        .accessibilityLabel(NSLocalizedString("karaoke_previous_line", value: "Previous line", comment: ""))
+        .accessibilityLabel("karaoke_previous_line".localized)
     }
 
     private var playPauseButton: some View {
@@ -129,8 +129,8 @@ struct KaraokeControlBar: View {
         }
         .buttonStyle(PlainButtonStyle())
         .accessibilityLabel(playerEngine.isPlaying
-            ? NSLocalizedString("karaoke_pause", value: "Pause", comment: "")
-            : NSLocalizedString("karaoke_play", value: "Play", comment: ""))
+            ? "karaoke_pause".localized
+            : "karaoke_play".localized)
     }
 
     private var nextLineButton: some View {
@@ -144,7 +144,7 @@ struct KaraokeControlBar: View {
                 .background(Circle().fill(.ultraThinMaterial))
         }
         .buttonStyle(PlainButtonStyle())
-        .accessibilityLabel(NSLocalizedString("karaoke_next_line", value: "Next line", comment: ""))
+        .accessibilityLabel("karaoke_next_line".localized)
     }
 
     // MARK: - 倍速
@@ -164,7 +164,7 @@ struct KaraokeControlBar: View {
                 Text(String(format: "%.1fx", karaoke.speed))
             }
         }
-        .accessibilityLabel(String(format: NSLocalizedString("karaoke_speed_label", value: "Speed %.1f", comment: ""), karaoke.speed))
+        .accessibilityLabel(String(format: "karaoke_speed_label".localized, karaoke.speed))
     }
 
     // MARK: - 单句循环
@@ -178,7 +178,7 @@ struct KaraokeControlBar: View {
             }
         }
         .buttonStyle(PlainButtonStyle())
-        .accessibilityLabel(NSLocalizedString("karaoke_single_line_loop", value: "Single-line loop", comment: ""))
+        .accessibilityLabel("karaoke_single_line_loop".localized)
     }
 
     // MARK: - AB 循环
@@ -204,8 +204,8 @@ struct KaraokeControlBar: View {
         }
         .buttonStyle(PlainButtonStyle())
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(NSLocalizedString("karaoke_ab_loop", value: "AB loop", comment: ""))
-        .accessibilityHint(NSLocalizedString("karaoke_ab_loop_hint", value: "Tap once to start at the current line, tap a lyric line to set the end; tap again to exit", comment: ""))
+        .accessibilityLabel("karaoke_ab_loop".localized)
+        .accessibilityHint("karaoke_ab_loop_hint".localized)
     }
 
     // MARK: - 歌词对齐

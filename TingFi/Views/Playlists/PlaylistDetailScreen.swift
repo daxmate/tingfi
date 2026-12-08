@@ -434,13 +434,13 @@ struct PlaylistDetailScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
             settings = DeleteSettings.load()
         }
-        .confirmationDialog(NSLocalizedString("playlist_cover", value: "Playlist Cover", comment: ""), isPresented: $showCoverOptions) {
+        .confirmationDialog("playlist_cover".localized, isPresented: $showCoverOptions) {
             PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
-                Text(NSLocalizedString("change_cover_image", value: "Change Cover Image", comment: ""))
+                Text("change_cover_image".localized)
             }
 
             if customCoverImage != nil {
-                Button(NSLocalizedString("remove_custom_cover", value: "Remove Custom Cover", comment: ""), role: .destructive) {
+                Button("remove_custom_cover".localized, role: .destructive) {
                     removeCustomCover()
                 }
             }

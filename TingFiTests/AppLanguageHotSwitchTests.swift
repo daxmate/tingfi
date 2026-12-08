@@ -78,6 +78,143 @@ struct AppLanguageHotSwitchTests {
         #expect(source.contains("AppLanguage.resolvedCode"), "String.localized 不再读当前语言选择")
     }
 
+    // MARK: - 形状守卫：禁止绕过 String.localized
+
+    /// 回归守卫：UI / 服务代码里再出现 `NSLocalizedString(` = 只跟随系统语言、绕过 App 内语言热切换
+    /// （系统中文 + App 内英文时这些位置照样显示中文）。唯一允许处是 `String.localized` 自己的回退实现。
+    @Test("TingFi 源码除本地化桥接层外不得出现 NSLocalizedString（只跟随系统语言）")
+    func noRawNSLocalizedStringOutsideBridge() throws {
+        let sources = try appSourceFiles()
+        #expect(sources.count >= 100, "只扫到 \(sources.count) 个 TingFi 源码，扫描根路径可能不对（防空扫描假绿）")
+
+        let allowed: Set<String> = [
+            "TingFi/Helpers/LocalizationHelper.swift",
+            "TingFi/Helpers/AppLanguage.swift",
+        ]
+        var offenders: [String] = []
+        for file in sources where !allowed.contains(file.path) {
+            // 绝大多数文件里连这个子串都没有，直接跳过；剥注释只对疑似命中的文件做。
+            guard file.source.contains("NSLocalizedString") else { continue }
+            let hits = stripComments(file.source).components(separatedBy: "NSLocalizedString(").count - 1
+            if hits > 0 {
+                offenders.append("\(file.path)（\(hits) 处）")
+            }
+        }
+        #expect(
+            offenders.isEmpty,
+            "UI/服务代码必须用 String.localized，NSLocalizedString 只跟随系统语言，不会跟随 App 内语言选择：\(offenders)"
+        )
+    }
+
+    /// TingFi/**/*.swift 全部源码（路径相对仓库根），用于形状守卫扫描。
+    private func appSourceFiles() throws -> [(path: String, source: String)] {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let appRoot = root.appendingPathComponent("TingFi")
+        guard let walker = FileManager.default.enumerator(at: appRoot, includingPropertiesForKeys: nil) else {
+            return []
+        }
+
+        let prefix = root.standardizedFileURL.path + "/"
+        var files: [(path: String, source: String)] = []
+        for case let url as URL in walker where url.pathExtension == "swift" {
+            let path = url.standardizedFileURL.path.replacingOccurrences(of: prefix, with: "")
+            files.append((path: path, source: try String(contentsOf: url, encoding: .utf8)))
+        }
+        return files.sorted { $0.path < $1.path }
+    }
+
+    /// 剥掉 `//` 行注释与 `/* */` 块注释（支持嵌套），其余原样保留：
+    /// 注释里的 `NSLocalizedString` 不算违规，字符串里的 `//`（URL 等）也不会被误当注释。
+    private func stripComments(_ source: String) -> String {
+        let chars = Array(source)
+        var out = String()
+        out.reserveCapacity(chars.count)
+        var index = 0
+        var blockDepth = 0
+        var inLineComment = false
+        var inString = false
+        var inMultilineString = false
+        var escaping = false
+
+        while index < chars.count {
+            let char = chars[index]
+            let next: Character? = index + 1 < chars.count ? chars[index + 1] : nil
+            let afterNext: Character? = index + 2 < chars.count ? chars[index + 2] : nil
+
+            if inLineComment {
+                if char == "\n" {
+                    inLineComment = false
+                    out.append(char)
+                }
+                index += 1
+                continue
+            }
+
+            if blockDepth > 0 {
+                if char == "*", next == "/" {
+                    blockDepth -= 1
+                    index += 2
+                } else if char == "/", next == "*" {
+                    blockDepth += 1
+                    index += 2
+                } else {
+                    index += 1
+                }
+                continue
+            }
+
+            if inMultilineString {
+                if char == "\"", next == "\"", afterNext == "\"" {
+                    inMultilineString = false
+                    index += 3
+                } else {
+                    index += 1
+                }
+                continue
+            }
+
+            if inString {
+                out.append(char)
+                if escaping {
+                    escaping = false
+                } else if char == "\\" {
+                    escaping = true
+                } else if char == "\"" {
+                    inString = false
+                }
+                index += 1
+                continue
+            }
+
+            if char == "/", next == "/" {
+                inLineComment = true
+                index += 2
+                continue
+            }
+            if char == "/", next == "*" {
+                blockDepth = 1
+                index += 2
+                continue
+            }
+            if char == "\"", next == "\"", afterNext == "\"" {
+                inMultilineString = true
+                index += 3
+                continue
+            }
+            if char == "\"" {
+                inString = true
+                out.append(char)
+                index += 1
+                continue
+            }
+            out.append(char)
+            index += 1
+        }
+        return out
+    }
+
     private func helperSource() throws -> String {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()

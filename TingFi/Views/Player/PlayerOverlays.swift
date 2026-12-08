@@ -22,7 +22,7 @@ struct LyricMiniSection: View {
     var body: some View {
         Group {
             if isLoading {
-                Text(NSLocalizedString("lyrics_mini_loading", value: "Loading lyrics…", comment: ""))
+                Text("lyrics_mini_loading".localized)
                     .font(.callout)
                     .foregroundColor(.secondary)
                     .frame(maxWidth: .infinity)
@@ -43,7 +43,7 @@ struct LyricMiniSection: View {
                     .lineLimit(1)
                     .frame(maxWidth: .infinity)
             } else {
-                Text(NSLocalizedString("lyrics_mini_none", value: "No lyrics", comment: ""))
+                Text("lyrics_mini_none".localized)
                     .font(.callout)
                     .foregroundColor(.secondary)
                     .frame(maxWidth: .infinity)

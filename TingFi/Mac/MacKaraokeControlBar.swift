@@ -86,8 +86,8 @@ struct MacKaraokeControlBar: View {
                 .font(.system(size: DesignTokens.font12, weight: .semibold))
                 .foregroundColor(.primary.opacity(0.85))
         }
-        .accessibilityLabel(NSLocalizedString("karaoke_previous_line", value: "Previous line", comment: ""))
-        .help(NSLocalizedString("karaoke_previous_line", value: "Previous line", comment: ""))
+        .accessibilityLabel("karaoke_previous_line".localized)
+        .help("karaoke_previous_line".localized)
     }
 
     private var playPauseButton: some View {
@@ -109,11 +109,11 @@ struct MacKaraokeControlBar: View {
         }
         .shadow(color: accentColor.opacity(0.35), radius: 6, y: 2)
         .accessibilityLabel(playerEngine.isPlaying
-            ? NSLocalizedString("karaoke_pause", value: "Pause", comment: "")
-            : NSLocalizedString("karaoke_play", value: "Play", comment: ""))
+            ? "karaoke_pause".localized
+            : "karaoke_play".localized)
         .help(playerEngine.isPlaying
-            ? NSLocalizedString("karaoke_pause", value: "Pause", comment: "") + " (Space)"
-            : NSLocalizedString("karaoke_play", value: "Play", comment: "") + " (Space)")
+            ? "karaoke_pause".localized + " (Space)"
+            : "karaoke_play".localized + " (Space)")
     }
 
     private var nextLineButton: some View {
@@ -129,8 +129,8 @@ struct MacKaraokeControlBar: View {
                 .font(.system(size: DesignTokens.font12, weight: .semibold))
                 .foregroundColor(.primary.opacity(0.85))
         }
-        .accessibilityLabel(NSLocalizedString("karaoke_next_line", value: "Next line", comment: ""))
-        .help(NSLocalizedString("karaoke_next_line", value: "Next line", comment: ""))
+        .accessibilityLabel("karaoke_next_line".localized)
+        .help("karaoke_next_line".localized)
     }
 
     // MARK: - 倍速
@@ -154,8 +154,8 @@ struct MacKaraokeControlBar: View {
                 }
             }
         }
-        .accessibilityLabel(String(format: NSLocalizedString("karaoke_speed_label", value: "Speed %.1f", comment: ""), karaoke.speed))
-        .help(String(format: NSLocalizedString("karaoke_speed_label", value: "Speed %.1f", comment: ""), karaoke.speed) + " ([ / ])")
+        .accessibilityLabel(String(format: "karaoke_speed_label".localized, karaoke.speed))
+        .help(String(format: "karaoke_speed_label".localized, karaoke.speed) + " ([ / ])")
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
     }
@@ -171,8 +171,8 @@ struct MacKaraokeControlBar: View {
             }
         }
         .buttonStyle(PlainButtonStyle())
-        .accessibilityLabel(NSLocalizedString("karaoke_single_line_loop", value: "Single-line loop", comment: ""))
-        .help(NSLocalizedString("karaoke_single_line_loop", value: "Single-line loop", comment: ""))
+        .accessibilityLabel("karaoke_single_line_loop".localized)
+        .help("karaoke_single_line_loop".localized)
     }
 
     // MARK: - AB 循环
@@ -195,15 +195,15 @@ struct MacKaraokeControlBar: View {
         }
         .buttonStyle(PlainButtonStyle())
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(NSLocalizedString("karaoke_ab_loop", value: "AB loop", comment: ""))
-        .accessibilityHint(NSLocalizedString("karaoke_ab_loop_hint", value: "Tap once to start at the current line, tap a lyric line to set the end; tap again to exit", comment: ""))
-        .help(NSLocalizedString("karaoke_ab_loop", value: "AB loop", comment: "") + " (A / B)")
+        .accessibilityLabel("karaoke_ab_loop".localized)
+        .accessibilityHint("karaoke_ab_loop_hint".localized)
+        .help("karaoke_ab_loop".localized + " (A / B)")
     }
 
     // MARK: - AB 等选终点提示
 
     private var abEndHint: some View {
-        Text(NSLocalizedString("karaoke_ab_end_hint", value: "Tap a lyric line to set the AB end point", comment: ""))
+        Text("karaoke_ab_end_hint".localized)
             .font(.system(size: DesignTokens.font12, weight: .medium))
             .foregroundColor(accentColor)
             .padding(.horizontal, DesignTokens.space10)

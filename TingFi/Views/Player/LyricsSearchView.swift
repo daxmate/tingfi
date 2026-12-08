@@ -172,10 +172,10 @@ struct LyricsSearchView: View {
                     .frame(width: 32, height: 32)
             }
             .buttonStyle(PlainButtonStyle())
-            .accessibilityLabel(NSLocalizedString("lyrics_search_close", value: "Close lyrics search", comment: ""))
+            .accessibilityLabel("lyrics_search_close".localized)
 
             VStack(alignment: .leading, spacing: DesignTokens.space2) {
-                Text(NSLocalizedString("lyrics_search_title", value: "Lyrics Search", comment: ""))
+                Text("lyrics_search_title".localized)
                     .font(.headline)
                     .foregroundColor(.primary)
                 Text(track.displayTitle)
@@ -200,7 +200,7 @@ struct LyricsSearchView: View {
     private var searchBar: some View {
         VStack(spacing: DesignTokens.space10) {
             HStack(spacing: DesignTokens.space10) {
-                TextField(NSLocalizedString("lyrics_search_song_title", value: "Song title", comment: ""), text: $searchTitle)
+                TextField("lyrics_search_song_title".localized, text: $searchTitle)
                     .textFieldStyle(.plain)
                     .font(.subheadline)
                     .padding(.horizontal, DesignTokens.space12)
@@ -209,7 +209,7 @@ struct LyricsSearchView: View {
                     .submitLabel(.search)
                     .onSubmit { doSearch() }
 
-                TextField(NSLocalizedString("lyrics_search_artist", value: "Artist (optional)", comment: ""), text: $searchArtist)
+                TextField("lyrics_search_artist".localized, text: $searchArtist)
                     .textFieldStyle(.plain)
                     .font(.subheadline)
                     .padding(.horizontal, DesignTokens.space12)
@@ -228,7 +228,7 @@ struct LyricsSearchView: View {
                 .buttonStyle(PlainButtonStyle())
                 .disabled(searching)
                 .opacity(searching ? 0.5 : 1)
-                .accessibilityLabel(NSLocalizedString("lyrics_search_button", value: "Search", comment: ""))
+                .accessibilityLabel("lyrics_search_button".localized)
             }
         }
     }
@@ -258,7 +258,7 @@ struct LyricsSearchView: View {
             Text(
                 manualIsGenerated
                     ? "lyrics.generate.sourceLabel".localized
-                    : NSLocalizedString("lyrics_search_manual_active", value: "Manual lyrics assigned", comment: "")
+                    : "lyrics_search_manual_active".localized
             )
             .font(.footnote)
             .foregroundColor(.secondary)
@@ -272,7 +272,7 @@ struct LyricsSearchView: View {
                     onApply(nil) // 恢复自动：外层重新加载
                 }
             } label: {
-                Text(NSLocalizedString("lyrics_search_restore_auto", value: "Restore automatic", comment: ""))
+                Text("lyrics_search_restore_auto".localized)
                     .font(.footnote.weight(.medium))
                     .foregroundColor(accentColor)
             }
@@ -291,7 +291,7 @@ struct LyricsSearchView: View {
             VStack(spacing: DesignTokens.space12) {
                 Spacer()
                 ProgressView()
-                Text(NSLocalizedString("lyrics_search_searching", value: "Searching…", comment: ""))
+                Text("lyrics_search_searching".localized)
                     .font(.subheadline)
                     .foregroundColor(.secondary)
                 Spacer()
@@ -302,7 +302,7 @@ struct LyricsSearchView: View {
                 Image(systemName: "text.badge.xmark")
                     .font(.system(size: DesignTokens.font36))
                     .foregroundColor(.secondary)
-                Text(NSLocalizedString("lyrics_search_no_results", value: "No lyrics found. Try changing the title or artist", comment: ""))
+                Text("lyrics_search_no_results".localized)
                     .font(.subheadline)
                     .foregroundColor(.secondary)
                 Spacer()
@@ -354,7 +354,7 @@ struct LyricsSearchView: View {
                 Spacer()
 
                 if candidate.tlyric != nil {
-                    Text(NSLocalizedString("lyrics_search_translation_badge", value: "TR", comment: ""))
+                    Text("lyrics_search_translation_badge".localized)
                         .font(.caption2.weight(.bold))
                         .foregroundColor(accentColor)
                         .padding(.horizontal, DesignTokens.space6)
@@ -363,7 +363,7 @@ struct LyricsSearchView: View {
                             RoundedRectangle(cornerRadius: DesignTokens.radius6)
                                 .stroke(accentColor.opacity(0.6), lineWidth: 1)
                         )
-                        .accessibilityLabel(NSLocalizedString("lyrics_search_has_translation", value: "Contains translation", comment: ""))
+                        .accessibilityLabel("lyrics_search_has_translation".localized)
                 }
 
                 if applyingIndex == index {
@@ -396,7 +396,7 @@ struct LyricsSearchView: View {
     private func doSearch() {
         let title = searchTitle.trimmingCharacters(in: .whitespaces)
         guard !title.isEmpty else {
-            searchError = NSLocalizedString("lyrics_search_enter_title", value: "Please enter a song title", comment: "")
+            searchError = "lyrics_search_enter_title".localized
             return
         }
         guard !searching else { return }
@@ -431,7 +431,7 @@ struct LyricsSearchView: View {
                     manualIsGenerated = false
                     onApply(lyrics)
                 } else {
-                    searchError = NSLocalizedString("lyrics_search_apply_failed", value: "Failed to apply. Please try again", comment: "")
+                    searchError = "lyrics_search_apply_failed".localized
                 }
             }
         }

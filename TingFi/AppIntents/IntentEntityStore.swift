@@ -15,7 +15,7 @@
         private var database: DatabaseManager { DatabaseManager.shared }
 
         private var unknownArtistName: String {
-            NSLocalizedString("unknown_artist", value: "Unknown Artist", comment: "")
+            "unknown_artist".localized
         }
 
         // MARK: - Songs

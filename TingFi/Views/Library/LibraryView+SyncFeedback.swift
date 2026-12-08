@@ -55,9 +55,9 @@ extension LibraryView {
             icon = "plus.circle.fill"
             color = .green
             if trackDifference == 1 {
-                message = NSLocalizedString("sync_one_new_track", value: "1 new song found", comment: "")
+                message = "sync_one_new_track".localized
             } else {
-                message = String(format: NSLocalizedString("sync_multiple_new_tracks", value: "%d new songs found", comment: ""), trackDifference)
+                message = String(format: "sync_multiple_new_tracks".localized, trackDifference)
             }
         } else if trackDifference < 0 {
             // Tracks removed
@@ -65,15 +65,15 @@ extension LibraryView {
             icon = "minus.circle.fill"
             color = .orange
             if deletedCount == 1 {
-                message = NSLocalizedString("sync_one_track_deleted", value: "1 song removed", comment: "")
+                message = "sync_one_track_deleted".localized
             } else {
-                message = String(format: NSLocalizedString("sync_multiple_tracks_deleted", value: "%d songs removed", comment: ""), deletedCount)
+                message = String(format: "sync_multiple_tracks_deleted".localized, deletedCount)
             }
         } else {
             // No changes
             icon = "checkmark.circle.fill"
             color = .blue
-            message = NSLocalizedString("sync_no_changes", value: "Library is up to date", comment: "")
+            message = "sync_no_changes".localized
         }
 
         presentToast(message: message, icon: icon, color: color)
@@ -105,11 +105,7 @@ extension LibraryView {
             await MainActor.run {
                 isRefreshing = false
                 presentToast(
-                    message: NSLocalizedString(
-                        "sync_pull_no_paired_desktop",
-                        value: "No paired desktop — refreshed this device's library",
-                        comment: ""
-                    ),
+                    message: "sync_pull_no_paired_desktop".localized,
                     icon: "wifi.slash",
                     color: .secondary
                 )

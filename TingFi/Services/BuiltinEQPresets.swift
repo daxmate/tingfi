@@ -17,7 +17,7 @@ struct BuiltinEQPreset {
     let gains: [Double]
 
     var localizedName: String {
-        NSLocalizedString(nameKey, comment: "")
+        nameKey.localized
     }
 }
 

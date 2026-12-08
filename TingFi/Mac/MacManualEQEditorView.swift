@@ -204,7 +204,7 @@ struct MacManualEQEditorView: View {
             } catch {
                 AppLog.error(.ui, "❌ Failed to save changes: \(error)")
                 await MainActor.run {
-                    model.saveError = NSLocalizedString("failed_to_save", value: "Failed to save changes", comment: "") + ": \(error.localizedDescription)"
+                    model.saveError = "failed_to_save".localized + ": \(error.localizedDescription)"
                 }
             }
         }
