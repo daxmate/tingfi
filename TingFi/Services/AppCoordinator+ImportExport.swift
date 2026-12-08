@@ -126,9 +126,11 @@ extension AppCoordinator {
         broadcastPlaylistsChanged()
     }
 
-    /// 唯一的字面 post 点（上面两个入口都经它，契约测试守「全 App 只有这一处」）。
+    /// 唯一的字面 post 点：委托给 `PlaylistChangeBroadcaster`。
+    /// 智能歌单规则存储（`SmartPlaylistRuleStore`，不经协调器）复用同一个出口，
+    /// 契约测试守「全 App 只有一处字面 post」。
     private func broadcastPlaylistsChanged() {
-        NotificationCenter.default.post(name: .playlistsChanged, object: nil)
+        PlaylistChangeBroadcaster.post()
     }
 
     /// 开一个批量写歌单的作用域：整批只广播一次 `.playlistsChanged`。
@@ -275,5 +277,19 @@ extension AppCoordinator {
         try databaseManager.updatePlaylistLastPlayed(playlistId: playlistId)
         // Update widget to show most recently played playlists
         syncPlaylistsToCloud()
+    }
+}
+
+// MARK: - 歌单变更事件出口
+
+/// `.playlistsChanged` 的**唯一字面 post 点**。
+///
+/// 两个写入口共用：协调器的歌单写入口（带批量语义，经 `AppCoordinator.postPlaylistsChanged`）
+/// 与智能歌单规则存储（`SmartPlaylistRuleStore.saveAndBroadcast`，规则是 JSON 文件、不经协调器）。
+/// 契约测试 `AppNotificationContractTests` 守「全 App 只有一处字面 post」。
+/// 调用方必须在主线程（订阅方均为 @MainActor 视图）。
+enum PlaylistChangeBroadcaster {
+    static func post() {
+        NotificationCenter.default.post(name: .playlistsChanged, object: nil)
     }
 }

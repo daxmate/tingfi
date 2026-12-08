@@ -263,6 +263,9 @@ struct LibraryBackupSettingsSection: View {
                         )
                     )
                     NotificationCenter.default.post(name: .libraryNeedsRefresh, object: nil)
+                    // 备份导入会合并智能歌单规则（JSON 文件写于后台）：回到主线程后
+                    // 补一次歌单广播，侧栏/歌单页立即看到导入的规则。
+                    PlaylistChangeBroadcaster.post()
                 }
             } catch {
                 await MainActor.run {

@@ -583,14 +583,14 @@ struct MacPlaylistListView: View {
     private func saveSmartRule(_ rule: SmartPlaylistRule) {
         let url = SmartPlaylistRuleStore.defaultURL()
         let updated = SmartPlaylistRuleStore.upserting(rule, into: SmartPlaylistRuleStore.load(from: url))
-        _ = SmartPlaylistRuleStore.save(updated, to: url)
+        _ = SmartPlaylistRuleStore.saveAndBroadcast(updated, to: url)
         reloadSmartRules()
     }
 
     private func deleteSmartRule(_ rule: SmartPlaylistRule) {
         let url = SmartPlaylistRuleStore.defaultURL()
         let updated = SmartPlaylistRuleStore.removing(id: rule.id, from: SmartPlaylistRuleStore.load(from: url))
-        _ = SmartPlaylistRuleStore.save(updated, to: url)
+        _ = SmartPlaylistRuleStore.saveAndBroadcast(updated, to: url)
         reloadSmartRules()
     }
 }

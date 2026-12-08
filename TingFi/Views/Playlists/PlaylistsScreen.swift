@@ -350,14 +350,15 @@ struct PlaylistsScreen: View {
     private func saveSmartRule(_ rule: SmartPlaylistRule) {
         let url = SmartPlaylistRuleStore.defaultURL()
         let updated = SmartPlaylistRuleStore.upserting(rule, into: SmartPlaylistRuleStore.load(from: url))
-        _ = SmartPlaylistRuleStore.save(updated, to: url)
+        // 写入口：成功后广播 .playlistsChanged（其他端/侧栏/自动歌单卡片随之刷新）
+        _ = SmartPlaylistRuleStore.saveAndBroadcast(updated, to: url)
         loadSmartRules()
     }
 
     private func deleteSmartRule(_ rule: SmartPlaylistRule) {
         let url = SmartPlaylistRuleStore.defaultURL()
         let updated = SmartPlaylistRuleStore.removing(id: rule.id, from: SmartPlaylistRuleStore.load(from: url))
-        _ = SmartPlaylistRuleStore.save(updated, to: url)
+        _ = SmartPlaylistRuleStore.saveAndBroadcast(updated, to: url)
         loadSmartRules()
     }
 

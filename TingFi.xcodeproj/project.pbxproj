@@ -409,6 +409,7 @@
 		3CDF81931FE34AE3908A7FFD /* PlaybackQueuePruningTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC0497C962A64733992417DA /* PlaybackQueuePruningTests.swift */; };
 		13D9B1B44FDD435C9ECD2172 /* ActionFeedbackCenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6197181480364F2BBF7D8CE1 /* ActionFeedbackCenterTests.swift */; };
 		5B77468CE4014524BCA37EAC /* ActionFeedbackContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32AD358881E448779D911C9A /* ActionFeedbackContractTests.swift */; };
+		85D01F82245848009F9AE386 /* UIRefreshBatchFTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2AADAD84144B49A35FD666 /* UIRefreshBatchFTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -873,6 +874,7 @@
 		EC0497C962A64733992417DA /* PlaybackQueuePruningTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackQueuePruningTests.swift; sourceTree = "<group>"; };
 		6197181480364F2BBF7D8CE1 /* ActionFeedbackCenterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ActionFeedbackCenterTests.swift; sourceTree = "<group>"; };
 		32AD358881E448779D911C9A /* ActionFeedbackContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ActionFeedbackContractTests.swift; sourceTree = "<group>"; };
+		FB2AADAD84144B49A35FD666 /* UIRefreshBatchFTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UIRefreshBatchFTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1416,6 +1418,7 @@
 				"Services/LibraryIndexer+Parsing.swift",
 				"Services/LibraryIndexer+Coalescing.swift",
 				"Services/LibraryIndexer+Scanning.swift",
+				Services/LibraryMutationSpotlightRefresh.swift,
 				"Services/LibraryIndexer+SharedImport.swift",
 				Services/LibraryIndexerModels.swift,
 				Services/LibraryReads.swift,
@@ -2188,6 +2191,7 @@
 				EC0497C962A64733992417DA /* PlaybackQueuePruningTests.swift */,
 				6197181480364F2BBF7D8CE1 /* ActionFeedbackCenterTests.swift */,
 				32AD358881E448779D911C9A /* ActionFeedbackContractTests.swift */,
+				FB2AADAD84144B49A35FD666 /* UIRefreshBatchFTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2937,6 +2941,7 @@
 				3CDF81931FE34AE3908A7FFD /* PlaybackQueuePruningTests.swift in Sources */,
 				13D9B1B44FDD435C9ECD2172 /* ActionFeedbackCenterTests.swift in Sources */,
 				5B77468CE4014524BCA37EAC /* ActionFeedbackContractTests.swift in Sources */,
+				85D01F82245848009F9AE386 /* UIRefreshBatchFTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

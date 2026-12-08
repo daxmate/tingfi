@@ -74,6 +74,19 @@ enum SmartPlaylistRuleStore {
         }
     }
 
+    /// 保存规则，**写成功后**广播一次 `.playlistsChanged`。
+    ///
+    /// 智能歌单规则存在 JSON 文件、不经 `AppCoordinator`，视图订阅方却只认歌单事件；
+    /// 复用既有事件（不新增通知名，白名单零改动）。一次调用 = 一次广播：
+    /// 新建 / 编辑 / 删除都已合并成「读 → 改 → 写」一次调用，不会连发。
+    /// 调用方必须在主线程（订阅方均为 @MainActor 视图）。
+    @discardableResult
+    static func saveAndBroadcast(_ rules: [SmartPlaylistRule], to url: URL?) -> Bool {
+        guard save(rules, to: url) else { return false }
+        PlaylistChangeBroadcaster.post()
+        return true
+    }
+
     // MARK: - 增删改查（纯数组操作，便于单测）
 
     static func upserting(_ rule: SmartPlaylistRule, into rules: [SmartPlaylistRule]) -> [SmartPlaylistRule] {

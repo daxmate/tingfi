@@ -273,7 +273,7 @@ extension MacLibraryView {
     private func saveSmartRule(_ rule: SmartPlaylistRule) {
         let url = SmartPlaylistRuleStore.defaultURL()
         let updated = SmartPlaylistRuleStore.upserting(rule, into: SmartPlaylistRuleStore.load(from: url))
-        guard SmartPlaylistRuleStore.save(updated, to: url) else {
+        guard SmartPlaylistRuleStore.saveAndBroadcast(updated, to: url) else {
             sidebarCreateError = "failed_to_save".localized
             return
         }
@@ -285,7 +285,7 @@ extension MacLibraryView {
     private func deleteSmartRule(_ rule: SmartPlaylistRule) {
         let url = SmartPlaylistRuleStore.defaultURL()
         let updated = SmartPlaylistRuleStore.removing(id: rule.id, from: SmartPlaylistRuleStore.load(from: url))
-        guard SmartPlaylistRuleStore.save(updated, to: url) else {
+        guard SmartPlaylistRuleStore.saveAndBroadcast(updated, to: url) else {
             sidebarCreateError = "failed_to_save".localized
             return
         }
