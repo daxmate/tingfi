@@ -139,6 +139,14 @@ struct OutputSampleRatePolicyTests {
         }
     }
 
+    @Test("每种跳过原因都有可读日志文案（互不相同、非空）")
+    func skipReasonLogText() {
+        let reasons: [OutputSampleRateSkipReason] = [.disabled, .noTrackRate, .noDevice, .unsupported, .alreadyMatched]
+        let texts = reasons.map(\.logText)
+        #expect(texts.allSatisfy { !$0.isEmpty })
+        #expect(Set(texts).count == reasons.count)
+    }
+
     @Test("关闭优先于一切（即使其它输入都满足切换条件）")
     func disabledWins() {
         let decision = OutputSampleRatePolicy.decide(

@@ -19,3 +19,6 @@
 TingFi/Services/PlayerEngine+PlaybackControl+Mac.swift
 TingFi/Services/PlayerEngine+NowPlaying+Mac.swift
 TingFi/Services/PlayerEngine+SFBGapless+Mac.swift
+# 2026-12-09 采样率匹配批：CoreAudio 设备 IO 与 App 生命周期胶水，只有 macOS 实现。
+TingFi/Services/OutputDeviceSampleRate.swift
+TingFi/Services/OutputSampleRateMatcher.swift

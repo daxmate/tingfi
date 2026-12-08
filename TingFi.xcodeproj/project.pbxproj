@@ -1052,6 +1052,8 @@
 				Models/AccentStore.swift,
 				"Mac/MacRecommendationModel+Downloaded.swift",
 				Mac/MacTrackDetailSheet.swift,
+				Services/OutputDeviceSampleRate.swift,
+				Services/OutputSampleRateMatcher.swift,
 			);
 			target = 2312D60B2E6090E2007F756D /* TingFi */;
 		};
