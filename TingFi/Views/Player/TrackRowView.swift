@@ -16,9 +16,10 @@ struct TrackRowView: View, @MainActor Equatable {
     let onEnterBulkMode: (() -> Void)?
 
     @Environment(AppCoordinator.self) private var appCoordinator
+    /// 收藏状态唯一事实源（组合根注入；本视图不得再存本地副本）
+    @Environment(FavoritesStore.self) private var favorites
 
     // Internal state only (does not trigger external redraws)
-    @State private var isFavorite = false
     @State private var showPlaylistDialog = false
     @State private var artworkImage: UIImage?
     @State private var showDeleteConfirmation = false
@@ -138,12 +139,11 @@ struct TrackRowView: View, @MainActor Equatable {
                     Button(action: {
                         do {
                             try appCoordinator.toggleFavorite(trackStableId: track.stableId)
-                            isFavorite.toggle()
                         } catch { AppLog.error(.ui, "Failed to toggle favorite: \(error)") }
                     }) {
                         HStack {
-                            Image(systemName: isFavorite ? "heart.slash" : "heart")
-                            Text(isFavorite ? Localized.removeFromLikedSongs : Localized.addToLikedSongs)
+                            Image(systemName: favorites.isFavorite(track.stableId) ? "heart.slash" : "heart")
+                            Text(favorites.isFavorite(track.stableId) ? Localized.removeFromLikedSongs : Localized.addToLikedSongs)
                         }
                     }
 
@@ -217,7 +217,6 @@ struct TrackRowView: View, @MainActor Equatable {
             Text(Localized.deleteFileConfirmation(track.displayTitle))
         }
         .onAppear {
-            isFavorite = (try? appCoordinator.isFavorite(trackStableId: track.stableId)) ?? false
             if artworkImage == nil { loadArtwork() }
         }
     }

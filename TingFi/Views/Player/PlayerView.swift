@@ -25,6 +25,9 @@ struct PlayerView: View {
     @Environment(KaraokeController.self) var karaoke
     /// 分片：跨文件可见（原 private）
     @Environment(AppCoordinator.self) var appCoordinator
+    /// 收藏状态唯一事实源（组合根注入；红心不再用本地 @State，见 FavoritesStore 文件头）
+    /// 分片：跨文件可见（原 private）
+    @Environment(FavoritesStore.self) var favorites
     /// 分片：跨文件可见（原 private）
     @State var currentArtwork: UIImage?
     /// 分片：跨文件可见（原 private）
@@ -61,8 +64,6 @@ struct PlayerView: View {
     @State var isAnimating = false
     /// 分片：跨文件可见（原 private）
     @State var allTracks: [Track] = []
-    /// 分片：跨文件可见（原 private）
-    @State var isFavorite = false
     /// 分片：跨文件可见（原 private）
     @State var showPlaylistDialog = false
     @State private var showQueueSheet = false
@@ -288,7 +289,6 @@ struct PlayerView: View {
                         await loadAllArtworks()
                     }
                 }
-                checkFavoriteStatus()
                 refreshAlignedLyricsState()
 
                 // 下拉被中断（来电 / 切后台 / 系统手势）时切歌可能没收到 onEnded：补一次复位（复核 ③）
@@ -321,16 +321,13 @@ struct PlayerView: View {
                 Task {
                     await loadAllArtworks()
                     await loadTracks()
-                    checkFavoriteStatus()
                 }
                 refreshAlignedLyricsState()
                 loadLyrics()
                 loadTrackMetadata()
             }
-            // 收藏在别处被改（行内红心 / 批量 / Siri / 同步到达）→ 播放页红心跟着变。
-            .onReceive(NotificationCenter.default.publisher(for: .favoritesChanged)) { _ in
-                checkFavoriteStatus()
-            }
+            // 收藏变更由 FavoritesStore 全局订阅（切歌 / 行内红心 / 批量 / Siri / 同步到达），
+            // 本页红心直接读 store，不再各自重查。
             .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
                 settings = DeleteSettings.load()
             }

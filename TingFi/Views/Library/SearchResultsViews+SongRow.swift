@@ -27,11 +27,12 @@ struct SearchSongRowView: View {
     @Environment(PlayerEngine.self) private var playerEngine
     /// 曲目行滑动操作的即时反馈（轻震 + 顶部提示条；唯一入口见 Views/Shared/ActionFeedback.swift）
     @Environment(ActionFeedbackCenter.self) private var actionFeedback
+    /// 收藏状态唯一事实源（组合根注入；本视图不得再存本地副本）
+    @Environment(FavoritesStore.self) private var favorites
     @State private var settings = DeleteSettings.load()
     @State private var artworkImage: UIImage?
     @State private var swipeOffset: CGFloat = 0
     @State private var swipeAction: SwipeAction = .none
-    @State private var isFavorite = false
     @State private var showPlaylistDialog = false
     @State private var showDeleteConfirmation = false
     private let swipeThreshold: CGFloat = 80
@@ -188,14 +189,13 @@ struct SearchSongRowView: View {
                 Button(action: {
                     do {
                         try appCoordinator.toggleFavorite(trackStableId: track.stableId)
-                        isFavorite.toggle()
                     } catch {
                         AppLog.error(.ui, "Failed to toggle favorite: \(error)")
                     }
                 }) {
                     Label(
-                        isFavorite ? Localized.removeFromLikedSongs : Localized.addToLikedSongs,
-                        systemImage: isFavorite ? "heart.slash" : "heart"
+                        favorites.isFavorite(track.stableId) ? Localized.removeFromLikedSongs : Localized.addToLikedSongs,
+                        systemImage: favorites.isFavorite(track.stableId) ? "heart.slash" : "heart"
                     )
                 }
 
@@ -234,7 +234,6 @@ struct SearchSongRowView: View {
         }
         .onAppear {
             loadArtwork()
-            checkFavoriteStatus()
         }
         .sheet(isPresented: $showPlaylistDialog) {
             PlaylistSelectionView(track: track)
@@ -247,14 +246,6 @@ struct SearchSongRowView: View {
             Button(Localized.cancel, role: .cancel) { }
         } message: {
             Text(Localized.deleteFileConfirmation(track.displayTitle))
-        }
-    }
-
-    private func checkFavoriteStatus() {
-        do {
-            isFavorite = try LibraryReads.isFavorite(trackStableId: track.stableId)
-        } catch {
-            AppLog.error(.ui, "Failed to check favorite status: \(error)")
         }
     }
 

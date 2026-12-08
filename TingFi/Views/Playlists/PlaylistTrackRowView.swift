@@ -9,7 +9,8 @@ struct PlaylistTrackRowView: View {
     let onTap: () -> Void
     @Environment(AppCoordinator.self) private var appCoordinator
     @Environment(PlayerEngine.self) private var playerEngine
-    @State private var isFavorite = false
+    /// 收藏状态唯一事实源（组合根注入；本视图不得再存本地副本）
+    @Environment(FavoritesStore.self) private var favorites
     @State private var showPlaylistDialog = false
     @State private var showDeleteConfirmation = false
     @State private var deleteSettings = DeleteSettings.load()
@@ -107,14 +108,13 @@ struct PlaylistTrackRowView: View {
                     Button(action: {
                         do {
                             try appCoordinator.toggleFavorite(trackStableId: track.stableId)
-                            isFavorite.toggle()
                         } catch {
                             AppLog.error(.ui, "Failed to toggle favorite: \(error)")
                         }
                     }) {
                         HStack {
-                            Image(systemName: isFavorite ? "heart.slash" : "heart")
-                            Text(isFavorite ? Localized.removeFromLikedSongs : Localized.addToLikedSongs)
+                            Image(systemName: favorites.isFavorite(track.stableId) ? "heart.slash" : "heart")
+                            Text(favorites.isFavorite(track.stableId) ? Localized.removeFromLikedSongs : Localized.addToLikedSongs)
                         }
                     }
 
@@ -171,7 +171,6 @@ struct PlaylistTrackRowView: View {
             Text(Localized.deleteFileConfirmation(track.displayTitle))
         }
         .onAppear {
-            isFavorite = (try? appCoordinator.isFavorite(trackStableId: track.stableId)) ?? false
             if artworkImage == nil { loadArtwork() }
         }
     }

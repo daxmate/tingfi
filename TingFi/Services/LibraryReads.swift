@@ -59,6 +59,12 @@ enum LibraryReads {
         try DatabaseManager.shared.isFavorite(trackStableId: trackStableId)
     }
 
+    /// 全量收藏曲目 id（一次查询）。展示端唯一事实源 `FavoritesStore` 的快照来源；
+    /// 视图层纪律不变：不得逐条查库，也不得绕过 FavoritesStore 自持收藏状态。
+    static func favoriteIds() throws -> Set<String> {
+        Set(try DatabaseManager.shared.getFavorites())
+    }
+
     // MARK: - 艺人
 
     static func artist(id: Int64) throws -> Artist? {

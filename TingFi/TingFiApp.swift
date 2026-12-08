@@ -173,6 +173,9 @@ struct TingFiApp: App {
                 // （No Observable object of type ActionFeedbackCenter found）。勿再调回（2026-10-12 CI 启动崩溃根因）。
                 .actionFeedbackToast()
                 .environment(ActionFeedbackCenter.shared)
+                // 收藏状态唯一事实源（2026-12-08 UI 刷新批 2）：播放页红心 + 5 类曲目行读它，
+                // 不再各存 @State；.favoritesChanged 由 store 自己订阅重读。消费方须在链条更内层。
+                .environment(FavoritesStore.shared)
                 .task {
                     DatabaseSuspensionCoordinator.shared.start()
                     await appCoordinator.initialize()

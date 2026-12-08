@@ -114,10 +114,16 @@ extension PlayerView {
         Button(action: {
             toggleFavorite()
         }) {
-            Image(systemName: isFavorite ? "heart.fill" : "heart")
+            Image(systemName: isCurrentTrackFavorite ? "heart.fill" : "heart")
                 .font(UIScreen.main.scale < UIScreen.main.nativeScale ? .title3 : .title2)
-                .foregroundColor(isFavorite ? .red : .primary)
+                .foregroundColor(isCurrentTrackFavorite ? .red : .primary)
         }
+    }
+
+    /// 当前曲目的收藏态：唯一事实源 = FavoritesStore（切歌 / 别处改动经 store 订阅自动重绘）
+    private var isCurrentTrackFavorite: Bool {
+        guard let currentTrack = playerEngine.currentTrack else { return false }
+        return favorites.isFavorite(currentTrack.stableId)
     }
 
     /// 歌词时间轴对齐入口（心形右侧）：无同步歌词 / 不可对齐时灰显，点击只给提示、不开跑。
@@ -236,7 +242,6 @@ extension PlayerView {
 
         do {
             try appCoordinator.toggleFavorite(trackStableId: currentTrack.stableId)
-            isFavorite.toggle()
         } catch {
             AppLog.error(.ui, "Failed to toggle favorite: \(error)")
         }

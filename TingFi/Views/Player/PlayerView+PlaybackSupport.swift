@@ -2,8 +2,9 @@
 //  PlayerView+PlaybackSupport.swift
 //  TingFi
 //
-//  播放页**非 UI 支撑**：曲库全量加载、收藏状态查询，以及 AirPlay 路由选择器的
-//  程序化弹出。（睡眠定时已于 A5 收进 AppCoordinator.sleepTimer，本文件不再有倒计时实现。）
+//  播放页**非 UI 支撑**：曲库全量加载，以及 AirPlay 路由选择器的程序化弹出。
+//  （睡眠定时已于 A5 收进 AppCoordinator.sleepTimer，本文件不再有倒计时实现；
+//   收藏状态查询已于 2026-12-08 收进 FavoritesStore，本文件不再读库。）
 //
 //  2026-09-21 从 PlayerView.swift 原样搬出（纯搬家，无逻辑变更）。同族文件：
 //    · Views/Player/PlayerView.swift                   — 视图壳：stored property + body 装配
@@ -26,21 +27,6 @@ extension PlayerView {
             AppLog.info(.ui, "✅ Loaded \(allTracks.count) tracks for artist navigation")
         } catch {
             AppLog.error(.ui, "❌ Failed to load tracks: \(error)")
-        }
-    }
-
-    /// 分片：跨文件可见（原 private）
-    func checkFavoriteStatus() {
-        guard let currentTrack = playerEngine.currentTrack else {
-            isFavorite = false
-            return
-        }
-
-        do {
-            isFavorite = try LibraryReads.isFavorite(trackStableId: currentTrack.stableId)
-        } catch {
-            AppLog.error(.ui, "Failed to check favorite status: \(error)")
-            isFavorite = false
         }
     }
 
