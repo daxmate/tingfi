@@ -36,8 +36,8 @@ extension MacLibraryView {
                 threeColumnLayout
             }
         }
-        // 列分隔线颜色归一化（暗色下 AppKit 在玻璃上画纯黑 1pt 线，见 MacSplitDividerNormalizer）：
-        // 挂在两种版式共用的这层，三栏与底部条都生效；只换绘制、不动栏宽与拖动。
+        // 列分隔线隐藏（暗色下 AppKit 在玻璃上画纯黑 1pt 线，见 MacSplitDividerNormalizer）：
+        // 挂在两种版式共用的这层，三栏与底部条都生效；只改绘制（alpha=0）、不动栏宽与拖动。
         .background(MacSplitDividerNormalizer())
     }
 

@@ -5,43 +5,34 @@
 //
 //  主窗 NavigationSplitView 的列分隔线在整窗玻璃上被 AppKit 画成一条 **纯黑 1pt 竖线**
 //  （2026-12-08 用户截图反馈；2x 截图逐像素为 (0,0,0)、贯穿内容区全高、位置正是列分隔线）。
-//  本文件只改「分隔线画成什么」，不动分栏结构 / 栏宽 / 拖动能力：
 //
-//    - 探针（NSViewRepresentable）在窗口内容视图里定位 NSSplitView；
-//    - 只处理 **非 arrangedSubviews** 的子视图（AppKit 的分隔视图就在这一层；
-//      arrangedSubviews 是列内容，绝不能碰）；
-//    - 给每个符合判据的分隔视图，在**它自己那条 1pt 细线的位置**铺一个「系统分隔线色」
-//      的覆盖子视图（不铺满整个热区，见下方实测）；覆盖视图 hitTest 返回 nil，
-//      鼠标事件（拖动分隔线 / 鼠标形状）原样落到分隔视图 / NSSplitView 本身。
+//  上一版用「系统分隔线色覆盖层」只是把纯黑换成深灰 (33,33,33)，用户要的是这条线**消失**；
+//  本版改为让命中的分隔视图 **alphaValue = 0**：不绘制，但 NSView 命中测试不看 alpha
+//  → 拖动调宽 / 鼠标形状保持不变。命中的视图记下原始 alphaValue，不再命中 / dismantle 时还原。
 //
 //  实测（2026-12-08，macOS 27，离屏夹具：NavigationSplitView 三栏 1400×900）：
 //    · NSSplitView subviews=8 / arrangedSubviews=3；分隔视图是 NSSplitDividerView（不在 arranged）
 //    · 内容列↔右栏分隔视图 frame = (628, 0, **5**, 900)：5pt 是拖动热区，**不是**线宽
 //    · 线在热区正中 1pt（628+2 → 630…631），暗色下离屏渲染为白色 12%（31,31,31,31）
 //    · 侧栏边界另有 0.5pt 分隔线 + _NSSplitViewShadowView，minX≈210，按判据跳过
-//  所以判据里的宽度上限是「热区宽度 ≤ 6pt」，覆盖层只盖中间 1pt —— 铺满 5pt 会变成 5pt 亮带。
+//  所以判据里的宽度上限是「热区宽度 ≤ 6pt」；alpha=0 作用于整个热区，热区本身不绘制任何像素。
 //
-//  ⚠️ 为什么用覆盖层而不是改 splitView.dividerStyle：dividerStyle 只管粗细/样式，
-//  绘制颜色仍由分隔视图自己决定（用户截图逐像素为纯黑）；而直接给分隔视图换 wantsLayer
-//  背景会连它自己的交互层一起换掉。覆盖层是「只加绘制、不加交互」的最小手术。
 //  ⚠️ 判据（`MacSplitDividerPolicy`）：只碰内容列右侧的分隔线（minX ≥ 300，避开侧栏边界），
-//  且只碰 1–2pt 的细线。侧栏边界的线是设计的一部分，不归本文件管。
-//  ⚠️ 找不到 NSSplitView / 分隔视图时只记一条 AppLog 就 no-op，不崩溃、不猜结构；
-//  dismantle 时移除全部覆盖视图并还原。
+//  且只碰 ≤ 6pt 的细热区。侧栏边界的线是设计的一部分，不归本文件管。
+//  ⚠️ 找不到 NSSplitView 时只记一条 AppLog.warn 就 no-op，不崩溃、不猜结构。
+//  ⚠️ 日志只在「命中集合变化」时记一条，带 minX/width 明细，便于用户复现时定位。
 //
 
 import AppKit
 import SwiftUI
 
-/// 哪一条 NSSplitView 分隔线该被换成系统分隔线观感（纯函数，判据唯一入口）。
+/// 哪一条 NSSplitView 分隔线该被隐藏（纯函数，判据唯一入口）。
 enum MacSplitDividerPolicy {
     /// 侧栏边界以内不碰：侧栏 max 280，300 以内不可能是内容列分隔线。
     static let minColumnBoundaryOffset: CGFloat = 300
     /// 分隔视图宽度上限：实测内容列分隔视图 5pt（拖动热区，线只占中间 1pt）。
     /// 更宽的是手柄 / 折叠交互区（实测 12–15pt），交给系统。
     static let maxDividerWidth: CGFloat = 6
-    /// 真正画出来那条线的宽度：系统在热区里居中画 1pt。
-    static let hairlineWidth: CGFloat = 1
 
     /// - Parameters:
     ///   - minX: 分隔视图在 NSSplitView 坐标系里的左边界（列分隔线 = 竖直线的 x）。
@@ -49,19 +40,9 @@ enum MacSplitDividerPolicy {
     static func shouldNormalize(minX: CGFloat, width: CGFloat) -> Bool {
         width > 0 && width <= maxDividerWidth && minX >= minColumnBoundaryOffset
     }
-
-    /// 覆盖层该铺的矩形：热区正中、1pt 宽、全高（与系统画线的位置一致）。
-    static func hairlineFrame(in bounds: CGRect) -> CGRect {
-        CGRect(
-            x: (bounds.width - hairlineWidth) / 2,
-            y: bounds.minY,
-            width: hairlineWidth,
-            height: bounds.height
-        )
-    }
 }
 
-/// 主窗列分隔线的颜色归一化探针（TingFiMac only）。
+/// 主窗列分隔线的隐藏探针（TingFiMac only）。
 ///
 /// 挂法：`MacLibraryView.splitLayout` 的 `.background(...)` —— 两种版式（三栏 / 底部条）
 /// 共用同一条修饰器链，与 `MacSidebarMaterialStripper` 同一层思路。
@@ -78,18 +59,18 @@ struct MacSplitDividerNormalizer: NSViewRepresentable {
         view.restore()
     }
 
-    /// 探针视图：定位窗口里的 NSSplitView，给内容列右侧的分隔视图铺「系统分隔线色」覆盖层。
+    /// 探针视图：定位窗口里的 NSSplitView，把内容列右侧的分隔视图 alphaValue 置 0。
     final class ProbeView: NSView {
-        /// 覆盖层与它铺住的分隔视图（弱引用：视图树重建即失效）
-        private struct DividerOverlay {
+        /// 被隐藏的分隔视图 + 它的原始 alphaValue（弱引用：视图树重建即失效）
+        private struct HiddenDivider {
             weak var divider: NSView?
-            weak var overlay: NSView?
+            let originalAlpha: CGFloat
         }
 
-        private var overlays: [DividerOverlay] = []
-        /// 日志节流：同一判定结果只记一条（layout 每帧都会调 normalize）
+        private var hiddenDividers: [HiddenDivider] = []
+        /// 日志节流：只在命中集合变化时记一条（layout 每帧都会调 normalize）
+        private var lastLoggedSignature: String?
         private var loggedMissingSplitView = false
-        private var loggedSplitViewSummary = false
 
         override func layout() {
             super.layout()
@@ -109,7 +90,7 @@ struct MacSplitDividerNormalizer: NSViewRepresentable {
             guard let splitView = locateSplitView() else {
                 if !loggedMissingSplitView {
                     loggedMissingSplitView = true
-                    AppLog.info(.ui, "[split-divider] NSSplitView not found under window content — no-op")
+                    AppLog.warn(.ui, "[split-divider] NSSplitView not found under window content — no-op")
                 }
                 return
             }
@@ -117,8 +98,8 @@ struct MacSplitDividerNormalizer: NSViewRepresentable {
             guard splitView.isVertical else { return }
 
             let arranged = Set(splitView.arrangedSubviews.map(ObjectIdentifier.init))
-            var liveOverlays: [DividerOverlay] = []
-            var normalizedCount = 0
+            var liveDividers: [HiddenDivider] = []
+            var details: [String] = []
 
             for subview in splitView.subviews {
                 // arrangedSubviews = 列内容，绝不碰；剩下的才是 AppKit 的分隔视图
@@ -127,42 +108,45 @@ struct MacSplitDividerNormalizer: NSViewRepresentable {
                     minX: subview.frame.minX,
                     width: subview.frame.width
                 ) else { continue }
-                normalizedCount += 1
 
-                if let existing = overlays.first(where: { $0.divider === subview }),
-                   let overlay = existing.overlay,
-                   overlay.superview === subview {
-                    overlay.frame = MacSplitDividerPolicy.hairlineFrame(in: subview.bounds)
-                    liveOverlays.append(existing)
+                details.append("minX=\(Self.format(subview.frame.minX))/width=\(Self.format(subview.frame.width))")
+
+                if let existing = hiddenDividers.first(where: { $0.divider === subview }) {
+                    // SwiftUI 重建时可能把 alpha 写回，每次对账都重新置 0
+                    if subview.alphaValue != 0 { subview.alphaValue = 0 }
+                    liveDividers.append(existing)
                 } else {
-                    let overlay = installOverlay(on: subview)
-                    liveOverlays.append(DividerOverlay(divider: subview, overlay: overlay))
+                    let originalAlpha = subview.alphaValue
+                    subview.alphaValue = 0
+                    liveDividers.append(HiddenDivider(divider: subview, originalAlpha: originalAlpha))
                 }
             }
 
-            // 回收：分隔视图消失 / 不再符合判据 / 被别处覆盖的条目
-            for entry in overlays where !liveOverlays.contains(where: { $0.divider === entry.divider }) {
-                entry.overlay?.removeFromSuperview()
+            // 回收：分隔视图消失 / 不再符合判据 / 被别处覆盖的条目 → 还原原始 alpha
+            for entry in hiddenDividers where !liveDividers.contains(where: { $0.divider === entry.divider }) {
+                entry.divider?.alphaValue = entry.originalAlpha
             }
-            overlays = liveOverlays
+            hiddenDividers = liveDividers
 
-            if !loggedSplitViewSummary {
-                loggedSplitViewSummary = true
-                let summary = "[split-divider] NSSplitView=\(type(of: splitView)) " +
-                    "subviews=\(splitView.subviews.count) normalized=\(normalizedCount)"
-                AppLog.info(.ui, summary)
+            let signature = "NSSplitView=\(type(of: splitView)) " +
+                "subviews=\(splitView.subviews.count) matched=\(liveDividers.count) " +
+                "details=[\(details.joined(separator: ", "))]"
+            if signature != lastLoggedSignature {
+                lastLoggedSignature = signature
+                AppLog.warn(.ui, "[split-divider] \(signature)")
             }
         }
 
-        /// 移除全部覆盖视图（离开视图树时还原到改动前）。
+        /// 离开视图树时还原全部被隐藏的分隔视图。
         func restore() {
-            for entry in overlays {
-                entry.overlay?.removeFromSuperview()
+            for entry in hiddenDividers {
+                entry.divider?.alphaValue = entry.originalAlpha
             }
-            overlays.removeAll()
+            hiddenDividers.removeAll()
+            lastLoggedSignature = nil
         }
 
-        // MARK: - 定位 / 安装
+        // MARK: - 定位
 
         /// 先沿 superview 链找；不在链上（`.background` 是 split view 的兄弟层）时再搜窗口子树。
         private func locateSplitView() -> NSSplitView? {
@@ -185,31 +169,9 @@ struct MacSplitDividerNormalizer: NSViewRepresentable {
             return nil
         }
 
-        private func installOverlay(on divider: NSView) -> NSView {
-            let overlay = SeparatorFillView(frame: MacSplitDividerPolicy.hairlineFrame(in: divider.bounds))
-            // 宽度固定 1pt、居中：左右边距一起伸缩，只有高度跟热区走
-            overlay.autoresizingMask = [.minXMargin, .maxXMargin, .height]
-            divider.addSubview(overlay, positioned: .above, relativeTo: nil)
-            return overlay
+        /// 日志里只保留 1 位小数（frame 可能有半像素）
+        private static func format(_ value: CGFloat) -> String {
+            String(format: "%.1f", Double(value))
         }
-    }
-}
-
-/// 覆盖在分隔视图上的纯绘制层：填 `NSColor.separatorColor`，不参与命中测试。
-private final class SeparatorFillView: NSView {
-    override func draw(_ dirtyRect: NSRect) {
-        NSColor.separatorColor.setFill()
-        NSBezierPath(rect: bounds).fill()
-    }
-
-    /// 拖动分隔线 / 鼠标形状都必须落到下面的分隔视图本身。
-    override func hitTest(_ point: NSPoint) -> NSView? {
-        nil
-    }
-
-    /// 亮/暗切换要重画（separatorColor 是动态色）。
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        needsDisplay = true
     }
 }

@@ -204,6 +204,9 @@ extension MacPlayerView {
                             // 导致未设置时也显示强调色（2026-12-08）；未设置必须是 secondary。
                             .foregroundStyle(sleepTimer.isActive ? appAccentColor : Color.secondary)
                     }
+                    // borderless Menu 的 label 渲染色由控件的 tint 决定（label 内 foregroundStyle
+                    // 会被它覆盖）：tint 跟着状态走，未设置时才是次要色（2026-12-08 实测仍为强调色）。
+                    .tint(sleepTimer.isActive ? appAccentColor : Color.secondary)
                     .menuStyle(.borderlessButton)
                     // 去掉系统下拉箭头（纯图标按钮，2026-12-08）
                     .menuIndicator(.hidden)
