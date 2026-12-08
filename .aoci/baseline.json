@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-08T08:20:11Z",
+  "updated_at": "2026-12-08T08:44:31Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -5990,9 +5990,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "ab0615bf25188cfb8bca16d56dd4de32ceafc7f81f7b473f4933458c2bec4ea6",
-      "size": 284807,
-      "normalized_sha256": "ab0615bf25188cfb8bca16d56dd4de32ceafc7f81f7b473f4933458c2bec4ea6"
+      "sha256": "c55308490f4d25af7c196a07da431ec2b50b64e18eaa1fcef5c25871b34406e7",
+      "size": 285365,
+      "normalized_sha256": "c55308490f4d25af7c196a07da431ec2b50b64e18eaa1fcef5c25871b34406e7"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -12174,6 +12174,12 @@
       "size": 9291,
       "normalized_sha256": "961af92feefc33dc2a9ce78e1f4783f30e581c5f0593862887f9cd463c511313"
     },
+    "TingFiTests/PlaylistChangeBroadcastTests.swift": {
+      "role": "index",
+      "sha256": "44bc3b43e4436de80d564dbc03a83e625b39064fa983f527fba8fee05a30b234",
+      "size": 12374,
+      "normalized_sha256": "44bc3b43e4436de80d564dbc03a83e625b39064fa983f527fba8fee05a30b234"
+    },
     "TingFiTests/PlaylistCoverLoadTests.swift": {
       "role": "index",
       "sha256": "af5fb97658aa9ae24cc8230a5b8bc8953a8b03040dcf872a718895dfdfb462a6",
@@ -12992,9 +12998,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "6bc7cdbbc5070bd47e4cb21770c0ca008e08fc28ca9709252f9a3a76cc31b458",
-      "size": 643108,
-      "normalized_sha256": "6bc7cdbbc5070bd47e4cb21770c0ca008e08fc28ca9709252f9a3a76cc31b458"
+      "sha256": "ed124322c7d83a93dbbfe57c9f7f4fb2cf9c52749c0f5b0dc301deafaa846ee0",
+      "size": 643734,
+      "normalized_sha256": "ed124322c7d83a93dbbfe57c9f7f4fb2cf9c52749c0f5b0dc301deafaa846ee0"
     },
     "aoci.meta.txt": {
       "role": "index",
