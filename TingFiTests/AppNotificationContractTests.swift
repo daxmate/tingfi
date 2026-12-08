@@ -742,9 +742,10 @@ struct AppNotificationContractTests {
             #expect(subs >= 1, "iOS（非 Mac）目标里 .\(name) 没有订阅点 → 通知发了界面不刷新")
         }
 
-        // 具体消费点：播放页 / 喜欢的歌曲页（收藏）；两个歌单页（歌单）
+        // 具体消费点：收藏收口到 FavoritesStore（批 2：唯一事实源，全局只订阅一次），
+        // 视图（PlayerView 等）只读 store，不再各自订阅；喜欢的歌曲页 + 两个歌单页（歌单）。
         let expectations: [(file: String, constant: String)] = [
-            ("TingFi/Views/Player/PlayerView.swift", "favoritesChanged"),
+            ("TingFi/Services/FavoritesStore.swift", "favoritesChanged"),
             ("TingFi/Views/Library/LibraryScreens.swift", "favoritesChanged"),
             ("TingFi/Views/Playlists/PlaylistsScreen.swift", "playlistsChanged"),
             ("TingFi/Views/Playlists/PlaylistDetailScreen.swift", "playlistsChanged"),
@@ -759,6 +760,21 @@ struct AppNotificationContractTests {
                 "\(expectation.file) 应订阅 .\(expectation.constant)"
             )
         }
+
+        // 收藏订阅收口后：PlayerView 必须从 store 读收藏，且自己不再订阅 .favoritesChanged。
+        let playerSource = (try? String(
+            contentsOf: Self.repoRoot.appendingPathComponent("TingFi/Views/Player/PlayerView.swift"),
+            encoding: .utf8
+        )) ?? ""
+        let playerCode = AppNotificationContract.stripComments(source: playerSource).code
+        #expect(
+            playerCode.contains("@Environment(FavoritesStore.self)"),
+            "PlayerView 应通过 @Environment(FavoritesStore.self) 读收藏状态（收藏唯一事实源）"
+        )
+        #expect(
+            AppNotificationContract.subscribeSites(constant: "favoritesChanged", in: playerCode) == 0,
+            "PlayerView 不该自己订阅 .favoritesChanged（收藏订阅已收口到 FavoritesStore）"
+        )
     }
 
     @Test("批量写歌单：M3U / Mac 拖入导入走 performPlaylistMutationBatch，整批只广播一次")
