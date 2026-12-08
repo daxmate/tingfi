@@ -12,12 +12,16 @@ struct LyricsDraftSheet: View {
     let track: Track
     /// 保存成功回调（宿主重取当前曲目歌词）。
     var onSaved: () -> Void = {}
+    /// 宿主传入的「当前正在使用 / 显示的歌词」：有文本就直接进编辑器并预填。
+    var currentLyrics: Lyrics?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appAccentColor) private var accentColor
     @Environment(AppServices.self) private var services
     @State private var controller = LyricsDraftController()
     @State private var didSave = false
+    /// 首屏一次性预填当前歌词（防止入口页闪现 / 重复执行）
+    @State private var didLoadExisting = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.space16) {
@@ -32,6 +36,7 @@ struct LyricsDraftSheet: View {
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
         #endif
+            .task { await loadExistingLyricsIfNeeded() }
     }
 
     // MARK: - 头部
@@ -58,6 +63,10 @@ struct LyricsDraftSheet: View {
     @ViewBuilder
     private var content: some View {
         switch controller.phase {
+        case .idle where !didLoadExisting:
+            // 首屏预填未完成：不闪入口页
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .idle, .selecting:
             entryView
         case .generating:
@@ -171,6 +180,13 @@ struct LyricsDraftSheet: View {
 
     private var editorView: some View {
         VStack(alignment: .leading, spacing: DesignTokens.space12) {
+            if controller.existingLyrics != nil {
+                Text("lyrics.generate.editingCurrent".localized)
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             ZStack(alignment: .topLeading) {
                 TextEditor(
                     text: Binding(
@@ -216,6 +232,20 @@ struct LyricsDraftSheet: View {
                     dismiss()
                 }
                 .keyboardShortcut(.cancelAction)
+
+                if controller.existingLyrics != nil {
+                    VStack(alignment: .leading, spacing: DesignTokens.space2) {
+                        Button("lyrics.generate.regenerate".localized) {
+                            startGeneration()
+                        }
+                        .disabled(!LyricAlignmentFeature.isSupported)
+                        if !LyricAlignmentFeature.isSupported {
+                            Text("lyrics.align.error.unsupported".localized)
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                }
 
                 Spacer()
 
@@ -273,6 +303,25 @@ struct LyricsDraftSheet: View {
                 .keyboardShortcut(.defaultAction)
             }
         }
+    }
+
+    // MARK: - 加载
+
+    /// 首次进入：宿主给了当前歌词且文本非空 → 直接带文本进编辑器。
+    /// 文本口径：plainLyrics；trim 后为空时回退同步歌词逐行拼接。
+    /// 没有当前歌词（或文本为空）→ 保持现有入口页。
+    private func loadExistingLyricsIfNeeded() async {
+        guard !didLoadExisting else { return }
+        didLoadExisting = true
+        guard let existing = currentLyrics else { return }
+        let text: String
+        if existing.plainLyrics.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            text = existing.syncedLyrics.map(\.text).joined(separator: "\n")
+        } else {
+            text = existing.plainLyrics
+        }
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        controller.beginEditing(text: text, existing: existing)
     }
 
     // MARK: - 动作
@@ -344,7 +393,58 @@ extension View {
     }
 }
 
-/// 「自制歌词」入口按钮（搜索页常驻行 / 无歌词空态 / Mac 极矮面板共用同一视觉：
+/// 歌词搜索栏里的「自制歌词」入口（2026-12-08 方案 A：从搜索栏下方常驻行并入搜索栏）。
+/// Mac 跟随动作条外观档位（图标 / 文字 / 图标+文字），iOS 固定只显示图标。
+struct LyricsSearchCreateEntryButton: View {
+    let action: () -> Void
+
+    @Environment(\.appAccentColor) private var accentColor
+    #if os(macOS)
+        @AppStorage(ActionButtonStyle.storageKey) private var styleRaw = ActionButtonStyle.defaultStyle.rawValue
+    #endif
+
+    private var title: String { "lyrics.generate.action".localized }
+
+    private var style: ActionButtonStyle {
+        #if os(macOS)
+            ActionButtonStyle.resolved(from: styleRaw)
+        #else
+            .icon
+        #endif
+    }
+
+    var body: some View {
+        Button(action: action) {
+            label
+                .foregroundColor(accentColor)
+        }
+        .buttonStyle(.plain)
+        .help(title)
+        .accessibilityLabel(title)
+    }
+
+    @ViewBuilder
+    private var label: some View {
+        switch style {
+        case .icon:
+            Image(systemName: "square.and.pencil")
+                .font(.system(size: DesignTokens.font14, weight: .semibold))
+                .frame(width: 28, height: 28)
+        case .text:
+            Text(title)
+                .font(.system(size: DesignTokens.font13, weight: .semibold))
+                .padding(.horizontal, DesignTokens.space8)
+                .frame(minHeight: 28)
+        case .iconAndText:
+            Label(title, systemImage: "square.and.pencil")
+                .font(.system(size: DesignTokens.font13, weight: .semibold))
+                .padding(.horizontal, DesignTokens.space8)
+                .frame(minHeight: 28)
+        }
+    }
+}
+
+/// 「自制歌词」入口按钮（无歌词空态 / Mac 极矮面板共用同一视觉：
 /// 沿用既有空态按钮的胶囊样式，不另造视觉）。
 struct LyricsCreateEntryButton: View {
     let action: () -> Void

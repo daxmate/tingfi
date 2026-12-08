@@ -68,6 +68,8 @@ final class LyricsDraftController {
     var text: String = ""
     /// B1 草稿：保留它是为了「文本未改 → 保留时间轴」的比较。
     private(set) var draft: LyricGenerationService.Draft?
+    /// 正在编辑的当前歌词（nil = 新建）；文本未改时原样保留其时间轴 / 来源。
+    private(set) var existingLyrics: Lyrics?
     /// 生成进度 0…1。
     private(set) var progress: Double = 0
     /// 失败原因（nil = 无错）。
@@ -96,6 +98,7 @@ final class LyricsDraftController {
         runTask = nil
         text = ""
         draft = nil
+        existingLyrics = nil
         progress = 0
         failure = nil
         phase = .selecting
@@ -103,10 +106,17 @@ final class LyricsDraftController {
 
     /// 直接进入手动编辑（粘贴 / 输入歌词，不生成）。
     func beginManualEditing() {
+        beginEditing(text: "", existing: nil)
+    }
+
+    /// 带既有歌词直接进编辑态（宿主传入当前正在使用的歌词）。
+    /// 保存时若文本未改，builder 会原样保留它的时间轴 / 来源 / 翻译等字段。
+    func beginEditing(text: String, existing: Lyrics?) {
         runGeneration += 1
         runTask?.cancel()
         runTask = nil
-        text = ""
+        self.text = text
+        existingLyrics = existing
         draft = nil
         progress = 0
         failure = nil
@@ -126,6 +136,7 @@ final class LyricsDraftController {
         progress = 0
         failure = nil
         draft = nil
+        existingLyrics = nil
 
         let task = Task { [weak self] in
             guard let self else { return }
@@ -173,7 +184,11 @@ final class LyricsDraftController {
 
     /// 保存为手动歌词（`setManualLyrics`）；文本为空时返回 false 并给错误。
     func save(using lyricsManager: LyricsManager, for track: Track) async -> Bool {
-        guard let lyrics = LyricsDraftBuilder.build(editedText: text, draft: draft) else {
+        guard let lyrics = LyricsDraftBuilder.build(
+            editedText: text,
+            draft: draft,
+            existing: existingLyrics
+        ) else {
             failure = .emptyText
             phase = .error
             return false

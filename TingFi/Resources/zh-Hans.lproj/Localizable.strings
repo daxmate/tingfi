@@ -1653,6 +1653,8 @@
 "lyrics.generate.savedHint" = "已保存为自制歌词。";
 "lyrics.generate.restoreHint" = "可在歌词搜索页恢复自动获取。";
 "lyrics.generate.sourceLabel" = "自制歌词";
+"lyrics.generate.editingCurrent" = "正在编辑当前歌词";
+"lyrics.generate.regenerate" = "重新从音频生成";
 
 /* Action feedback (UI refresh batch 5, 2026-12-08) */
 "feedback_favorite_failed" = "无法更新喜欢的歌曲";

@@ -1644,6 +1644,8 @@
 "lyrics.generate.savedHint" = "Сохранено как собственный текст.";
 "lyrics.generate.restoreHint" = "Автоматический текст можно вернуть на странице поиска текстов.";
 "lyrics.generate.sourceLabel" = "Собственный текст";
+"lyrics.generate.editingCurrent" = "Редактирование текущего текста";
+"lyrics.generate.regenerate" = "Сгенерировать заново из аудио";
 
 /* Action feedback (UI refresh batch 5, 2026-12-08) */
 "feedback_favorite_failed" = "Не удалось обновить избранные песни";

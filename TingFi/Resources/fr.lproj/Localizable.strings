@@ -1647,6 +1647,8 @@
 "lyrics.generate.savedHint" = "Enregistrées comme paroles personnalisées.";
 "lyrics.generate.restoreHint" = "Vous pouvez rétablir les paroles automatiques dans la page de recherche de paroles.";
 "lyrics.generate.sourceLabel" = "Paroles personnalisées";
+"lyrics.generate.editingCurrent" = "Modification des paroles actuelles";
+"lyrics.generate.regenerate" = "Régénérer depuis l'audio";
 
 /* Action feedback (UI refresh batch 5, 2026-12-08) */
 "feedback_favorite_failed" = "Impossible de mettre à jour les titres aimés";

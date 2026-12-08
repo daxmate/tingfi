@@ -12,18 +12,35 @@ import Foundation
 
 /// 自制歌词草稿的落库前转换（纯函数，可单测）。
 enum LyricsDraftBuilder {
-    /// 把编辑后的纯文本 + 可选生成草稿转成 `Lyrics`。
-    ///
-    /// - Parameters:
-    ///   - editedText: 编辑区里的纯文本（用户可能改过生成结果，也可能只有手输内容）。
-    ///   - draft: B1 生成的草稿；手动粘贴场景为 nil。
-    /// - Returns: 可落库的歌词；文本为空时返回 nil（调用方负责报错，不落库）。
+    /// 把编辑后的纯文本 + 可选生成草稿转成 `Lyrics`（无既有歌词的旧入口）。
     static func build(
         editedText: String,
         draft: LyricGenerationService.Draft?
     ) -> Lyrics? {
+        build(editedText: editedText, draft: draft, existing: nil)
+    }
+
+    /// 把编辑后的纯文本 + 可选生成草稿转成 `Lyrics`，并尽量保留既有歌词。
+    ///
+    /// - Parameters:
+    ///   - editedText: 编辑区里的纯文本（用户可能改过生成结果，也可能只有手输内容）。
+    ///   - draft: B1 生成的草稿；手动粘贴场景为 nil。
+    ///   - existing: 打开编辑器时正在使用的歌词（自制 / 网易云 / lrclib / 内嵌）。
+    /// - Returns: 可落库的歌词；文本为空时返回 nil（调用方负责报错，不落库）。
+    static func build(
+        editedText: String,
+        draft: LyricGenerationService.Draft?,
+        existing: Lyrics?
+    ) -> Lyrics? {
         let text = editedText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
+
+        // 文本未改：原样返回既有歌词——保留时间轴 / 逐字时间 / 翻译 / 罗马音 / 来源，
+        // 避免「打开编辑器再保存」把已对齐的时间轴或搜索得到的来源抹掉。
+        if let existing,
+           normalizedLines(text) == normalizedLines(existing.plainLyrics) {
+            return existing
+        }
 
         if let draft,
            normalizedLines(text) == normalizedLines(draft.plainText),

@@ -342,7 +342,11 @@ struct PlayerView: View {
             // 自制歌词页：挂在播放页宿主（与歌词页内的自制入口同一份 sheet）
             .sheet(isPresented: $showsLyricsDraft) {
                 if let lyricsDraftTrack {
-                    LyricsDraftSheet(track: lyricsDraftTrack, onSaved: { loadLyrics() })
+                    LyricsDraftSheet(
+                        track: lyricsDraftTrack,
+                        onSaved: { loadLyrics() },
+                        currentLyrics: currentLyrics
+                    )
                 }
             }
             // 对齐进度 sheet 的第二个宿主：播放页在 fullScreenCover 里，根视图（ContentView）

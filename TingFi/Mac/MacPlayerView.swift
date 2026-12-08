@@ -265,7 +265,7 @@ struct MacPlayerView: View {
         }
         // 自制歌词（iOS 同一份 LyricsDraftSheet + controller/builder）
         .sheet(item: $lyricsDraftTrack) { track in
-            LyricsDraftSheet(track: track, onSaved: { reloadLyrics() })
+            LyricsDraftSheet(track: track, onSaved: { reloadLyrics() }, currentLyrics: lyrics)
         }
         .overlay(alignment: .top) {
             // 播放失败提示（2026-09-12 审计 P8）：载入失败不再静默（Opus/DSD 以前是

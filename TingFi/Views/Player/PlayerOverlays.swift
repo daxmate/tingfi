@@ -92,7 +92,7 @@ struct LiveLyricsSheet: View {
         // 自制歌词页挂在本页壳：这里拿得到当前曲目，也继承 AppServices 环境。
         .sheet(isPresented: $showsDraftSheet) {
             if let draftTrack {
-                LyricsDraftSheet(track: draftTrack, onSaved: onLyricsSaved)
+                LyricsDraftSheet(track: draftTrack, onSaved: onLyricsSaved, currentLyrics: lyrics)
             }
         }
     }

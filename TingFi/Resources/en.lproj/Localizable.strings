@@ -1649,6 +1649,8 @@
 "lyrics.generate.savedHint" = "Saved as custom lyrics.";
 "lyrics.generate.restoreHint" = "You can restore automatic lyrics on the lyrics search page.";
 "lyrics.generate.sourceLabel" = "Custom lyrics";
+"lyrics.generate.editingCurrent" = "Editing current lyrics";
+"lyrics.generate.regenerate" = "Regenerate from Audio";
 
 /* Action feedback (UI refresh batch 5, 2026-12-08) */
 "feedback_favorite_failed" = "Couldn't update Liked Songs";

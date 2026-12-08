@@ -1638,6 +1638,7 @@
 				Views/Player/PlayerGestureLogic.swift,
 				Views/Shared/LyricKaraokeText.swift,
 				Views/Shared/LyricsDraftSheet.swift,
+				Views/Shared/LyricsSourceBadge.swift,
 				Views/Stats/ListeningStatsHistorySection.swift,
 				Views/Stats/ListeningStatsView.swift,
 				Views/Utility/ArtworkBlurBackground.swift,

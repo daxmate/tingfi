@@ -59,10 +59,6 @@ struct LyricsSearchView: View {
                     .padding(.horizontal, DesignTokens.space20)
                     .padding(.top, DesignTokens.space8)
 
-                createLyricsRow
-                    .padding(.horizontal, DesignTokens.space20)
-                    .padding(.top, DesignTokens.space8)
-
                 if manualActive {
                     manualStatusRow
                         .padding(.horizontal, DesignTokens.space20)
@@ -229,20 +225,10 @@ struct LyricsSearchView: View {
                 .disabled(searching)
                 .opacity(searching ? 0.5 : 1)
                 .accessibilityLabel("lyrics_search_button".localized)
-            }
-        }
-    }
 
-    // MARK: - Create Lyrics Entry
-
-    /// 常驻「自制歌词」入口：搜索栏下方；有手动歌词时同样显示（它就是编辑 / 替换入口）。
-    @ViewBuilder
-    private var createLyricsRow: some View {
-        if LyricsCreateEntry.showsSearchPageEntry(hasHandler: onCreateLyrics != nil),
-           let onCreateLyrics {
-            HStack(spacing: DesignTokens.space0) {
-                LyricsCreateEntryButton(action: onCreateLyrics)
-                Spacer(minLength: DesignTokens.space0)
+                if let onCreateLyrics {
+                    LyricsSearchCreateEntryButton(action: onCreateLyrics)
+                }
             }
         }
     }
@@ -330,12 +316,7 @@ struct LyricsSearchView: View {
         } label: {
             HStack(spacing: DesignTokens.space12) {
                 // 来源标签
-                Text(candidate.source.displayName)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundColor(.white)
-                    .padding(.horizontal, DesignTokens.space8)
-                    .padding(.vertical, DesignTokens.space4)
-                    .background(sourceColor(candidate.source), in: RoundedRectangle(cornerRadius: DesignTokens.radius6))
+                LyricsSourceBadge(source: candidate.source)
 
                 VStack(alignment: .leading, spacing: DesignTokens.space4) {
                     // 候选行是渲染出来的歌曲文本（转字形只影响显示；id/source 等取歌词用字段不动）
@@ -382,13 +363,6 @@ struct LyricsSearchView: View {
         .buttonStyle(PlainButtonStyle())
         .disabled(applyingIndex != nil)
         .opacity(applyingIndex != nil && applyingIndex != index ? 0.6 : 1)
-    }
-
-    private func sourceColor(_ source: LyricsSearchCandidate.Source) -> Color {
-        switch source {
-        case .netease: return Color(red: 0.76, green: 0.05, blue: 0.05) // 网易云品牌红
-        case .lrclib: return .blue
-        }
     }
 
     // MARK: - Actions

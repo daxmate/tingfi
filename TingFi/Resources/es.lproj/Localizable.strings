@@ -1649,6 +1649,8 @@
 "lyrics.generate.savedHint" = "Guardada como letra personalizada.";
 "lyrics.generate.restoreHint" = "Puedes recuperar la letra automática en la página de búsqueda de letras.";
 "lyrics.generate.sourceLabel" = "Letra personalizada";
+"lyrics.generate.editingCurrent" = "Editando la letra actual";
+"lyrics.generate.regenerate" = "Volver a generar desde el audio";
 
 /* Action feedback (UI refresh batch 5, 2026-12-08) */
 "feedback_favorite_failed" = "No se pudieron actualizar las canciones que te gustan";

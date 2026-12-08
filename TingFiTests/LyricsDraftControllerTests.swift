@@ -63,6 +63,20 @@ struct LyricsDraftControllerTests {
         )
     }
 
+    /// 既有歌词夹具：带时间轴 / 来源（模拟网易云手动歌词）。
+    private func makeExisting() -> Lyrics {
+        Lyrics(
+            plainLyrics: "第一句\n第二句",
+            syncedLyrics: [
+                LyricsLine(timestamp: 1, text: "第一句"),
+                LyricsLine(timestamp: 4, text: "第二句"),
+            ],
+            isInstrumental: false,
+            source: .netease,
+            isGenerated: false
+        )
+    }
+
     private func makeTrack() -> Track {
         Track(
             id: nil,
@@ -164,6 +178,40 @@ struct LyricsDraftControllerTests {
         #expect(controller.phase == .editing)
         #expect(controller.text.isEmpty)
         #expect(controller.draft == nil)
+        #expect(controller.existingLyrics == nil)
         #expect(controller.errorMessage == nil)
+    }
+
+    // MARK: - 当前歌词预填
+
+    @Test("beginEditing(text:existing:)：进 editing，带文本与既有歌词")
+    func beginEditingWithExistingEntersEditing() {
+        let controller = LyricsDraftController(service: FakeGenerationService(draft: makeDraft()))
+        let existing = makeExisting()
+
+        controller.beginEditing(text: existing.plainLyrics, existing: existing)
+
+        #expect(controller.phase == .editing)
+        #expect(controller.text == existing.plainLyrics)
+        #expect(controller.existingLyrics?.source == .netease)
+        #expect(controller.draft == nil)
+        #expect(controller.errorMessage == nil)
+    }
+
+    @Test("保存未改动的既有歌词：LyricsManager 收到的歌词保留原时间轴与来源")
+    func saveUnchangedExistingKeepsTimeline() async {
+        let manager = LyricsManager(manualOverridesForTesting: [:])
+        let track = makeTrack()
+        let existing = makeExisting()
+        let controller = LyricsDraftController(service: FakeGenerationService(draft: makeDraft()))
+        controller.beginEditing(text: existing.plainLyrics, existing: existing)
+
+        let succeeded = await controller.save(using: manager, for: track)
+
+        #expect(succeeded)
+        let saved = await manager.manualLyrics(for: track)
+        #expect(saved?.syncedLyrics == existing.syncedLyrics)
+        #expect(saved?.source == .netease)
+        #expect(saved?.isGenerated == false)
     }
 }

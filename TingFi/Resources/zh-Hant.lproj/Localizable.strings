@@ -1973,6 +1973,8 @@
 "lyrics.generate.savedHint" = "已儲存為自製歌詞。";
 "lyrics.generate.restoreHint" = "可在歌詞搜尋頁恢復自動取得。";
 "lyrics.generate.sourceLabel" = "自製歌詞";
+"lyrics.generate.editingCurrent" = "正在編輯目前歌詞";
+"lyrics.generate.regenerate" = "重新從音訊產生";
 
 /* Action feedback (UI refresh batch 5, 2026-12-08) */
 "feedback_favorite_failed" = "無法更新我喜歡的音樂";

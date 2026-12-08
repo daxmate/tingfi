@@ -1649,6 +1649,8 @@
 "lyrics.generate.savedHint" = "自作歌詞として保存しました。";
 "lyrics.generate.restoreHint" = "歌詞検索ページで自動取得に戻せます。";
 "lyrics.generate.sourceLabel" = "自作歌詞";
+"lyrics.generate.editingCurrent" = "現在の歌詞を編集しています";
+"lyrics.generate.regenerate" = "音声から再生成";
 
 /* Action feedback (UI refresh batch 5, 2026-12-08) */
 "feedback_favorite_failed" = "お気に入りを更新できませんでした";

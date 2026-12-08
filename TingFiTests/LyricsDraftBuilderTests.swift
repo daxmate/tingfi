@@ -31,12 +31,109 @@ struct LyricsDraftBuilderTests {
         )
     }
 
+    /// 既有歌词夹具：带时间轴 / 逐字时间 / 翻译 / 罗马音 / 来源（模拟非自制场景）。
+    private func makeExisting(source: Lyrics.LyricsSource = .netease) -> Lyrics {
+        Lyrics(
+            plainLyrics: "第一句\n第二句\n第三句",
+            syncedLyrics: [
+                LyricsLine(
+                    timestamp: 1,
+                    text: "第一句",
+                    translation: "翻译一",
+                    roman: "romaji-1",
+                    charTimings: [LyricCharTiming(start: 1, end: 1.5)]
+                ),
+                LyricsLine(timestamp: 4, text: "第二句"),
+                LyricsLine(timestamp: 7, text: "第三句"),
+            ],
+            isInstrumental: false,
+            source: source,
+            alignedSourceTextHash: "hash",
+            isGenerated: false
+        )
+    }
+
     // MARK: - 空文本
 
     @Test("空文本 / 纯空白：返回 nil（调用方报错，不落库）")
     func emptyTextReturnsNil() {
         #expect(LyricsDraftBuilder.build(editedText: "", draft: makeDraft()) == nil)
         #expect(LyricsDraftBuilder.build(editedText: "  \n\n\t ", draft: nil) == nil)
+    }
+
+    @Test("既有歌词 + 空文本：返回 nil")
+    func emptyTextWithExistingReturnsNil() {
+        #expect(
+            LyricsDraftBuilder.build(editedText: "  \n", draft: nil, existing: makeExisting()) == nil
+        )
+    }
+
+    // MARK: - 既有歌词未改：原样保留
+
+    @Test("既有歌词未改动：原样返回，保留时间轴 / 逐字时间 / 翻译 / 来源")
+    func unchangedExistingReturnsOriginal() throws {
+        let existing = makeExisting(source: .netease)
+        let lyrics = try #require(
+            LyricsDraftBuilder.build(
+                editedText: existing.plainLyrics,
+                draft: nil,
+                existing: existing
+            )
+        )
+
+        #expect(lyrics.syncedLyrics == existing.syncedLyrics)
+        #expect(lyrics.syncedLyrics.first?.charTimings == [LyricCharTiming(start: 1, end: 1.5)])
+        #expect(lyrics.syncedLyrics.first?.translation == "翻译一")
+        #expect(lyrics.source == .netease)
+        #expect(lyrics.isGenerated == false)
+        #expect(lyrics.alignedSourceTextHash == "hash")
+    }
+
+    @Test("既有歌词只有行首尾空白差异：仍原样保留")
+    func whitespaceOnlyExistingKeepsOriginal() throws {
+        let existing = makeExisting(source: .lrclib)
+        let lyrics = try #require(
+            LyricsDraftBuilder.build(
+                editedText: "  第一句  \n第二句\n  第三句",
+                draft: nil,
+                existing: existing
+            )
+        )
+
+        #expect(lyrics.syncedLyrics == existing.syncedLyrics)
+        #expect(lyrics.source == .lrclib)
+    }
+
+    @Test("既有歌词改一行：丢弃时间轴，按新文本生成自制歌词")
+    func editedExistingDropsTimeline() throws {
+        let existing = makeExisting(source: .netease)
+        let lyrics = try #require(
+            LyricsDraftBuilder.build(
+                editedText: "第一句（改）\n第二句\n第三句",
+                draft: nil,
+                existing: existing
+            )
+        )
+
+        #expect(lyrics.syncedLyrics.isEmpty)
+        #expect(lyrics.plainLyrics == "第一句（改）\n第二句\n第三句")
+        #expect(lyrics.source == .none)
+        #expect(lyrics.isGenerated == true)
+    }
+
+    @Test("existing = nil：沿用旧逻辑（无草稿 → plain + 自制标记）")
+    func nilExistingFallsBackToLegacyBehavior() throws {
+        let lyrics = try #require(
+            LyricsDraftBuilder.build(
+                editedText: "手写第一句\n手写第二句",
+                draft: nil,
+                existing: nil
+            )
+        )
+
+        #expect(lyrics.syncedLyrics.isEmpty)
+        #expect(lyrics.source == .none)
+        #expect(lyrics.isGenerated == true)
     }
 
     // MARK: - 未改：保留时间轴
