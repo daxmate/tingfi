@@ -81,4 +81,13 @@ struct BuiltinEQPresetsTests {
     func gainsForUnknownKey() {
         #expect(BuiltinEQPresets.gains(for: "nonexistent") == nil)
     }
+
+    @Test("预设本地化名按 App 内语言解析（不得回退成 key）")
+    func localizedNameResolves() {
+        for preset in BuiltinEQPresets.all {
+            let name = preset.localizedName
+            #expect(!name.isEmpty, "预设 \(preset.key) 本地化名为空")
+            #expect(name != preset.nameKey, "预设 \(preset.key) 未解析到文案，回退成了 key")
+        }
+    }
 }
