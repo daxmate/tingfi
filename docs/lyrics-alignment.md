@@ -61,7 +61,12 @@
   macOS `<App Support>/TingFiMac/lyrics-aligned`）——**不另建目录**，对齐结果也参与局域网同步。
 - 写入内容：`Lyrics`，`plainLyrics` / `translation` / `roman` / `source` 原样保留，
   只替换 `syncedLyrics` 的 timestamp。
-- 展示优先级（`LyricsManager.getLyrics`）：手动指定 > **aligned** > 内存缓存 > 磁盘缓存 > 内嵌/网络。
+- 展示优先级（`LyricsManager.getLyrics`）：**aligned（与手动歌词同源时）** > 手动指定 > 内存缓存
+  > 磁盘缓存 > 内嵌/网络。手动歌词没有逐字时间（渲染只能整行），所以存在与其**同源**的
+  aligned 产物（`isStaleAligned` 为 false）时直接采用 aligned 的时间轴 + `charTimings`——
+  「手动歌词优先」的产品口径不变，只是时间轴以对齐结果为准；不同源则照旧作废产物、回手动歌词原文。
+- 「恢复原时间轴」仍只删 aligned 产物：删掉后 `getLyrics` 回到**手动歌词原样子**（原文 + 原时间轴），
+  没有手动歌词时回到缓存/网络歌词。
 
 ## 系统门槛
 

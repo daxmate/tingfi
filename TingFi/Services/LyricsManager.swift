@@ -49,6 +49,14 @@ actor LyricsManager {
     /// 整文件转 String 会让大文件内存翻倍——mapped Data 是懒页，堆上 String 是全量副本）
     static let scanTextHeaderBytes = 2 * 1024 * 1024
 
+    /// 测试专用：独立实例 + 预置手动歌词（不读盘、不落盘、不共享 `shared` 的状态）。
+    /// 生产一律用 `shared`。存在原因：`shared` 的 manualOverrides 无法从外部预置，
+    /// 而注入全局 `manualLyricsDirectoryOverride` 会污染并行套件（LyricsSearchTests 用同一静态槽）。
+    init(manualOverridesForTesting: [String: Lyrics]) {
+        manualOverrides = manualOverridesForTesting
+        didLoadManualOverrides = true
+    }
+
     private init() {
         Task {
             #if os(iOS)
@@ -127,21 +135,24 @@ actor LyricsManager {
             await loadManualOverridesFromDisk()
             didLoadManualOverrides = true
         }
-        // 用户手动指定歌词优先（搜索页选择，持久化；不自动更新，尊重用户选择）
-        if let manual = manualOverrides[track.stableId] {
-            AppLog.info(.general, "📝 Using manually specified lyrics for: \(track.title)")
-            return manual
-        }
+        // 手动指定歌词（搜索页选择，持久化；不自动更新，尊重用户选择）。
+        // 注意：手动歌词没有逐字时间（charTimings），渲染侧只能整行同色；
+        // 若存在与其**同源**的 aligned 产物，则优先采用 aligned 的时间轴 + charTimings
+        // ——「手动歌词优先」的产品口径不变，只是时间轴以对齐结果为准。
+        let manual = manualOverrides[track.stableId]
 
-        // aligned 歌词（时间轴自动对齐结果）优先于普通缓存/网络，低于手动指定：
+        // aligned 歌词（时间轴自动对齐结果）优先于普通缓存/网络：
         // 对齐后即使内存里还躺着旧歌词也必须换新，故放在内存缓存之前。
         // 磁盘读失败不致命（记日志后继续走原链路），不删任何既有优先级。
-        // aligned 可能对应旧歌词文本：先用「当前歌词」（磁盘缓存优先，其次内存缓存）
-        // 校验源文本指纹，过期就删除产物并继续走原链路；无可比来源时保留。
+        // 源文本校验：手动歌词存在时以它为准（aligned 就是它的对齐结果）；
+        // 否则用「当前歌词」（磁盘缓存优先，其次内存缓存）校验指纹。
+        // 过期就删除产物并继续走原链路；无可比来源时保留。
         var diskCachedForAlignedCheck: Lyrics?
         if let aligned = loadAlignedLyrics(forStableId: track.stableId) {
             var comparable: Lyrics?
-            if let disk = await loadLyricsFromDisk(trackId: track.stableId) {
+            if let manual {
+                comparable = manual
+            } else if let disk = await loadLyricsFromDisk(trackId: track.stableId) {
                 diskCachedForAlignedCheck = disk
                 comparable = disk
             } else if let memory = cache[track.stableId],
@@ -162,6 +173,13 @@ actor LyricsManager {
                 AppLog.info(.general, "📝 Using aligned lyrics for: \(track.title)")
                 return aligned
             }
+        }
+
+        // 手动歌词（无同源 aligned 产物时）：原文 + 原时间轴。
+        // 「恢复原时间轴」删除 aligned 产物后就走这里，回到手动歌词原样子。
+        if let manual {
+            AppLog.info(.general, "📝 Using manually specified lyrics for: \(track.title)")
+            return manual
         }
 
         // Check memory cache first

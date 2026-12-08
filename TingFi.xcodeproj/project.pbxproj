@@ -402,6 +402,7 @@
 		75DB61E0F1D84BD7B910AD5D /* LyricAlignmentInterludeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 738CC4D673AD4CA2BDB32DD9 /* LyricAlignmentInterludeTests.swift */; };
 		253FEF90F165449F98AE76F3 /* LyricCharTimingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81F59D3091CF4B5EA2C8731B /* LyricCharTimingTests.swift */; };
 		8BEC91F0BEDE482EA55194F5 /* LyricsCreateEntryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C823BB30C18243C38482CAA8 /* LyricsCreateEntryTests.swift */; };
+		C7589A118D724F93B670F621 /* LyricsManualAlignedPrecedenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA8C8BF26AD34DC5AA92572E /* LyricsManualAlignedPrecedenceTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -859,6 +860,7 @@
 		738CC4D673AD4CA2BDB32DD9 /* LyricAlignmentInterludeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricAlignmentInterludeTests.swift; sourceTree = "<group>"; };
 		81F59D3091CF4B5EA2C8731B /* LyricCharTimingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricCharTimingTests.swift; sourceTree = "<group>"; };
 		C823BB30C18243C38482CAA8 /* LyricsCreateEntryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricsCreateEntryTests.swift; sourceTree = "<group>"; };
+		FA8C8BF26AD34DC5AA92572E /* LyricsManualAlignedPrecedenceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricsManualAlignedPrecedenceTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2165,6 +2167,7 @@
 				738CC4D673AD4CA2BDB32DD9 /* LyricAlignmentInterludeTests.swift */,
 				81F59D3091CF4B5EA2C8731B /* LyricCharTimingTests.swift */,
 				C823BB30C18243C38482CAA8 /* LyricsCreateEntryTests.swift */,
+				FA8C8BF26AD34DC5AA92572E /* LyricsManualAlignedPrecedenceTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2907,6 +2910,7 @@
 				75DB61E0F1D84BD7B910AD5D /* LyricAlignmentInterludeTests.swift in Sources */,
 				253FEF90F165449F98AE76F3 /* LyricCharTimingTests.swift in Sources */,
 				8BEC91F0BEDE482EA55194F5 /* LyricsCreateEntryTests.swift in Sources */,
+				C7589A118D724F93B670F621 /* LyricsManualAlignedPrecedenceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
