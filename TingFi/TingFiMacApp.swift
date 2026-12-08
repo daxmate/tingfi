@@ -360,6 +360,18 @@ struct TingFiMacApp: App {
             .environment(MacLyricsResendFactsStore.shared)
             .environment(MacUpdateController.shared)
         }
+        // 菜单栏常驻控件（D1，2026-12-08）：当前曲目 + 播放/暂停 + 上一首/下一首。
+        // 独立场景不继承主窗环境（同 Settings）→ 引擎与 Locale 在此显式装配，
+        // 面板视图只读 @Environment，不直连单例（守视图单例棘轮）。
+        // 图标用 SF Symbol，模板渲染随菜单栏明暗自动反色。
+        MenuBarExtra {
+            MacMenuBarNowPlayingView()
+                .environment(PlayerEngine.shared)
+                .environment(\.locale, AppLanguage.locale(forStoredCode: appLanguageRaw))
+        } label: {
+            Image(systemName: "music.note")
+        }
+        .menuBarExtraStyle(.window)
         // search anything（C 组②）：⌘K 唤起全屏搜索层（web SearchAnything 快捷键同键）
         .commands {
             // 文件菜单 v1（2026-11-30）：单主窗架构下多开主窗没有意义 → 整组替换默认项。
