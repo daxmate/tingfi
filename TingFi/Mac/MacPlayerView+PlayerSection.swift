@@ -423,8 +423,6 @@ struct MacABLoopTicks: View {
     private static let activeLineWidth: CGFloat = DesignTokens.space4
     /// 竖线高度：band 20 − 字母行高 ~11 − 间隔 2 = 7，底边贴 band 下沿（紧邻滑块）
     private static let lineHeight: CGFloat = 7
-    /// 区间填充上下共留的余量（顶边给字母让位、底边不盖住刻度根部）
-    private static let fillInset: CGFloat = DesignTokens.space2
     /// 拖动中的轻微放大倍率
     private static let dragScale: CGFloat = 1.1
     /// 拖动起落/放大回收的短动画（计算属性，避免持有非 Sendable 的静态共享值）
@@ -439,14 +437,14 @@ struct MacABLoopTicks: View {
                 if isLooping, let bTime, bTime > aTime {
                     let startX = x(for: aTime, width: width)
                     let endX = x(for: bTime, width: width)
-                    // 圆角胶囊而非直角块：与刻度同族造型；高度 = band − 2×fillInset，
-                    // 底边贴 band 下沿（与刻度根部、滑块基线一致），顶部留 4pt 余量；
-                    // 用 Capsule 后短区间的两端也不会被削成硬直角。
+                    // 圆角胶囊而非直角块：与两根刻度同一基线、同一高度（lineHeight），
+                    // A/B 圆头刻度 + 中间同高圆角横条连成一段；字母整块浮在填充上方，
+                    // 不会有水平边缘横切文字。用 Capsule 后短区间两端也不会被削成硬直角。
                     Capsule()
                         .fill(appAccentColor.opacity(0.18))
                         .frame(
                             width: max(endX - startX, DesignTokens.space0),
-                            height: max(height - Self.fillInset * 2, DesignTokens.space0)
+                            height: Self.lineHeight
                         )
                         .offset(x: startX)
                         .allowsHitTesting(false)
@@ -494,6 +492,8 @@ struct MacABLoopTicks: View {
                 .foregroundStyle(isEmphasized ? appAccentColor : Color.secondary)
                 .fixedSize()
                 .offset(y: -(Self.lineHeight + DesignTokens.space2))
+                // 纯装饰：A/B 语义已由外层 accessibilityLabel 表达
+                .accessibilityHidden(true)
         }
         .frame(width: hitWidth, height: height, alignment: .bottom)
         .animation(Self.dragAnimation, value: isActive)
