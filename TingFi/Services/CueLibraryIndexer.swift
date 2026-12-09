@@ -52,6 +52,19 @@ struct CueLibraryIndexer {
                 albumArtist: albumArtistName,
                 candidateArtistIds: albumArtist.id.map { [$0] } ?? []
             )
+            // 专辑艺人必须落进 album_artist_link：孤儿清理（cleanupOrphanedLibraryEntries）
+            // 只认 track.artist_id / track_artist / album_artist_link 三处引用。
+            // cue 里专辑 PERFORMER 常常和每首曲目 PERFORMER 不同（「群星专辑」），
+            // 只挂 album.artist_id 的艺人会被当孤儿删掉，album.artist_id 的
+            // ON DELETE CASCADE 随即删掉整张专辑，虚拟曲目的 album_id 被 SET NULL ——
+            // 专辑页就再也找不到这张 cue 专辑了。普通扫描路径同样会写这张表
+            // （LibraryIndexer.saveParsedFile → setAlbumArtists）。
+            if let albumId = album.id {
+                try databaseManager.setAlbumArtists(
+                    albumId: albumId,
+                    artistIds: [albumArtist.id].compactMap { $0 }
+                )
+            }
         } catch {
             AppLog.error(.general, "❌ CUE: 专辑/艺人入库失败（\(scan.cueURL.lastPathComponent)）：\(error)")
             return result

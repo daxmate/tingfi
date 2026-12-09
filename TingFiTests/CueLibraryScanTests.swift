@@ -39,6 +39,22 @@ struct CueLibraryScanTests {
         INDEX 01 01:30:00
     """
 
+    /// 专辑级 PERFORMER 与每首曲目的 PERFORMER 不同（真机 cue 就是这样）：
+    /// 专辑艺人没有任何曲目引用它，只有 album.artist_id / album_artist_link 撑着。
+    private static let variousArtistCue = """
+    PERFORMER "Various Album Artist"
+    TITLE "Cue Album"
+    FILE "album.flac" WAVE
+      TRACK 01 AUDIO
+        TITLE "One"
+        PERFORMER "Performer A"
+        INDEX 01 00:00:00
+      TRACK 02 AUDIO
+        TITLE "Two"
+        PERFORMER "Performer B"
+        INDEX 01 01:30:00
+    """
+
     // MARK: - 计划
 
     @Test("cue + 整轨：整轨进排除集；无 cue 的 ape 照旧入库")
@@ -190,6 +206,43 @@ struct CueLibraryScanTests {
         let remaining = try manager.getAllTracks()
         #expect(remaining.count == 1)
         #expect(remaining[0].trackNo == 1)
+    }
+
+    @Test("写库：cue 专辑落到 album 表，虚拟曲目的 album_id / artist_id 均指向该专辑")
+    func indexCreatesAlbumRows() async throws {
+        let directory = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let audioURL = directory.appendingPathComponent("album.flac")
+        try Data().write(to: audioURL)
+        let cueURL = directory.appendingPathComponent("album.cue")
+        try Data(Self.variousArtistCue.utf8).write(to: cueURL)
+
+        let sheet = try CueSheetParser.parse(Self.variousArtistCue)
+        let scan = CueScanSheet(
+            cueURL: cueURL,
+            sheet: sheet,
+            tracks: sheet.tracks.map { ResolvedCueTrack(entry: $0, fileURL: audioURL) }
+        )
+        let manager = try makeDatabase()
+        let indexer = CueLibraryIndexer(databaseManager: manager)
+
+        _ = await indexer.index(scan)
+
+        // 真机上的顺序：写库之后，扫描收尾 / 下次启动都会跑孤儿清理
+        // （LibraryIndexer.postPendingLibraryRefresh / DatabaseManager 启动迁移）。
+        try manager.cleanupOrphanedLibraryEntries()
+
+        let albums = try manager.getAllAlbums()
+        let cueAlbum = try #require(albums.first { $0.title == "Cue Album" })
+        let albumId = try #require(cueAlbum.id)
+        #expect(cueAlbum.artistId != nil)
+
+        let saved = try manager.getAllTracks()
+        #expect(saved.count == 2)
+        for track in saved {
+            #expect(track.albumId == albumId)
+            #expect(track.artistId != nil)
+        }
     }
 
     @Test("cue 文件被删：deleteCueTracks 清掉整份展开行")
