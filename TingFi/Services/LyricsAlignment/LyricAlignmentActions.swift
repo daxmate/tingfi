@@ -73,8 +73,12 @@ enum LyricAlignmentActions {
 
     /// 回库取权威 Track：窗口列（startOffset / endOffset）丢失会让 ASR 去转整张专辑
     /// （真机 2026-12-09：日志没有「🎯 对齐窗口」）。取不到就沿用入参，交给 Service 兜底告警。
-    private static func authoritativeTrack(for track: Track) -> Track {
-        guard let fresh = try? LibraryReads.track(stableId: track.stableId) else { return track }
+    /// fetch 可注入（单测不碰数据库），生产默认按 stableId 回库读。
+    static func authoritativeTrack(
+        for track: Track,
+        fetch: (String) -> Track? = { try? LibraryReads.track(stableId: $0) }
+    ) -> Track {
+        guard let fresh = fetch(track.stableId) else { return track }
         if fresh.startOffset != track.startOffset || fresh.endOffset != track.endOffset {
             AppLog.warn(
                 .general,
