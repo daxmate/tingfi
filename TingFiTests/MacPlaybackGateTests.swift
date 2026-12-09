@@ -461,3 +461,130 @@ struct MacPlaybackGateResumeTimelineTests {
         #expect(timeline.playbackTime == 0)
     }
 }
+
+// MARK: - 段完成回调的早退原因（2026-12-09 假播放排查）
+
+struct MacSegmentFinishDecisionTests {
+    @Test("全部门禁通过：进入曲终处理")
+    func allGatesPass() {
+        let decision = MacPlaybackGate.segmentFinishDecision(
+            crossfadeIdle: true, deckIsActive: true, generationMatches: true,
+            isPlaying: true, completionTrackId: "t1", currentTrackId: "t1")
+        #expect(decision == .handle)
+    }
+
+    @Test("淡化中：忽略出曲段的完成回调")
+    func crossfadeBusy() {
+        #expect(MacPlaybackGate.segmentFinishDecision(
+            crossfadeIdle: false, deckIsActive: true, generationMatches: true,
+            isPlaying: true, completionTrackId: "t1", currentTrackId: "t1") == .crossfadeBusy)
+    }
+
+    @Test("非出声 deck：忽略")
+    func inactiveDeck() {
+        #expect(MacPlaybackGate.segmentFinishDecision(
+            crossfadeIdle: true, deckIsActive: false, generationMatches: true,
+            isPlaying: true, completionTrackId: "t1", currentTrackId: "t1") == .inactiveDeck)
+    }
+
+    @Test("旧调度代：忽略（seek / 重排前的陈旧回调）")
+    func staleGeneration() {
+        #expect(MacPlaybackGate.segmentFinishDecision(
+            crossfadeIdle: true, deckIsActive: true, generationMatches: false,
+            isPlaying: true, completionTrackId: "t1", currentTrackId: "t1") == .staleGeneration)
+    }
+
+    @Test("已不在播放：忽略")
+    func notPlaying() {
+        #expect(MacPlaybackGate.segmentFinishDecision(
+            crossfadeIdle: true, deckIsActive: true, generationMatches: true,
+            isPlaying: false, completionTrackId: "t1", currentTrackId: "t1") == .notPlaying)
+    }
+
+    @Test("回调属于别的曲目：忽略")
+    func trackChanged() {
+        #expect(MacPlaybackGate.segmentFinishDecision(
+            crossfadeIdle: true, deckIsActive: true, generationMatches: true,
+            isPlaying: true, completionTrackId: "old", currentTrackId: "new") == .trackChanged)
+    }
+
+    @Test("nil 曲目 id 兼容（老回调不带 id）：放行")
+    func nilTrackIdTolerated() {
+        #expect(MacPlaybackGate.segmentFinishDecision(
+            crossfadeIdle: true, deckIsActive: true, generationMatches: true,
+            isPlaying: true, completionTrackId: nil, currentTrackId: "new") == .handle)
+    }
+
+    @Test("判定顺序：淡化优先于调度代（现场日志按此归因）")
+    func priorityOrder() {
+        #expect(MacPlaybackGate.segmentFinishDecision(
+            crossfadeIdle: false, deckIsActive: false, generationMatches: false,
+            isPlaying: false, completionTrackId: nil, currentTrackId: nil) == .crossfadeBusy)
+    }
+}
+
+// MARK: - 起播推进校验（假播放兜底）
+
+struct MacPlaybackProgressTests {
+    private func probe(
+        engine: Bool = true, attached: Bool = true, playing: Bool = true,
+        render: Bool = true, sample: Int64? = 1_000
+    ) -> MacPlaybackGate.PlaybackProbe {
+        MacPlaybackGate.PlaybackProbe(
+            engineRunning: engine, nodeAttached: attached, nodePlaying: playing,
+            hasRenderTime: render, sampleTime: sample)
+    }
+
+    @Test("sampleTime 前进 = 真的在播")
+    func advancing() {
+        #expect(MacPlaybackGate.progressVerdict(baseline: probe(sample: 1_000), later: probe(sample: 40_000)) == .advancing)
+    }
+
+    @Test("sampleTime 不动 = 假播放")
+    func frozen() {
+        #expect(MacPlaybackGate.progressVerdict(baseline: probe(sample: 1_000), later: probe(sample: 1_000)) == .stalled)
+    }
+
+    @Test("引擎已停 = 假播放（即使 isPlaying 仍为 true）")
+    func engineStopped() {
+        #expect(MacPlaybackGate.progressVerdict(baseline: probe(), later: probe(engine: false, sample: 9_000)) == .stalled)
+    }
+
+    @Test("节点没在播 = 假播放")
+    func nodeNotPlaying() {
+        #expect(MacPlaybackGate.progressVerdict(baseline: probe(), later: probe(playing: false, sample: 9_000)) == .stalled)
+    }
+
+    @Test("读不到 playerTime = 假播放")
+    func noPlayerTime() {
+        #expect(MacPlaybackGate.progressVerdict(baseline: probe(), later: probe(sample: nil)) == .stalled)
+    }
+
+    @Test("基线读不到但复查有正数：判为推进（起播瞬间 race）")
+    func baselineMissingButLaterPositive() {
+        #expect(MacPlaybackGate.progressVerdict(baseline: probe(sample: nil), later: probe(sample: 5_000)) == .advancing)
+    }
+
+    @Test("基线读不到且复查为 0：仍判卡住")
+    func baselineMissingAndZero() {
+        #expect(MacPlaybackGate.progressVerdict(baseline: probe(sample: nil), later: probe(sample: 0)) == .stalled)
+    }
+
+    @Test("首次卡住先重建，重建后再卡住才回退停止态")
+    func escalation() {
+        #expect(MacPlaybackGate.startVerificationAction(verdict: .advancing, recoveryAttempted: false) == .keepPlaying)
+        #expect(MacPlaybackGate.startVerificationAction(verdict: .stalled, recoveryAttempted: false) == .rebuild)
+        #expect(MacPlaybackGate.startVerificationAction(verdict: .stalled, recoveryAttempted: true) == .failToStopped)
+        #expect(MacPlaybackGate.startVerificationAction(verdict: .advancing, recoveryAttempted: true) == .keepPlaying)
+    }
+
+    @Test("nil 原因逐条可辨（现场日志据此定位）")
+    func blockers() {
+        #expect(MacPlaybackGate.sampleTimeBlocker(probe()) == nil)
+        #expect(MacPlaybackGate.sampleTimeBlocker(probe(engine: false)) == "engine-not-running")
+        #expect(MacPlaybackGate.sampleTimeBlocker(probe(attached: false)) == "node-not-attached")
+        #expect(MacPlaybackGate.sampleTimeBlocker(probe(playing: false)) == "node-not-playing")
+        #expect(MacPlaybackGate.sampleTimeBlocker(probe(render: false)) == "no-render-time")
+        #expect(MacPlaybackGate.sampleTimeBlocker(probe(sample: nil)) == "no-player-time")
+    }
+}

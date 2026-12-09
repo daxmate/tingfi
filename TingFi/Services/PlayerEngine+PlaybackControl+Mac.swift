@@ -330,6 +330,10 @@
             // 起播后武装自动交叉淡化（macOS 无预载链，武装时就地解析下一首）。
             armCrossfadeIfPossible()
             AppLog.info(.general, "✅ macOS playback started: \(currentTrack?.title ?? "")")
+            let recoveryAttempted = macPlaybackRecoveryAttempted
+            macPlaybackRecoveryAttempted = false
+            ensureMacEngineConfigurationObserver()
+            armMacStartVerification(recoveryAttempted: recoveryAttempted)
         }
 
         func pause(fromControlCenter: Bool = false) {

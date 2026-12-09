@@ -222,9 +222,9 @@ class PlayerEngine: NSObject {
     @ObservationIgnored var nodeTimelineStartSampleTime: AVAudioFramePosition = 0
     @ObservationIgnored var nextTimelineStartSampleTime: AVAudioFramePosition?
     @ObservationIgnored var engineConfigurationRecoveryTask: Task<Void, Never>?
-    // NotificationCenter may invoke audio callbacks on Core Audio's private
-    // queues. Keep block-observer tokens so every callback can explicitly hop
-    // to MainActor before it touches player state.
+    /// macOS 起播推进校验（假播放兜底，见 +MacPlaybackHealth）+ 本次起播是否自愈重建。
+    @ObservationIgnored var macStartVerificationTask: Task<Void, Never>?
+    @ObservationIgnored var macPlaybackRecoveryAttempted = false
     @ObservationIgnored nonisolated(unsafe) var notificationObservers: [NSObjectProtocol] = []
 
     // SFBAudioEngine integration

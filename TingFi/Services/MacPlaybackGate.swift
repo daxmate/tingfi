@@ -74,11 +74,15 @@ enum MacPlaybackGate {
         completionTrackId: String?,
         currentTrackId: String?
     ) -> Bool {
-        guard generation == scheduleGeneration, isPlaying else { return false }
-        if let completionTrackId, completionTrackId != currentTrackId {
-            return false
-        }
-        return true
+        // 判定实现只有 `segmentFinishDecision` 一份（这里只是 legacy 布尔入口）。
+        segmentFinishDecision(
+            crossfadeIdle: true,
+            deckIsActive: true,
+            generationMatches: generation == scheduleGeneration,
+            isPlaying: isPlaying,
+            completionTrackId: completionTrackId,
+            currentTrackId: currentTrackId
+        ) == .handle
     }
 
     /// 段完成回调是否真的播到了本曲终点（只对 CUE 虚拟曲目启用）。
@@ -97,6 +101,98 @@ enum MacPlaybackGate {
     ) -> Bool {
         guard duration > 0 else { return true }
         return playbackTime >= duration - tolerance
+    }
+
+    // MARK: - 段完成回调的早退原因（2026-12-09 假播放排查）
+
+    /// 段完成回调被哪道门禁拦下（`.handle` = 应进入曲终处理）。
+    ///
+    /// 背景（2026-12-09 真机 P0）：用户看到「按钮已是暂停态、进度条恒为 0、没有声音」，
+    /// 日志只有 `✅ macOS playback started`，之后既无 segment finished 也无错误。
+    /// 原先三处早退都没有日志，任何一处吞掉 completion 都会表现为「永远停在起点」，
+    /// 与「压根没排上段」无法区分。判定上收成可枚举原因，回调只按原因打一行日志。
+    enum SegmentFinishDecision: Equatable {
+        case handle
+        case crossfadeBusy
+        case inactiveDeck
+        case staleGeneration
+        case notPlaying
+        case trackChanged
+    }
+
+    static func segmentFinishDecision( // swiftlint:disable:this function_parameter_count
+        crossfadeIdle: Bool,
+        deckIsActive: Bool,
+        generationMatches: Bool,
+        isPlaying: Bool,
+        completionTrackId: String?,
+        currentTrackId: String?
+    ) -> SegmentFinishDecision {
+        guard crossfadeIdle else { return .crossfadeBusy }
+        guard deckIsActive else { return .inactiveDeck }
+        guard generationMatches else { return .staleGeneration }
+        guard isPlaying else { return .notPlaying }
+        if let completionTrackId, completionTrackId != currentTrackId {
+            return .trackChanged
+        }
+        return .handle
+    }
+
+    // MARK: - 起播推进校验（假播放兜底，2026-12-09）
+
+    /// 一次播放探针：engine / 节点 / 时钟三处的可观测事实（唯一采集结构）。
+    struct PlaybackProbe: Equatable {
+        let engineRunning: Bool
+        let nodeAttached: Bool
+        let nodePlaying: Bool
+        let hasRenderTime: Bool
+        let sampleTime: Int64?
+    }
+
+    /// `currentNodeSampleTime()` 为 nil 的**唯一**原因（nil = 有采样时间）。
+    /// 与 `PlayerEngine.currentNodeSampleTime()` 的 guard 链逐条对应，顺序即判定顺序。
+    static func sampleTimeBlocker(_ probe: PlaybackProbe) -> String? {
+        if !probe.engineRunning { return "engine-not-running" }
+        if !probe.nodeAttached { return "node-not-attached" }
+        if !probe.nodePlaying { return "node-not-playing" }
+        if !probe.hasRenderTime { return "no-render-time" }
+        if probe.sampleTime == nil { return "no-player-time" }
+        return nil
+    }
+
+    /// 两次采样之间 node 是否真的在推进。
+    enum PlaybackProgressVerdict: Equatable {
+        case advancing
+        case stalled
+    }
+
+    static func progressVerdict(baseline: PlaybackProbe, later: PlaybackProbe) -> PlaybackProgressVerdict {
+        // 任何一项不满足都说明「渲染链断了」——即使 isPlaying 仍为 true 也是假播放。
+        guard sampleTimeBlocker(later) == nil, let laterTime = later.sampleTime else {
+            return .stalled
+        }
+        guard let baseTime = baseline.sampleTime else {
+            // 基线本来就读不到：只要求之后读到正数（起播 300ms 后早该 > 0）。
+            return laterTime > 0 ? .advancing : .stalled
+        }
+        return laterTime > baseTime ? .advancing : .stalled
+    }
+
+    /// 校验结论 → 动作：不推进先重建一次，重建后仍不推进才回退停止态。
+    enum StartVerificationAction: Equatable {
+        case keepPlaying
+        case rebuild
+        case failToStopped
+    }
+
+    static func startVerificationAction(
+        verdict: PlaybackProgressVerdict,
+        recoveryAttempted: Bool
+    ) -> StartVerificationAction {
+        switch verdict {
+        case .advancing: return .keepPlaying
+        case .stalled: return recoveryAttempted ? .failToStopped : .rebuild
+        }
     }
 
     /// play() 的起始位置决策：把「曲终 / seek 到末尾后残留的位置」规整为可播放起点。

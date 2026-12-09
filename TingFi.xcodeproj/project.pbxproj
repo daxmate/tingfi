@@ -1167,6 +1167,7 @@
 				"Mac/MacTrackListView+Filter.swift",
 				Mac/MacTrackTableRow.swift,
 				Mac/MacWindowVisibility.swift,
+				"Mac/PlayerEngine+MacPlaybackHealth.swift",
 				Mac/Update/SparkleUpdater.swift,
 				Models/TimeABLoop.swift,
 				Models/TrackFiltering.swift,
