@@ -221,6 +221,15 @@ struct DeleteSettings: Codable {
     /// （文件保留在磁盘，勾回重扫即恢复——web 版扫描缓存语义对齐）。
     var audioExtensions: [String] = LibraryAudioFormats.defaultEnabled
     var showSleepTimerButton: Bool = false
+
+    // MARK: - 播放工具栏折叠容器（macOS，2026-12-09 用户拍板）
+
+    /// 「显示片段循环（A-B）」：默认关；打开后工具排最后一组出现 A/B 打点 + 循环开关。
+    var showABLoopControls: Bool = false
+    /// 收起时固定显示（transport 行右侧，箭头左边）：收藏 / 队列 / 音量，默认全关。
+    var pinFavoriteWhenCollapsed: Bool = false
+    var pinQueueWhenCollapsed: Bool = false
+    var pinVolumeWhenCollapsed: Bool = false
     /// 在线下载音质等级（standard/exhigh/lossless/hires，web download.defaultQuality 对齐；
     /// 默认 exhigh=320k）。在线搜索下载用，见 NeteaseOnlineLogic。
     var onlineDownloadQuality: String = NeteaseOnlineLogic.defaultLevel
@@ -384,6 +393,11 @@ struct DeleteSettings: Codable {
         let storedExts = try container.decodeIfPresent([String].self, forKey: .audioExtensions) ?? []
         audioExtensions = storedExts.isEmpty ? LibraryAudioFormats.defaultEnabled : storedExts
         showSleepTimerButton = try container.decodeIfPresent(Bool.self, forKey: .showSleepTimerButton) ?? false
+        // 播放工具栏折叠容器：旧设置文件无 key → 全关（decode 兜底，绝不解码失败）
+        showABLoopControls = try container.decodeIfPresent(Bool.self, forKey: .showABLoopControls) ?? false
+        pinFavoriteWhenCollapsed = try container.decodeIfPresent(Bool.self, forKey: .pinFavoriteWhenCollapsed) ?? false
+        pinQueueWhenCollapsed = try container.decodeIfPresent(Bool.self, forKey: .pinQueueWhenCollapsed) ?? false
+        pinVolumeWhenCollapsed = try container.decodeIfPresent(Bool.self, forKey: .pinVolumeWhenCollapsed) ?? false
         onlineDownloadQuality = try container.decodeIfPresent(String.self, forKey: .onlineDownloadQuality)
             ?? NeteaseOnlineLogic.defaultLevel
         onlineDownloadDirectory = try container.decodeIfPresent(String.self, forKey: .onlineDownloadDirectory) ?? ""

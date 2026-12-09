@@ -174,6 +174,34 @@ enum MacSettingsCatalog {
         aliases: ["频谱", "可视化", "播放页频谱", "spectrum", "visualizer"]
     )
 
+    static let playbackToolbarABLoop = Item(
+        id: "settings.playback.toolbarABLoop",
+        category: .playback,
+        titleKey: "player_toolbar_show_ab_loop",
+        aliases: ["片段循环", "A-B", "AB", "循环", "ab loop", "loop", "片段"]
+    )
+
+    static let playbackToolbarPinFavorite = Item(
+        id: "settings.playback.toolbarPinFavorite",
+        category: .playback,
+        titleKey: "player_toolbar_pin_favorite",
+        aliases: ["固定显示", "收藏", "红心", "工具栏", "pin", "favorite", "heart"]
+    )
+
+    static let playbackToolbarPinQueue = Item(
+        id: "settings.playback.toolbarPinQueue",
+        category: .playback,
+        titleKey: "player_toolbar_pin_queue",
+        aliases: ["固定显示", "队列", "播放队列", "工具栏", "pin", "queue"]
+    )
+
+    static let playbackToolbarPinVolume = Item(
+        id: "settings.playback.toolbarPinVolume",
+        category: .playback,
+        titleKey: "player_toolbar_pin_volume",
+        aliases: ["固定显示", "音量", "音量滑杆", "工具栏", "pin", "volume"]
+    )
+
     static let lyricsFontSize = Item(
         id: "settings.lyrics.fontSize",
         category: .lyrics,
@@ -483,6 +511,10 @@ enum MacSettingsCatalog {
         playbackSampleRateMatching,
         playbackCrossfade,
         playbackCrossfadeDuration,
+        playbackToolbarABLoop,
+        playbackToolbarPinFavorite,
+        playbackToolbarPinQueue,
+        playbackToolbarPinVolume,
         lyricsFontSize,
         lyricsShowTranslation,
         lyricsShowRoman,

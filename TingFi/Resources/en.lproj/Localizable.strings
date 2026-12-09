@@ -1679,3 +1679,25 @@
 "sort_preset_empty" = "No saved sorts yet";
 "sort_preset_delete" = "Delete Sort";
 "sort_preset_save_hint" = "Sorts are stored on this device; rename or delete them in Manage Sorts.";
+
+/* 播放工具栏折叠容器 / A-B 片段循环（2026-12-09） */
+"player_toolbar_section" = "Playback Toolbar";
+"player_toolbar_show_ab_loop" = "Show A-B Loop";
+"player_toolbar_pin_favorite" = "Keep Favorite Visible When Collapsed";
+"player_toolbar_pin_queue" = "Keep Queue Visible When Collapsed";
+"player_toolbar_pin_volume" = "Keep Volume Visible When Collapsed";
+"player_toolbar_footer" = "Pinned items stay next to the playback buttons while the toolbar is collapsed.";
+"player_toolbar_expand" = "Expand Toolbar";
+"player_toolbar_collapse" = "Collapse Toolbar";
+"ab_loop_title" = "A-B Loop";
+"ab_loop_set_a" = "Set A";
+"ab_loop_set_b" = "Set B";
+"ab_loop_clear" = "Clear";
+"ab_loop_no_range" = "No range";
+"ab_loop_range_format" = "%@ – %@";
+"ab_loop_range_pending_b_format" = "%@ – no B";
+"ab_loop_interval_help" = "Current loop range (A – B)";
+"ab_loop_toggle_help" = "Turn the A-B loop on or off";
+"ab_loop_invalid_b_hint" = "B must come after A";
+"ab_loop_badge" = "A-B";
+"ab_loop_badge_help" = "A-B loop is running";

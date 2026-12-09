@@ -1683,3 +1683,25 @@
 "sort_preset_empty" = "还没有保存的排序方案";
 "sort_preset_delete" = "删除方案";
 "sort_preset_save_hint" = "方案保存在本机，可在「管理方案」中改名或删除。";
+
+/* 播放工具栏折叠容器 / A-B 片段循环（2026-12-09） */
+"player_toolbar_section" = "播放工具栏";
+"player_toolbar_show_ab_loop" = "显示片段循环（A-B）";
+"player_toolbar_pin_favorite" = "收起时固定显示：收藏";
+"player_toolbar_pin_queue" = "收起时固定显示：队列";
+"player_toolbar_pin_volume" = "收起时固定显示：音量";
+"player_toolbar_footer" = "固定在收起态的项会留在播放按钮右侧；展开时不重复显示。";
+"player_toolbar_expand" = "展开工具栏";
+"player_toolbar_collapse" = "收起工具栏";
+"ab_loop_title" = "片段循环";
+"ab_loop_set_a" = "设 A";
+"ab_loop_set_b" = "设 B";
+"ab_loop_clear" = "清除";
+"ab_loop_no_range" = "未设区间";
+"ab_loop_range_format" = "%@ – %@";
+"ab_loop_range_pending_b_format" = "%@ – 未设 B";
+"ab_loop_interval_help" = "当前循环区间（A – B）";
+"ab_loop_toggle_help" = "开启 / 关闭片段循环";
+"ab_loop_invalid_b_hint" = "B 点必须在 A 点之后";
+"ab_loop_badge" = "A-B";
+"ab_loop_badge_help" = "片段循环运行中";

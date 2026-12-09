@@ -107,141 +107,75 @@ extension MacPlayerView {
             .frame(maxWidth: 420)
 
             // Controls：窄面板自动降档（2026-11-17 用户报缩窗后播放元素被裁出可视区）
-            HStack(spacing: transportControlsSpacing) {
-                Button(action: onPrevious) {
-                    Image(systemName: "backward.fill")
-                        .font(.system(size: DesignTokens.font22))
-                }
-                .buttonStyle(.plain)
-                // 占位态：队列没恢复时没有上一首可切（有队列则照常）
-                .disabled(displayTrack == nil || (isIdlePlaceholder && player.playbackQueue.isEmpty))
-
-                Button(action: handlePlayPause) {
-                    Image(systemName: isPlaying ? "pause.circle.fill" : "play.circle.fill")
-                        .font(.system(size: DesignTokens.font44))
-                }
-                .buttonStyle(.plain)
-                // 占位态可点：点了才真正加载音频并续播这首「上次播放」
-                .disabled(displayTrack == nil)
-
-                Button(action: onNext) {
-                    Image(systemName: "forward.fill")
-                        .font(.system(size: DesignTokens.font22))
-                }
-                .buttonStyle(.plain)
-                .disabled(displayTrack == nil || (isIdlePlaceholder && player.playbackQueue.isEmpty))
-
-                Divider().frame(height: 24)
-
-                // 播放顺序四态：顺序 → 随机 → 循环列表 → 单曲循环
-                // （shuffle 分支必须走 toggleShuffle()：保存/恢复 originalQueue，测试锁定）
-                Button {
-                    player.cyclePlaybackOrderMode()
-                } label: {
-                    Image(systemName: playOrderIcon)
-                        .font(.system(size: DesignTokens.font16))
-                }
-                .buttonStyle(.plain)
-                .foregroundColor(isPlayOrderActive ? appAccentColor : .secondary)
-                .help(playOrderTitle)
-
-                Divider().frame(height: 24)
-
-                // App 级音量（音量数学在 PlayerVolumeModel，见 PlayerEngine+Volume+Mac）
-                MacVolumeControl(sliderMaxWidth: volumeSliderMaxWidth)
-
-                // 当前曲目收藏（红心）
-                Button {
-                    guard let track = displayTrack else { return }
-                    do {
-                        try appCoordinator.toggleFavorite(trackStableId: track.stableId)
-                    } catch {
-                        AppLog.error(.ui, "❌ MacPlayerView toggleFavorite failed: \(error)")
-                        MacM3UActions.showAlert(
-                            style: .warning,
-                            title: "feedback_favorite_failed".localized,
-                            message: error.localizedDescription
-                        )
+            //
+            // 2026-12-09 折叠容器（用户拍板，只改 macOS）：
+            //   · 主 transport 留在原位（ZStack 居中，视觉与改动前一致）；
+            //   · 右侧工具排整体搬到下一行的 MacPlayerToolbarDrawer，默认收起；
+            //   · 收起态本行右侧只留「按设置固定显示的控件 + A-B 徽标 + 展开箭头」。
+            ZStack {
+                HStack(spacing: transportControlsSpacing) {
+                    Button(action: onPrevious) {
+                        Image(systemName: "backward.fill")
+                            .font(.system(size: DesignTokens.font22))
                     }
-                } label: {
-                    Image(systemName: currentTrackIsFavorite ? "heart.fill" : "heart")
-                        .font(.system(size: DesignTokens.font16))
+                    .buttonStyle(.plain)
+                    // 占位态：队列没恢复时没有上一首可切（有队列则照常）
+                    .disabled(displayTrack == nil || (isIdlePlaceholder && player.playbackQueue.isEmpty))
+
+                    Button(action: handlePlayPause) {
+                        Image(systemName: isPlaying ? "pause.circle.fill" : "play.circle.fill")
+                            .font(.system(size: DesignTokens.font44))
+                    }
+                    .buttonStyle(.plain)
+                    // 占位态可点：点了才真正加载音频并续播这首「上次播放」
+                    .disabled(displayTrack == nil)
+
+                    Button(action: onNext) {
+                        Image(systemName: "forward.fill")
+                            .font(.system(size: DesignTokens.font22))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(displayTrack == nil || (isIdlePlaceholder && player.playbackQueue.isEmpty))
                 }
-                .buttonStyle(.plain)
-                .foregroundColor(currentTrackIsFavorite ? .pink : .secondary)
-                .disabled(displayTrack == nil)
-                .help(currentTrackIsFavorite ? "remove_from_liked_songs".localized : "add_to_liked_songs".localized)
 
-                // 睡眠定时器（A5）：15/30/45/60/90 分钟与「播完当前曲停」；
-                // 状态与倒计时唯一事实源 = AppCoordinator.sleepTimer（双端共用）。
-                // 默认隐藏（对齐 iOS showSleepTimerButton=false），设置页可开启。
-                if showSleepTimerButton {
-                    Menu {
-                        Button(Localized.sleepTimer15Minutes) { sleepTimer.start(minutes: 15) }
-                        Button(Localized.sleepTimer30Minutes) { sleepTimer.start(minutes: 30) }
-                        Button(Localized.sleepTimer45Minutes) { sleepTimer.start(minutes: 45) }
-                        Button(Localized.sleepTimer60Minutes) { sleepTimer.start(minutes: 60) }
-                        // 新睡眠定时键直取 .localized：LocalizationHelper 已到结构预算上限（599/600 行）。
-                        Button("sleep_timer_90_minutes".localized) { sleepTimer.start(minutes: 90) }
+                // 右侧常驻：收起态固定项（箭头左边）+ A-B 徽标 + 展开/收起箭头
+                HStack(spacing: DesignTokens.space12) {
+                    Spacer(minLength: 0)
 
-                        Divider()
-
-                        Button("sleep_timer_end_of_track".localized) { sleepTimer.startEndOfTrack() }
-
-                        if sleepTimer.isActive {
-                            Divider()
-                            if let minutes = sleepTimer.remainingMinutesDisplay {
-                                Text(String(format: "sleep_timer_remaining_minutes".localized, minutes))
-                            } else if sleepTimer.isEndOfTrackMode {
-                                Text("sleep_timer_end_of_track_active".localized)
-                            }
-                            Button(Localized.cancelSleepTimer, role: .destructive) { sleepTimer.cancel() }
+                    if !toolbarDrawerExpanded {
+                        ForEach(toolbarSettings.collapsedPinnedControls, id: \.self) { control in
+                            collapsedPinnedControl(control)
                         }
-                    } label: {
-                        // 图标恒为 outline（用户 2026-12-08：不要实心圆，激活时只要线变强调色）
-                        Image(systemName: "timer")
-                            .font(.system(size: DesignTokens.font16))
-                            // 配色挂在 label 上：Menu 外层 foregroundColor 会被菜单强调色覆盖，
-                            // 导致未设置时也显示强调色（2026-12-08）；未设置必须是 secondary。
-                            .foregroundStyle(sleepTimer.isActive ? appAccentColor : Color.secondary)
+                        if abLoopUI.showsBadgeWhenCollapsed {
+                            MacABLoopBadge()
+                        }
                     }
-                    // borderless Menu 的 label 渲染色由控件的 tint 决定（label 内 foregroundStyle
-                    // 会被它覆盖）：tint 跟着状态走，未设置时才是次要色（2026-12-08 实测仍为强调色）。
-                    .tint(sleepTimer.isActive ? appAccentColor : Color.secondary)
-                    .menuStyle(.borderlessButton)
-                    // 去掉系统下拉箭头（纯图标按钮，2026-12-08）
-                    .menuIndicator(.hidden)
-                    .help("sleep_timer".localized)
+
+                    MacToolbarChevron(isExpanded: toolbarDrawerExpanded) {
+                        toggleToolbarDrawer()
+                    }
                 }
+            }
 
-                Divider().frame(height: 24)
-
-                // 播放队列（B 组队列排序持久化）：打开可拖排/删除/跳转的面板。
-                // 只有当前在播且非随机时队列面板才有意义——随机模式下播放顺序
-                // 由 shuffle 决定（isQueueReorderable=false，面板内提示）。
-                Button {
-                    showQueuePanel = true
-                } label: {
-                    Image(systemName: "list.number")
-                        .font(.system(size: DesignTokens.font16))
-                }
-                .buttonStyle(.plain)
-                .foregroundColor(.secondary)
-                .disabled(displayTrack == nil || player.playbackQueue.isEmpty)
-                .help("playing_queue".localized)
-
-                // 跟唱模式开关（双击歌词行的 iOS 语义在 Mac 上没有，给显式按钮）
-                Button {
-                    karaoke.toggleKaraokeMode()
-                } label: {
-                    Image(systemName: karaoke.isKaraokeOn ? "mic.fill" : "mic")
-                        .font(.system(size: DesignTokens.font16))
-                }
-                .buttonStyle(.plain)
-                .foregroundColor(karaoke.isKaraokeOn ? appAccentColor : .secondary)
-                .disabled(displayTrack == nil)
-                .help("karaoke_mode_help".localized)
-
+            // 工具排（下一行）：默认收起（不插入 = 高度 0）；展开/收起 200ms 高度动画，
+            // 尊重「减少动态效果」（reduceMotion 时直接切换）。
+            if toolbarDrawerExpanded {
+                MacPlayerToolbarDrawer(
+                    showABLoopControls: toolbarSettings.showABLoopControls,
+                    showSleepTimerButton: showSleepTimerButton,
+                    canUseTrackControls: displayTrack != nil,
+                    isFavorite: currentTrackIsFavorite,
+                    onToggleFavorite: { toggleFavoriteTrack() },
+                    onShowQueue: { showQueuePanel = true },
+                    playOrderIcon: playOrderIcon,
+                    playOrderTitle: playOrderTitle,
+                    isPlayOrderActive: isPlayOrderActive,
+                    onCyclePlayOrder: { player.cyclePlaybackOrderMode() },
+                    volumeSliderMaxWidth: volumeSliderMaxWidth,
+                    spacing: transportControlsSpacing,
+                    abLoop: abLoopUI
+                )
+                .transition(.opacity)
             }
 
             // 播放页频谱条（D4，web Visualizer 对齐——仅 native 引擎曲目有数据，
@@ -279,6 +213,11 @@ extension MacPlayerView {
         // 30fps 主线程发布照旧跑。离场摘 tap（幂等），回场按当前状态重装。
         .onAppear {
             updateSpectrumTap()
+            // A-B 组镜像状态首次挂载时从引擎同步（引擎 coordinator 不参与观察）
+            abLoopUI.seed(
+                interval: player.timeABLoop.map { MacABInterval(start: $0.start, end: $0.end) },
+                isEnabled: player.isTimeABLoopEnabled
+            )
         }
         .onDisappear {
             // 离场摘 tap（幂等）省 CPU，但保留最后一帧（冻结）
@@ -339,6 +278,54 @@ extension MacPlayerView {
         playerSectionWidth > 0 && playerSectionWidth < Self.playerSectionTightWidth
             ? DesignTokens.space48
             : DesignTokens.space100
+    }
+
+    // MARK: - 播放工具栏折叠容器（2026-12-09）
+
+    /// 展开 / 收起：状态写 UserDefaults 全局记忆（不跟窗口）；200ms 高度动画，
+    /// 尊重系统「减少动态效果」（打开时直接切换，不做动画）。
+    private func toggleToolbarDrawer() {
+        let next = !toolbarDrawerExpanded
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+            toolbarDrawerExpanded = next
+        }
+        MacPlayerToolbarDrawerState.saveExpanded(next)
+    }
+
+    /// 收起态 transport 行右侧的固定项（可见项口径见 MacPlayerToolbarDrawerModel）。
+    @ViewBuilder
+    private func collapsedPinnedControl(_ control: MacToolbarPinnedControl) -> some View {
+        switch control {
+        case .favorite:
+            MacFavoriteToolbarButton(
+                isFavorite: currentTrackIsFavorite,
+                isDisabled: displayTrack == nil,
+                onToggle: { toggleFavoriteTrack() }
+            )
+        case .queue:
+            MacQueueToolbarButton(
+                isDisabled: displayTrack == nil || player.playbackQueue.isEmpty,
+                onShow: { showQueuePanel = true }
+            )
+        case .volume:
+            // 收起态空间紧：滑杆收到最窄一档（MacVolumeControl 内部还有 44pt 下限）
+            MacVolumeControl(sliderMaxWidth: DesignTokens.space64)
+        }
+    }
+
+    /// 收藏切换（抽屉内与收起态固定项共用；失败提示仍走原入口，行为不变）。
+    private func toggleFavoriteTrack() {
+        guard let track = displayTrack else { return }
+        do {
+            try appCoordinator.toggleFavorite(trackStableId: track.stableId)
+        } catch {
+            AppLog.error(.ui, "❌ MacPlayerView toggleFavorite failed: \(error)")
+            MacM3UActions.showAlert(
+                style: .warning,
+                title: "feedback_favorite_failed".localized,
+                message: error.localizedDescription
+            )
+        }
     }
 }
 

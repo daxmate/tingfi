@@ -1677,3 +1677,25 @@
 "sort_preset_empty" = "Aucun tri enregistré";
 "sort_preset_delete" = "Supprimer le tri";
 "sort_preset_save_hint" = "Les tris sont enregistrés sur cet appareil ; renommez-les ou supprimez-les dans « Gérer les tris ».";
+
+/* 播放工具栏折叠容器 / A-B 片段循环（2026-12-09） */
+"player_toolbar_section" = "Barre de lecture";
+"player_toolbar_show_ab_loop" = "Afficher la boucle A-B";
+"player_toolbar_pin_favorite" = "Garder le favori visible une fois réduite";
+"player_toolbar_pin_queue" = "Garder la file visible une fois réduite";
+"player_toolbar_pin_volume" = "Garder le volume visible une fois réduite";
+"player_toolbar_footer" = "Les éléments épinglés ici restent à côté des boutons de lecture lorsque la barre est réduite.";
+"player_toolbar_expand" = "Développer la barre";
+"player_toolbar_collapse" = "Réduire la barre";
+"ab_loop_title" = "Boucle A-B";
+"ab_loop_set_a" = "Définir A";
+"ab_loop_set_b" = "Définir B";
+"ab_loop_clear" = "Effacer";
+"ab_loop_no_range" = "Aucune plage";
+"ab_loop_range_format" = "%@ – %@";
+"ab_loop_range_pending_b_format" = "%@ – pas de B";
+"ab_loop_interval_help" = "Plage de boucle actuelle (A – B)";
+"ab_loop_toggle_help" = "Activer ou désactiver la boucle A-B";
+"ab_loop_invalid_b_hint" = "B doit être après A";
+"ab_loop_badge" = "A-B";
+"ab_loop_badge_help" = "La boucle A-B est active";

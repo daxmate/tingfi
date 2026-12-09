@@ -1674,3 +1674,25 @@
 "sort_preset_empty" = "Нет сохранённых сортировок";
 "sort_preset_delete" = "Удалить сортировку";
 "sort_preset_save_hint" = "Сортировки хранятся на этом устройстве; переименовать или удалить их можно в разделе «Управление сортировками».";
+
+/* 播放工具栏折叠容器 / A-B 片段循环（2026-12-09） */
+"player_toolbar_section" = "Панель воспроизведения";
+"player_toolbar_show_ab_loop" = "Показывать петлю A-B";
+"player_toolbar_pin_favorite" = "Оставлять избранное при сворачивании";
+"player_toolbar_pin_queue" = "Оставлять очередь при сворачивании";
+"player_toolbar_pin_volume" = "Оставлять громкость при сворачивании";
+"player_toolbar_footer" = "Закреплённые здесь элементы остаются рядом с кнопками воспроизведения, когда панель свёрнута.";
+"player_toolbar_expand" = "Развернуть панель";
+"player_toolbar_collapse" = "Свернуть панель";
+"ab_loop_title" = "Петля A-B";
+"ab_loop_set_a" = "Задать A";
+"ab_loop_set_b" = "Задать B";
+"ab_loop_clear" = "Очистить";
+"ab_loop_no_range" = "Диапазон не задан";
+"ab_loop_range_format" = "%@ – %@";
+"ab_loop_range_pending_b_format" = "%@ – B не задан";
+"ab_loop_interval_help" = "Текущий диапазон петли (A – B)";
+"ab_loop_toggle_help" = "Включить или выключить петлю A-B";
+"ab_loop_invalid_b_hint" = "Точка B должна быть после A";
+"ab_loop_badge" = "A-B";
+"ab_loop_badge_help" = "Петля A-B выполняется";

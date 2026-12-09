@@ -89,6 +89,13 @@ struct MacPlayerView: View {
     /// 播放控制按钮可见性（设置页开关，对齐 iOS 默认：睡眠定时器隐藏）
     /// 分片：跨文件可见（原 private）
     @State var showSleepTimerButton: Bool = DeleteSettings.load().showSleepTimerButton
+    /// 播放工具栏折叠容器（2026-12-09，只改 macOS）：展开状态全局记忆（不跟窗口）、
+    /// 设置项映射（片段循环 + 三个收起态固定开关）、A-B 视图镜像状态。
+    @State var toolbarDrawerExpanded: Bool = MacPlayerToolbarDrawerState.loadExpanded()
+    @State var toolbarSettings = MacPlayerToolbarSettings(settings: DeleteSettings.load())
+    @State var abLoopUI = MacABLoopUIState()
+    /// 系统「减少动态效果」：折叠容器 200ms 高度动画在开启时直接切换
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
     /// 播放页频谱（D4，web Visualizer 对齐；设置「播放」分类开关，默认开）
     /// 分片：跨文件可见（原 private）
     @State var visualizerEnabled: Bool = DeleteSettings.load().visualizerEnabled
@@ -297,10 +304,11 @@ struct MacPlayerView: View {
             favoriteIds = Set((try? appCoordinator.getFavorites()) ?? [])
         }
         .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
-            // 设置页改了睡眠定时器开关后同步按钮可见性
+            // 设置页改了睡眠定时器开关 / 播放工具栏后同步可见性
             let settings = DeleteSettings.load()
             showSleepTimerButton = settings.showSleepTimerButton
             visualizerEnabled = settings.visualizerEnabled
+            toolbarSettings = MacPlayerToolbarSettings(settings: settings)
             updateSpectrumTap()
         }
         .task(id: track?.stableId) {

@@ -1679,3 +1679,25 @@
 "sort_preset_empty" = "Aún no hay ordenaciones guardadas";
 "sort_preset_delete" = "Eliminar ordenación";
 "sort_preset_save_hint" = "Las ordenaciones se guardan en este dispositivo; cambia el nombre o bórralas en «Gestionar ordenaciones».";
+
+/* 播放工具栏折叠容器 / A-B 片段循环（2026-12-09） */
+"player_toolbar_section" = "Barra de reproducción";
+"player_toolbar_show_ab_loop" = "Mostrar bucle A-B";
+"player_toolbar_pin_favorite" = "Mantener favorito visible al contraer";
+"player_toolbar_pin_queue" = "Mantener cola visible al contraer";
+"player_toolbar_pin_volume" = "Mantener volumen visible al contraer";
+"player_toolbar_footer" = "Los elementos fijados aquí permanecen junto a los botones de reproducción cuando la barra está contraída.";
+"player_toolbar_expand" = "Expandir barra";
+"player_toolbar_collapse" = "Contraer barra";
+"ab_loop_title" = "Bucle A-B";
+"ab_loop_set_a" = "Establecer A";
+"ab_loop_set_b" = "Establecer B";
+"ab_loop_clear" = "Borrar";
+"ab_loop_no_range" = "Sin rango";
+"ab_loop_range_format" = "%@ – %@";
+"ab_loop_range_pending_b_format" = "%@ – sin B";
+"ab_loop_interval_help" = "Rango de bucle actual (A – B)";
+"ab_loop_toggle_help" = "Activar o desactivar el bucle A-B";
+"ab_loop_invalid_b_hint" = "B debe ser posterior a A";
+"ab_loop_badge" = "A-B";
+"ab_loop_badge_help" = "El bucle A-B está activo";

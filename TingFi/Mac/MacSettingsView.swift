@@ -251,6 +251,38 @@ private struct MacPlaybackSettingsView: View {
                     .settingsAnchor(MacSettingsCatalog.playbackCrossfadeDuration)
                 }
             }
+
+            // 播放工具栏（2026-12-09 用户拍板）：折叠容器默认收起；
+            // 这里只决定「容器里有没有 A-B 组」与「收起态固定显示哪几个控件」。
+            Section("player_toolbar_section".localized) {
+                Toggle("player_toolbar_show_ab_loop".localized, isOn: $deleteSettings.showABLoopControls)
+                    .onChange(of: deleteSettings.showABLoopControls) { _, _ in
+                        deleteSettings.save()
+                    }
+                    .settingsAnchor(MacSettingsCatalog.playbackToolbarABLoop)
+
+                Toggle("player_toolbar_pin_favorite".localized, isOn: $deleteSettings.pinFavoriteWhenCollapsed)
+                    .onChange(of: deleteSettings.pinFavoriteWhenCollapsed) { _, _ in
+                        deleteSettings.save()
+                    }
+                    .settingsAnchor(MacSettingsCatalog.playbackToolbarPinFavorite)
+
+                Toggle("player_toolbar_pin_queue".localized, isOn: $deleteSettings.pinQueueWhenCollapsed)
+                    .onChange(of: deleteSettings.pinQueueWhenCollapsed) { _, _ in
+                        deleteSettings.save()
+                    }
+                    .settingsAnchor(MacSettingsCatalog.playbackToolbarPinQueue)
+
+                Toggle("player_toolbar_pin_volume".localized, isOn: $deleteSettings.pinVolumeWhenCollapsed)
+                    .onChange(of: deleteSettings.pinVolumeWhenCollapsed) { _, _ in
+                        deleteSettings.save()
+                    }
+                    .settingsAnchor(MacSettingsCatalog.playbackToolbarPinVolume)
+
+                Text("player_toolbar_footer".localized)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
         }
         .formStyle(.grouped)
         .macSettingsGlassListBackground()
