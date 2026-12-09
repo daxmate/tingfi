@@ -212,6 +212,16 @@ extension MacLibraryView {
         // 再把玻璃本体移进一个隐藏的 1×1 容器，玻璃不再参与绘制，而列仍是同一个
         // `NSSplitViewItem`（`.sidebar` behavior 不变——换列会让工具栏右侧分区垮掉、按钮跑到中间）。
         // macOS 15- 则是 `.sidebar` 材质的 `NSVisualEffectView`，直接隐藏。
+        // 侧栏自重绘一层「与整窗玻璃同源」的底：macOS 26 的侧栏是覆盖式（内容列从 x=0 铺到
+        // 侧栏下面），而 `MacSidebarMaterialStripper` 把侧栏玻璃剥成整块透明 → 下面的表格会从
+        // 侧栏底下透出来（2026-12-08 真机：「列表穿到左侧栏下面」）。这里贴同一张封面模糊 +
+        // 同一层雾面（`MacWindowGlass`，与主窗逐像素同源），把下层内容盖住；玻璃关闭时不出现。
+        .background {
+            if isWindowGlassActive {
+                MacWindowGlass(artwork: windowArtwork, cacheKey: windowArtworkTrackId)
+                    .ignoresSafeArea()
+            }
+        }
         // 挂在整个侧栏外侧；关闭开关即还原并移除。
         .background {
             if isWindowGlassActive {
