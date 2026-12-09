@@ -19,7 +19,8 @@ import Foundation
 
 // MARK: - 收起态固定显示项
 
-/// 收起态可固定在 transport 行右侧的控件（顺序即展示顺序：收藏 → 队列 → 音量）。
+/// 收起态可固定的控件（顺序即设置书写顺序：收藏 → 队列 → 音量）。
+/// 落位见 `MacToolbarCollapsedLayout.placement`：音量在行最左，收藏 / 队列在行右。
 enum MacToolbarPinnedControl: String, CaseIterable, Sendable {
     case favorite
     case queue
@@ -28,7 +29,7 @@ enum MacToolbarPinnedControl: String, CaseIterable, Sendable {
 
 /// 折叠容器可见性口径。
 enum MacToolbarDrawerVisibility {
-    /// 收起态 transport 行右侧固定显示的控件（顺序固定，与设置开关的书写顺序一致）。
+    /// 收起态固定显示的控件（顺序固定，与设置开关的书写顺序一致）。
     static func collapsedPinnedControls(
         pinFavorite: Bool,
         pinQueue: Bool,
@@ -48,53 +49,93 @@ enum MacToolbarDrawerVisibility {
     }
 }
 
-// MARK: - 收起态固定项的空间取舍（2026-12-09 三排对齐）
+// MARK: - 收起态固定项的落位（2026-12-09 三排对齐 + 音量移到最左）
 
-/// 收起态 transport 行右侧固定项的取舍口径（纯函数，可单测）。
+/// 收起态 transport 行两侧的固定项落位（纯值类型，可单测）。
 ///
-/// 三排统一到 420 内容宽后，居中 transport 的两侧各只剩约 `(420 - 136) / 2 = 142pt`。
-/// 固定项 + 展开箭头从内容右缘向左排，**不能压到居中的播放键**（上一版「贴近播放键」
-/// 的问题就出在这里：右栏一宽，固定项就顶到 transport 旁边）。
+/// 2026-12-09 用户拍板：音量移到这一行的**最左边**（与进度条 0:00 左缘一条线），
+/// 收藏 / 队列 / 箭头仍在右侧，transport 仍居中。
+struct MacToolbarCollapsedPlacement: Equatable, Sendable {
+    /// 行最左：只有音量（未 pin 音量时为空）。
+    var leading: [MacToolbarPinnedControl]
+    /// 行右侧（chevron 左边）：收藏 / 队列（保留入参顺序）。
+    var trailing: [MacToolbarPinnedControl]
+
+    static let empty = MacToolbarCollapsedPlacement(leading: [], trailing: [])
+}
+
+/// 收起态 transport 行两侧固定项的取舍口径（纯函数，可单测）。
 ///
-/// 取舍规则（用户口径「优先保留图标项」）：
-/// - 收藏 / 队列是 16pt 图标项，恒定保留；
-/// - 音量项（喇叭 16 + 8 间距 + 最小滑杆 44 = 68）只在整组不越界时显示；
-/// - 越界时不挤压图标、只隐藏音量滑杆——展开工具栏后仍有完整音量控件，不会失去能力。
+/// 三排统一到 420 内容宽后，居中 transport 两侧各约 `(420 - 136) / 2 = 142pt`。
+/// 两侧**各自独立**判定空间，互不占用对方额度：
+/// - 左侧只放音量（喇叭 16 + 8 间距 + 滑杆上限 64 ≈ 92pt，见 `volumeItemWidth`）；
+/// - 右侧放收藏 / 队列图标 + chevron，图标组放不下时整组隐藏、只留 chevron（与旧行为一致）。
+///
+/// 两侧同时显示时再按实测更宽的 transport 做一次防重叠：先丢右组图标，再丢音量
+/// （音量在展开工具栏里仍有完整控件，最后一档牺牲它符合「优先保留图标项」旧口径）。
 enum MacToolbarCollapsedLayout {
     /// 居中 transport 三键的估算占宽：22（⏮）+ 44（⏸/▶）+ 22（⏭）+ 两处 24 间距。
     static let transportCoreWidth: CGFloat = 136
+    /// 居中 transport 的视觉占宽（同一组按钮含 hit 内边距，实测约 152）；
+    /// 只用于两侧同时显示时的防重叠余量，不参与单侧额度计算。
+    static let transportLayoutWidth: CGFloat = 152
     /// 图标项（收藏 / 队列）占宽：16pt 图标 + 按钮内容区
     static let iconItemWidth: CGFloat = 22
-    /// 音量项最小占宽：16 喇叭 + 8 间距 + 44 最小滑杆
-    static let volumeItemWidth: CGFloat = 68
+    /// 音量项占宽：16 喇叭 + 8 间距 + 滑杆上限 64 ≈ 92（2026-12-09 收起态实测口径；
+    /// 旧值 68 按最小滑杆 44 估算，420 宽下会把整项误判为放不下）。
+    static let volumeItemWidth: CGFloat = 92
     /// 展开 / 收起箭头占宽（MacToolbarChevron 的 22×22）
     static let chevronWidth: CGFloat = 22
     /// 收起态固定项间距（transport 行用 space12）
     static let itemSpacing: CGFloat = 12
 
-    /// 按内容宽度筛出收起态可显示的固定项（保留入参顺序）。
+    /// 按内容宽度算出收起态两侧各自可显示的固定项。
     ///
     /// - Parameters:
     ///   - controls: 设置决定的全量固定项（顺序：收藏 → 队列 → 音量）。
     ///   - contentWidth: 三排统一内容宽度（`MacPlayerMetrics.contentWidth(availableWidth:)`）。
-    /// - Returns: 可安全显示的子集；非有限宽度时只保留图标项（保守）。
-    static func fittedControls(
+    /// - Returns: 两侧落位；非有限宽度时保守处理——左侧空、右侧保留图标项（沿用旧语义）。
+    static func placement(
         _ controls: [MacToolbarPinnedControl],
         contentWidth: CGFloat
-    ) -> [MacToolbarPinnedControl] {
-        guard contentWidth.isFinite, contentWidth > 0 else {
-            return controls.filter { $0 != .volume }
-        }
-        // 居中 transport 右缘到内容右缘的可用宽度
-        let trailingWidth = (contentWidth - transportCoreWidth) / 2
+    ) -> MacToolbarCollapsedPlacement {
         let iconControls = controls.filter { $0 != .volume }
-        let iconClusterWidth = CGFloat(iconControls.count) * (iconItemWidth + itemSpacing) + chevronWidth
-        let withVolumeWidth = iconClusterWidth + volumeItemWidth + itemSpacing
-
-        if controls.contains(.volume), withVolumeWidth <= trailingWidth {
-            return controls
+        guard contentWidth.isFinite, contentWidth > 0 else {
+            return MacToolbarCollapsedPlacement(leading: [], trailing: iconControls)
         }
-        return iconControls
+
+        // 居中 transport 单侧的可用宽度：左缘到 transport 左缘 / transport 右缘到右缘
+        let sideWidth = max((contentWidth - transportCoreWidth) / 2, 0)
+
+        var leading: [MacToolbarPinnedControl] = []
+        if controls.contains(.volume), volumeItemWidth <= sideWidth {
+            leading = [.volume]
+        }
+
+        var trailing = iconControls
+        if trailingWidth(trailing) > sideWidth {
+            trailing = []
+        }
+
+        // 两侧同时显示时的防重叠：先丢右组图标，再丢音量
+        if leadingWidth(leading) + transportLayoutWidth + trailingWidth(trailing) > contentWidth {
+            trailing = []
+        }
+        if leadingWidth(leading) + transportLayoutWidth + trailingWidth(trailing) > contentWidth {
+            leading = []
+        }
+
+        return MacToolbarCollapsedPlacement(leading: leading, trailing: trailing)
+    }
+
+    /// 音量侧占宽（未显示为 0）。
+    private static func leadingWidth(_ controls: [MacToolbarPinnedControl]) -> CGFloat {
+        controls.contains(.volume) ? volumeItemWidth : 0
+    }
+
+    /// 右侧集群占宽：图标项各占 `iconItemWidth + itemSpacing`，末尾恒有 chevron。
+    private static func trailingWidth(_ controls: [MacToolbarPinnedControl]) -> CGFloat {
+        CGFloat(controls.count) * (iconItemWidth + itemSpacing) + chevronWidth
     }
 }
 
@@ -109,7 +150,7 @@ struct MacPlayerToolbarSettings: Equatable, Sendable {
     var pinQueueWhenCollapsed: Bool = false
     var pinVolumeWhenCollapsed: Bool = false
 
-    /// 收起态 transport 行右侧的固定项（顺序由口径函数决定，不在这里再排）。
+    /// 收起态固定项（顺序由口径函数决定，不在这里再排；左右落位由布局函数决定）。
     var collapsedPinnedControls: [MacToolbarPinnedControl] {
         MacToolbarDrawerVisibility.collapsedPinnedControls(
             pinFavorite: pinFavoriteWhenCollapsed,

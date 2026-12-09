@@ -4,7 +4,7 @@
 //
 //  播放页三排对齐的纯逻辑口径（2026-12-09）：
 //    · 统一内容宽度 `MacPlayerMetrics.contentWidth(availableWidth:)` 的三档与异常输入
-//    · 收起态固定项在内容宽度不够时的取舍（`MacToolbarCollapsedLayout.fittedControls`）
+//    · 收起态固定项左右落位与内容宽度不够时的取舍（`MacToolbarCollapsedLayout.placement`）
 //
 //  生产实现：TingFi/Mac/MacPlayerMetrics.swift、TingFi/Mac/MacPlayerToolbarDrawerModel.swift
 //  （不复制公式；本文件不依赖截图 / 模拟器）。
@@ -55,72 +55,91 @@ final class MacPlayerContentWidthTests: XCTestCase {
         XCTAssertEqual(MacPlayerMetrics.contentWidth, 420)
     }
 
-    // MARK: - 收起态固定项取舍
+    // MARK: - 收起态固定项左右落位（2026-12-09 音量移到最左）
 
-    func testAllPinnedAt420DropsVolume() {
-        // 居中 transport 右缘到内容右缘仅 (420-136)/2 = 142；带音量项需 170 → 隐藏音量
+    func testAllPinnedAt420PutsVolumeLeadingAndIconsTrailing() {
+        // 关键回归：420 宽三项全 pin 时音量不再被宽度判定丢弃。
+        // 左侧额度 (420-136)/2 = 142 ≥ 92（音量），右侧额度同样 142 ≥ 90（两图标 + chevron）。
         XCTAssertEqual(
-            MacToolbarCollapsedLayout.fittedControls(
+            MacToolbarCollapsedLayout.placement(
                 [.favorite, .queue, .volume],
                 contentWidth: 420
             ),
-            [.favorite, .queue]
+            MacToolbarCollapsedPlacement(leading: [.volume], trailing: [.favorite, .queue])
         )
     }
 
-    func testWideContentKeepsVolume() {
-        // (600-136)/2 = 232 ≥ 170：音量项可以完整放下
+    func testVolumeOnlyPinsLeadingOnly() {
         XCTAssertEqual(
-            MacToolbarCollapsedLayout.fittedControls(
+            MacToolbarCollapsedLayout.placement([.volume], contentWidth: 420),
+            MacToolbarCollapsedPlacement(leading: [.volume], trailing: [])
+        )
+    }
+
+    func testIconOnlyPinsTrailingOnly() {
+        XCTAssertEqual(
+            MacToolbarCollapsedLayout.placement([.favorite, .queue], contentWidth: 420),
+            MacToolbarCollapsedPlacement(leading: [], trailing: [.favorite, .queue])
+        )
+        XCTAssertEqual(
+            MacToolbarCollapsedLayout.placement([.favorite], contentWidth: 420),
+            MacToolbarCollapsedPlacement(leading: [], trailing: [.favorite])
+        )
+        XCTAssertEqual(
+            MacToolbarCollapsedLayout.placement([.queue], contentWidth: 420),
+            MacToolbarCollapsedPlacement(leading: [], trailing: [.queue])
+        )
+    }
+
+    func testNarrowContentKeepsOnlyChevron() {
+        // 240 宽：单侧额度 (240-136)/2 = 52，音量 92 与图标组 90 都放不下 → 两侧都空（只剩 chevron）
+        XCTAssertEqual(
+            MacToolbarCollapsedLayout.placement(
+                [.favorite, .queue, .volume],
+                contentWidth: 240
+            ),
+            .empty
+        )
+        XCTAssertEqual(
+            MacToolbarCollapsedLayout.placement([.volume], contentWidth: 240),
+            .empty
+        )
+    }
+
+    func testNothingPinnedStaysEmpty() {
+        XCTAssertEqual(
+            MacToolbarCollapsedLayout.placement([], contentWidth: 420),
+            .empty
+        )
+    }
+
+    func testWideContentKeepsBothSides() {
+        XCTAssertEqual(
+            MacToolbarCollapsedLayout.placement(
                 [.favorite, .queue, .volume],
                 contentWidth: 600
             ),
-            [.favorite, .queue, .volume]
+            MacToolbarCollapsedPlacement(leading: [.volume], trailing: [.favorite, .queue])
         )
     }
 
-    func testVolumeOnlyFitsAtCap() {
-        // 只有音量项时 22(chevron) + 68 + 12 = 102 ≤ 142，可显示
+    func testPlacementPreservesTrailingInputOrder() {
         XCTAssertEqual(
-            MacToolbarCollapsedLayout.fittedControls([.volume], contentWidth: 420),
-            [.volume]
-        )
-        XCTAssertEqual(
-            MacToolbarCollapsedLayout.fittedControls([.volume], contentWidth: 240),
-            []
-        )
-    }
-
-    func testIconControlsAlwaysKeptEvenWhenTight() {
-        XCTAssertEqual(
-            MacToolbarCollapsedLayout.fittedControls([.favorite, .queue], contentWidth: 240),
-            [.favorite, .queue]
-        )
-        XCTAssertEqual(
-            MacToolbarCollapsedLayout.fittedControls([.favorite], contentWidth: 240),
-            [.favorite]
-        )
-    }
-
-    func testFittedControlsPreserveInputOrder() {
-        XCTAssertEqual(
-            MacToolbarCollapsedLayout.fittedControls([.queue, .favorite], contentWidth: 420),
-            [.queue, .favorite]
+            MacToolbarCollapsedLayout.placement([.queue, .favorite], contentWidth: 420),
+            MacToolbarCollapsedPlacement(leading: [], trailing: [.queue, .favorite])
         )
     }
 
     func testInvalidContentWidthDropsVolumeOnly() {
+        // 未测量 / 非法宽度：保守保留右侧图标、左侧音量不显示（沿用旧语义）
+        let expected = MacToolbarCollapsedPlacement(leading: [], trailing: [.favorite])
         XCTAssertEqual(
-            MacToolbarCollapsedLayout.fittedControls([.favorite, .volume], contentWidth: .nan),
-            [.favorite]
+            MacToolbarCollapsedLayout.placement([.favorite, .volume], contentWidth: .nan),
+            expected
         )
         XCTAssertEqual(
-            MacToolbarCollapsedLayout.fittedControls([.favorite, .volume], contentWidth: 0),
-            [.favorite]
+            MacToolbarCollapsedLayout.placement([.favorite, .volume], contentWidth: 0),
+            expected
         )
-    }
-
-    func testEmptyInputStaysEmpty() {
-        XCTAssertTrue(MacToolbarCollapsedLayout.fittedControls([], contentWidth: 420).isEmpty)
     }
 }

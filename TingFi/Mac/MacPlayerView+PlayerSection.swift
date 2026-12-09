@@ -29,6 +29,11 @@ extension MacPlayerView {
         // 用本次 body 实测的 availableSize（而不是 @State playerSectionWidth）：后者首帧还是 0，
         // 会让三排在打开播放页的瞬间从 240 跳到 420。
         let contentWidth = MacPlayerMetrics.contentWidth(availableWidth: availableSize.width)
+        // 收起态固定项落位（音量最左、收藏/队列在右；口径见 MacToolbarCollapsedLayout）。
+        let collapsedPlacement = MacToolbarCollapsedLayout.placement(
+            toolbarSettings.collapsedPinnedControls,
+            contentWidth: contentWidth
+        )
         return VStack(spacing: DesignTokens.space16) {
             Spacer()
 
@@ -135,8 +140,18 @@ extension MacPlayerView {
             // 2026-12-09 折叠容器（用户拍板，只改 macOS）：
             //   · 主 transport 留在原位（ZStack 居中，视觉与改动前一致）；
             //   · 右侧工具排整体搬到下一行的 MacPlayerToolbarDrawer，默认收起；
-            //   · 收起态本行右侧只留「按设置固定显示的控件 + A-B 徽标 + 展开箭头」。
+            //   · 收起态本行：音量（pin 时）在行最左，右侧留「收藏/队列 + A-B 徽标 + 展开箭头」。
             ZStack {
+                // 最左：收起态音量（左缘与进度条 0:00 对齐；transport 仍居中）
+                if !toolbarDrawerExpanded, !collapsedPlacement.leading.isEmpty {
+                    HStack(spacing: DesignTokens.space12) {
+                        ForEach(collapsedPlacement.leading, id: \.self) { control in
+                            collapsedPinnedControl(control)
+                        }
+                        Spacer(minLength: DesignTokens.space0)
+                    }
+                }
+
                 HStack(spacing: transportControlsSpacing) {
                     Button(action: onPrevious) {
                         Image(systemName: "backward.fill")
@@ -167,15 +182,9 @@ extension MacPlayerView {
                     Spacer(minLength: DesignTokens.space0)
 
                     if !toolbarDrawerExpanded {
-                        // 固定项按内容宽度取舍：窄窗先隐藏音量滑杆，图标项恒保留
-                        // （口径见 MacToolbarCollapsedLayout，可单测）。
-                        ForEach(
-                            MacToolbarCollapsedLayout.fittedControls(
-                                toolbarSettings.collapsedPinnedControls,
-                                contentWidth: contentWidth
-                            ),
-                            id: \.self
-                        ) { control in
+                        // 固定项按内容宽度取舍：窄窗先整组隐藏图标（音量单独在左侧判定，
+                        // 口径见 MacToolbarCollapsedLayout，可单测）。
+                        ForEach(collapsedPlacement.trailing, id: \.self) { control in
                             collapsedPinnedControl(control)
                         }
                         if abLoopUI.showsBadgeWhenCollapsed {
