@@ -85,7 +85,7 @@ extension MacPlayerView {
             VStack(spacing: DesignTokens.space4) {
                 // A-B 刻度带（进度条正上方）：只在「有 A 点 / 完整区间」时出现，
                 // 切歌即清空（见下方 currentTrack 变更钩子）。高度固定 12pt，
-                // 独立成条，不压进度条滑块。
+                // 手势只占这一条，不压进度条滑块。
                 if let aPoint = abLoopUI.draft.aPoint,
                    duration > 0,
                    displayTrack != nil,
@@ -94,7 +94,10 @@ extension MacPlayerView {
                         aTime: aPoint,
                         bTime: abLoopUI.draft.bPoint,
                         duration: duration,
-                        isLooping: abLoopUI.stage == .looping
+                        isLooping: abLoopUI.stage == .looping,
+                        onPreviewA: { abLoopUI.previewDragA(to: $0) },
+                        onPreviewB: { abLoopUI.previewDragB(to: $0) },
+                        onCommit: { commitABTickDrag() }
                     )
                     .frame(height: DesignTokens.space12)
                 }
@@ -350,6 +353,21 @@ extension MacPlayerView {
         }
     }
 
+    // MARK: - A-B 刻度拖动（松手才写引擎）
+
+    /// 刻度拖动松手：把预览中的 A / B 写成引擎区间；只有 A 点时无区间可写。
+    private func commitABTickDrag() {
+        guard let interval = abLoopUI.interval else { return }
+        guard player.setTimeABLoop(start: interval.start, end: interval.end) else {
+            // 引擎拒绝：按引擎现状回灌，避免界面停在一个不生效的区间
+            abLoopUI.seed(
+                interval: player.timeABLoop.map { MacABInterval(start: $0.start, end: $0.end) }
+            )
+            return
+        }
+        player.setTimeABLoopEnabled(true)
+    }
+
     /// 收藏切换（抽屉内与收起态固定项共用；失败提示仍走原入口，行为不变）。
     private func toggleFavoriteTrack() {
         guard let track = displayTrack else { return }
@@ -368,23 +386,39 @@ extension MacPlayerView {
 
 // MARK: - A-B 刻度带（进度条上方）
 
+/// 刻度带上的两根可拖动竖线。
+private enum MacABTickHandle: Equatable {
+    case a
+    case b
+}
+
 /// 进度条正上方的 A / B 刻度带（2026-12-09 用户拍板）。
 ///
-/// 纯几何换算在 `MacABTickGeometry`（模型文件，可单测）；本视图只做绘制：
-/// · 两根竖线（2pt），循环中在两线之间铺一层低透明度强调色。
+/// 纯几何换算在 `MacABTickGeometry`（模型文件，可单测）；本视图只做绘制与手势：
+/// · 两根竖线（2pt），循环中在两线之间铺一层低透明度强调色；
+/// · 按住竖线左右拖动改 A / B（实时预览，松手由宿主写引擎）；
+/// · 拖动中加粗并转强调色；A 不越过 B、B 不越过 A（模型侧夹在对面 ±0.1s）。
 ///
-/// 刻度带独占进度条上方一条固定高度，不覆盖滑块。
+/// 刻度带独占进度条上方一条固定高度，命中区只占这一条、不覆盖滑块。
 struct MacABLoopTicks: View {
     let aTime: TimeInterval
     let bTime: TimeInterval?
     let duration: TimeInterval
     let isLooping: Bool
+    let onPreviewA: (TimeInterval) -> Void
+    let onPreviewB: (TimeInterval) -> Void
+    let onCommit: () -> Void
 
     @Environment(\.appAccentColor) private var appAccentColor
+    @State private var draggingHandle: MacABTickHandle?
 
     /// Slider 滑块半径造成的可视轨道内缩（经验值，真机可能微调）
     private static let trackInset: CGFloat = DesignTokens.space10
+    /// 把手命中区宽度（竖线居中，左右留余量）
+    private static let handleHitWidth: CGFloat = DesignTokens.space16
     private static let lineWidth: CGFloat = DesignTokens.space2
+    private static let activeLineWidth: CGFloat = DesignTokens.space4
+    private static let coordinateSpaceName = "macPlayerABTicks"
 
     var body: some View {
         GeometryReader { geometry in
@@ -398,22 +432,61 @@ struct MacABLoopTicks: View {
                         .fill(appAccentColor.opacity(0.18))
                         .frame(width: endX - startX, height: height)
                         .offset(x: startX)
+                        .allowsHitTesting(false)
                 }
-                tickLine(time: aTime, width: width, height: height)
+                tickHandle(.a, time: aTime, width: width, height: height)
                 if let bTime {
-                    tickLine(time: bTime, width: width, height: height)
+                    tickHandle(.b, time: bTime, width: width, height: height)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .coordinateSpace(name: Self.coordinateSpaceName)
         }
     }
 
-    private func tickLine(time: TimeInterval, width: CGFloat, height: CGFloat) -> some View {
-        Rectangle()
-            // 比次级文字再亮一档的灰：两根线要能看见、又不抢滑块
-            .fill(Color.primary.opacity(0.45))
-            .frame(width: Self.lineWidth, height: height)
-            .offset(x: x(for: time, width: width) - Self.lineWidth / 2)
+    private func tickHandle(
+        _ which: MacABTickHandle,
+        time: TimeInterval,
+        width: CGFloat,
+        height: CGFloat
+    ) -> some View {
+        let isActive = draggingHandle == which
+        let hitWidth = Self.handleHitWidth
+        return ZStack {
+            Rectangle()
+                // 非拖动态用比次级文字再亮一档的灰：两根线要能看见、又不抢滑块
+                .fill(isActive ? appAccentColor : Color.primary.opacity(0.45))
+                .frame(width: isActive ? Self.activeLineWidth : Self.lineWidth, height: height)
+        }
+        .frame(width: hitWidth, height: height)
+        .contentShape(Rectangle())
+        .offset(x: x(for: time, width: width) - hitWidth / 2)
+        .gesture(dragGesture(which, width: width))
+        .accessibilityLabel(
+            (which == .a ? "ab_loop_tick_a_label" : "ab_loop_tick_b_label").localized
+        )
+    }
+
+    private func dragGesture(_ which: MacABTickHandle, width: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.coordinateSpaceName))
+            .onChanged { value in
+                draggingHandle = which
+                let fraction = MacABTickGeometry.fraction(
+                    atX: value.location.x,
+                    trackWidth: width,
+                    inset: Self.trackInset
+                )
+                let time = MacABTickGeometry.time(forFraction: fraction, duration: duration)
+                if which == .a {
+                    onPreviewA(time)
+                } else {
+                    onPreviewB(time)
+                }
+            }
+            .onEnded { _ in
+                draggingHandle = nil
+                onCommit()
+            }
     }
 
     private func x(for time: TimeInterval, width: CGFloat) -> CGFloat {

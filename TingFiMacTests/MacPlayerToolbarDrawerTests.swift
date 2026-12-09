@@ -226,6 +226,43 @@ final class MacPlayerToolbarDrawerTests: XCTestCase {
         XCTAssertEqual(MacABLoopStage.resolve(draft), .idle)
     }
 
+    // MARK: - 刻度拖动约束
+
+    func testDragACannotCrossB() {
+        var draft = MacABLoopDraft(aPoint: 10, bPoint: 20)
+        draft.dragA(to: 25)
+        XCTAssertEqual(draft.aPoint ?? -1, 20 - MacABLoopDraft.minTickGap, accuracy: 0.000_001)
+        XCTAssertEqual(draft.bPoint, 20)
+        // 正常区间内移动不受影响
+        draft.dragA(to: 5)
+        XCTAssertEqual(draft.aPoint, 5)
+    }
+
+    func testDragAClampedToZeroWhenBIsNearZero() {
+        var draft = MacABLoopDraft()
+        draft.markA(0.05)
+        draft.dragB(to: 0.15)
+        // B = 0.15 → A 最多到 0.05；再往左拖是 0，不会出现负数
+        draft.dragA(to: -5)
+        XCTAssertEqual(draft.aPoint, 0)
+        XCTAssertEqual(draft.bPoint ?? -1, 0.15, accuracy: 0.000_001)
+    }
+
+    func testDragBStaysAfterA() {
+        var draft = MacABLoopDraft(aPoint: 10)
+        draft.dragB(to: 3)
+        XCTAssertEqual(draft.bPoint ?? -1, 10 + MacABLoopDraft.minTickGap, accuracy: 0.000_001)
+        XCTAssertEqual(draft.interval, MacABInterval(start: 10, end: 10.1))
+        draft.dragB(to: 40)
+        XCTAssertEqual(draft.bPoint, 40)
+    }
+
+    func testDragBIgnoredWithoutA() {
+        var draft = MacABLoopDraft()
+        draft.dragB(to: 30)
+        XCTAssertNil(draft.bPoint)
+    }
+
     // MARK: - 刻度几何（纯函数）
 
     func testTickXEndpointsAndInsetZero() {

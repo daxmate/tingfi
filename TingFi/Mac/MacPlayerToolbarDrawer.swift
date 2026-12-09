@@ -53,6 +53,12 @@ final class MacABLoopUIState {
         draft.advance(at: time)
     }
 
+    /// 拖动 A 刻度（实时预览，松手才写引擎）。
+    func previewDragA(to time: TimeInterval) { draft.dragA(to: time) }
+
+    /// 拖动 B 刻度（实时预览，松手才写引擎）。
+    func previewDragB(to time: TimeInterval) { draft.dragB(to: time) }
+
     func clear() { draft.clear() }
 }
 

@@ -269,6 +269,29 @@ extension MacABLoopDraft {
     }
 }
 
+// MARK: - 刻度拖动（进度条上方两根竖线）
+
+extension MacABLoopDraft {
+    /// 拖动刻度的最小间距（秒）：拖到对面时夹在对面 ± 这个值。
+    static let minTickGap: TimeInterval = 0.1
+
+    /// 拖动 A 刻度（实时预览）：不越过 B，B 存在时夹在 B - minTickGap。
+    mutating func dragA(to time: TimeInterval) {
+        guard time.isFinite else { return }
+        var value = max(time, 0)
+        if let b = bPoint {
+            value = min(value, max(b - Self.minTickGap, 0))
+        }
+        aPoint = value
+    }
+
+    /// 拖动 B 刻度（实时预览）：不越过 A，夹在 A + minTickGap 之后。
+    mutating func dragB(to time: TimeInterval) {
+        guard time.isFinite, let a = aPoint else { return }
+        bPoint = max(max(time, 0), a + Self.minTickGap)
+    }
+}
+
 // MARK: - 刻度带几何（纯函数，可单测）
 
 /// 进度条上方 A / B 刻度带的横坐标换算。
