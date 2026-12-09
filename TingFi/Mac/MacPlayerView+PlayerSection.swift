@@ -26,7 +26,9 @@ extension MacPlayerView {
         )
         // 三排统一内容宽度（2026-12-09 用户报「三排宽度各不相同」）：
         // 单一事实源 MacPlayerMetrics.contentWidth，禁止视图层再写裸 420。
-        let contentWidth = MacPlayerMetrics.contentWidth(availableWidth: playerSectionWidth)
+        // 用本次 body 实测的 availableSize（而不是 @State playerSectionWidth）：后者首帧还是 0，
+        // 会让三排在打开播放页的瞬间从 240 跳到 420。
+        let contentWidth = MacPlayerMetrics.contentWidth(availableWidth: availableSize.width)
         return VStack(spacing: DesignTokens.space16) {
             Spacer()
 
