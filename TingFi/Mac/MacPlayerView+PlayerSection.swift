@@ -84,8 +84,8 @@ extension MacPlayerView {
             // Progress bar
             VStack(spacing: DesignTokens.space4) {
                 // A-B 刻度带（进度条正上方）：只在「有 A 点 / 完整区间」时出现，
-                // 切歌即清空（见下方 currentTrack 变更钩子）。高度固定 12pt，
-                // 手势只占这一条，不压进度条滑块。
+                // 切歌即清空（见下方 currentTrack 变更钩子）。高度固定 20pt
+                // （字母 ~11 + 间隔 2 + 竖线 7），手势只占这一条，不压进度条滑块。
                 if let aPoint = abLoopUI.draft.aPoint,
                    duration > 0,
                    displayTrack != nil,
@@ -99,7 +99,7 @@ extension MacPlayerView {
                         onPreviewB: { abLoopUI.previewDragB(to: $0) },
                         onCommit: { commitABTickDrag() }
                     )
-                    .frame(height: DesignTokens.space12)
+                    .frame(height: DesignTokens.space20)
                 }
 
                 Slider(
@@ -392,14 +392,16 @@ private enum MacABTickHandle: Equatable {
     case b
 }
 
-/// 进度条正上方的 A / B 刻度带（2026-12-09 用户拍板）。
+/// 进度条正上方的 A / B 刻度带（2026-12-09 用户拍板；同日视觉升级为方案 A）。
 ///
 /// 纯几何换算在 `MacABTickGeometry`（模型文件，可单测）；本视图只做绘制与手势：
-/// · 两根竖线（2pt），循环中在两线之间铺一层低透明度强调色；
+/// · 两根胶囊刻度（常态 3pt / 拖动 4pt），顶部挂 A / B 字母帽，循环中两线之间铺一层
+///   低透明度强调色的圆角胶囊；
 /// · 按住竖线左右拖动改 A / B（实时预览，松手由宿主写引擎）；
-/// · 拖动中加粗并转强调色；A 不越过 B、B 不越过 A（模型侧夹在对面 ±0.1s）。
+/// · 拖动中加宽、转强调色、轻微放大并外发光；A 不越过 B、B 不越过 A（模型侧夹在对面 ±0.1s）。
 ///
-/// 刻度带独占进度条上方一条固定高度，命中区只占这一条、不覆盖滑块。
+/// 刻度带独占进度条上方一条固定高度（20pt），命中区只占这一条、不覆盖滑块。
+/// 字母用 `offset` 上移绘制、不参与宽度计算：命中区恒为 16pt 且居中在刻度 x 上。
 struct MacABLoopTicks: View {
     let aTime: TimeInterval
     let bTime: TimeInterval?
@@ -416,21 +418,36 @@ struct MacABLoopTicks: View {
     private static let trackInset: CGFloat = DesignTokens.space10
     /// 把手命中区宽度（竖线居中，左右留余量）
     private static let handleHitWidth: CGFloat = DesignTokens.space16
-    private static let lineWidth: CGFloat = DesignTokens.space2
+    /// 胶囊刻度宽度：常态 3pt（无对应 space 档，单独定义）/ 拖动 4pt
+    private static let lineWidth: CGFloat = 3
     private static let activeLineWidth: CGFloat = DesignTokens.space4
+    /// 竖线高度：band 20 − 字母行高 ~11 − 间隔 2 = 7，底边贴 band 下沿（紧邻滑块）
+    private static let lineHeight: CGFloat = 7
+    /// 区间填充上下共留的余量（顶边给字母让位、底边不盖住刻度根部）
+    private static let fillInset: CGFloat = DesignTokens.space2
+    /// 拖动中的轻微放大倍率
+    private static let dragScale: CGFloat = 1.1
+    /// 拖动起落/放大回收的短动画（计算属性，避免持有非 Sendable 的静态共享值）
+    private static var dragAnimation: Animation { .easeOut(duration: 0.12) }
     private static let coordinateSpaceName = "macPlayerABTicks"
 
     var body: some View {
         GeometryReader { geometry in
             let width = geometry.size.width
             let height = geometry.size.height
-            ZStack(alignment: .topLeading) {
+            ZStack(alignment: .bottomLeading) {
                 if isLooping, let bTime, bTime > aTime {
                     let startX = x(for: aTime, width: width)
                     let endX = x(for: bTime, width: width)
-                    Rectangle()
+                    // 圆角胶囊而非直角块：与刻度同族造型；高度 = band − 2×fillInset，
+                    // 底边贴 band 下沿（与刻度根部、滑块基线一致），顶部留 4pt 余量；
+                    // 用 Capsule 后短区间的两端也不会被削成硬直角。
+                    Capsule()
                         .fill(appAccentColor.opacity(0.18))
-                        .frame(width: endX - startX, height: height)
+                        .frame(
+                            width: max(endX - startX, DesignTokens.space0),
+                            height: max(height - Self.fillInset * 2, DesignTokens.space0)
+                        )
                         .offset(x: startX)
                         .allowsHitTesting(false)
                 }
@@ -451,14 +468,35 @@ struct MacABLoopTicks: View {
         height: CGFloat
     ) -> some View {
         let isActive = draggingHandle == which
+        // 字母帽：非激活走 .secondary，拖动中 / 循环中走强调色
+        let isEmphasized = isActive || isLooping
         let hitWidth = Self.handleHitWidth
-        return ZStack {
-            Rectangle()
+        return ZStack(alignment: .bottom) {
+            Capsule()
                 // 非拖动态用比次级文字再亮一档的灰：两根线要能看见、又不抢滑块
                 .fill(isActive ? appAccentColor : Color.primary.opacity(0.45))
-                .frame(width: isActive ? Self.activeLineWidth : Self.lineWidth, height: height)
+                .frame(
+                    width: isActive ? Self.activeLineWidth : Self.lineWidth,
+                    height: Self.lineHeight
+                )
+                .scaleEffect(isActive ? Self.dragScale : 1, anchor: .bottom)
+                .shadow(
+                    color: appAccentColor.opacity(isActive ? 0.4 : DesignTokens.space0),
+                    radius: DesignTokens.radius4,
+                    x: DesignTokens.space0,
+                    y: DesignTokens.space0
+                )
+
+            // 字母用 offset 上移：不占宽度（命中区恒 16pt、水平居中于刻度 x），
+            // 也不参与 ZStack 的高度分配
+            Text(which == .a ? "A" : "B")
+                .font(.system(size: DesignTokens.font9, weight: .semibold))
+                .foregroundStyle(isEmphasized ? appAccentColor : Color.secondary)
+                .fixedSize()
+                .offset(y: -(Self.lineHeight + DesignTokens.space2))
         }
-        .frame(width: hitWidth, height: height)
+        .frame(width: hitWidth, height: height, alignment: .bottom)
+        .animation(Self.dragAnimation, value: isActive)
         .contentShape(Rectangle())
         .offset(x: x(for: time, width: width) - hitWidth / 2)
         .gesture(dragGesture(which, width: width))
