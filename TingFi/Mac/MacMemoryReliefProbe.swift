@@ -39,9 +39,16 @@ final class MacWindowHiddenReliefGate {
     }
 }
 
-/// 播放态 → 内存归还。`.stopped` 才触发（暂停不触发；播放中绝不触发）。
+/// 播放态 → 内存归还。**真正停下**才触发（暂停不触发；播放中绝不触发）。
+///
+/// 2026-12-09 真机：切歌在 macOS 上是 `.playing → .loading → .stopped → .playing`，
+/// 每切一首都会经过 stopped —— 立刻归还会清掉正在显示的封面（反复切几次才恢复）。
+/// 所以改成「停在 stopped 超过 `stoppedReliefDelaySeconds` 才归还」；
+/// 离开 stopped（继续播放 / 正在切歌）由 `.task(id:)` 自动取消等待。
 struct MacPlaybackMemoryReliefProbe: View {
     @Environment(PlayerEngine.self) private var player
+    /// 进入 stopped 的次数（只作 `.task(id:)` 的触发器：每次进入重开一次等待）。
+    @State private var stopTick = 0
 
     var body: some View {
         Color.clear
@@ -50,6 +57,15 @@ struct MacPlaybackMemoryReliefProbe: View {
                 let previous = MemoryReliefPolicy.PlaybackPhase(old)
                 let current = MemoryReliefPolicy.PlaybackPhase(new)
                 guard MemoryReliefPolicy.shouldRelieve(previous: previous, current: current) else { return }
+                stopTick += 1
+            }
+            .task(id: stopTick) {
+                guard stopTick > 0 else { return }
+                let delay = UInt64(MemoryReliefPolicy.stoppedReliefDelaySeconds * 1_000_000_000)
+                try? await Task.sleep(nanoseconds: delay)
+                guard !Task.isCancelled else { return }
+                let current = MemoryReliefPolicy.PlaybackPhase(player.playbackState)
+                guard MemoryReliefPolicy.shouldPerformDelayedRelief(current: current) else { return }
                 MacMemoryRelief.relieve(.playbackStopped)
             }
     }

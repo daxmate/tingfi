@@ -331,6 +331,11 @@ struct MacPlayerView: View {
             let art = await services.artworkManager.getArtwork(for: track)
             artwork = art
             artworkTrackId = track.stableId
+            if art == nil {
+                // 封面为空的现场日志：区分「取不到图」与「图来晚了」时看这一行
+                // （2026-12-09 用户反馈：明明有刮削封面，偶尔显示不出来）。
+                AppLog.warn(.general, "⚠️ macOS 播放页封面为空: \(track.displayTitle)（\(track.path))")
+            }
             // 切歌时刷新当前曲目的收藏状态
             favoriteIds = Set((try? appCoordinator.getFavorites()) ?? [])
 

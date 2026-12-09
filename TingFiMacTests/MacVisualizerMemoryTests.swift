@@ -116,6 +116,47 @@ final class MacVisualizerMemoryTests: XCTestCase {
         )
     }
 
+    // MARK: - 延迟归还（2026-12-09：切歌不得清掉正在显示的封面）
+
+    func testReliefDelayOutlastsTrackSwitch() {
+        XCTAssertGreaterThanOrEqual(
+            MemoryReliefPolicy.stoppedReliefDelaySeconds, 3,
+            "延迟必须明显长于一次切歌（playing→loading→stopped→playing 的过渡窗口）"
+        )
+    }
+
+    func testDelayedReliefOnlyWhenStillStopped() {
+        XCTAssertTrue(
+            MemoryReliefPolicy.shouldPerformDelayedRelief(current: .stopped),
+            "一直停在 stopped：到期归还"
+        )
+        for phase in [MemoryReliefPolicy.PlaybackPhase.playing, .paused, .loading] {
+            XCTAssertFalse(
+                MemoryReliefPolicy.shouldPerformDelayedRelief(current: phase),
+                "离开 stopped（(phase)）= 只是切歌/继续播，到期也不许归还"
+            )
+        }
+    }
+
+    func testTrackSwitchSequenceNeverRelievesAtExpiry() {
+        // 真机切歌链路：.playing → .loading → .stopped → .playing
+        let sequence: [MemoryReliefPolicy.PlaybackPhase] = [.loading, .stopped, .playing]
+        var previous: MemoryReliefPolicy.PlaybackPhase? = .playing
+        var scheduled = 0
+        for current in sequence {
+            if MemoryReliefPolicy.shouldRelieve(previous: previous, current: current) {
+                scheduled += 1
+                // 过渡窗口结束前就离开 stopped ⇒ 延迟归还必须自取消。
+                XCTAssertFalse(
+                    MemoryReliefPolicy.shouldPerformDelayedRelief(current: .playing),
+                    "切歌经过 stopped 后继续播放，不得归还（否则正在显示的封面被清空）"
+                )
+            }
+            previous = current
+        }
+        XCTAssertEqual(scheduled, 1, "切歌只登记一次归还窗口，且必须被随后离开 stopped 取消")
+    }
+
     // MARK: - 频谱条几何 / 不透明度（2026-12-07 NSView 自绘路径）
 
     /// 几何与透明度必须与旧 SwiftUI Canvas 路径逐项一致（换绘制层不改视觉）。

@@ -27,9 +27,16 @@ enum MacMemoryRelief {
     /// 具名一次性动作：清封面内存缓存 + 归还 malloc 空闲页。幂等，可重复调用。
     /// 只允许从「非播放中」的判定路径调用（见 `MacPlaybackMemoryReliefProbe`）。
     static func relieve(_ trigger: MacMemoryReliefTrigger) {
+        let currentTrack = PlayerEngine.shared.currentTrack
         ArtworkManager.shared.clearCache()
         let reclaimed = malloc_zone_pressure_relief(nil, 0)
         AppLog.info(.general, "🧠 内存归还 trigger=\(trigger.rawValue) reclaimed=\(reclaimed)B")
+        // 口径：归还的是**其它**封面，不是用户眼前这张。清完立刻把当前曲目放回内存，
+        // 否则播放页 / 玻璃底要等下一次事件才重取（表现就是「明明有封面却空白」）。
+        guard let currentTrack else { return }
+        Task { @MainActor in
+            _ = await ArtworkManager.shared.getArtwork(for: currentTrack)
+        }
     }
 }
 
