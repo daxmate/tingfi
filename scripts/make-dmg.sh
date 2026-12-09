@@ -30,7 +30,7 @@ usage() {
 
   --app         TingFi.app 路径（必需）
   --version     版本号，例如 2.4.1（必需，卷名用 "TingFi <版本>"）
-  --arch        arm64 或 x86_64（必需，仅用于产物命名）
+  --arch        arm64 / x86_64 / universal（必需，仅用于产物命名；universal 供 Sparkle appcast）
   --out         输出目录（必需，不存在会自动创建）
   --background  自定义背景图（1x 660×540 / 2x 1320×1080，默认优先引用 2x）；默认 assets/dmg/background.png。
                 同名 @2x（<name>@2x.png）存在则一并拷入，但自定义背景仍按 1x 引用。
@@ -78,8 +78,8 @@ done
 [[ -n "$ARCH" ]] || die "缺少 --arch（--help 查看用法）"
 [[ -n "$OUT_DIR" ]] || die "缺少 --out（--help 查看用法）"
 case "$ARCH" in
-  arm64|x86_64) ;;
-  *) die "--arch 只能是 arm64 或 x86_64，收到：$ARCH" ;;
+  arm64|x86_64|universal) ;;
+  *) die "--arch 只能是 arm64 / x86_64 / universal，收到：$ARCH" ;;
 esac
 [[ -d "$APP" ]] || die "找不到 .app：$APP"
 [[ -f "$APP/Contents/Info.plist" ]] || die "不是有效的 .app（缺 Contents/Info.plist）：$APP"
@@ -215,16 +215,35 @@ if [[ "$LAYOUT_OK" != "1" ]]; then
   die "Finder 窗口布局设置失败（见上）"
 fi
 
-# 给 Finder 一点时间把 .DS_Store 落盘，并确认窗口设置（bwsp）真的写进去了
-sleep 2
-if [[ ! -f "$MOUNT_POINT/.DS_Store" ]]; then
-  die "Finder 未写入 .DS_Store，窗口布局未生效（拒绝产出白底包）"
-fi
-if ! grep -a -q "bwsp" "$MOUNT_POINT/.DS_Store"; then
-  die ".DS_Store 缺窗口设置（bwsp），拒绝产出布局不可复现的包"
-fi
-if ! grep -a -q "$BG_REF_NAME" "$MOUNT_POINT/.DS_Store"; then
-  die ".DS_Store 未记录背景图，拒绝产出白底包"
+# 给 Finder 一点时间把 .DS_Store 落盘，并确认窗口设置（bwsp）真的写进去了。
+# Finder 落盘是异步的：机器负载高时 2 秒不够，会先写出只有图标排列、没有窗口设置的
+# .DS_Store。这里重跑布局脚本最多 3 次（等 2/4/6 秒），仍不达标才报错——
+# 守卫口径不变（缺 bwsp 或缺背景引用一律不出包），只修时序抖动。
+DS_OK=0
+for attempt in 1 2 3; do
+  sleep $((attempt * 2))
+  if [[ -f "$MOUNT_POINT/.DS_Store" ]] \
+     && grep -a -q "bwsp" "$MOUNT_POINT/.DS_Store" \
+     && grep -a -q "$BG_REF_NAME" "$MOUNT_POINT/.DS_Store"; then
+    DS_OK=1
+    break
+  fi
+  [[ "$attempt" == "3" ]] && break
+  echo ".DS_Store 第 ${attempt} 次未达标（等 2 秒后重跑 Finder 布局）" >&2
+  if ! osascript "$APPLESCRIPT" >> "$TMP_BASE/osascript.log" 2>&1; then
+    echo "布局重跑第 ${attempt} 次执行失败（见 osascript.log）" >&2
+  fi
+done
+if [[ "$DS_OK" != "1" ]]; then
+  echo "--- .DS_Store 现状 ---" >&2
+  if [[ -f "$MOUNT_POINT/.DS_Store" ]]; then
+    ls -l "$MOUNT_POINT/.DS_Store" >&2
+    { grep -a -c "bwsp" "$MOUNT_POINT/.DS_Store" || echo "bwsp=0"; } >&2
+    { grep -a -c "$BG_REF_NAME" "$MOUNT_POINT/.DS_Store" || echo "bgref=0"; } >&2
+  else
+    echo "缺 .DS_Store" >&2
+  fi
+  die ".DS_Store 缺窗口设置（bwsp）或背景引用，拒绝产出布局不可复现的包"
 fi
 
 # 布局完成后校验**被引用**背景图的高度：2x 期望 WINDOW_H*2，1x 期望 WINDOW_H，

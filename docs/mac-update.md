@@ -8,14 +8,23 @@
 > 下文是 2.3.0–2.7.x **旧自研更新器**的存档（检查 → 下载 → SHA-256/Gatekeeper → 打开 DMG）
 > 与 `latest.json` 契约；旧代码保留待真机验证后删除，但菜单/关于页入口与自动检查已停用。
 
-## 0. Sparkle 发版步骤（2026-12-04 起）
+## 0. Sparkle 发版步骤（2026-12-04 起；2026-12-09 补 universal + appcast 自动化）
 
-1. `./scripts/build-app.sh macos --release --arch universal` 构建通用包并按要求签名/公证。
-2. 把 `TingFi-<版本>-universal.dmg` 放进发版目录；用 Sparkle 发布包里的
-   `bin/generate_appcast <目录> -o appcast.xml` 生成签名 appcast（私钥在发版机 login Keychain：
-   service `https://sparkle-project.org` / account `ed25519`）。
-3. 把 appcast.xml 与通用 DMG 部署到 `https://www.daxmate.cn/downloads/tingfi/`。
-4. 私钥必须离线备份；丢失后已发布用户无法继续自动更新。
+发版脚本 `release-dmg-xmini.sh <版本>` 现在一次产出三件套：`-arm64.dmg` / `-x86_64.dmg`
+（官网直下）+ `-universal.dmg`（**只供 appcast**）。为什么多一个 universal：appcast 一个 item
+只能指向一个包，Intel 与 Apple Silicon 用户都要能应用内升级。
+
+1. 三个包含 universal 全部 Developer ID 签名 + 公证 + staple + `spctl` 校验（脚本内联）。
+2. `generate_appcast --download-url-prefix https://www.daxmate.cn/downloads/tingfi/` 生成签名
+   appcast（私钥在发版机 login Keychain：service `https://sparkle-project.org` / account `ed25519`）；
+   同名 `TingFi-<版本>-universal.html` 会被收成该版本的更新说明。
+3. 把 `appcast.xml` + `TingFi-<版本>-universal.dmg` 放到站点 `public/downloads/tingfi/` 并部署。
+4. 校验：`appcast.xml` 里有 `<enclosure`、`sparkle:edSignature`、指向上面的 universal 包；
+   脚本已把这三条做成硬断言，缺一条直接失败。
+5. 私钥必须离线备份；丢失后已发布用户无法继续自动更新。
+
+> universal 包图标用默认 `AppIcon`（最低系统 14.0，系统自己裁圆角）；x86_64 直下包仍用预烘焙
+> 圆角的 `AppIconRounded`，两者在受支持系统上观感一致。
 
 ---
 

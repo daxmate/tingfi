@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-09T09:05:48Z",
+  "updated_at": "2026-12-09T09:18:38Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -13310,9 +13310,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "67b7d383f80956d44ecd1c8ca95ec543802864a89dc05cdaac38ffc7db5aac48",
-      "size": 677291,
-      "normalized_sha256": "67b7d383f80956d44ecd1c8ca95ec543802864a89dc05cdaac38ffc7db5aac48"
+      "sha256": "40d1125bea0f94b0bdb37143dcb932aae2dd6407bbc1977566bcaf5e605a5428",
+      "size": 677331,
+      "normalized_sha256": "40d1125bea0f94b0bdb37143dcb932aae2dd6407bbc1977566bcaf5e605a5428"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -13382,9 +13382,9 @@
     },
     "docs/mac-update.md": {
       "role": "index",
-      "sha256": "e7685879afcdbaa9bf014bdfc131f4357a547e8c31e09d654eecaa0691750214",
-      "size": 10779,
-      "normalized_sha256": "e7685879afcdbaa9bf014bdfc131f4357a547e8c31e09d654eecaa0691750214"
+      "sha256": "b33a0b814f19a2b77fca27cfca081409d6d6105b50a5b9bf411f638ca026189f",
+      "size": 11548,
+      "normalized_sha256": "b33a0b814f19a2b77fca27cfca081409d6d6105b50a5b9bf411f638ca026189f"
     },
     "docs/preflight.md": {
       "role": "index",
@@ -13694,9 +13694,9 @@
     },
     "scripts/make-dmg.sh": {
       "role": "index",
-      "sha256": "0a67b101250a0fe0facf4600fa0ffa9db1f97de458f7046b2f25305fea3eb72f",
-      "size": 9235,
-      "normalized_sha256": "0a67b101250a0fe0facf4600fa0ffa9db1f97de458f7046b2f25305fea3eb72f"
+      "sha256": "9198e7e9be37a11ef30102dfa1621d6e99a3ec007f4b98d8ebf7d5d24d2264e0",
+      "size": 10184,
+      "normalized_sha256": "9198e7e9be37a11ef30102dfa1621d6e99a3ec007f4b98d8ebf7d5d24d2264e0"
     },
     "scripts/pbxproj-membership.py": {
       "role": "index",
