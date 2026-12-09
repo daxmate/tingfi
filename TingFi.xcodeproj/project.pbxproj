@@ -421,7 +421,8 @@
 		FDF688E5CD104E7790440EB5 /* OutputSampleRatePolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3F27B04BF6D4CC4B60ECD41 /* OutputSampleRatePolicyTests.swift */; };
 		8EDF94AFFAF245A5A9052372 /* TrackSortPresetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 498AC7E29C0D46C7A52CF8B1 /* TrackSortPresetTests.swift */; };
 		479534687E094477A1B7E206 /* TimeABLoopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70A18FEFF58141B9A11D3D27 /* TimeABLoopTests.swift */; };
-		AA4B93B29E264263998D8282 /* MacPlayerToolbarDrawerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFDBF8B1BF444A2AA4C1BBB1 /* MacPlayerToolbarDrawerTests.swift */; };
+		27DA2A7D585249059B533814 /* MacPlayerToolbarDrawerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ADF4D9DDDDF4A43836CDCCB /* MacPlayerToolbarDrawerTests.swift */; };
+		DBB249ADC6A04D8E8B710EC6 /* MacPlayerToolbarDrawerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86F0B2FF73C441EB85F53669 /* MacPlayerToolbarDrawerModel.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -898,7 +899,8 @@
 		A3F27B04BF6D4CC4B60ECD41 /* OutputSampleRatePolicyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OutputSampleRatePolicyTests.swift; sourceTree = "<group>"; };
 		498AC7E29C0D46C7A52CF8B1 /* TrackSortPresetTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrackSortPresetTests.swift; sourceTree = "<group>"; };
 		70A18FEFF58141B9A11D3D27 /* TimeABLoopTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TimeABLoopTests.swift; sourceTree = "<group>"; };
-		CFDBF8B1BF444A2AA4C1BBB1 /* MacPlayerToolbarDrawerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacPlayerToolbarDrawerTests.swift; path = "TingFi/Mac/MacPlayerToolbarDrawerModel.swift"; sourceTree = SOURCE_ROOT; };
+		4ADF4D9DDDDF4A43836CDCCB /* MacPlayerToolbarDrawerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacPlayerToolbarDrawerTests.swift; sourceTree = "<group>"; };
+		86F0B2FF73C441EB85F53669 /* MacPlayerToolbarDrawerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacPlayerToolbarDrawerModel.swift; path = "TingFi/Mac/MacPlayerToolbarDrawerModel.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2316,7 +2318,8 @@
 				61BB5552E2B94213B785AEF7 /* MacPlayerMetrics.swift */,
 				B73838631C4648F78EF6B073 /* MacSplitDividerNormalizer.swift */,
 				47B466ADC6B34824873C249E /* MacSplitDividerHairlineTests.swift */,
-				CFDBF8B1BF444A2AA4C1BBB1 /* MacPlayerToolbarDrawerTests.swift */,
+				4ADF4D9DDDDF4A43836CDCCB /* MacPlayerToolbarDrawerTests.swift */,
+				86F0B2FF73C441EB85F53669 /* MacPlayerToolbarDrawerModel.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3084,7 +3087,8 @@
 				0E14FBACF725432C82890466 /* MacPlayerMetrics.swift in Sources */,
 				10DE6169235C4431BD01BD16 /* MacSplitDividerNormalizer.swift in Sources */,
 				898875FD460B43AB93EDABC9 /* MacSplitDividerHairlineTests.swift in Sources */,
-				AA4B93B29E264263998D8282 /* MacPlayerToolbarDrawerTests.swift in Sources */,
+				27DA2A7D585249059B533814 /* MacPlayerToolbarDrawerTests.swift in Sources */,
+				DBB249ADC6A04D8E8B710EC6 /* MacPlayerToolbarDrawerModel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
