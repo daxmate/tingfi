@@ -24,6 +24,9 @@ extension MacPlayerView {
             containerWidth: availableSize.width,
             containerHeight: availableSize.height
         )
+        // 三排统一内容宽度（2026-12-09 用户报「三排宽度各不相同」）：
+        // 单一事实源 MacPlayerMetrics.contentWidth，禁止视图层再写裸 420。
+        let contentWidth = MacPlayerMetrics.contentWidth(availableWidth: playerSectionWidth)
         return VStack(spacing: DesignTokens.space16) {
             Spacer()
 
@@ -104,7 +107,7 @@ extension MacPlayerView {
                 .foregroundColor(.secondary)
                 .monospacedDigit()
             }
-            .frame(maxWidth: 420)
+            .frame(maxWidth: contentWidth)
 
             // Controls：窄面板自动降档（2026-11-17 用户报缩窗后播放元素被裁出可视区）
             //
@@ -143,7 +146,15 @@ extension MacPlayerView {
                     Spacer(minLength: DesignTokens.space0)
 
                     if !toolbarDrawerExpanded {
-                        ForEach(toolbarSettings.collapsedPinnedControls, id: \.self) { control in
+                        // 固定项按内容宽度取舍：窄窗先隐藏音量滑杆，图标项恒保留
+                        // （口径见 MacToolbarCollapsedLayout，可单测）。
+                        ForEach(
+                            MacToolbarCollapsedLayout.fittedControls(
+                                toolbarSettings.collapsedPinnedControls,
+                                contentWidth: contentWidth
+                            ),
+                            id: \.self
+                        ) { control in
                             collapsedPinnedControl(control)
                         }
                         if abLoopUI.showsBadgeWhenCollapsed {
@@ -156,6 +167,9 @@ extension MacPlayerView {
                     }
                 }
             }
+            // 本排整体宽 = contentWidth：transport 仍居中，chevron 贴本排右缘
+            // （与进度条时间行的 4:59 右缘对齐），不再顶到整个右栏最右边。
+            .frame(maxWidth: contentWidth)
 
             // 工具排（下一行）：默认收起（不插入 = 高度 0）；展开/收起 200ms 高度动画，
             // 尊重「减少动态效果」（reduceMotion 时直接切换）。
@@ -173,6 +187,7 @@ extension MacPlayerView {
                     onCyclePlayOrder: { player.cyclePlaybackOrderMode() },
                     volumeSliderMaxWidth: volumeSliderMaxWidth,
                     spacing: transportControlsSpacing,
+                    contentWidth: contentWidth,
                     abLoop: abLoopUI
                 )
                 .transition(.opacity)
@@ -182,7 +197,7 @@ extension MacPlayerView {
             // SFB 曲目 Opus/OGG/DSD 无 tap 数据源，自动隐藏；跟唱大画面时本区隐藏）
             if visualizerEnabled {
                 MacVisualizerView()
-                    .frame(maxWidth: 420)
+                    .frame(maxWidth: contentWidth)
                     .frame(height: 44)
                     .padding(.top, DesignTokens.space2)
             }

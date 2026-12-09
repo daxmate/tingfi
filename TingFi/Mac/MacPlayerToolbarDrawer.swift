@@ -108,6 +108,8 @@ struct MacPlayerToolbarDrawer: View {
     let volumeSliderMaxWidth: CGFloat
     /// 工具排间距（宿主按面板宽度降档）
     let spacing: CGFloat
+    /// 三排统一内容宽度（宿主传 `MacPlayerMetrics.contentWidth(availableWidth:)`）
+    let contentWidth: CGFloat
     /// A-B 视图状态（宿主持有，收起后仍需驱动徽标）
     let abLoop: MacABLoopUIState
 
@@ -119,34 +121,39 @@ struct MacPlayerToolbarDrawer: View {
 
     var body: some View {
         VStack(spacing: DesignTokens.space8) {
-            HStack(spacing: spacing) {
-                playOrderButton
-
-                Divider().frame(height: 24)
-
-                MacVolumeControl(sliderMaxWidth: volumeSliderMaxWidth)
-
-                favoriteButton
-
-                if showSleepTimerButton {
-                    sleepTimerMenu
-                }
-
-                Divider().frame(height: 24)
-
-                queueButton
-
-                karaokeButton
-
-                Spacer(minLength: DesignTokens.space0)
-            }
+            controlRow
 
             if showABLoopControls {
                 Divider()
                 abLoopRow
             }
         }
+        // 与进度条排 / 播放键排同宽：左缘贴内容左缘、右缘贴内容右缘
+        .frame(maxWidth: contentWidth)
         .onDisappear { hintTask?.cancel() }
+    }
+
+    /// 工具排：控件用 Spacer 均匀铺满 contentWidth（2026-12-09 用户拍板
+    /// 「按钮要分散以 space 的方式排列」）——第一个贴左缘、最后一个贴右缘，中间等分。
+    ///
+    /// 原布局的两条分隔线在这里会把等分间距切成不等份（用户草图也没有分隔线），
+    /// 故随等分布局一并去掉。
+    private var controlRow: some View {
+        HStack(spacing: 0) {
+            playOrderButton
+            Spacer(minLength: spacing)
+            MacVolumeControl(sliderMaxWidth: volumeSliderMaxWidth)
+            Spacer(minLength: spacing)
+            favoriteButton
+            if showSleepTimerButton {
+                Spacer(minLength: spacing)
+                sleepTimerMenu
+            }
+            Spacer(minLength: spacing)
+            queueButton
+            Spacer(minLength: spacing)
+            karaokeButton
+        }
     }
 
     // MARK: 工具按钮
@@ -238,10 +245,14 @@ struct MacPlayerToolbarDrawer: View {
     // MARK: A-B 组
 
     private var abLoopRow: some View {
-        HStack(spacing: DesignTokens.space12) {
+        // 左组「A-B + 区间」贴内容左缘；右侧 设A / 设B / 清除 / 🔁 用 Spacer
+        // 分散铺满到内容右缘（与工具排同一 contentWidth）。
+        HStack(spacing: 0) {
             Text("ab_loop_title".localized)
                 .font(.caption)
                 .foregroundColor(.secondary)
+
+            Spacer(minLength: DesignTokens.space8)
 
             Text(MacABLoopText.intervalLabel(draft: abLoop.draft))
                 .font(.caption)
@@ -250,17 +261,20 @@ struct MacPlayerToolbarDrawer: View {
                 .help("ab_loop_interval_help".localized)
 
             if let abHint {
+                Spacer(minLength: DesignTokens.space8)
                 Text(abHint)
                     .font(.caption)
                     .foregroundColor(.orange)
                     .transition(.opacity)
             }
 
-            Spacer(minLength: DesignTokens.space0)
+            Spacer(minLength: DesignTokens.space16)
 
             abActionButton("ab_loop_set_a", isActive: false, isDisabled: player.currentTrack == nil) {
                 abLoop.markA(player.playbackTime)
             }
+
+            Spacer(minLength: DesignTokens.space12)
 
             abActionButton(
                 "ab_loop_set_b",
@@ -271,10 +285,14 @@ struct MacPlayerToolbarDrawer: View {
                 applyMarkB()
             }
 
+            Spacer(minLength: DesignTokens.space12)
+
             abActionButton("ab_loop_clear", isActive: false, isDisabled: abLoop.draft.aPoint == nil) {
                 abLoop.clear()
                 player.clearTimeABLoop()
             }
+
+            Spacer(minLength: DesignTokens.space12)
 
             Button {
                 let next = !abLoop.isEnabled

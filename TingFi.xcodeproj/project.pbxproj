@@ -423,6 +423,7 @@
 		479534687E094477A1B7E206 /* TimeABLoopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70A18FEFF58141B9A11D3D27 /* TimeABLoopTests.swift */; };
 		27DA2A7D585249059B533814 /* MacPlayerToolbarDrawerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ADF4D9DDDDF4A43836CDCCB /* MacPlayerToolbarDrawerTests.swift */; };
 		DBB249ADC6A04D8E8B710EC6 /* MacPlayerToolbarDrawerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86F0B2FF73C441EB85F53669 /* MacPlayerToolbarDrawerModel.swift */; };
+		E5E080F0631343E5915922CC /* MacPlayerContentWidthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFEEFE07A7D649EBA0332511 /* MacPlayerContentWidthTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -901,6 +902,7 @@
 		70A18FEFF58141B9A11D3D27 /* TimeABLoopTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TimeABLoopTests.swift; sourceTree = "<group>"; };
 		4ADF4D9DDDDF4A43836CDCCB /* MacPlayerToolbarDrawerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacPlayerToolbarDrawerTests.swift; sourceTree = "<group>"; };
 		86F0B2FF73C441EB85F53669 /* MacPlayerToolbarDrawerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacPlayerToolbarDrawerModel.swift; path = "TingFi/Mac/MacPlayerToolbarDrawerModel.swift"; sourceTree = SOURCE_ROOT; };
+		FFEEFE07A7D649EBA0332511 /* MacPlayerContentWidthTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacPlayerContentWidthTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2320,6 +2322,7 @@
 				47B466ADC6B34824873C249E /* MacSplitDividerHairlineTests.swift */,
 				4ADF4D9DDDDF4A43836CDCCB /* MacPlayerToolbarDrawerTests.swift */,
 				86F0B2FF73C441EB85F53669 /* MacPlayerToolbarDrawerModel.swift */,
+				FFEEFE07A7D649EBA0332511 /* MacPlayerContentWidthTests.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3089,6 +3092,7 @@
 				898875FD460B43AB93EDABC9 /* MacSplitDividerHairlineTests.swift in Sources */,
 				27DA2A7D585249059B533814 /* MacPlayerToolbarDrawerTests.swift in Sources */,
 				DBB249ADC6A04D8E8B710EC6 /* MacPlayerToolbarDrawerModel.swift in Sources */,
+				E5E080F0631343E5915922CC /* MacPlayerContentWidthTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

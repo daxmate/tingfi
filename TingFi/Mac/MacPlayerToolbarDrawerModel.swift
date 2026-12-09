@@ -48,6 +48,56 @@ enum MacToolbarDrawerVisibility {
     }
 }
 
+// MARK: - 收起态固定项的空间取舍（2026-12-09 三排对齐）
+
+/// 收起态 transport 行右侧固定项的取舍口径（纯函数，可单测）。
+///
+/// 三排统一到 420 内容宽后，居中 transport 的两侧各只剩约 `(420 - 136) / 2 = 142pt`。
+/// 固定项 + 展开箭头从内容右缘向左排，**不能压到居中的播放键**（上一版「贴近播放键」
+/// 的问题就出在这里：右栏一宽，固定项就顶到 transport 旁边）。
+///
+/// 取舍规则（用户口径「优先保留图标项」）：
+/// - 收藏 / 队列是 16pt 图标项，恒定保留；
+/// - 音量项（喇叭 16 + 8 间距 + 最小滑杆 44 = 68）只在整组不越界时显示；
+/// - 越界时不挤压图标、只隐藏音量滑杆——展开工具栏后仍有完整音量控件，不会失去能力。
+enum MacToolbarCollapsedLayout {
+    /// 居中 transport 三键的估算占宽：22（⏮）+ 44（⏸/▶）+ 22（⏭）+ 两处 24 间距。
+    static let transportCoreWidth: CGFloat = 136
+    /// 图标项（收藏 / 队列）占宽：16pt 图标 + 按钮内容区
+    static let iconItemWidth: CGFloat = 22
+    /// 音量项最小占宽：16 喇叭 + 8 间距 + 44 最小滑杆
+    static let volumeItemWidth: CGFloat = 68
+    /// 展开 / 收起箭头占宽（MacToolbarChevron 的 22×22）
+    static let chevronWidth: CGFloat = 22
+    /// 收起态固定项间距（transport 行用 space12）
+    static let itemSpacing: CGFloat = 12
+
+    /// 按内容宽度筛出收起态可显示的固定项（保留入参顺序）。
+    ///
+    /// - Parameters:
+    ///   - controls: 设置决定的全量固定项（顺序：收藏 → 队列 → 音量）。
+    ///   - contentWidth: 三排统一内容宽度（`MacPlayerMetrics.contentWidth(availableWidth:)`）。
+    /// - Returns: 可安全显示的子集；非有限宽度时只保留图标项（保守）。
+    static func fittedControls(
+        _ controls: [MacToolbarPinnedControl],
+        contentWidth: CGFloat
+    ) -> [MacToolbarPinnedControl] {
+        guard contentWidth.isFinite, contentWidth > 0 else {
+            return controls.filter { $0 != .volume }
+        }
+        // 居中 transport 右缘到内容右缘的可用宽度
+        let trailingWidth = (contentWidth - transportCoreWidth) / 2
+        let iconControls = controls.filter { $0 != .volume }
+        let iconClusterWidth = CGFloat(iconControls.count) * (iconItemWidth + itemSpacing) + chevronWidth
+        let withVolumeWidth = iconClusterWidth + volumeItemWidth + itemSpacing
+
+        if controls.contains(.volume), withVolumeWidth <= trailingWidth {
+            return controls
+        }
+        return iconControls
+    }
+}
+
 // MARK: - 运行时配置（设置项映射）
 
 /// 播放工具栏运行时配置（值类型，便于单测各 pin 组合）。
