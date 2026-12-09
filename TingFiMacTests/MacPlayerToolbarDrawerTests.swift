@@ -166,6 +166,119 @@ final class MacPlayerToolbarDrawerTests: XCTestCase {
         )
     }
 
+    // MARK: - A-B 单按钮三态（2026-12-09 用户拍板）
+
+    func testStageResolution() {
+        XCTAssertEqual(MacABLoopStage.resolve(MacABLoopDraft()), .idle)
+        XCTAssertEqual(MacABLoopStage.resolve(MacABLoopDraft(aPoint: 12)), .awaitingB)
+        XCTAssertEqual(MacABLoopStage.resolve(MacABLoopDraft(aPoint: 12, bPoint: 38)), .looping)
+        // 非法 B 不会构成区间 → 仍是「等 B」
+        XCTAssertEqual(MacABLoopStage.resolve(MacABLoopDraft(aPoint: 12, bPoint: 12)), .awaitingB)
+    }
+
+    func testStageButtonTextAndAccent() {
+        // 图标是文字：空闲 / 循环中都是 AB，「等 B」是 B（SF Symbols 没有 AB 字形）
+        XCTAssertEqual(MacABLoopStage.idle.buttonText, "AB")
+        XCTAssertEqual(MacABLoopStage.awaitingB.buttonText, "B")
+        XCTAssertEqual(MacABLoopStage.looping.buttonText, "AB")
+        // 只有循环中走强调色
+        XCTAssertFalse(MacABLoopStage.idle.isAccent)
+        XCTAssertFalse(MacABLoopStage.awaitingB.isAccent)
+        XCTAssertTrue(MacABLoopStage.looping.isAccent)
+        // 三态各有独立帮助文案 key（8 套 lproj 同步）
+        XCTAssertEqual(MacABLoopStage.idle.helpKey, "ab_loop_button_set_a_help")
+        XCTAssertEqual(MacABLoopStage.awaitingB.helpKey, "ab_loop_button_set_b_help")
+        XCTAssertEqual(MacABLoopStage.looping.helpKey, "ab_loop_button_clear_help")
+    }
+
+    func testAdvanceCycleIdleToAwaitingBLoopingCleared() {
+        var draft = MacABLoopDraft()
+
+        XCTAssertEqual(draft.advance(at: 12), .awaitingB(12))
+        XCTAssertEqual(draft.aPoint, 12)
+        XCTAssertNil(draft.bPoint)
+
+        XCTAssertEqual(draft.advance(at: 38), .looping(MacABInterval(start: 12, end: 38)))
+        XCTAssertEqual(draft.interval, MacABInterval(start: 12, end: 38))
+
+        XCTAssertEqual(draft.advance(at: 20), .cleared)
+        XCTAssertNil(draft.aPoint)
+        XCTAssertNil(draft.bPoint)
+        XCTAssertEqual(MacABLoopStage.resolve(draft), .idle)
+    }
+
+    func testAdvanceInvalidBKeepsAwaitingB() {
+        var draft = MacABLoopDraft()
+        draft.markA(12)
+        // B <= A：不设 B、保持本态
+        XCTAssertEqual(draft.advance(at: 12), .invalidB)
+        XCTAssertEqual(draft.advance(at: 9), .invalidB)
+        XCTAssertEqual(MacABLoopStage.resolve(draft), .awaitingB)
+        XCTAssertNil(draft.bPoint)
+        // 之后合法的 B 仍能成区间
+        XCTAssertEqual(draft.advance(at: 12.5), .looping(MacABInterval(start: 12, end: 12.5)))
+    }
+
+    func testAdvanceIgnoresInvalidTime() {
+        var draft = MacABLoopDraft()
+        XCTAssertEqual(draft.advance(at: .nan), .ignored)
+        XCTAssertEqual(draft.advance(at: -1), .ignored)
+        XCTAssertEqual(MacABLoopStage.resolve(draft), .idle)
+    }
+
+    // MARK: - 刻度几何（纯函数）
+
+    func testTickXEndpointsAndInsetZero() {
+        // inset = 0：x 就是 fraction * 宽度
+        XCTAssertEqual(MacABTickGeometry.tickX(fraction: 0, trackWidth: 400, inset: 0), 0)
+        XCTAssertEqual(MacABTickGeometry.tickX(fraction: 0.5, trackWidth: 400, inset: 0), 200)
+        XCTAssertEqual(MacABTickGeometry.tickX(fraction: 1, trackWidth: 400, inset: 0), 400)
+    }
+
+    func testTickXInsetShrinksUsableTrack() {
+        // 内缩 10：0 点落在 10，1 点落在 390，中点仍是 200
+        XCTAssertEqual(MacABTickGeometry.tickX(fraction: 0, trackWidth: 400, inset: 10), 10)
+        XCTAssertEqual(MacABTickGeometry.tickX(fraction: 1, trackWidth: 400, inset: 10), 390)
+        XCTAssertEqual(MacABTickGeometry.tickX(fraction: 0.5, trackWidth: 400, inset: 10), 200)
+    }
+
+    func testTickXClampsAndRejectsBadInput() {
+        XCTAssertEqual(MacABTickGeometry.tickX(fraction: -1, trackWidth: 400, inset: 10), 10)
+        XCTAssertEqual(MacABTickGeometry.tickX(fraction: 2, trackWidth: 400, inset: 10), 390)
+        // 宽度非法 / 内缩非法 / 内缩吃掉全部宽度：回 0，不产生 NaN
+        XCTAssertEqual(MacABTickGeometry.tickX(fraction: 0.5, trackWidth: 0, inset: 10), 0)
+        XCTAssertEqual(MacABTickGeometry.tickX(fraction: 0.5, trackWidth: .infinity, inset: 10), 0)
+        XCTAssertEqual(MacABTickGeometry.tickX(fraction: 0.5, trackWidth: 400, inset: -4), 0)
+        XCTAssertEqual(MacABTickGeometry.tickX(fraction: 0.5, trackWidth: 20, inset: 10), 10)
+    }
+
+    func testFractionAtXIsInverseOfTickX() {
+        let width: CGFloat = 320
+        for fraction in [0.0, 0.1, 0.5, 0.9, 1.0] {
+            let x = MacABTickGeometry.tickX(fraction: fraction, trackWidth: width, inset: 10)
+            let round = MacABTickGeometry.fraction(atX: x, trackWidth: width, inset: 10)
+            XCTAssertEqual(round, fraction, accuracy: 0.000_001)
+        }
+        // 越界落点夹在 [0, 1]
+        XCTAssertEqual(MacABTickGeometry.fraction(atX: -50, trackWidth: width, inset: 10), 0)
+        XCTAssertEqual(MacABTickGeometry.fraction(atX: 900, trackWidth: width, inset: 10), 1)
+        // 非法宽度不产生 NaN
+        XCTAssertEqual(MacABTickGeometry.fraction(atX: 40, trackWidth: 20, inset: 10), 0)
+    }
+
+    func testTimeFractionRoundTrip() {
+        let duration: TimeInterval = 200
+        XCTAssertEqual(MacABTickGeometry.fraction(forTime: 0, duration: duration), 0)
+        XCTAssertEqual(MacABTickGeometry.fraction(forTime: 50, duration: duration), 0.25)
+        XCTAssertEqual(MacABTickGeometry.fraction(forTime: 200, duration: duration), 1)
+        XCTAssertEqual(MacABTickGeometry.fraction(forTime: 500, duration: duration), 1)
+        XCTAssertEqual(MacABTickGeometry.time(forFraction: 0.25, duration: duration), 50)
+        // 时长非法：回 0，不产生 NaN
+        XCTAssertEqual(MacABTickGeometry.fraction(forTime: 50, duration: 0), 0)
+        XCTAssertEqual(MacABTickGeometry.time(forFraction: 0.25, duration: 0), 0)
+        XCTAssertEqual(MacABTickGeometry.time(forFraction: .nan, duration: duration), 0)
+    }
+
     // MARK: - 展开状态持久化
 
     func testDrawerExpandedDefaultsToCollapsed() {

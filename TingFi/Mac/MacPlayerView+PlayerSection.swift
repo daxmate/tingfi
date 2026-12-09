@@ -83,6 +83,22 @@ extension MacPlayerView {
 
             // Progress bar
             VStack(spacing: DesignTokens.space4) {
+                // A-B 刻度带（进度条正上方）：只在「有 A 点 / 完整区间」时出现，
+                // 切歌即清空（见下方 currentTrack 变更钩子）。高度固定 12pt，
+                // 独立成条，不压进度条滑块。
+                if let aPoint = abLoopUI.draft.aPoint,
+                   duration > 0,
+                   displayTrack != nil,
+                   !isIdlePlaceholder {
+                    MacABLoopTicks(
+                        aTime: aPoint,
+                        bTime: abLoopUI.draft.bPoint,
+                        duration: duration,
+                        isLooping: abLoopUI.stage == .looping
+                    )
+                    .frame(height: DesignTokens.space12)
+                }
+
                 Slider(
                     value: Binding(
                         get: { isDragging ? (dragTime ?? playbackTime) : (isIdlePlaceholder ? 0 : playbackTime) },
@@ -225,15 +241,19 @@ extension MacPlayerView {
             // 切歌（含空闲占位解析完成）：新曲目无数据 → 清空，避免挂上一首的旧频谱
             updateSpectrumTap(preservingFrozenFrame: false)
         }
+        .onChange(of: player.currentTrack?.stableId) { _, _ in
+            // 切歌：A-B 回到空闲并清空刻度（区间绑在旧曲目上，留着只会误导）
+            abLoopUI.clear()
+            player.clearTimeABLoop()
+        }
         // 视图离场/回场收尾（2026-09-12 审计 L4）：修复前 tap 只由 isPlaying/切歌/
         // 设置变更驱动——主窗进迷你模式或播放页长期不可见时，音频线程 FFT 与
         // 30fps 主线程发布照旧跑。离场摘 tap（幂等），回场按当前状态重装。
         .onAppear {
             updateSpectrumTap()
-            // A-B 组镜像状态首次挂载时从引擎同步（引擎 coordinator 不参与观察）
+            // A-B 镜像状态首次挂载时从引擎同步（引擎 coordinator 不参与观察）
             abLoopUI.seed(
-                interval: player.timeABLoop.map { MacABInterval(start: $0.start, end: $0.end) },
-                isEnabled: player.isTimeABLoopEnabled
+                interval: player.timeABLoop.map { MacABInterval(start: $0.start, end: $0.end) }
             )
         }
         .onDisappear {
@@ -343,6 +363,65 @@ extension MacPlayerView {
                 message: error.localizedDescription
             )
         }
+    }
+}
+
+// MARK: - A-B 刻度带（进度条上方）
+
+/// 进度条正上方的 A / B 刻度带（2026-12-09 用户拍板）。
+///
+/// 纯几何换算在 `MacABTickGeometry`（模型文件，可单测）；本视图只做绘制：
+/// · 两根竖线（2pt），循环中在两线之间铺一层低透明度强调色。
+///
+/// 刻度带独占进度条上方一条固定高度，不覆盖滑块。
+struct MacABLoopTicks: View {
+    let aTime: TimeInterval
+    let bTime: TimeInterval?
+    let duration: TimeInterval
+    let isLooping: Bool
+
+    @Environment(\.appAccentColor) private var appAccentColor
+
+    /// Slider 滑块半径造成的可视轨道内缩（经验值，真机可能微调）
+    private static let trackInset: CGFloat = DesignTokens.space10
+    private static let lineWidth: CGFloat = DesignTokens.space2
+
+    var body: some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            let height = geometry.size.height
+            ZStack(alignment: .topLeading) {
+                if isLooping, let bTime, bTime > aTime {
+                    let startX = x(for: aTime, width: width)
+                    let endX = x(for: bTime, width: width)
+                    Rectangle()
+                        .fill(appAccentColor.opacity(0.18))
+                        .frame(width: endX - startX, height: height)
+                        .offset(x: startX)
+                }
+                tickLine(time: aTime, width: width, height: height)
+                if let bTime {
+                    tickLine(time: bTime, width: width, height: height)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+
+    private func tickLine(time: TimeInterval, width: CGFloat, height: CGFloat) -> some View {
+        Rectangle()
+            // 比次级文字再亮一档的灰：两根线要能看见、又不抢滑块
+            .fill(Color.primary.opacity(0.45))
+            .frame(width: Self.lineWidth, height: height)
+            .offset(x: x(for: time, width: width) - Self.lineWidth / 2)
+    }
+
+    private func x(for time: TimeInterval, width: CGFloat) -> CGFloat {
+        MacABTickGeometry.tickX(
+            fraction: MacABTickGeometry.fraction(forTime: time, duration: duration),
+            trackWidth: width,
+            inset: Self.trackInset
+        )
     }
 }
 

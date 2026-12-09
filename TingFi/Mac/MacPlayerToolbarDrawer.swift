@@ -8,7 +8,7 @@
 //    · 右侧工具排整体搬进 transport 的下一行（本文件），默认收起；
 //    · 收起态：容器高度归 0；按设置可把 收藏 / 队列 / 音量 固定在 transport 行右侧；
 //    · 收起态若 A-B 循环正在跑，transport 行挂一枚 `A-B` 徽标（不然用户以为播放器卡住）；
-//    · A-B 组（设置打开才出现）在容器最后一组，用分隔线与上方隔开。
+//    · A-B（设置打开才出现）收成工具排最后一个按钮（2026-12-09 用户拍板）。
 //
 //  口径（可见项判定 / 打点校验 / 展开记忆）全在 MacPlayerToolbarDrawerModel.swift，
 //  本文件只做视图与引擎转调。视图层不出现任何 `<Type>.shared`（棘轮契约）。
@@ -18,7 +18,7 @@ import SwiftUI
 
 // MARK: - A-B 视图状态
 
-/// A-B 组在视图层的镜像状态。
+/// A-B 单按钮 + 刻度在视图层的镜像状态。
 ///
 /// 为什么要镜像：引擎的 `timeABLoopCoordinator` 是 `@ObservationIgnored`（B19 设计，
 /// 不参与 SwiftUI 观察），视图直接读 `player.timeABLoop` 不会随设置/清除刷新。
@@ -27,56 +27,33 @@ import SwiftUI
 @Observable
 final class MacABLoopUIState {
     private(set) var draft = MacABLoopDraft()
-    private(set) var isEnabled = true
 
     var interval: MacABInterval? { draft.interval }
 
+    /// 单按钮三态（纯逻辑口径在 Model 文件）。
+    var stage: MacABLoopStage { MacABLoopStage.resolve(draft) }
+
     /// 收起态徽标条件（口径在 Model 文件）。
+    /// 区间存在即视为循环中：本 UI 只在「建立区间」时打开循环，没有单独的开关态。
     var showsBadgeWhenCollapsed: Bool {
         MacToolbarDrawerVisibility.showsABBadge(
             isExpanded: false,
             hasInterval: draft.interval != nil,
-            isEnabled: isEnabled
+            isEnabled: stage == .looping
         )
     }
 
-    func seed(interval: MacABInterval?, isEnabled: Bool) {
+    func seed(interval: MacABInterval?) {
         draft = MacABLoopDraft(aPoint: interval?.start, bPoint: interval?.end)
-        self.isEnabled = isEnabled
     }
 
-    func markA(_ time: TimeInterval) { draft.markA(time) }
-
+    /// 点按钮推进三态（只改草稿，引擎调用由视图按结果执行）。
     @discardableResult
-    func markB(_ time: TimeInterval) -> Bool { draft.markB(time) }
-
-    func canMarkB(at time: TimeInterval) -> Bool { draft.canMarkB(at: time) }
+    func advance(at time: TimeInterval) -> MacABLoopAdvance {
+        draft.advance(at: time)
+    }
 
     func clear() { draft.clear() }
-
-    func setEnabled(_ enabled: Bool) { isEnabled = enabled }
-}
-
-// MARK: - 文案
-
-enum MacABLoopText {
-    /// 「0:12 – 0:38」/「0:12 – –」/「未设区间」。
-    static func intervalLabel(draft: MacABLoopDraft) -> String {
-        if let interval = draft.interval {
-            return String(
-                format: "ab_loop_range_format".localized,
-                MacTimeFormat.format(interval.start),
-                MacTimeFormat.format(interval.end)
-            )
-        }
-        if let a = draft.aPoint {
-            return String(
-                format: "ab_loop_range_pending_b_format".localized,
-                MacTimeFormat.format(a)
-            )
-        }
-        return "ab_loop_no_range".localized
-    }
 }
 
 // MARK: - 折叠容器
@@ -123,9 +100,13 @@ struct MacPlayerToolbarDrawer: View {
         VStack(spacing: DesignTokens.space8) {
             controlRow
 
-            if showABLoopControls {
-                Divider()
-                abLoopRow
+            // 旧的整行 A-B 组已删除（2026-12-09 用户拍板收成单按钮）：
+            // 这里只保留「B 点非法」的 2.5s 轻提示。
+            if showABLoopControls, let abHint {
+                Text(abHint)
+                    .font(.caption2)
+                    .foregroundColor(.orange)
+                    .transition(.opacity)
             }
         }
         // 与进度条排 / 播放键排同宽：左缘贴内容左缘、右缘贴内容右缘
@@ -154,6 +135,10 @@ struct MacPlayerToolbarDrawer: View {
             queueButton
             Spacer(minLength: spacing)
             karaokeButton
+            if showABLoopControls {
+                Spacer(minLength: spacing)
+                abLoopButton
+            }
         }
     }
 
@@ -243,115 +228,47 @@ struct MacPlayerToolbarDrawer: View {
         .help("sleep_timer".localized)
     }
 
-    // MARK: A-B 组
+    // MARK: A-B 单按钮
 
-    private var abLoopRow: some View {
-        // 左组「A-B + 区间」贴内容左缘；右侧 设A / 设B / 清除 / 🔁 用 Spacer
-        // 分散铺满到内容右缘（与工具排同一 contentWidth）。
-        HStack(spacing: DesignTokens.space0) {
-            Text("ab_loop_title".localized)
-                .font(.caption)
-                .foregroundColor(.secondary)
-
-            Spacer(minLength: DesignTokens.space8)
-
-            Text(MacABLoopText.intervalLabel(draft: abLoop.draft))
-                .font(.caption)
-                .monospacedDigit()
-                .foregroundColor(abLoop.interval == nil ? .secondary : .primary)
-                .help("ab_loop_interval_help".localized)
-
-            if let abHint {
-                Spacer(minLength: DesignTokens.space8)
-                Text(abHint)
-                    .font(.caption)
-                    .foregroundColor(.orange)
-                    .transition(.opacity)
-            }
-
-            Spacer(minLength: DesignTokens.space16)
-
-            abActionButton("ab_loop_set_a", isActive: false, isDisabled: player.currentTrack == nil) {
-                abLoop.markA(player.playbackTime)
-            }
-
-            Spacer(minLength: DesignTokens.space12)
-
-            abActionButton(
-                "ab_loop_set_b",
-                isActive: false,
-                // B 必须 > A：没有 A 点或播放位置还没越过 A 点时禁用
-                isDisabled: player.currentTrack == nil || !abLoop.canMarkB(at: player.playbackTime)
-            ) {
-                applyMarkB()
-            }
-
-            Spacer(minLength: DesignTokens.space12)
-
-            abActionButton("ab_loop_clear", isActive: false, isDisabled: abLoop.draft.aPoint == nil) {
-                abLoop.clear()
-                player.clearTimeABLoop()
-            }
-
-            Spacer(minLength: DesignTokens.space12)
-
-            Button {
-                let next = !abLoop.isEnabled
-                abLoop.setEnabled(next)
-                player.setTimeABLoopEnabled(next)
-            } label: {
-                // 循环符号用共享的 `repeat`：开启态只靠强调色表达（与睡眠/跟唱图标同款口径）；
-                // `repeat.1` 是「播放顺序四态」唯一入口的独占字面量（PlaybackOrderIconContract 禁止复用）。
-                Image(systemName: "repeat")
-                    .font(.system(size: DesignTokens.font14))
-                    .foregroundColor(abLoop.isEnabled ? appAccentColor : .secondary)
-            }
-            .buttonStyle(.plain)
-            .disabled(abLoop.interval == nil)
-            .help("ab_loop_toggle_help".localized)
-        }
-        // B 点被卡在「禁用」时给一次轻提示：A 点已落但播放位置还没越过 A
-        .onChange(of: abLoop.draft.aPoint) { _, newA in
-            guard newA != nil, !abLoop.canMarkB(at: player.playbackTime) else { return }
-            showHint("ab_loop_invalid_b_hint".localized)
-        }
-    }
-
-    private func abActionButton(
-        _ titleKey: String,
-        isActive: Bool,
-        isDisabled: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Text(titleKey.localized)
-                .font(.caption)
-                .foregroundColor(isActive ? appAccentColor : .primary)
+    /// A-B 单按钮（2026-12-09 用户拍板：整行 A-B 收成一个按钮，排在跟唱之后）：
+    /// 空闲 `AB` → 打 A；「等 B」`B` → 打 B；循环中 `AB`（强调色）→ 清除。
+    /// 文字图标是刻意的：SF Symbols 没有 AB 字形，`repeat` 归「播放顺序四态」独占。
+    private var abLoopButton: some View {
+        Button {
+            advanceABLoop()
+        } label: {
+            Text(abLoop.stage.buttonText)
+                .font(.system(size: DesignTokens.font14, weight: .semibold))
+                // 固定 24×24：文字宽度差（AB / B）不带动工具排抖动，命中区也够
+                .frame(width: DesignTokens.space24, height: DesignTokens.space24)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(isDisabled)
-        .opacity(isDisabled ? 0.4 : 1)
+        .foregroundColor(abLoop.stage.isAccent ? appAccentColor : .secondary)
+        .disabled(!canUseTrackControls)
+        .help(abLoop.stage.helpKey.localized)
+        .accessibilityLabel(abLoop.stage.helpKey.localized)
     }
 
-    /// 设 B：把当前播放位置作为 B 点，交给引擎建立完整区间。
-    private func applyMarkB() {
-        guard abLoop.markB(player.playbackTime) else {
+    /// 三态推进：草稿在 UI 状态里改，引擎调用按推进结果执行（沿用现有 API）。
+    private func advanceABLoop() {
+        switch abLoop.advance(at: player.playbackTime) {
+        case .ignored, .awaitingB:
+            break
+        case .invalidB:
+            // B <= A：不设 B、保持「等 B」，只给一条轻提示
             showHint("ab_loop_invalid_b_hint".localized)
-            return
+        case .looping(let interval):
+            guard player.setTimeABLoop(start: interval.start, end: interval.end) else {
+                // 引擎拒绝（区间非法 / 轨道不可用）：撤回草稿，避免界面显示不生效的区间
+                abLoop.clear()
+                showHint("ab_loop_invalid_b_hint".localized)
+                return
+            }
+            player.setTimeABLoopEnabled(true)
+        case .cleared:
+            player.clearTimeABLoop()
         }
-        guard let interval = abLoop.interval else {
-            showHint("ab_loop_invalid_b_hint".localized)
-            return
-        }
-        let applied = player.setTimeABLoop(start: interval.start, end: interval.end)
-        guard applied else {
-            // 引擎拒绝（区间非法 / 轨道不可用）：撤回草稿，避免界面显示一个不生效的区间
-            abLoop.clear()
-            showHint("ab_loop_invalid_b_hint".localized)
-            return
-        }
-        // 新区间沿用用户当前的循环开关状态（关着就保持关，不偷偷打开）
-        player.setTimeABLoopEnabled(abLoop.isEnabled)
     }
 
     private func showHint(_ text: String) {

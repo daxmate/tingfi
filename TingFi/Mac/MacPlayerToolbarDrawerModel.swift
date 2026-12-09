@@ -198,3 +198,115 @@ struct MacABLoopDraft: Equatable, Sendable {
         return time.isFinite && time > a
     }
 }
+
+// MARK: - 单按钮三态（2026-12-09 用户拍板：A-B 行收成一个按钮）
+
+/// 播放页 A-B 单按钮的三态：点击推进，第三态再点 = 清除并回空闲。
+enum MacABLoopStage: Equatable, Sendable {
+    /// 无 A 点：按钮显示 `AB`，点击用当前位置打 A。
+    case idle
+    /// 有 A 无 B：按钮显示 `B`，点击用当前位置打 B。
+    case awaitingB
+    /// 完整区间（循环运行中）：按钮显示 `AB`（强调色），点击清除并回空闲。
+    case looping
+
+    /// 按钮文字（SF Symbols 没有 AB 字形，只能用文字；`repeat` 不得复用）。
+    var buttonText: String {
+        switch self {
+        case .idle, .looping: return "AB"
+        case .awaitingB: return "B"
+        }
+    }
+
+    /// 只有「循环中」走强调色。
+    var isAccent: Bool { self == .looping }
+
+    /// 帮助 / 无障碍文案 key（8 套 lproj 同步）。
+    var helpKey: String {
+        switch self {
+        case .idle: return "ab_loop_button_set_a_help"
+        case .awaitingB: return "ab_loop_button_set_b_help"
+        case .looping: return "ab_loop_button_clear_help"
+        }
+    }
+
+    /// 由草稿反推当前状态（单一实现，视图不复制判定）。
+    static func resolve(_ draft: MacABLoopDraft) -> MacABLoopStage {
+        if draft.interval != nil { return .looping }
+        return draft.aPoint == nil ? .idle : .awaitingB
+    }
+}
+
+/// 单按钮点击的推进结果（视图据此决定引擎调用 / 轻提示）。
+enum MacABLoopAdvance: Equatable, Sendable {
+    /// 时间不可用：什么也没发生。
+    case ignored
+    /// 已打 A，等 B。
+    case awaitingB(TimeInterval)
+    /// B <= A：保持本态，由视图出 2.5s 轻提示。
+    case invalidB
+    /// 区间成立：视图写引擎。
+    case looping(MacABInterval)
+    /// 清除并回空闲。
+    case cleared
+}
+
+extension MacABLoopDraft {
+    /// 三态推进（只改草稿，返回视图该做的动作）。
+    mutating func advance(at time: TimeInterval) -> MacABLoopAdvance {
+        switch MacABLoopStage.resolve(self) {
+        case .idle:
+            markA(time)
+            guard let a = aPoint else { return .ignored }
+            return .awaitingB(a)
+        case .awaitingB:
+            guard markB(time), let interval else { return .invalidB }
+            return .looping(interval)
+        case .looping:
+            clear()
+            return .cleared
+        }
+    }
+}
+
+// MARK: - 刻度带几何（纯函数，可单测）
+
+/// 进度条上方 A / B 刻度带的横坐标换算。
+///
+/// Slider 的可视轨道两端各内缩一个滑块半径，刻度必须落在同一段可视轨道上，
+/// 否则「拖到最左」会停不到 0:00。inset 由视图传入（经验值，真机可能微调），
+/// 本类型保持 Foundation-only，测试包可直接编。
+enum MacABTickGeometry {
+    /// 把 [0, 1] 的进度分数换算成刻度带内的 x（pt）。
+    ///
+    /// - Parameters:
+    ///   - fraction: 进度分数，越界夹紧到 0...1
+    ///   - trackWidth: 刻度带总宽（与进度条同宽）
+    ///   - inset: Slider 滑块半径造成的可视轨道内缩
+    /// - Returns: 刻度线中心 x；宽度/内缩非法时回 0
+    static func tickX(fraction: Double, trackWidth: CGFloat, inset: CGFloat) -> CGFloat {
+        guard trackWidth.isFinite, trackWidth > 0, inset.isFinite, inset >= 0 else { return 0 }
+        let clamped = min(max(fraction, 0), 1)
+        let usable = max(trackWidth - 2 * inset, 0)
+        return inset + CGFloat(clamped) * usable
+    }
+
+    /// 拖动位置（x，pt）→ 进度分数：与 tickX 互逆，落点夹在 0...1。
+    static func fraction(atX x: CGFloat, trackWidth: CGFloat, inset: CGFloat) -> Double {
+        let usable = trackWidth - 2 * inset
+        guard usable.isFinite, usable > 0, x.isFinite else { return 0 }
+        return min(max(Double((x - inset) / usable), 0), 1)
+    }
+
+    /// 播放位置 → 进度分数（时长非法时回 0）。
+    static func fraction(forTime time: TimeInterval, duration: TimeInterval) -> Double {
+        guard duration.isFinite, duration > 0, time.isFinite else { return 0 }
+        return min(max(time / duration, 0), 1)
+    }
+
+    /// 进度分数 → 播放位置（时长非法时回 0）。
+    static func time(forFraction fraction: Double, duration: TimeInterval) -> TimeInterval {
+        guard duration.isFinite, duration > 0, fraction.isFinite else { return 0 }
+        return min(max(fraction, 0), 1) * duration
+    }
+}
