@@ -16,6 +16,7 @@
 //   二次点击才播）。判定逻辑上收为纯函数锁定，防再次被拆散。
 //
 
+import AVFoundation
 import CoreGraphics
 import Foundation
 
@@ -115,6 +116,38 @@ enum MacPlaybackGate {
         case resume(frame: Int64)
         /// 位置无效（末尾 / 越界 / 0 / 负值）：从头重播
         case restartFromStart
+    }
+
+    /// 起播时间轴：段起点帧换算出的两个位置值。
+    /// - seekTimeOffset：文件内绝对位置（currentTimeForCurrentNativeFile 的起算点）
+    /// - playbackTime：曲目内相对时间（进度条 / 曲终判定用的对外位置）
+    struct PlaybackTimeline: Equatable {
+        let seekTimeOffset: TimeInterval
+        let playbackTime: TimeInterval
+    }
+
+    /// 段起点帧换算成起播时间轴（纯函数，有单测锁定）。
+    ///
+    /// 背景（2026-12-09 真机）：CUE 虚拟曲目（start 非 0）在 macOS 能正常出声，
+    /// 但进度条一直停在 0、到段终点也不自动切歌。根因是 play() 的 .resume(frame)
+    /// 分支只更新了 startFrame，没把 seekTimeOffset 设为该帧对应的文件内绝对时间。
+    /// currentTimeForCurrentNativeFile() 从 seekTimeOffset(0) 起算文件位置，减去窗口
+    /// 起点后为负 → clamp 成 0；段完成时 playbackTime 仍是 0，cueSegmentReachedEnd
+    /// 判「早于窗口终点」→ 不切歌。段起点就是时间轴原点，漏了这步进度条与曲终判定
+    /// 都会退化成 0。
+    static func resumeTimeline(
+        startFrame: AVAudioFramePosition,
+        sampleRate: Double,
+        windowStart: TimeInterval
+    ) -> PlaybackTimeline {
+        guard sampleRate > 0 else {
+            return PlaybackTimeline(seekTimeOffset: max(0, windowStart), playbackTime: 0)
+        }
+        let seekTimeOffset = Double(startFrame) / sampleRate
+        return PlaybackTimeline(
+            seekTimeOffset: seekTimeOffset,
+            playbackTime: max(0, seekTimeOffset - windowStart)
+        )
     }
 
     // MARK: - 歌词大画面布局决策（2026-09-01 跟唱撑满 / 2026-09-06 双击纯放大拆分）

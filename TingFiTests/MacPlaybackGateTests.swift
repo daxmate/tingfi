@@ -419,3 +419,45 @@ struct MacPlaybackGateCueEndTests {
         #expect(MacPlaybackGate.cueSegmentReachedEnd(playbackTime: 0, duration: 0))
     }
 }
+
+// MARK: - CUE 虚拟曲目起播时间轴（2026-12-09）
+
+/// 真机现场：CUE 曲目能正常出声，但进度条恒为 0、到段终点不自动切歌。
+/// 根因是 play() 的 .resume(frame) 只写 startFrame，没同步 seekTimeOffset（文件内绝对位置），
+/// currentTimeForCurrentNativeFile() 仍从 0 起算 → 曲目内位置为负 → clamp 成 0。
+struct MacPlaybackGateResumeTimelineTests {
+    private let sampleRate = 44_100.0
+
+    @Test("CUE 曲目从窗口起点起播：文件内绝对位置 = 窗口起点，曲目内位置为 0")
+    func cueStartAtWindowStart() {
+        let timeline = MacPlaybackGate.resumeTimeline(
+            startFrame: 19_596_276, sampleRate: sampleRate, windowStart: 444.36)
+        #expect(abs(timeline.seekTimeOffset - 444.36) < 0.001)
+        #expect(abs(timeline.playbackTime) < 0.001)
+    }
+
+    @Test("CUE 曲目中途恢复：曲目内位置 = 文件位置 − 窗口起点")
+    func cueResumeMidWindow() {
+        // 22_050_000 帧 = 500.0s；500.0 − 444.36 = 55.64s
+        let timeline = MacPlaybackGate.resumeTimeline(
+            startFrame: 22_050_000, sampleRate: sampleRate, windowStart: 444.36)
+        #expect(abs(timeline.seekTimeOffset - 500.0) < 0.001)
+        #expect(abs(timeline.playbackTime - 55.64) < 0.001)
+    }
+
+    @Test("普通曲目（窗口起点 0）：两个位置相等，行为零变化")
+    func plainTrackUnchanged() {
+        let timeline = MacPlaybackGate.resumeTimeline(
+            startFrame: 1_433_250, sampleRate: sampleRate, windowStart: 0)
+        #expect(abs(timeline.seekTimeOffset - 32.5) < 0.001)
+        #expect(abs(timeline.playbackTime - 32.5) < 0.001)
+    }
+
+    @Test("异常输入：窗口起点大于文件位置时，曲目内位置不得为负")
+    func windowStartBeyondPositionClampsToZero() {
+        let timeline = MacPlaybackGate.resumeTimeline(
+            startFrame: 441_000, sampleRate: sampleRate, windowStart: 500)
+        #expect(abs(timeline.seekTimeOffset - 10) < 0.001)
+        #expect(timeline.playbackTime == 0)
+    }
+}

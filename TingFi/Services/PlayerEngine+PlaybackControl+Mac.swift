@@ -285,20 +285,25 @@
             // 并把位置状态一起归零（playbackTime / seekTimeOffset / lastKnown / 时间轴同源）。
             let startFrame: AVAudioFramePosition
             let requestedSeconds = playbackTime
+            let sampleRate = audioFile.processingFormat.sampleRate
+            // 段起点对应的文件内绝对时间 = 曲目窗口起点（普通曲目为 0）。
+            let windowStart = fileTime(forTrackTime: 0, track: currentTrack)
             switch MacPlaybackGate.playStartPlan(requestedFrame: requestedFrame, fileLength: audioFile.length) {
             case let .resume(frame):
                 startFrame = frame
             case .restartFromStart:
-                startFrame = AVAudioFramePosition(
-                    fileTime(forTrackTime: 0, track: currentTrack) * audioFile.processingFormat.sampleRate
-                )
-                seekTimeOffset = fileTime(forTrackTime: 0, track: currentTrack)
-                playbackTime = 0
-                nodeTimelineStartSampleTime = 0
-                lastKnownPlaybackPosition = 0
-                lastKnownPlaybackPositionUpdatedAt = Date()
+                startFrame = AVAudioFramePosition((windowStart * sampleRate).rounded())
                 AppLog.warn(.general, "↩️ macOS play: 位置 \(requestedSeconds)s（帧 \(requestedFrame)/\(audioFile.length)）已在末尾或越界，从 0 重播")
             }
+            // 段起点就是时间轴原点（2026-12-09 真机）：seekTimeOffset 必须同步成该帧的
+            // 文件内绝对时间，否则进度条与曲终判定都会退化成 0（详见 resumeTimeline）。
+            let timeline = MacPlaybackGate.resumeTimeline(
+                startFrame: startFrame, sampleRate: sampleRate, windowStart: windowStart)
+            seekTimeOffset = timeline.seekTimeOffset
+            playbackTime = timeline.playbackTime
+            nodeTimelineStartSampleTime = 0
+            lastKnownPlaybackPosition = timeline.playbackTime
+            lastKnownPlaybackPositionUpdatedAt = Date()
 
             // 对齐 iOS play（暂停恢复路径）：cancel + stop 再重新 schedule，避免队列残留旧 segment
             // 与旧 completion 误触发 handleTrackEnd（与 seek 同根因，2026-09-01）
