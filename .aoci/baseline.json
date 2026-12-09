@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-09T08:31:45Z",
+  "updated_at": "2026-12-09T08:54:44Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -5990,9 +5990,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "a2f25a55e443fd8a7fc0aeea59215bea416dbb25ab7f8a0fa19845768eab3336",
-      "size": 298398,
-      "normalized_sha256": "a2f25a55e443fd8a7fc0aeea59215bea416dbb25ab7f8a0fa19845768eab3336"
+      "sha256": "89d45dbb7303568556e258ace4e524790105a929726484ce2b30d95805268a8a",
+      "size": 298464,
+      "normalized_sha256": "89d45dbb7303568556e258ace4e524790105a929726484ce2b30d95805268a8a"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -6240,6 +6240,12 @@
       "size": 63,
       "normalized_sha256": "0fd49ba3c3585c709678e0046a821c3c60685ec7063720d30d3a3448be3a208b"
     },
+    "TingFi/Assets.xcassets/MenuBarIcon.imageset/Contents.json": {
+      "role": "index",
+      "sha256": "9d824436f4b261c3a646425c2e592ba28c21bc66b49488f8dde3ebef7c8ec9b5",
+      "size": 463,
+      "normalized_sha256": "9d824436f4b261c3a646425c2e592ba28c21bc66b49488f8dde3ebef7c8ec9b5"
+    },
     "TingFi/Assets.xcassets/SpotifyBlack.imageset/Contents.json": {
       "role": "index",
       "sha256": "e3cedda505c5f5a47f2bba095fa216e3d64a120e7ebc5a37e966fc2019e58a2b",
@@ -6428,9 +6434,9 @@
     },
     "TingFi/Mac/MacDesktopWindowViews.swift": {
       "role": "index",
-      "sha256": "f79bcebd0cd0c2c8bc9db00f74f93cd694aae9ca0155d57bf9465e3fe2fe5161",
-      "size": 16121,
-      "normalized_sha256": "f79bcebd0cd0c2c8bc9db00f74f93cd694aae9ca0155d57bf9465e3fe2fe5161"
+      "sha256": "14beac7d233006495a525053339aab5a80b01442d623f8278feeb52d01532864",
+      "size": 6717,
+      "normalized_sha256": "14beac7d233006495a525053339aab5a80b01442d623f8278feeb52d01532864"
     },
     "TingFi/Mac/MacDesktopWindowsManager.swift": {
       "role": "index",
@@ -6680,9 +6686,15 @@
     },
     "TingFi/Mac/MacMenuBarNowPlayingView.swift": {
       "role": "index",
-      "sha256": "323a454029cc3003a0023669690387a6470c6c3940fc2406fbd0c1034538eb9e",
-      "size": 4661,
-      "normalized_sha256": "323a454029cc3003a0023669690387a6470c6c3940fc2406fbd0c1034538eb9e"
+      "sha256": "dc44b23835732df8c811e6464cf7abc0a3a1e6e64ef5501deddcb2c921658863",
+      "size": 1994,
+      "normalized_sha256": "dc44b23835732df8c811e6464cf7abc0a3a1e6e64ef5501deddcb2c921658863"
+    },
+    "TingFi/Mac/MacMiniPlayerCard.swift": {
+      "role": "index",
+      "sha256": "dad08f92d6c47985f4383be11b995b64ba1981d6e1e0baa41d79e9d9368e9dac",
+      "size": 13062,
+      "normalized_sha256": "dad08f92d6c47985f4383be11b995b64ba1981d6e1e0baa41d79e9d9368e9dac"
     },
     "TingFi/Mac/MacNotificationSettingsView.swift": {
       "role": "index",
@@ -10346,9 +10358,9 @@
     },
     "TingFi/TingFiMacApp.swift": {
       "role": "index",
-      "sha256": "22bda29f32656b8d76c4dc29b477911571244961a01788684c5677f136142ee9",
-      "size": 31565,
-      "normalized_sha256": "22bda29f32656b8d76c4dc29b477911571244961a01788684c5677f136142ee9"
+      "sha256": "9a85ad054630e020c316c6ab360e0b887f3729c98a9a9e126c8cfa167a0852d9",
+      "size": 32132,
+      "normalized_sha256": "9a85ad054630e020c316c6ab360e0b887f3729c98a9a9e126c8cfa167a0852d9"
     },
     "TingFi/ViewModels/TutorialViewModel.swift": {
       "role": "index",
@@ -13298,9 +13310,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "3dbff2326647c6c7548b931b98ff271b8a50e960f3650a9b1ca629363d23910c",
-      "size": 676781,
-      "normalized_sha256": "3dbff2326647c6c7548b931b98ff271b8a50e960f3650a9b1ca629363d23910c"
+      "sha256": "7231273621127ad62d5af5fe03c1efb0c48f5acf4590398e52d7ce142b724a12",
+      "size": 677244,
+      "normalized_sha256": "7231273621127ad62d5af5fe03c1efb0c48f5acf4590398e52d7ce142b724a12"
     },
     "aoci.meta.txt": {
       "role": "index",
