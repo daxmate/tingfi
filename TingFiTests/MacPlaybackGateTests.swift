@@ -388,7 +388,6 @@ struct MacPlaybackGateLyricsPanelAvailableTests {
     }
 }
 
-
 // MARK: - CUE 虚拟曲目曲终判定（2026-12-09）
 
 /// 真机现场：cue 三行同文件，点第一首后一秒内连跳三首（每首「起播即曲终」）。
@@ -420,4 +419,3 @@ struct MacPlaybackGateCueEndTests {
         #expect(MacPlaybackGate.cueSegmentReachedEnd(playbackTime: 0, duration: 0))
     }
 }
-
