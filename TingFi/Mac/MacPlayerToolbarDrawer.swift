@@ -138,7 +138,7 @@ struct MacPlayerToolbarDrawer: View {
 
                 karaokeButton
 
-                Spacer(minLength: 0)
+                Spacer(minLength: DesignTokens.space0)
             }
 
             if showABLoopControls {
@@ -256,7 +256,7 @@ struct MacPlayerToolbarDrawer: View {
                     .transition(.opacity)
             }
 
-            Spacer(minLength: 0)
+            Spacer(minLength: DesignTokens.space0)
 
             abActionButton("ab_loop_set_a", isActive: false, isDisabled: player.currentTrack == nil) {
                 abLoop.markA(player.playbackTime)
@@ -281,7 +281,9 @@ struct MacPlayerToolbarDrawer: View {
                 abLoop.setEnabled(next)
                 player.setTimeABLoopEnabled(next)
             } label: {
-                Image(systemName: abLoop.isEnabled ? "repeat.1" : "repeat")
+                // 循环符号用共享的 `repeat`：开启态只靠强调色表达（与睡眠/跟唱图标同款口径）；
+                // `repeat.1` 是「播放顺序四态」唯一入口的独占字面量（PlaybackOrderIconContract 禁止复用）。
+                Image(systemName: "repeat")
                     .font(.system(size: DesignTokens.font14))
                     .foregroundColor(abLoop.isEnabled ? appAccentColor : .secondary)
             }

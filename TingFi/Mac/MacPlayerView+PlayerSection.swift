@@ -140,7 +140,7 @@ extension MacPlayerView {
 
                 // 右侧常驻：收起态固定项（箭头左边）+ A-B 徽标 + 展开/收起箭头
                 HStack(spacing: DesignTokens.space12) {
-                    Spacer(minLength: 0)
+                    Spacer(minLength: DesignTokens.space0)
 
                     if !toolbarDrawerExpanded {
                         ForEach(toolbarSettings.collapsedPinnedControls, id: \.self) { control in
