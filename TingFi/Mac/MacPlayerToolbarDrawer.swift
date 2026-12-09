@@ -139,7 +139,8 @@ struct MacPlayerToolbarDrawer: View {
     /// 原布局的两条分隔线在这里会把等分间距切成不等份（用户草图也没有分隔线），
     /// 故随等分布局一并去掉。
     private var controlRow: some View {
-        HStack(spacing: 0) {
+        // 零间距也走令牌：UISpacingContract 禁裸 spacing 字面量（写 0 会命中）
+        HStack(spacing: DesignTokens.space0) {
             playOrderButton
             Spacer(minLength: spacing)
             MacVolumeControl(sliderMaxWidth: volumeSliderMaxWidth)
@@ -247,7 +248,7 @@ struct MacPlayerToolbarDrawer: View {
     private var abLoopRow: some View {
         // 左组「A-B + 区间」贴内容左缘；右侧 设A / 设B / 清除 / 🔁 用 Spacer
         // 分散铺满到内容右缘（与工具排同一 contentWidth）。
-        HStack(spacing: 0) {
+        HStack(spacing: DesignTokens.space0) {
             Text("ab_loop_title".localized)
                 .font(.caption)
                 .foregroundColor(.secondary)
