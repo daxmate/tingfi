@@ -27,6 +27,10 @@ actor LyricAlignmentService {
     /// 文件真实时长（秒）：CUE 分轨要把播放窗口换算到文件时间轴（测试可注入）。
     typealias FileDurationProvider = @Sendable (URL) async -> TimeInterval
 
+    /// 曲目刷新器：把调用方手里的 `Track` 归一到「库里的权威行」。
+    /// CUE 虚拟曲目的窗口列（startOffset / endOffset）可能丢在旧快照里（测试可注入）。
+    typealias TrackRefresher = @Sendable (Track) -> Track
+
     static let shared = LyricAlignmentService()
 
     /// 质量门：对齐覆盖率下限（低于此值不写 aligned，保留原时间轴）。
@@ -35,6 +39,7 @@ actor LyricAlignmentService {
     private let engineFactory: EngineFactory
     private let store: any AlignedLyricsWriting
     private let fileDurationProvider: FileDurationProvider
+    private let trackRefresher: TrackRefresher
 
     /// 注入引擎工厂（测试用假引擎）。
     init(
@@ -42,11 +47,15 @@ actor LyricAlignmentService {
         store: any AlignedLyricsWriting = AlignedLyricsStore.shared,
         fileDurationProvider: @escaping FileDurationProvider = { url in
             await LyricAlignmentService.audioFileDuration(of: url)
+        },
+        trackRefresher: @escaping TrackRefresher = { track in
+            LyricAlignmentService.refreshCueTrack(track)
         }
     ) {
         self.engineFactory = engineFactory
         self.store = store
         self.fileDurationProvider = fileDurationProvider
+        self.trackRefresher = trackRefresher
     }
 
     /// 生产实例：用系统引擎（iOS 26 / macOS 26 以下在调用时抛 unsupportedSystem）。
@@ -60,6 +69,9 @@ actor LyricAlignmentService {
         self.store = store
         self.fileDurationProvider = { url in
             await LyricAlignmentService.audioFileDuration(of: url)
+        }
+        self.trackRefresher = { track in
+            LyricAlignmentService.refreshCueTrack(track)
         }
     }
 
@@ -95,10 +107,12 @@ actor LyricAlignmentService {
     }
 
     private func run(
-        track: Track,
+        track inputTrack: Track,
         currentLyrics: Lyrics,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws -> LyricAlignmentReport {
+        // 视图 / 播放队列里可能是缺 cue 列的旧快照：先归一到库里的权威行，再算窗口。
+        let track = trackRefresher(inputTrack)
         let input = Self.alignmentInput(from: currentLyrics)
         let lines = input.lines
         guard !lines.isEmpty else { throw LyricAlignmentError.lyricsEmpty }
@@ -193,13 +207,45 @@ actor LyricAlignmentService {
 
     // MARK: - 对齐窗口
 
+    /// CUE 虚拟曲目回库补齐窗口列。
+    ///
+    /// 真机 2026-12-09：日志里一条「🎯 对齐窗口」都没有 = `TrackPlaybackWindow(track:)` 拿到的是
+    /// `startOffset == nil` 的 Track（播放队列 / 视图缓存的旧快照），整张专辑被当成本曲送去 ASR。
+    /// 只要曲目来自 cue 而窗口缺失，就按 stableId 回库取一次权威行；取不到保留原值，
+    /// 由 `alignmentAudioRange` 打出显式告警（绝不静默）。
+    static func refreshCueTrack(_ track: Track) -> Track {
+        guard track.startOffset == nil, track.cueSourcePath != nil else { return track }
+        guard let fresh = try? DatabaseManager.shared.getTrack(byStableId: track.stableId),
+              fresh.startOffset != nil
+        else { return track }
+        AppLog.warn(
+            .general,
+            "🎯 对齐曲目缺窗口（旧快照）：startOffset=nil → 回库 start="
+                + seconds(fresh.startOffset ?? 0)
+                + " end=" + (fresh.endOffset.map { seconds($0) } ?? "nil")
+                + " stableId=" + track.stableId
+        )
+        return fresh
+    }
+
     /// CUE 虚拟曲目：只分析本曲窗口；普通曲目返回 nil（整文件，行为不变）。
     private func alignmentAudioRange(
         track: Track,
         fileURL: URL
     ) async throws -> LyricAlignmentAudioRange? {
-        guard let window = TrackPlaybackWindow(track: track) else { return nil }
         let fileDuration = await fileDurationProvider(fileURL)
+        guard let window = TrackPlaybackWindow(track: track) else {
+            // 普通曲目 = 整文件；cue 曲目走到这里说明窗口列缺失（数据问题），必须出声，不能静默。
+            if track.cueSourcePath != nil {
+                AppLog.warn(
+                    .general,
+                    "🎯 对齐窗口缺失: cue 曲目 startOffset=nil（stableId=\(track.stableId)），本次按整文件分析"
+                )
+            } else {
+                AppLog.info(.general, "🎯 对齐范围: 整文件 file=\(Self.seconds(fileDuration))")
+            }
+            return nil
+        }
         guard let range = LyricAlignmentWindow.audioRange(for: window, fileDuration: fileDuration) else {
             AppLog.warn(
                 .general,

@@ -543,6 +543,111 @@ struct LyricAlignmentServiceTests {
         }
         #expect(await probe.calls == 0)
     }
+
+    // MARK: - 覆盖率回归（2026-12-09 真机：48% / 命中 21-36）
+
+    @Test("真机回归：13 行制作名单不计入覆盖率（0.477 → 质量门通过）")
+    func creditBlockDoesNotCapCoverage() async throws {
+        let fixture = try Fixture(durationMs: 237_000)
+        defer { fixture.cleanup() }
+        let body = [
+            "我不羡慕 太阳",
+            "照不亮你 过往",
+            "有些黑暗 我们 都一样",
+            "我太嫉妒 时光",
+            "能离开的 大方",
+            "不用开口 也就无需躲藏",
+            "有一种悲伤",
+            "是你的名字停留在我的过往",
+            "陪伴我呼吸 决定我微笑模样",
+            "无法遗忘",
+            "是笑着与你分开 思念却背对背张望",
+            "剩下倔强 剩下合照一张",
+            "成为彼此的路 多向往 怎会失去方向",
+            "留在我过往 无法遗忘",
+            "是你义无反顾 让爱成为 我身上的光",
+            "给我温暖 却不准我遗忘",
+            "不想要与你分开 思念才背对背张望",
+            "你是所有 你是合照一张",
+        ]
+        let credits = [
+            "Bass：刘颖嵘",
+            "和声编写／和声：Brandy田晓梅",
+            "弦乐：曜爆甘音乐工作室",
+            "第一小提琴：蔡曜宇／陈泱瑾／骆思云",
+            "第二小提琴：朱奕宁／卢思蒨",
+            "中提琴：甘威鹏／牟启东",
+            "大提琴：刘涵（隐分子）／叶欲新",
+            "弦乐行政：黄雨柔",
+            "录音工程师：单为明／杨敏奇／刘阿洛",
+            "录音助理：徐振程",
+            "录音室：Lights Up Studio／玉成戏院录音室／完美声音录音室／强力录音室",
+            "混音工程师：Simon Li@nOiz",
+            "母带后期处理：Simon Li@nOiz",
+        ]
+        var lines: [LyricsLine] = []
+        var tokens: [AsrToken] = []
+        var time = 10.0
+        for text in body {
+            lines.append(LyricsLine(timestamp: time, text: text, translation: nil, roman: nil))
+            tokens.append(AsrToken(text: text, start: time + 0.13, end: time + 3))
+            time += 4
+        }
+        for (index, text) in credits.enumerated() {
+            lines.append(
+                LyricsLine(timestamp: 220 + Double(index), text: text, translation: nil, roman: nil)
+            )
+        }
+        let lyrics = Lyrics(
+            plainLyrics: "",
+            syncedLyrics: lines,
+            isInstrumental: false,
+            source: .netease
+        )
+        let service = makeService(fixture: fixture, tokens: tokens)
+
+        let report = try await service.align(track: fixture.track, currentLyrics: lyrics)
+
+        // 制作名单不再进分母：18 行正文全命中，覆盖率接近 1。
+        #expect(report.lineCount == body.count)
+        #expect(report.matchedCount == body.count)
+        #expect(report.coverage >= 0.99)
+        #expect(report.didWrite)
+    }
+
+    @Test("旧快照缺 cue 窗口列：刷新器回库补齐后只分析本曲窗口")
+    func staleCueTrackRefreshesWindow() async throws {
+        let fresh = try Fixture(durationMs: 237_000, startOffset: 0, endOffset: 237)
+        defer { fresh.cleanup() }
+        var stale = fresh.track
+        stale.cueSourcePath = "测试专辑.cue"
+        stale.startOffset = nil
+        stale.endOffset = nil
+        let probe = AudioRangeProbe()
+        let engine = WindowRecordingEngine(
+            tokens: [
+                AsrToken(text: "第一句", start: 0, end: 1),
+                AsrToken(text: "第二句", start: 1, end: 2),
+                AsrToken(text: "第三句", start: 2, end: 3),
+            ],
+            probe: probe
+        )
+        let service = LyricAlignmentService(
+            engineFactory: { _ in engine },
+            store: FixtureStore(store: fresh.store),
+            fileDurationProvider: { _ in 675.96 },
+            trackRefresher: { _ in fresh.track }
+        )
+
+        let report = try await service.align(
+            track: stale,
+            currentLyrics: plainLyrics("第一句\n第二句\n第三句")
+        )
+
+        #expect(await probe.range == LyricAlignmentAudioRange(start: 0, end: 237))
+        #expect(report.didWrite)
+        #expect(report.matchedCount == 3)
+    }
 }
 
 // MARK: - CUE 窗口断言 helper

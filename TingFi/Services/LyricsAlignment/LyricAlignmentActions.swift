@@ -53,7 +53,9 @@ enum LyricAlignmentActions {
     }
 
     /// 对齐某首歌：歌词取不到 / 判据不满足 → 记一条可读失败文案（sheet 展示）。
-    static func startAlignment(for track: Track) async {
+    static func startAlignment(for incoming: Track) async {
+        // 播放页 / 播放队列里的实例可能是缺 cue 列的旧快照 → 先用库里的权威行做全部判定。
+        let track = authoritativeTrack(for: incoming)
         let fileExists = audioFileExists(for: track)
         // 先给准确原因（不支持系统 / 文件缺失 / 时长未知），否则会误报「没有可对齐的歌词」。
         if let reason = LyricAlignmentFeature.offerUnavailableReason(track: track, fileExists: fileExists) {
@@ -67,6 +69,21 @@ enum LyricAlignmentActions {
             return
         }
         await LyricAlignmentController.shared.start(track: track, lyrics: lyrics)
+    }
+
+    /// 回库取权威 Track：窗口列（startOffset / endOffset）丢失会让 ASR 去转整张专辑
+    /// （真机 2026-12-09：日志没有「🎯 对齐窗口」）。取不到就沿用入参，交给 Service 兜底告警。
+    private static func authoritativeTrack(for track: Track) -> Track {
+        guard let fresh = try? LibraryReads.track(stableId: track.stableId) else { return track }
+        if fresh.startOffset != track.startOffset || fresh.endOffset != track.endOffset {
+            AppLog.warn(
+                .general,
+                "🎯 对齐曲目快照与库不一致：startOffset=\(String(describing: track.startOffset)) "
+                    + "endOffset=\(String(describing: track.endOffset)) → 用库值 "
+                    + "start=\(String(describing: fresh.startOffset)) end=\(String(describing: fresh.endOffset))"
+            )
+        }
+        return fresh
     }
 
     /// 恢复原歌词时间轴（写盘失败只记日志：菜单路径没有结果页可展示错误）。

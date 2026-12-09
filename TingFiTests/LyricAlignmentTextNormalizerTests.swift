@@ -102,4 +102,47 @@ struct LyricAlignmentTextNormalizerTests {
         #expect(offsets == [0, 2, 4, 5])
         #expect(String(offsets.map { characters[$0] }) == "爱你世界")
     }
+
+    // MARK: - credits 行过滤（2026-12-09 覆盖率回归）
+
+    @Test("credits 名单：关键词后可跟别名/连接符再接冒号（真机漏网的 13 行）")
+    func creditsWithAliasTail() {
+        let credits = [
+            "作词: 林孝谦",
+            "制作人：陈建骐",
+            "Bass：刘颖嵘",
+            "和声编写／和声：Brandy田晓梅",
+            "弦乐：曜爆甘音乐工作室",
+            "第一小提琴：蔡曜宇／陈泱瑾／骆思云",
+            "第二小提琴：朱奕宁／卢思蒨",
+            "中提琴：甘威鹏／牟启东",
+            "大提琴：刘涵（隐分子）／叶欲新",
+            "弦乐行政：黄雨柔",
+            "录音工程师：单为明／杨敏奇／刘阿洛",
+            "录音助理：徐振程",
+            "录音室：Lights Up Studio／玉成戏院录音室／完美声音录音室／强力录音室",
+            "混音工程师：Simon Li@nOiz",
+            "母带后期处理：Simon Li@nOiz",
+        ]
+        for line in credits {
+            #expect(LyricAlignmentTextNormalizer.isNonLyricLine(line), "应过滤：\(line)")
+        }
+    }
+
+    @Test("credits 过滤不误杀正文：角色词以外的冒号行照常参与对齐")
+    func keepsLyricBodyLines() {
+        let body = [
+            "有一种悲伤",
+            "是你的名字停留在我的过往",
+            "成为彼此的路 多向往 怎会失去方向？",
+            "Oh~ Oh~",
+            "留下來：我還是我",
+            "Open up: 我的心",
+        ]
+        for line in body {
+            #expect(!LyricAlignmentTextNormalizer.isNonLyricLine(line), "不应过滤：\(line)")
+        }
+        // 1–2 字关键词必须紧跟冒号才算 credits。
+        #expect(LyricAlignmentTextNormalizer.isNonLyricLine("OP: Sony Music"))
+    }
 }

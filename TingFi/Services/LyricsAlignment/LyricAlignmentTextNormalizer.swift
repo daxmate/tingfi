@@ -79,13 +79,25 @@ enum LyricAlignmentTextNormalizer {
     // MARK: - 非歌词行
 
     /// credits 行行首关键词（中英双语，含繁简两体）。
+    ///
+    /// 只列「角色词」——关键词与冒号之间允许连接符 / 别名（见 `creditRoleTailLimit`），
+    /// 所以「和声编写／和声：」「录音工程师：」「母带后期处理：」都由基础词覆盖，
+    /// 不必为每种写法各加一条。
     static let creditsPrefixes: [String] = [
         "作词", "作詞", "作曲", "编曲", "編曲", "制作人", "製作人", "配唱",
         "制作协力", "製作協力", "键盘", "鍵盤", "吉他", "贝斯", "貝斯", "鼓",
         "和声", "和聲", "录音", "錄音", "混音", "母带", "母帶", "出品",
         "监制", "監製", "发行", "發行", "统筹", "統籌", "策划", "策劃",
+        "企划", "企劃", "文案", "设计", "設計", "视觉", "視覺", "摄影", "攝影",
+        "导演", "導演", "弦乐", "弦樂", "小提琴", "第一小提琴", "第二小提琴",
+        "中提琴", "大提琴", "低音提琴", "钢琴", "鋼琴", "合成器", "打击乐", "打擊樂",
+        "萨克斯", "长笛", "口琴", "人声", "人聲", "特别鸣谢", "特別鳴謝",
         "op", "sp",
         "producer", "composer", "lyricist", "arranger", "mixing", "mastering",
+        "bass", "drums", "guitar", "piano", "keyboard", "strings", "violin",
+        "viola", "cello", "vocals", "choir", "conductor", "orchestra",
+        "recorded", "recording", "studio", "label", "copyright", "published",
+        "design", "photography", "director",
     ]
 
     /// 对齐产物的源文本指纹：逐行归一化（繁→简、小写、去标点空白）后按换行拼接的 SHA256。
@@ -99,16 +111,35 @@ enum LyricAlignmentTextNormalizer {
         return digest.map { String(format: "%02x", $0) }.joined()
     }
 
+    /// 关键词与冒号之间允许的最大字符数（容纳「和声编写／和声：」这类连接写法）。
+    private static let creditRoleTailLimit = 12
+
     /// 该行不参与对齐：空行，或「关键词 + 冒号」的 credits 短行。
-    /// 只匹配行首且限制长度（≤60 字符），避免误杀正文。
+    ///
+    /// 2026-12-09 真机回归（整轨 cue 第 1 首「有一种悲伤」）：歌词尾部 13 行制作名单
+    /// （「Bass：…」「第一小提琴：…」「录音室：…」）共占 174/377 个有效字符，却永远不会被
+    /// ASR 命中 → 覆盖率被钉在 0.477，55% 门槛永远过不了。旧规则只认「关键词后**紧跟**冒号」，
+    /// 连接符 / 别名写法全部漏网。现在允许关键词后先跟别名再冒号，但冒号必须出现在前
+    /// `creditRoleTailLimit` 个字符内——正文行几乎不会满足「角色词 + 短别名 + 冒号」。
+    /// 1–2 个字符的 ASCII 关键词（op / sp）信息量太低，仍要求紧跟冒号，避免「Open up: …」误杀；
+    /// 中文两字角色词（录音 / 母带 / 和声 / 弦乐）照常允许别名。
     static func isNonLyricLine(_ text: String) -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return true }
         guard trimmed.count <= 60 else { return false }
         let lowered = trimmed.lowercased()
         for prefix in creditsPrefixes where lowered.hasPrefix(prefix) {
-            let rest = lowered.dropFirst(prefix.count).drop(while: { $0 == " " || $0 == "\t" })
-            if rest.first == ":" || rest.first == "：" { return true }
+            let rest = lowered.dropFirst(prefix.count)
+            if prefix.count <= 2, prefix.allSatisfy({ $0.isASCII }) {
+                let direct = rest.drop(while: { $0 == " " || $0 == "\t" })
+                if direct.first == ":" || direct.first == "：" { return true }
+                continue
+            }
+            guard let colon = rest.firstIndex(where: { $0 == ":" || $0 == "：" }),
+                  rest.distance(from: rest.startIndex, to: colon) <= creditRoleTailLimit
+            else { continue }
+            let value = rest[rest.index(after: colon)...]
+            if value.contains(where: { !$0.isWhitespace }) { return true }
         }
         return false
     }
