@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-09T02:21:24Z",
+  "updated_at": "2026-12-09T03:03:55Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -6740,21 +6740,21 @@
     },
     "TingFi/Mac/MacPlayerToolbarDrawer.swift": {
       "role": "index",
-      "sha256": "aee5dc412a1286d77cbc6c5434fb844095740ed68199289d1bdcff82f4f85129",
-      "size": 17964,
-      "normalized_sha256": "aee5dc412a1286d77cbc6c5434fb844095740ed68199289d1bdcff82f4f85129"
+      "sha256": "a15722aed78dd4777f840f48defac8a930b8a9ff1af479623cfb11357f0f1e6a",
+      "size": 15680,
+      "normalized_sha256": "a15722aed78dd4777f840f48defac8a930b8a9ff1af479623cfb11357f0f1e6a"
     },
     "TingFi/Mac/MacPlayerToolbarDrawerModel.swift": {
       "role": "index",
-      "sha256": "b99210f977fcbe0cbe83b6b749e6bf6de9c74bcf519a09e85c94223f791be1f3",
-      "size": 8535,
-      "normalized_sha256": "b99210f977fcbe0cbe83b6b749e6bf6de9c74bcf519a09e85c94223f791be1f3"
+      "sha256": "4944679f188b43f5bcb369a7efee78ed6045d4d9e25ade024e08176965676510",
+      "size": 13909,
+      "normalized_sha256": "4944679f188b43f5bcb369a7efee78ed6045d4d9e25ade024e08176965676510"
     },
     "TingFi/Mac/MacPlayerView+PlayerSection.swift": {
       "role": "index",
-      "sha256": "5766798ff5770c2a5828ad5505f00b39d326600368cd7da7831b0a6901102f06",
-      "size": 17037,
-      "normalized_sha256": "5766798ff5770c2a5828ad5505f00b39d326600368cd7da7831b0a6901102f06"
+      "sha256": "368b31ab3d766fbc98688eea7f6c040e1e1f9d631af66927879182d520441e88",
+      "size": 23511,
+      "normalized_sha256": "368b31ab3d766fbc98688eea7f6c040e1e1f9d631af66927879182d520441e88"
     },
     "TingFi/Mac/MacPlayerView.swift": {
       "role": "index",
@@ -7490,9 +7490,9 @@
     },
     "TingFi/Resources/en.lproj/Localizable.strings": {
       "role": "index",
-      "sha256": "451e11f10b6d2f56f45825efe0b9d93dc68a575ec92382e24f277562c9a4b692",
-      "size": 93663,
-      "normalized_sha256": "451e11f10b6d2f56f45825efe0b9d93dc68a575ec92382e24f277562c9a4b692"
+      "sha256": "182e4744520cb4d4972abb9d250dc21b9c4d628d7518112473c19fae7fbf63ac",
+      "size": 93618,
+      "normalized_sha256": "182e4744520cb4d4972abb9d250dc21b9c4d628d7518112473c19fae7fbf63ac"
     },
     "TingFi/Resources/es.lproj/AppIntentVocabulary.plist": {
       "role": "index",
@@ -7514,9 +7514,9 @@
     },
     "TingFi/Resources/es.lproj/Localizable.strings": {
       "role": "index",
-      "sha256": "15bb58c772548c2a126c5b9c16cd6edd15507f471e0bb9cb9b4846fb02a75128",
-      "size": 104451,
-      "normalized_sha256": "15bb58c772548c2a126c5b9c16cd6edd15507f471e0bb9cb9b4846fb02a75128"
+      "sha256": "02c762c7a40a8be191ff0cc74bf93bcf37ca41cdcc4951b61ebfad84ac2c9079",
+      "size": 104404,
+      "normalized_sha256": "02c762c7a40a8be191ff0cc74bf93bcf37ca41cdcc4951b61ebfad84ac2c9079"
     },
     "TingFi/Resources/fr.lproj/AppIntentVocabulary.plist": {
       "role": "index",
@@ -7538,9 +7538,9 @@
     },
     "TingFi/Resources/fr.lproj/Localizable.strings": {
       "role": "index",
-      "sha256": "d289c8661242688fdd83bd44502016644307f1b33406c168b347414b693d2beb",
-      "size": 105842,
-      "normalized_sha256": "d289c8661242688fdd83bd44502016644307f1b33406c168b347414b693d2beb"
+      "sha256": "b462784f82ad7b470f38110825279fce3636c9eb98548b8df262f0b178da16f1",
+      "size": 105793,
+      "normalized_sha256": "b462784f82ad7b470f38110825279fce3636c9eb98548b8df262f0b178da16f1"
     },
     "TingFi/Resources/ja.lproj/AppIntentVocabulary.plist": {
       "role": "index",
@@ -7562,9 +7562,9 @@
     },
     "TingFi/Resources/ja.lproj/Localizable.strings": {
       "role": "index",
-      "sha256": "a0cc3a69ef61ca807674c0279bc2dec5449d9a4386809c23075d9a45de975d0b",
-      "size": 115398,
-      "normalized_sha256": "a0cc3a69ef61ca807674c0279bc2dec5449d9a4386809c23075d9a45de975d0b"
+      "sha256": "60d6e86e6d02d4b9648d931b506b63c6b3ea2211f10524f5a5a9bc046d5e563c",
+      "size": 115323,
+      "normalized_sha256": "60d6e86e6d02d4b9648d931b506b63c6b3ea2211f10524f5a5a9bc046d5e563c"
     },
     "TingFi/Resources/ko.lproj/AppIntentVocabulary.plist": {
       "role": "index",
@@ -7586,9 +7586,9 @@
     },
     "TingFi/Resources/ko.lproj/Localizable.strings": {
       "role": "index",
-      "sha256": "6e7477e99fc2557a27158567dbd93c43c5e4e9843c25acd14713562963fc4855",
-      "size": 106900,
-      "normalized_sha256": "6e7477e99fc2557a27158567dbd93c43c5e4e9843c25acd14713562963fc4855"
+      "sha256": "8c803b8cc89b072049299949f5efb17c5792bcb2705b8e6f59228dd84d7d0fec",
+      "size": 106855,
+      "normalized_sha256": "8c803b8cc89b072049299949f5efb17c5792bcb2705b8e6f59228dd84d7d0fec"
     },
     "TingFi/Resources/ru.lproj/AppIntentVocabulary.plist": {
       "role": "index",
@@ -7610,9 +7610,9 @@
     },
     "TingFi/Resources/ru.lproj/Localizable.strings": {
       "role": "index",
-      "sha256": "d4ccddacfec8584d70eb4f7363d9cd0e88c7942d5acf16491e4d5111b8122813",
-      "size": 137930,
-      "normalized_sha256": "d4ccddacfec8584d70eb4f7363d9cd0e88c7942d5acf16491e4d5111b8122813"
+      "sha256": "00e6575ef543d7ab04464cfd3d97436e3a7f8231894334675c50957b3c386d97",
+      "size": 137882,
+      "normalized_sha256": "00e6575ef543d7ab04464cfd3d97436e3a7f8231894334675c50957b3c386d97"
     },
     "TingFi/Resources/zh-Hans.lproj/AppIntentVocabulary.plist": {
       "role": "index",
@@ -7634,9 +7634,9 @@
     },
     "TingFi/Resources/zh-Hans.lproj/Localizable.strings": {
       "role": "index",
-      "sha256": "7de586f160a4a87304af97a08ec62f247b00427e66e23e0cb914fa67dc45ad7a",
-      "size": 91628,
-      "normalized_sha256": "7de586f160a4a87304af97a08ec62f247b00427e66e23e0cb914fa67dc45ad7a"
+      "sha256": "8b18ee03a91b627ef85e726314636d938a6a8bab35c60b45c1d9e480ab106e86",
+      "size": 91545,
+      "normalized_sha256": "8b18ee03a91b627ef85e726314636d938a6a8bab35c60b45c1d9e480ab106e86"
     },
     "TingFi/Resources/zh-Hant.lproj/AppIntentVocabulary.plist": {
       "role": "index",
@@ -7658,9 +7658,9 @@
     },
     "TingFi/Resources/zh-Hant.lproj/Localizable.strings": {
       "role": "index",
-      "sha256": "44964a4f529d2b1cfb7e0ee5c5a4a7a51f5dfca67da138b6dfb455d721c9778f",
-      "size": 92297,
-      "normalized_sha256": "44964a4f529d2b1cfb7e0ee5c5a4a7a51f5dfca67da138b6dfb455d721c9778f"
+      "sha256": "a78975a3f0e16cce7bef91d7fa4f2baff9dd7bc32971f3af303ba2d9b6823d29",
+      "size": 92214,
+      "normalized_sha256": "a78975a3f0e16cce7bef91d7fa4f2baff9dd7bc32971f3af303ba2d9b6823d29"
     },
     "TingFi/Services/ActionButtonStyle.swift": {
       "role": "index",
@@ -11078,9 +11078,9 @@
     },
     "TingFiMacTests/MacPlayerToolbarDrawerTests.swift": {
       "role": "index",
-      "sha256": "f9d46739b5aa718eb7e35d3dcf433e164719d24844130301da4cfe127aaad6f3",
-      "size": 7024,
-      "normalized_sha256": "f9d46739b5aa718eb7e35d3dcf433e164719d24844130301da4cfe127aaad6f3"
+      "sha256": "1db7230a46a7bf74867c1ef8f158354134c5ea194c608667c35afa7daf4a2640",
+      "size": 14197,
+      "normalized_sha256": "1db7230a46a7bf74867c1ef8f158354134c5ea194c608667c35afa7daf4a2640"
     },
     "TingFiMacTests/MacSplitDividerHairlineTests.swift": {
       "role": "index",
@@ -13274,9 +13274,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "db7dded2d820b43aa70b2830008e6902b35d9f57b8880300f839aaeb1a6d5c9b",
-      "size": 672472,
-      "normalized_sha256": "db7dded2d820b43aa70b2830008e6902b35d9f57b8880300f839aaeb1a6d5c9b"
+      "sha256": "1c434a58f60a4f33f44055fa24c12431e0e985164e5d219b810a9ad49f1df4cc",
+      "size": 672529,
+      "normalized_sha256": "1c434a58f60a4f33f44055fa24c12431e0e985164e5d219b810a9ad49f1df4cc"
     },
     "aoci.meta.txt": {
       "role": "index",
