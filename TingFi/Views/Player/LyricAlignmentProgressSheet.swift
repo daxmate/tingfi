@@ -277,9 +277,15 @@ private struct LyricAlignmentSheetModifier: ViewModifier {
                     .presentationDetents([.height(250)])
                     .presentationDragIndicator(.visible)
                     .interactiveDismissDisabled(controller.isRunning)
+                    // 弹窗玻璃：与播放页其它玻璃面同一套 .ultraThinMaterial
+                    // （系统 sheet 默认底是纯白卡片，与整页玻璃风格不一致）。
+                    .presentationBackground(.ultraThinMaterial)
             #else
+                // 弹窗玻璃：sheet 在 macOS 上是独立窗口，整窗玻璃下不来，走唯一入口
+                // macSheetGlass()（封面模糊 + 雾面 + 窗口透明；开关关闭时自动回落系统底）。
                 LyricAlignmentProgressSheet(controller: controller)
                     .interactiveDismissDisabled(controller.isRunning)
+                    .macSheetGlass()
             #endif
         }
     }
