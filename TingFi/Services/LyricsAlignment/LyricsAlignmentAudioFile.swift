@@ -10,6 +10,14 @@
 //    macOS 27.2 抛 NSOSStatusErrorDomain -39 eofErr，macOS 26.6 抛
 //    _GenericObjCError.nilError（4 秒短音频能过、4 分钟真实歌曲必挂）。
 //    AVAssetReader + AVAssetReaderTrackOutput(16k/1ch/Int16 LPCM) 两端实测稳定。
+//  - 为什么不用 reader.timeRange（2026-12-09 取证，675.96s / 44.1k 立体声 FLAC）：
+//    默认 AVURLAsset 对 FLAC 的时序是估算值，timeRange 的 seek 会落到错误位置且不报错：
+//    请求 237s 实得文件 121.736s 处的音频（444.36s → 190.705s，300s → 143.590s），
+//    而解出帧数仍精确等于窗口时长（207.360s）。即「帧数校验」抓不到这种错：
+//    内容错 = 中文歌音频配日文歌词，真机 ASR 只命中 1 行。
+//    对照：AVURLAssetPreferPreciseDurationAndTimingKey=true 时 seek 正确。
+//    → 本实现不再依赖 seek：从文件头顺序解码，丢弃窗口起点之前的 PCM，到终点即停。
+//      整轨 675.96s 顺序解码实测 0.55s，代价可接受，且对任何容器/编码都成立。
 //  - 临时文件由调用方在结束时 remove()（成功、失败、取消都删）。
 //
 
@@ -22,6 +30,11 @@ struct LyricsAlignmentAudioFile: Sendable {
     /// SpeechAnalyzer 的稳定分析采样率。
     static let analysisSampleRate: Double = 16_000
 
+    /// 允许的「解出时长比窗口短」容差（秒）。
+    ///
+    /// 只是帧取整 / CUE 终点比音频末尾多几毫秒的量级；超过即视为文件被截断。
+    static let shortfallToleranceSeconds: Double = 0.25
+
     /// 转换产物（临时文件）。
     let url: URL
 
@@ -32,9 +45,9 @@ struct LyricsAlignmentAudioFile: Sendable {
 
     /// 把 source 解码成 16 kHz / 单声道 / Int16 WAV，返回临时文件句柄。
     ///
-    /// - Parameter audioRange: 只解码这段文件内范围（CUE 分轨）；nil = 整文件。
+    /// - Parameter audioRange: 只保留这段文件内范围（CUE 分轨）；nil = 整文件。
     ///   产出音频从范围起点重新计时（0 = 范围起点），token 时间因此天然是曲目内相对时间。
-    /// - Parameter progress: 0…1，按「已解码时长 / 范围时长」推进。
+    /// - Parameter progress: 0…1，按「已写出时长 / 范围时长」推进。
     /// - Throws: `LyricAlignmentError.audioUnreadable`（临时文件不会残留），
     ///   或 `CancellationError`（调用方取消）。
     static func makeTemporaryWav(
@@ -59,12 +72,14 @@ struct LyricsAlignmentAudioFile: Sendable {
             }
         }
 
-        guard let targetFormat = AVAudioFormat(
-            commonFormat: .pcmFormatInt16,
-            sampleRate: sampleRate,
-            channels: 1,
-            interleaved: true
-        ) else {
+        guard sampleRate > 0,
+              let targetFormat = AVAudioFormat(
+                  commonFormat: .pcmFormatInt16,
+                  sampleRate: sampleRate,
+                  channels: 1,
+                  interleaved: true
+              )
+        else {
             throw LyricAlignmentError.audioUnreadable
         }
         let settings: [String: Any] = [
@@ -77,7 +92,12 @@ struct LyricsAlignmentAudioFile: Sendable {
             AVLinearPCMIsNonInterleaved: false,
         ]
 
-        let asset = AVURLAsset(url: source)
+        // precise 时序：FLAC 的默认时序是估算值（见文件头），打开后 duration 也准。
+        // 本实现不 seek，但窗口裁剪与进度仍依赖准确的时长。
+        let asset = AVURLAsset(
+            url: source,
+            options: [AVURLAssetPreferPreciseDurationAndTimingKey: true]
+        )
         let track: AVAssetTrack
         do {
             guard let audioTrack = try await asset.loadTracks(withMediaType: .audio).first else {
@@ -95,13 +115,7 @@ struct LyricsAlignmentAudioFile: Sendable {
         let output: AVAssetReaderTrackOutput
         do {
             reader = try AVAssetReader(asset: asset)
-            // 只解码本曲窗口：[start, end] 之外不碰（decoded PCM 从 0 计时）。
-            if let audioRange {
-                reader.timeRange = CMTimeRange(
-                    start: CMTime(seconds: audioRange.start, preferredTimescale: 600),
-                    end: CMTime(seconds: audioRange.end, preferredTimescale: 600)
-                )
-            }
+            // 注意：这里不设 reader.timeRange（FLAC seek 不可靠，见文件头）。
             output = AVAssetReaderTrackOutput(track: track, outputSettings: settings)
             // 新 API（macOS/iOS 26+）用 outputProvider(for:) 取样本，不再 add(_:)。
             writer = try AVAudioFile(
@@ -124,25 +138,60 @@ struct LyricsAlignmentAudioFile: Sendable {
         }
 
         let assetDuration = (try? await asset.load(.duration)) ?? .zero
-        // 进度分母 = 实际要解码的时长（有窗口时是窗口，不是整轨）。
+        // 窗口时长 = 实际要写的时长；整文件时退化为文件时长。
         let duration = audioRange?.duration ?? assetDuration.seconds
-        var writtenFrames: AVAudioFramePosition = 0
-        var decodedSeconds: Double = 0
+        let startSeconds = max(0, audioRange?.start ?? 0)
+        let expectedFrames = AVAudioFramePosition((max(0, duration) * sampleRate).rounded())
+        let firstFrame = AVAudioFramePosition((startSeconds * sampleRate).rounded())
+        let lastFrame = firstFrame + expectedFrames
+        guard expectedFrames > 0 else {
+            AppLog.warn(
+                .general,
+                "🎤 窗口解码无可用时长 start=\(seconds(startSeconds)) "
+                    + "end=\(seconds(startSeconds + max(0, duration))) file=\(seconds(assetDuration.seconds))"
+            )
+            throw LyricAlignmentError.audioUnreadable
+        }
+        AppLog.info(
+            .general,
+            "🎤 窗口解码 start=\(seconds(startSeconds)) end=\(seconds(startSeconds + duration)) "
+                + "expect=\(seconds(duration))s file=\(seconds(assetDuration.seconds))"
+        )
 
-        while true {
+        // 文件时间轴上已从 0 顺序解出的帧数（前缀丢弃靠它定位）。
+        var decodedFrames: AVAudioFramePosition = 0
+        var writtenFrames: AVAudioFramePosition = 0
+        var warnedPTSDrift = false
+
+        while writtenFrames < expectedFrames {
             try Task.checkCancellation()
             guard let ready = try await provider.next() else { break }
-            var decoded: AVAudioPCMBuffer?
+            var chunk: AVAudioPCMBuffer?
+            var needed = false
+            var ptsDrift: Double = 0
             ready.withUnsafeSampleBuffer { sampleBuffer in
                 let sampleCount = CMSampleBufferGetNumSamples(sampleBuffer)
-                guard sampleCount > 0,
-                      let buffer = AVAudioPCMBuffer(
-                          pcmFormat: targetFormat,
-                          frameCapacity: AVAudioFrameCount(sampleCount)
-                      ) else {
+                guard sampleCount > 0 else { return }
+                let blockStart = decodedFrames
+                let blockEnd = blockStart + AVAudioFramePosition(sampleCount)
+                decodedFrames = blockEnd
+                // 顺序解码的时间轴自检：PTS 必须跟「已解出帧数」一致（漂移说明解码器跳了）。
+                ptsDrift = abs(
+                    CMTimeGetSeconds(CMSampleBufferGetPresentationTimeStamp(sampleBuffer))
+                        - Double(blockStart) / sampleRate
+                )
+                // 只保留与 [firstFrame, lastFrame) 相交的部分：前缀丢弃、末尾裁掉。
+                let copyStart = max(blockStart, firstFrame)
+                let copyEnd = min(blockEnd, lastFrame)
+                guard copyEnd > copyStart else { return }
+                needed = true
+                guard let buffer = AVAudioPCMBuffer(
+                    pcmFormat: targetFormat,
+                    frameCapacity: AVAudioFrameCount(copyEnd - copyStart)
+                ) else {
                     return
                 }
-                buffer.frameLength = AVAudioFrameCount(sampleCount)
+                buffer.frameLength = AVAudioFrameCount(copyEnd - copyStart)
 
                 var bufferList = AudioBufferList()
                 var blockBuffer: CMBlockBuffer?
@@ -165,26 +214,38 @@ struct LyricsAlignmentAudioFile: Sendable {
                       let destinationData = destinationBuffer.mData else {
                     return
                 }
-                let byteCount = min(Int(sourceBuffer.mDataByteSize), Int(destinationBuffer.mDataByteSize))
+                // Int16 单声道：每帧 2 字节；跳过窗口起点前的部分。
+                let offsetBytes = Int(copyStart - blockStart) * MemoryLayout<Int16>.size
+                let byteCount = min(
+                    max(0, Int(sourceBuffer.mDataByteSize) - offsetBytes),
+                    Int(destinationBuffer.mDataByteSize)
+                )
                 if byteCount > 0 {
-                    memcpy(destinationData, sourceData, byteCount)
+                    memcpy(destinationData, sourceData.advanced(by: offsetBytes), byteCount)
                 }
-                decoded = buffer
+                chunk = buffer
             }
 
-            guard let buffer = decoded else {
-                throw LyricAlignmentError.audioUnreadable
+            if needed {
+                guard let buffer = chunk else {
+                    throw LyricAlignmentError.audioUnreadable
+                }
+                do {
+                    try writer?.write(from: buffer)
+                } catch {
+                    AppLog.warn(.general, "🎤 Alignment WAV write failed: " + error.localizedDescription)
+                    throw LyricAlignmentError.audioUnreadable
+                }
+                writtenFrames += AVAudioFramePosition(buffer.frameLength)
+                progress(min(max(Double(writtenFrames) / Double(expectedFrames), 0), 1))
             }
-            do {
-                try writer?.write(from: buffer)
-            } catch {
-                AppLog.warn(.general, "🎤 Alignment WAV write failed: " + error.localizedDescription)
-                throw LyricAlignmentError.audioUnreadable
-            }
-            writtenFrames += AVAudioFramePosition(buffer.frameLength)
-            decodedSeconds += Double(buffer.frameLength) / sampleRate
-            if duration > 0 {
-                progress(min(max(decodedSeconds / duration, 0), 1))
+            if !warnedPTSDrift, ptsDrift > 0.5 {
+                warnedPTSDrift = true
+                AppLog.warn(
+                    .general,
+                    "🎤 窗口解码时间轴漂移 decoded=\(seconds(Double(decodedFrames) / sampleRate)) "
+                        + "drift=\(seconds(ptsDrift))s"
+                )
             }
         }
 
@@ -193,11 +254,39 @@ struct LyricsAlignmentAudioFile: Sendable {
             AppLog.warn(.general, "🎤 Alignment decode failed: " + String(describing: reader.error))
             throw LyricAlignmentError.audioUnreadable
         }
+        // 硬保护：EOF 时样本不足必须显式失败，绝不把短音频当成功交出去。
+        if writtenFrames < expectedFrames {
+            let shortfall = Double(expectedFrames - writtenFrames) / sampleRate
+            if shortfall > Self.shortfallToleranceSeconds {
+                AppLog.warn(
+                    .general,
+                    "🎤 窗口解码不足 decoded=\(seconds(Double(writtenFrames) / sampleRate)) "
+                        + "expect=\(seconds(duration))s shortfall=\(seconds(shortfall))s（文件被截断或终点越过文件末尾）"
+                )
+                throw LyricAlignmentError.audioUnreadable
+            }
+            AppLog.warn(
+                .general,
+                "🎤 窗口解码略短 decoded=\(seconds(Double(writtenFrames) / sampleRate)) "
+                    + "expect=\(seconds(duration))s shortfall=\(seconds(shortfall))s（容差内）"
+            )
+        }
         guard writtenFrames > 0 else {
             throw LyricAlignmentError.audioUnreadable
         }
         progress(1)
+        let byteCount = (try? FileManager.default.attributesOfItem(atPath: outputURL.path)[.size] as? Int) ?? 0
+        AppLog.info(
+            .general,
+            "🎤 窗口解码完成 decoded=\(seconds(Double(writtenFrames) / sampleRate)) "
+                + "expect=\(seconds(duration))s bytes=\(byteCount)"
+        )
         completed = true
         return LyricsAlignmentAudioFile(url: outputURL)
+    }
+
+    /// 日志用三位小数秒。
+    private static func seconds(_ value: Double) -> String {
+        String(format: "%.3f", value)
     }
 }
