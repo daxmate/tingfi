@@ -648,6 +648,40 @@ struct LyricAlignmentServiceTests {
         #expect(report.didWrite)
         #expect(report.matchedCount == 3)
     }
+
+    @Test("cue 曲目缺窗口且刷新器未补齐：整文件分析且显式告警，不中断对齐")
+    func cueTrackWithoutWindowFallsBackToWholeFile() async throws {
+        let fixture = try Fixture(durationMs: 237_000)
+        defer { fixture.cleanup() }
+        // 快照来自 cue，但窗口列缺失；刷新器原样返回（模拟库里也取不到权威行）。
+        var stale = fixture.track
+        stale.cueSourcePath = "album.cue"
+        let probe = AudioRangeProbe()
+        let engine = WindowRecordingEngine(
+            tokens: [
+                AsrToken(text: "第一句", start: 0, end: 1),
+                AsrToken(text: "第二句", start: 1, end: 2),
+                AsrToken(text: "第三句", start: 2, end: 3),
+            ],
+            probe: probe
+        )
+        let service = LyricAlignmentService(
+            engineFactory: { _ in engine },
+            store: FixtureStore(store: fixture.store),
+            fileDurationProvider: { _ in 675.96 },
+            trackRefresher: { $0 }
+        )
+
+        let report = try await service.align(
+            track: stale,
+            currentLyrics: plainLyrics("第一句\n第二句\n第三句")
+        )
+
+        // 没有窗口 → ASR 收到整文件（nil 范围），但流程不中断、照常写库。
+        #expect(await probe.range == nil)
+        #expect(report.didWrite)
+        #expect(report.matchedCount == 3)
+    }
 }
 
 // MARK: - CUE 窗口断言 helper
