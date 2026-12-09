@@ -47,6 +47,14 @@
 //  这一行就能直接看出各栏是否重叠。
 //  ⚠️ overlay 现在挂在 contentView，**不再出现在 splitView.subviews 里**（测试也据此断言）。
 //
+//  ⚠️ 第五版（2026-12-09 真机日志：`overlay.pending` 之后一直没挂上）：旧实现的挂载 guard 要求
+//  `divider.superview as? NSSplitView`，且异步挂载只排一次 —— SwiftUI 重建分隔视图实例后，
+//  条目里的弱引用失效 → guard 直接 continue，pendingAttach 已复位又没有后续 layout → 永久 pending。
+//  现在：失败时记 `attach.skip reason=…`（并计入日志签名，不被节流吞掉）→ 按当前分栏树重新对账
+//  → 退避重试（上限 5 次，`attach.giveup` 收口，绝不空转）；成功后记一条
+//  `overlay.x=…/width=1.0/scale=…` 作为验收证据。坐标改用 `divider.convert(bounds, to: contentView)`，
+//  不再依赖 divider 的直接父视图类型。
+//
 
 import AppKit
 import SwiftUI
@@ -148,6 +156,9 @@ struct MacSplitDividerNormalizer: NSViewRepresentable {
         @MainActor
         private final class ManagedDivider {
             weak var divider: NSView?
+            /// 分隔视图所在的 NSSplitView（弱引用）。
+            /// 第五版：divider 换实例后 `divider.superview` 不再可靠，重挂时靠它拿窗口 / 坐标系。
+            weak var splitView: NSSplitView?
             let overlay: MacSplitDividerHairlineView
             let originalAlpha: CGFloat
             /// 分隔视图原本是否发 frameDidChange 通知（收工时还原）
@@ -156,8 +167,14 @@ struct MacSplitDividerNormalizer: NSViewRepresentable {
             /// → 不能指望 ProbeView.layout()，必须由分隔视图的 frame 通知驱动 overlay 重定位。
             var frameObserver: NSObjectProtocol?
 
-            init(divider: NSView, originalAlpha: CGFloat, overlay: MacSplitDividerHairlineView) {
+            init(
+                divider: NSView,
+                splitView: NSSplitView,
+                originalAlpha: CGFloat,
+                overlay: MacSplitDividerHairlineView
+            ) {
                 self.divider = divider
+                self.splitView = splitView
                 self.overlay = overlay
                 self.originalAlpha = originalAlpha
             }
@@ -170,6 +187,11 @@ struct MacSplitDividerNormalizer: NSViewRepresentable {
         private(set) var activeFrameObserverCount = 0
         /// 日志节流：只在命中集合变化时记一条（layout 每帧都会调 normalize）
         private var lastLoggedSignature: String?
+        /// 最近一次异步挂载失败的原因（计入签名，失败原因变化时不被节流吞掉）。
+        private var lastAttachSkipReason: String?
+        /// 挂载重试次数（同一个失败周期最多 5 次，到顶打 attach.giveup 后停手，绝不空转）。
+        private var attachAttempts = 0
+        private static let maxAttachAttempts = 5
         private var loggedMissingSplitView = false
 
         override func layout() {
@@ -242,9 +264,11 @@ struct MacSplitDividerNormalizer: NSViewRepresentable {
                 let entry: ManagedDivider
                 if let existing = managedDividers.first(where: { $0.divider === subview }) {
                     entry = existing
+                    entry.splitView = splitView
                 } else {
                     entry = ManagedDivider(
                         divider: subview,
+                        splitView: splitView,
                         originalAlpha: previousAlpha,
                         overlay: MacSplitDividerHairlineView(frame: .zero)
                     )
@@ -257,7 +281,6 @@ struct MacSplitDividerNormalizer: NSViewRepresentable {
                     let overlayFrame = position(
                         entry.overlay,
                         for: subview,
-                        in: splitView,
                         contentView: contentView,
                         scale: scale
                     )
@@ -289,7 +312,8 @@ struct MacSplitDividerNormalizer: NSViewRepresentable {
                 "subviews=\(splitView.subviews.count) matched=\(live.count) " +
                 "panes=[\(panes.joined(separator: ", "))] " +
                 "details=[\(details.joined(separator: ", "))] " +
-                "overlays=[\(overlayDetails.joined(separator: ", "))]"
+                "overlays=[\(overlayDetails.joined(separator: ", "))] " +
+                "attach=[\(lastAttachSkipReason ?? "ok")]"
             if signature != lastLoggedSignature {
                 lastLoggedSignature = signature
                 AppLog.warn(.ui, "[split-divider] \(signature)")
@@ -306,15 +330,18 @@ struct MacSplitDividerNormalizer: NSViewRepresentable {
             }
             managedDividers.removeAll()
             lastLoggedSignature = nil
+            lastAttachSkipReason = nil
+            attachAttempts = 0
         }
 
         // MARK: - 异步挂载 / 移除（绝不在 layout / 通知回调里写视图树）
 
         /// 把「新建 / 挂载 overlay」推到下一次 runloop。`pendingAttach` 保证同一轮只排一次。
-        private func scheduleOverlayAttachment() {
+        /// `delay` 用于失败重试：给 SwiftUI / AppKit 一次重建分隔视图的机会，不做紧循环。
+        private func scheduleOverlayAttachment(after delay: TimeInterval = 0) {
             guard !pendingAttach else { return }
             pendingAttach = true
-            DispatchQueue.main.async { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
                 // main 队列保证在主线程；assumeIsolated 让 Swift 6 并发检查认可（同跟帧回调）。
                 MainActor.assumeIsolated {
                     guard let self else { return }
@@ -326,21 +353,70 @@ struct MacSplitDividerNormalizer: NSViewRepresentable {
 
         /// 真正挂 overlay 的时机（已脱离 AppKit 布局）：以当时的 managedDividers 为准，
         /// 挂到窗口 contentView 末尾（最上层，压过整窗玻璃）并写入换算后的 frame。
+        ///
+        /// ⚠️ 第五版（2026-12-09 真机日志：`overlay.pending` 之后再无下文）：
+        /// SwiftUI 会重建分隔视图实例，旧条目的弱引用可能已失效；此时**不放任 pending**，
+        /// 而是 ①记 attach.skip 原因 ②重新 normalize 对账出新实例 ③退避重试（上限 5 次）。
         private func attachPass() {
+            guard !managedDividers.isEmpty else {
+                attachAttempts = 0
+                return
+            }
+            var skipReasons: Set<String> = []
             for entry in managedDividers {
-                guard let divider = entry.divider,
-                      let splitView = divider.superview as? NSSplitView,
-                      let contentView = splitView.window?.contentView ?? window?.contentView
-                else { continue }
-                let scale = window?.backingScaleFactor ?? splitView.window?.backingScaleFactor ?? 2
-                _ = position(
+                guard let divider = entry.divider else {
+                    skipReasons.insert("divider-deallocated")
+                    continue
+                }
+                guard let contentView = divider.window?.contentView
+                    ?? entry.splitView?.window?.contentView
+                    ?? window?.contentView
+                else {
+                    skipReasons.insert("no-contentview")
+                    continue
+                }
+                let scale = divider.window?.backingScaleFactor
+                    ?? entry.splitView?.window?.backingScaleFactor
+                    ?? window?.backingScaleFactor
+                    ?? 2
+                let wasMounted = entry.overlay.superview === contentView
+                let frame = position(
                     entry.overlay,
                     for: divider,
-                    in: splitView,
                     contentView: contentView,
                     scale: scale
                 )
+                if !wasMounted {
+                    // 验收证据：overlay.pending 之后必须出现这一条（x 落在热区中心、宽 1pt）
+                    AppLog.warn(
+                        .ui,
+                        "[split-divider] overlay.x=\(Self.format(frame.minX))"
+                            + "/width=\(Self.format(frame.width))/scale=\(Self.format(scale))"
+                    )
+                }
             }
+
+            let reason = skipReasons.sorted().joined(separator: ",")
+            lastAttachSkipReason = skipReasons.isEmpty ? nil : reason
+            guard !skipReasons.isEmpty else {
+                attachAttempts = 0
+                return
+            }
+            attachAttempts += 1
+            AppLog.warn(.ui, "[split-divider] attach.skip reason=\(reason) attempt=\(attachAttempts)")
+            // 分隔视图换了实例：按当前分栏树重新对账（会给当前实例建新条目 / 新 overlay）
+            if skipReasons.contains("divider-deallocated") {
+                normalize()
+            }
+            guard attachAttempts < Self.maxAttachAttempts else {
+                AppLog.warn(
+                    .ui,
+                    "[split-divider] attach.giveup reason=\(reason) attempts=\(attachAttempts)"
+                )
+                attachAttempts = 0
+                return
+            }
+            scheduleOverlayAttachment(after: 0.05 * Double(attachAttempts))
         }
 
         /// 移除 overlay 也推到下一次 runloop（同一条纪律：布局期间不改子视图层级）。
@@ -389,27 +465,36 @@ struct MacSplitDividerNormalizer: NSViewRepresentable {
         /// 未挂载则排队到下一次 runloop，绝不在回调里写视图树。
         private func repositionOverlay(for divider: NSView) {
             guard let entry = managedDividers.first(where: { $0.divider === divider }) else { return }
-            guard let splitView = divider.superview as? NSSplitView else { return }
-            guard let contentView = splitView.window?.contentView ?? window?.contentView else { return }
+            guard let contentView = divider.window?.contentView
+                ?? entry.splitView?.window?.contentView
+                ?? window?.contentView
+            else { return }
+            // 每次跟帧都确认仍挂在 contentView 上：被别的层级改写就重新排队挂载
             guard entry.overlay.superview === contentView else {
                 scheduleOverlayAttachment()
                 return
             }
-            let scale = window?.backingScaleFactor ?? splitView.window?.backingScaleFactor ?? 2
-            _ = position(entry.overlay, for: divider, in: splitView, contentView: contentView, scale: scale)
+            let scale = divider.window?.backingScaleFactor
+                ?? entry.splitView?.window?.backingScaleFactor
+                ?? window?.backingScaleFactor
+                ?? 2
+            _ = position(entry.overlay, for: divider, contentView: contentView, scale: scale)
         }
 
         // MARK: - overlay 定位
 
         /// 把 overlay 挂到 **window.contentView 末尾（最上层）**、按热区中心做像素对齐，
-        /// 返回它在 contentView 坐标里的 frame。坐标系用 `splitView.convert(_, to: contentView)`。
+        /// 返回它在 contentView 坐标里的 frame。
+        ///
+        /// ⚠️ 第五版：坐标系不再经 `splitView.convert(divider.frame)`（要求 divider 是 splitView
+        /// 的直接子视图，SwiftUI 包一层就失效），改用 `divider.convert(bounds, to: contentView)`
+        /// —— 只要求两者在同一个窗口里，等价且更抗层级变化。
         ///
         /// 像素对齐：中心 x 先量化到 1/scale 网格，再左右各让 0.5pt ⇒ 2x 下两条边
         /// 都落在整数像素上（1pt = 2px，不糊边）。
         private func position(
             _ overlay: MacSplitDividerHairlineView,
             for divider: NSView,
-            in splitView: NSSplitView,
             contentView: NSView,
             scale: CGFloat
         ) -> NSRect {
@@ -417,8 +502,10 @@ struct MacSplitDividerNormalizer: NSViewRepresentable {
                 // 末尾 = 最上层，保证在整窗玻璃背板之上可见；不碰 split view 子视图层级。
                 contentView.addSubview(overlay)
             }
+            // 内容层之上：某些层级会把普通 subview 压到 layer-backed 内容下面
+            if overlay.layer?.zPosition != 1 { overlay.layer?.zPosition = 1 }
             let safeScale = max(scale, 1)
-            let dividerRect = splitView.convert(divider.frame, to: contentView)
+            let dividerRect = divider.convert(divider.bounds, to: contentView)
             let centerX = (dividerRect.midX * safeScale).rounded() / safeScale
             let half = MacSplitDividerHairlineView.thickness / 2
             let frame = NSRect(
