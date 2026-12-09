@@ -49,6 +49,9 @@ extension MacLibraryView {
                 .navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 280)
         } content: {
             contentColumn
+                // 玻璃生效时补一条表线同款的 1pt 细线：AppKit 的黑线已被 alpha 置 0
+                // （MacSplitDividerNormalizer），可见细线交给 SwiftUI 画，不依赖挂载时机。
+                .overlay(alignment: .trailing) { macColumnHairline }
                 // 三栏时 detail（播放区）吸收多余宽度，内容列保留 600 上限
                 .navigationSplitViewColumnWidth(min: 320, ideal: 420, max: 600)
         } detail: {
@@ -104,6 +107,29 @@ extension MacLibraryView {
         contentList
             .scrollContentBackground(isWindowGlassActive ? .hidden : .automatic)
             .alternatingRowBackgrounds(isWindowGlassActive ? .disabled : .automatic)
+    }
+
+    /// 三栏版式内容列右侧的 1pt 细线：只在玻璃生效时画（非玻璃模式系统自带分隔线正常）。
+    @ViewBuilder
+    var macColumnHairline: some View {
+        if isWindowGlassActive {
+            MacColumnHairline()
+        }
+    }
+}
+
+/// 列分隔细线：View 扩展方法拿不到 @Environment(\.colorScheme)，按既有惯例包一层 mini View。
+/// 规格与曲目表行分隔线一致：1pt、暗色外观白 10% / 亮色外观黑 10%；offset 0.5 让右边缘
+/// 正好压在列边界上（实测 pane 边界 x=638.5，内容列 trailing=638）。
+private struct MacColumnHairline: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Rectangle()
+            .fill(colorScheme == .dark ? Color.white.opacity(0.10) : Color.black.opacity(0.10))
+            .frame(width: 1)
+            .offset(x: 0.5)
+            .allowsHitTesting(false)
     }
 }
 
