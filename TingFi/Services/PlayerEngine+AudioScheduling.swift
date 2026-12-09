@@ -506,15 +506,16 @@
 
         func handleMacSegmentFinished(generation: UInt64, trackStableId: String?, deck: CrossfadeDeck) async {
             guard crossfadePhase == .idle, deck == crossfadeActiveDeck else { return }
-            // 判定上收 MacPlaybackGate.shouldHandleSegmentFinished（有防回归测试）：旧代/非播放中/
-            // 非当前曲目不触发。2026-09-01 修复：macOS seek 漏 cancel 导致误触发停播。
             guard MacPlaybackGate.shouldHandleSegmentFinished(
-                generation: generation,
-                scheduleGeneration: scheduleGeneration.current,
-                isPlaying: isPlaying,
-                completionTrackId: trackStableId,
-                currentTrackId: currentTrack?.stableId
-            ) else { return }
+                generation: generation, scheduleGeneration: scheduleGeneration.current, isPlaying: isPlaying,
+                completionTrackId: trackStableId, currentTrackId: currentTrack?.stableId) else { return }
+            // cue 段完成可能提前到达：必须到窗口终点才算曲终。
+            if currentTrack?.cueSourcePath != nil,
+               !MacPlaybackGate.cueSegmentReachedEnd(playbackTime: playbackTime, duration: duration) {
+                AppLog.info(.general, "⏹️ segment finished 早于窗口终点，忽略: \(currentTrack?.title ?? "-") \(String(format: "%.1f", playbackTime))/\(String(format: "%.1f", duration))")
+                return
+            }
+            AppLog.info(.general, "⏹️ segment finished → 曲终: \(currentTrack?.title ?? "-")")
             await handleTrackEnd()
         }
 

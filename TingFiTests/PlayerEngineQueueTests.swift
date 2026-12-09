@@ -229,14 +229,11 @@ struct PlayerEngineQueueTests {
     /// （真机库里 cue 专辑曾被孤儿清理删掉，album_id 就是 NULL）。
     /// 点播必须按 stableId 定位到点中的那一首并进入载入——不得因同 path 被当成
     /// 「已在播的同一首」或因为 album_id 为空而提前 return。
-    @Test("playTrack：CUE 虚拟曲目（同 path 三行 + album_id NULL）照常载入点中那一首")
-    func playTrackCueVirtualTrackEntersLoad() async {
-        let engine = makeEngine()
-        let seam = RecordingQueueSeam()
-        engine.queueSeam = seam
+    /// 三行同 path 的 cue 虚拟曲目（album_id 均 NULL）。
+    private func makeCueTracks() -> [Track] {
         let path = "/tmp/tingfi-cue/whole.flac"
         let cuePath = "/tmp/tingfi-cue/album.cue"
-        let tracks = (1 ... 3).map { number in
+        return (1 ... 3).map { number in
             Track(
                 stableId: "cue-\(number)",
                 albumId: nil,
@@ -250,12 +247,39 @@ struct PlayerEngineQueueTests {
                 endOffset: number == 3 ? nil : Double(number) * 237
             )
         }
+    }
+
+    @Test("playTrack：CUE 虚拟曲目（同 path 三行 + album_id NULL）照常载入点中那一首")
+    func playTrackCueVirtualTrackEntersLoad() async {
+        let engine = makeEngine()
+        let seam = RecordingQueueSeam()
+        engine.queueSeam = seam
+        let tracks = makeCueTracks()
         stage(engine, queue: [], index: 0, track: nil)
 
         await engine.playTrack(tracks[1], queue: tracks)
 
         #expect(engine.playbackQueue.map(\.stableId) == ["cue-1", "cue-2", "cue-3"])
         #expect(engine.currentIndex == 1)
+        #expect(engine.currentTrack?.stableId == "cue-2")
+        #expect(seam.calls == [.ensureRestored, .load("cue-2"), .play])
+    }
+
+    @Test("playTrack：CUE 虚拟曲目 + 随机开启 → 锚点仍是点中的那首，且照常 load + play")
+    func playTrackCueVirtualTrackWithShuffleStarts() async {
+        let engine = makeEngine()
+        let seam = RecordingQueueSeam()
+        engine.queueSeam = seam
+        let tracks = makeCueTracks()
+        stage(engine, queue: [], index: 0, track: nil, shuffled: true)
+
+        await engine.playTrack(tracks[1], queue: tracks)
+
+        // 随机把「点中的那首」搬到 index 0 作锚点，队列成员一个不少（同 path 不合并）。
+        #expect(engine.playbackQueue.count == 3)
+        #expect(engine.playbackQueue.first?.stableId == "cue-2")
+        #expect(Set(engine.playbackQueue.map(\.stableId)) == ["cue-1", "cue-2", "cue-3"])
+        #expect(engine.currentIndex == 0)
         #expect(engine.currentTrack?.stableId == "cue-2")
         #expect(seam.calls == [.ensureRestored, .load("cue-2"), .play])
     }

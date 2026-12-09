@@ -387,3 +387,37 @@ struct MacPlaybackGateLyricsPanelAvailableTests {
         }
     }
 }
+
+
+// MARK: - CUE 虚拟曲目曲终判定（2026-12-09）
+
+/// 真机现场：cue 三行同文件，点第一首后一秒内连跳三首（每首「起播即曲终」）。
+/// 口径必须是「曲目内相对时间 vs 窗口时长」，不能拿整轨绝对帧/整轨时长比较。
+struct MacPlaybackGateCueEndTests {
+    /// 第 2 首：start=237s，end=444.36s → duration = 207.36s
+    private let cueDuration: TimeInterval = 444.36 - 237
+
+    @Test("cue 曲刚落段（0.2s）：不算曲终")
+    func justStartedIsNotEnd() {
+        #expect(!MacPlaybackGate.cueSegmentReachedEnd(playbackTime: 0.2, duration: cueDuration))
+        #expect(!MacPlaybackGate.cueSegmentReachedEnd(playbackTime: 100, duration: cueDuration))
+    }
+
+    @Test("cue 曲播到窗口终点（≈207.36s）：算曲终")
+    func reachedWindowEndIsEnd() {
+        #expect(MacPlaybackGate.cueSegmentReachedEnd(playbackTime: cueDuration, duration: cueDuration))
+        #expect(MacPlaybackGate.cueSegmentReachedEnd(playbackTime: cueDuration - 0.2, duration: cueDuration))
+    }
+
+    @Test("容忍一个 UI tick：仅差 ≤0.5s 仍算曲终")
+    func toleranceWindow() {
+        #expect(MacPlaybackGate.cueSegmentReachedEnd(playbackTime: cueDuration - 0.5, duration: cueDuration))
+        #expect(!MacPlaybackGate.cueSegmentReachedEnd(playbackTime: cueDuration - 1.0, duration: cueDuration))
+    }
+
+    @Test("窗口时长未知（duration<=0）：不拦（保持原语义）")
+    func unknownDurationDoesNotBlock() {
+        #expect(MacPlaybackGate.cueSegmentReachedEnd(playbackTime: 0, duration: 0))
+    }
+}
+

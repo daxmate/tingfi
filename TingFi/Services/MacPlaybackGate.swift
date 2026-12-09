@@ -80,6 +80,24 @@ enum MacPlaybackGate {
         return true
     }
 
+    /// 段完成回调是否真的播到了本曲终点（只对 CUE 虚拟曲目启用）。
+    ///
+    /// 口径：`playbackTime` 是**曲目内相对时间**（cue = 文件位置 − start），
+    /// `duration` 是**窗口时长**（end − start），两者同轴；只有 playbackTime 逼近
+    /// duration 才算曲终，容忍一个 0.25s UI tick 的滞后。
+    ///
+    /// 背景（2026-12-09 真机）：cue 虚拟曲目点播后，段完成回调会**提前**到达
+    /// （同一调度代内停止 / 重排节点会立刻回调），被当成曲终 → 一秒内连跳三首，
+    /// 第三首之后才播到普通曲目。窗口终点才是本曲真正的终点（第 2 首应播 207s）。
+    static func cueSegmentReachedEnd(
+        playbackTime: TimeInterval,
+        duration: TimeInterval,
+        tolerance: TimeInterval = 0.5
+    ) -> Bool {
+        guard duration > 0 else { return true }
+        return playbackTime >= duration - tolerance
+    }
+
     /// play() 的起始位置决策：把「曲终 / seek 到末尾后残留的位置」规整为可播放起点。
     ///
     /// 背景（2026-09-12 审计 P1）：macOS 曲终后 playbackTime 停在 ≈ duration，seek 也允许

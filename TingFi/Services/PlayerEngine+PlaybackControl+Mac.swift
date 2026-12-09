@@ -83,6 +83,14 @@
 
             // Stop current playback and clean up.
             // 换曲先收掉交叉淡化（含两个 deck），随后统一按 active deck 重新调度。
+            // 先作废上一段的 completion 再拆 deck（2026-12-09 修）：
+            // stopAllCrossfadeDecks() 会 stop() 节点，AVAudioPlayerNode 停止时会把
+            // 已排段的完成回调立刻回调出来。此前这里没递增 scheduleGeneration，
+            // 而 playTrack 已经把 currentTrack 换成新点的曲目 —— 若点的正是当前这首
+            // （cue 虚拟曲目常被反复点同一行）或回调携带的 trackId 为 nil，
+            // shouldHandleSegmentFinished 三项判定全部通过 → 误判「这段播完了」→
+            // handleTrackEnd 立刻切到队列下一首（随机开着时就是「点了这首却播别的歌」）。
+            cancelPendingCompletions()
             stopAllCrossfadeDecks()
             nextAudioFile = nil
             nextTrack = nil
@@ -154,11 +162,19 @@
 
             do {
                 let file = try AVAudioFile(forReading: url)
-                guard isCurrentLoad(generation) else { return false }
+                guard isCurrentLoad(generation) else {
+                    // 静默出口诊断（2026-12-09）：新一轮载入已开始 → 本轮丢弃。
+                    // 现场「点了没反应」时先看这条：有它 = 载入被后来的请求顶掉。
+                    AppLog.info(.general, "⏭️ macOS loadTrack 被新载入取代（打开文件后）: \(track.title)")
+                    return false
+                }
                 // 切曲跳静音（默认关）：只调本曲起播位置；紧随其后的 play() 按它定起点。
                 if !preservePlaybackTime {
                     await applySkipSilenceStartIfNeeded(track: track, url: url)
-                    guard isCurrentLoad(generation) else { return false }
+                    guard isCurrentLoad(generation) else {
+                        AppLog.info(.general, "⏭️ macOS loadTrack 被新载入取代（跳静音后）: \(track.title)")
+                        return false
+                    }
                 }
                 audioFile = file
                 duration = applyCueDuration(
