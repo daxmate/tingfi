@@ -32,11 +32,14 @@ struct LyricsAlignmentAudioFile: Sendable {
 
     /// 把 source 解码成 16 kHz / 单声道 / Int16 WAV，返回临时文件句柄。
     ///
-    /// - Parameter progress: 0…1，按「已解码时长 / 总时长」推进。
+    /// - Parameter audioRange: 只解码这段文件内范围（CUE 分轨）；nil = 整文件。
+    ///   产出音频从范围起点重新计时（0 = 范围起点），token 时间因此天然是曲目内相对时间。
+    /// - Parameter progress: 0…1，按「已解码时长 / 范围时长」推进。
     /// - Throws: `LyricAlignmentError.audioUnreadable`（临时文件不会残留），
     ///   或 `CancellationError`（调用方取消）。
     static func makeTemporaryWav(
         from source: URL,
+        audioRange: LyricAlignmentAudioRange? = nil,
         sampleRate: Double = LyricsAlignmentAudioFile.analysisSampleRate,
         progress: (Double) -> Void = { _ in }
     ) async throws -> LyricsAlignmentAudioFile {
@@ -92,6 +95,13 @@ struct LyricsAlignmentAudioFile: Sendable {
         let output: AVAssetReaderTrackOutput
         do {
             reader = try AVAssetReader(asset: asset)
+            // 只解码本曲窗口：[start, end] 之外不碰（decoded PCM 从 0 计时）。
+            if let audioRange {
+                reader.timeRange = CMTimeRange(
+                    start: CMTime(seconds: audioRange.start, preferredTimescale: 600),
+                    end: CMTime(seconds: audioRange.end, preferredTimescale: 600)
+                )
+            }
             output = AVAssetReaderTrackOutput(track: track, outputSettings: settings)
             // 新 API（macOS/iOS 26+）用 outputProvider(for:) 取样本，不再 add(_:)。
             writer = try AVAudioFile(
@@ -114,7 +124,8 @@ struct LyricsAlignmentAudioFile: Sendable {
         }
 
         let assetDuration = (try? await asset.load(.duration)) ?? .zero
-        let duration = assetDuration.seconds
+        // 进度分母 = 实际要解码的时长（有窗口时是窗口，不是整轨）。
+        let duration = audioRange?.duration ?? assetDuration.seconds
         var writtenFrames: AVAudioFramePosition = 0
         var decodedSeconds: Double = 0
 

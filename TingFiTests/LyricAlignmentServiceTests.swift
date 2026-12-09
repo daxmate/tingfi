@@ -30,6 +30,7 @@ struct FakeLyricsSpeechEngine: LyricsSpeechEngine {
     func transcribe(
         fileURL: URL,
         locale: Locale,
+        audioRange: LyricAlignmentAudioRange?,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws -> [AsrToken] {
         progress(1)
@@ -52,7 +53,12 @@ struct LyricAlignmentServiceTests {
         let store: AlignedLyricsStore
         let track: Track
 
-        init(stableId: String = "lyrics-align-test") throws {
+        init(
+            stableId: String = "lyrics-align-test",
+            durationMs: Int = 20_000,
+            startOffset: Double? = nil,
+            endOffset: Double? = nil
+        ) throws {
             directory = FileManager.default.temporaryDirectory
                 .appendingPathComponent("lyrics-align-" + UUID().uuidString, isDirectory: true)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -68,7 +74,7 @@ struct LyricAlignmentServiceTests {
                 genre: nil,
                 trackNo: nil,
                 discNo: nil,
-                durationMs: 20_000,
+                durationMs: durationMs,
                 sampleRate: nil,
                 bitDepth: nil,
                 channels: nil,
@@ -79,7 +85,11 @@ struct LyricAlignmentServiceTests {
                 replaygainTrackGain: nil,
                 replaygainAlbumGain: nil,
                 replaygainTrackPeak: nil,
-                replaygainAlbumPeak: nil
+                replaygainAlbumPeak: nil,
+                cueSourcePath: startOffset == nil ? nil : "album.cue",
+                cueTrackNo: startOffset == nil ? nil : 1,
+                startOffset: startOffset,
+                endOffset: endOffset
             )
         }
 
@@ -478,5 +488,89 @@ struct LyricAlignmentServiceTests {
                 #expect(timing.end - timing.start >= 0.01 - 0.0001)
             }
         }
+    }
+
+    // MARK: - CUE 分轨窗口
+
+    @Test("CUE 分轨：只把本曲窗口送进 ASR，窗口内 token 不被 duration 夹掉并写库")
+    func cueWindowLimitsAudioAndKeepsTokens() async throws {
+        let fixture = try Fixture(durationMs: 207_360, startOffset: 237, endOffset: 444.36)
+        defer { fixture.cleanup() }
+        let probe = AudioRangeProbe()
+        let engine = WindowRecordingEngine(
+            tokens: [
+                AsrToken(text: "第一句", start: 0, end: 1.5),
+                AsrToken(text: "第二句", start: 1.5, end: 3),
+                AsrToken(text: "第三句", start: 3, end: 4.5),
+                AsrToken(text: "第四句", start: 4.5, end: 6),
+            ],
+            probe: probe
+        )
+        let service = LyricAlignmentService(
+            engineFactory: { _ in engine },
+            store: FixtureStore(store: fixture.store),
+            fileDurationProvider: { _ in 675.96 }
+        )
+
+        let report = try await service.align(
+            track: fixture.track,
+            currentLyrics: plainLyrics("第一句\n第二句\n第三句\n第四句")
+        )
+
+        // 文件内 237–444.36，正好是本曲窗口；token 仍按窗口内 0 起算。
+        #expect(await probe.range == LyricAlignmentAudioRange(start: 237, end: 444.36))
+        #expect(report.didWrite)
+        #expect(report.matchedCount == 4)
+    }
+
+    @Test("CUE 窗口起点越过文件末尾：按音频不可读失败，不调转写")
+    func cueWindowOutsideFileFails() async throws {
+        let fixture = try Fixture(startOffset: 700, endOffset: 900)
+        defer { fixture.cleanup() }
+        let probe = AudioRangeProbe()
+        let engine = WindowRecordingEngine(tokens: [AsrToken(text: "第一句", start: 0, end: 1)], probe: probe)
+        let service = LyricAlignmentService(
+            engineFactory: { _ in engine },
+            store: FixtureStore(store: fixture.store),
+            fileDurationProvider: { _ in 675.96 }
+        )
+
+        await #expect(throws: LyricAlignmentError.audioUnreadable) {
+            _ = try await service.align(
+                track: fixture.track,
+                currentLyrics: plainLyrics("第一句")
+            )
+        }
+        #expect(await probe.calls == 0)
+    }
+}
+
+// MARK: - CUE 窗口断言 helper
+
+/// 记录转写时收到的音频范围（actor 隔离，满足 Sendable）。
+actor AudioRangeProbe {
+    private(set) var range: LyricAlignmentAudioRange?
+    private(set) var calls = 0
+
+    func record(_ audioRange: LyricAlignmentAudioRange?) {
+        range = audioRange
+        calls += 1
+    }
+}
+
+/// 记录收到的音频范围、回放固定 token 的假引擎。
+struct WindowRecordingEngine: LyricsSpeechEngine {
+    let tokens: [AsrToken]
+    let probe: AudioRangeProbe
+
+    func transcribe(
+        fileURL: URL,
+        locale: Locale,
+        audioRange: LyricAlignmentAudioRange?,
+        progress: @escaping @Sendable (Double) -> Void
+    ) async throws -> [AsrToken] {
+        await probe.record(audioRange)
+        progress(1)
+        return tokens
     }
 }

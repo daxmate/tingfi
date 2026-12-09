@@ -382,4 +382,36 @@ struct LyricAlignmentAlignerTests {
         #expect(result.lines[1].charTimings == nil)
         #expect(result.lines[0].charTimings?.isEmpty == false)
     }
+
+    @Test("窗口内 token 与 duration 同基准：0–207s 全部保留，不被夹掉")
+    func windowTokensAreNotClamped() throws {
+        // CUE 第 2 首：窗口长 207.36s，ASR 时间从窗口起点 0 计起。
+        let lines = [
+            line("第一句歌词", nil),
+            line("第二句歌词", nil),
+            line("第三句歌词", nil),
+            line("第四句歌词", nil),
+        ]
+        let tokens = [
+            token("第一句歌词", 0, 1.5),
+            token("第二句歌词", 1.5, 3),
+            token("第三句歌词", 205.5, 206.5),
+            token("第四句歌词", 206.5, 207),
+        ]
+
+        let result = try LyricAlignmentAligner.align(
+            lines: lines,
+            tokens: tokens,
+            duration: 207.36,
+            simplifyChinese: false
+        )
+
+        #expect(result.matchedCount == 4)
+        #expect(result.lines.allSatisfy { !$0.isInterpolated })
+        #expect(abs(result.lines[0].start - 0) < 0.02)
+        #expect(abs(result.lines[1].start - 1.5) < 0.02)
+        #expect(abs(result.lines[2].start - 205.5) < 0.02)
+        #expect(abs(result.lines[3].start - 206.5) < 0.02)
+        #expect(result.lines.allSatisfy { $0.end <= 207.36 + 0.001 })
+    }
 }

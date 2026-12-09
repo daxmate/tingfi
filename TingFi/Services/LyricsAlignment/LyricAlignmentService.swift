@@ -6,6 +6,7 @@
 //  依赖全部注入（引擎工厂 + 写库协议），单测不需要真机/真模型。
 //
 
+import AVFoundation
 import Foundation
 
 /// aligned 歌词落库的最小协议（测试注入临时目录 store）。
@@ -23,6 +24,9 @@ actor LyricAlignmentService {
     /// 引擎工厂：按识别语言创建引擎（真机 = AppleSpeechLyricsEngine；测试 = 假引擎）。
     typealias EngineFactory = @Sendable (Locale) throws -> any LyricsSpeechEngine
 
+    /// 文件真实时长（秒）：CUE 分轨要把播放窗口换算到文件时间轴（测试可注入）。
+    typealias FileDurationProvider = @Sendable (URL) async -> TimeInterval
+
     static let shared = LyricAlignmentService()
 
     /// 质量门：对齐覆盖率下限（低于此值不写 aligned，保留原时间轴）。
@@ -30,14 +34,19 @@ actor LyricAlignmentService {
 
     private let engineFactory: EngineFactory
     private let store: any AlignedLyricsWriting
+    private let fileDurationProvider: FileDurationProvider
 
     /// 注入引擎工厂（测试用假引擎）。
     init(
         engineFactory: @escaping EngineFactory,
-        store: any AlignedLyricsWriting = AlignedLyricsStore.shared
+        store: any AlignedLyricsWriting = AlignedLyricsStore.shared,
+        fileDurationProvider: @escaping FileDurationProvider = { url in
+            await LyricAlignmentService.audioFileDuration(of: url)
+        }
     ) {
         self.engineFactory = engineFactory
         self.store = store
+        self.fileDurationProvider = fileDurationProvider
     }
 
     /// 生产实例：用系统引擎（iOS 26 / macOS 26 以下在调用时抛 unsupportedSystem）。
@@ -49,6 +58,16 @@ actor LyricAlignmentService {
             try LyricAlignmentService.makeDefaultEngine(for: locale)
         }
         self.store = store
+        self.fileDurationProvider = { url in
+            await LyricAlignmentService.audioFileDuration(of: url)
+        }
+    }
+
+    /// 读文件真实时长（秒）；读不到返回 0（有窗口时按「无可用音频」处理）。
+    static func audioFileDuration(of url: URL) async -> TimeInterval {
+        let asset = AVURLAsset(url: url)
+        guard let duration = try? await asset.load(.duration) else { return 0 }
+        return duration.seconds
     }
 
     /// 生产引擎工厂：iOS 26 / macOS 26 以下直接不支持。
@@ -94,13 +113,17 @@ actor LyricAlignmentService {
             throw LyricAlignmentError.audioUnreadable
         }
 
+        let fileURL = LibraryRoot.absoluteURL(forStoredPath: track.path)
+        let audioRange = try await alignmentAudioRange(track: track, fileURL: fileURL)
+
         progress(0.02)
         let engine = try engineFactory(locale)
         let tokens: [AsrToken]
         do {
             tokens = try await engine.transcribe(
-                fileURL: LibraryRoot.absoluteURL(forStoredPath: track.path),
-                locale: locale
+                fileURL: fileURL,
+                locale: locale,
+                audioRange: audioRange
             ) { value in
                 progress(0.05 + value * 0.75)
             }
@@ -111,10 +134,13 @@ actor LyricAlignmentService {
         try Task.checkCancellation()
         progress(0.85)
 
+        // token 时间轴与 duration 必须同一基准：都相对本曲窗口（切窗后 ASR 从 0 计起）。
+        let duration = Double(track.durationMs ?? 0) / 1000
+        Self.logTokenBasis(tokens: tokens, duration: duration, audioRange: audioRange)
         let outcome = try LyricAlignmentAligner.align(
             lines: lines,
             tokens: tokens,
-            duration: Double(track.durationMs ?? 0) / 1000,
+            duration: duration,
             simplifyChinese: languageCode == "zh"
         )
         progress(0.95)
@@ -163,6 +189,54 @@ actor LyricAlignmentService {
             warnings: warnings,
             didWrite: passesQualityGate
         )
+    }
+
+    // MARK: - 对齐窗口
+
+    /// CUE 虚拟曲目：只分析本曲窗口；普通曲目返回 nil（整文件，行为不变）。
+    private func alignmentAudioRange(
+        track: Track,
+        fileURL: URL
+    ) async throws -> LyricAlignmentAudioRange? {
+        guard let window = TrackPlaybackWindow(track: track) else { return nil }
+        let fileDuration = await fileDurationProvider(fileURL)
+        guard let range = LyricAlignmentWindow.audioRange(for: window, fileDuration: fileDuration) else {
+            AppLog.warn(
+                .general,
+                "🎯 对齐窗口不可用: start=\(Self.seconds(window.start)) "
+                    + "end=\(window.end.map { Self.seconds($0) } ?? "nil") "
+                    + "file=\(Self.seconds(fileDuration))"
+            )
+            throw LyricAlignmentError.audioUnreadable
+        }
+        AppLog.info(
+            .general,
+            "🎯 对齐窗口: start=\(Self.seconds(range.start)) end=\(Self.seconds(range.end)) "
+                + "dur=\(Self.seconds(range.duration)) file=\(Self.seconds(fileDuration))"
+        )
+        return range
+    }
+
+    /// 诊断：token 时间轴必须与 align(duration:) 同基准（都相对本曲窗口）。
+    /// 超窗 >1s 说明 ASR 吃的是整轨文件——只告警，夹断由 aligner 的边界负责。
+    static func logTokenBasis(
+        tokens: [AsrToken],
+        duration: TimeInterval,
+        audioRange: LyricAlignmentAudioRange?
+    ) {
+        guard duration > 0, let tokenEnd = tokens.map(\.end).max() else { return }
+        let overflow = tokenEnd - duration
+        guard overflow > 1 else { return }
+        let basis = audioRange == nil ? "整文件" : "窗口"
+        AppLog.warn(
+            .general,
+            "🎯 对齐时间基准异常: tokenEnd=\(seconds(tokenEnd)) 超出 \(seconds(overflow))s"
+                + "（duration=\(seconds(duration))，范围=\(basis)）"
+        )
+    }
+
+    private static func seconds(_ value: TimeInterval) -> String {
+        String(format: "%.3f", value)
     }
 
     // MARK: - 歌词行

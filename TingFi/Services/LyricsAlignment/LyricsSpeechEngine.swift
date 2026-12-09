@@ -13,10 +13,13 @@ import Speech
 
 /// 语音识别引擎（歌词对齐专用）。
 protocol LyricsSpeechEngine: Sendable {
-    /// 转写整段音频，progress 为 0…1 的整体进度。
+    /// 转写音频，progress 为 0…1 的整体进度。
+    /// - Parameter audioRange: 只转写这段文件内范围（CUE 分轨）；nil = 整文件。
+    ///   返回的 token 时间从范围起点 0 计起。
     func transcribe(
         fileURL: URL,
         locale: Locale,
+        audioRange: LyricAlignmentAudioRange?,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws -> [AsrToken]
 }
@@ -44,6 +47,7 @@ struct AppleSpeechLyricsEngine: LyricsSpeechEngine {
     func transcribe(
         fileURL: URL,
         locale: Locale,
+        audioRange: LyricAlignmentAudioRange?,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws -> [AsrToken] {
         try Task.checkCancellation()
@@ -67,7 +71,10 @@ struct AppleSpeechLyricsEngine: LyricsSpeechEngine {
         //    解码用 AVAssetReader（AVAudioFile 逐块读真实歌曲会 -39 / nilError）。
         let converted: LyricsAlignmentAudioFile
         do {
-            converted = try await LyricsAlignmentAudioFile.makeTemporaryWav(from: fileURL) { fraction in
+            converted = try await LyricsAlignmentAudioFile.makeTemporaryWav(
+                from: fileURL,
+                audioRange: audioRange
+            ) { fraction in
                 progress(Self.assetProgressShare + fraction * Self.conversionProgressShare)
             }
         } catch is CancellationError {

@@ -87,7 +87,9 @@ struct LyricGenerationService: Sendable {
         do {
             tokens = try await engine.transcribe(
                 fileURL: LibraryRoot.absoluteURL(forStoredPath: track.path),
-                locale: locale
+                locale: locale,
+                // 自制歌词只是取文本，不分轨窗口；CUE 曲目行为保持不变。
+                audioRange: nil
             ) { value in
                 // 转写阶段占用 0.05…0.85。
                 progress(0.05 + min(max(value, 0), 1) * 0.80)
