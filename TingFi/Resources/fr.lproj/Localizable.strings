@@ -419,6 +419,19 @@
 "feature_guide_import_title" = "Import de fichiers musicaux";
 "feature_guide_import_detail" = "Placez vos fichiers dans le dossier TingFi de cet appareil (Fichiers → \'Sur mon iPhone\' → TingFi), ou touchez Ouvrir des fichiers dans la bibliothèque";
 
+/* Page-level help (P2b) */
+"guide_context_button_a11y" = "Afficher l'aide de cette page";
+"guide_context_footer" = "Seuls les gestes et fonctions de cette page sont listés. Le guide complet est disponible via « Voir toute l'aide » ci-dessous.";
+"guide_context_title_playback" = "Aide du lecteur";
+"guide_context_title_lyrics" = "Aide des paroles";
+"guide_context_title_sync" = "Aide de la synchronisation";
+"guide_context_all" = "Voir toute l'aide";
+"feature_guide_section_sync" = "Synchronisation";
+"feature_guide_sync_pairing_title" = "Associer votre Mac (ajouter un hôte)";
+"feature_guide_sync_pairing_detail" = "Réglages → Synchronisation → Ajouter un hôte : scannez le code QR ou saisissez l'ID de l'appareil. L'association doit être approuvée sur le Mac et se fait uniquement sur votre réseau local";
+"feature_guide_sync_result_title" = "Comprendre les résultats de synchronisation";
+"feature_guide_sync_result_detail" = "La section « Données de lecture » de la page Synchronisation liste les changements appliqués / en attente / envoyés / suppressions ignorées de la dernière synchronisation et signale les catégories en échec avec leur raison ; sans historique, un état vide s'affiche";
+
 /* Sleep Timer */
 "sleep_timer" = "Minuterie de sommeil";
 "sleep_timer_off" = "Minuterie désactivée";

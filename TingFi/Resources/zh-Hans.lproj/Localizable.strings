@@ -506,6 +506,19 @@
 "feature_guide_import_title" = "文件导入";
 "feature_guide_import_detail" = "将音乐文件放入本机「文件」App 的婷听文件夹（我的 iPhone → 婷听），或在媒体库点击「打开文件」直接导入";
 
+/* Page-level help (P2b) */
+"guide_context_button_a11y" = "查看本页帮助";
+"guide_context_footer" = "这里只列出与本页相关的手势与功能；完整目录请点下方「查看全部帮助」。";
+"guide_context_title_playback" = "播放页帮助";
+"guide_context_title_lyrics" = "歌词页帮助";
+"guide_context_title_sync" = "同步帮助";
+"guide_context_all" = "查看全部帮助";
+"feature_guide_section_sync" = "同步";
+"feature_guide_sync_pairing_title" = "配对 Mac（添加主机）";
+"feature_guide_sync_pairing_detail" = "设置 → 同步 → 添加主机：扫码或手动输入设备 ID；配对需在 Mac 上批准，只在本机局域网内进行";
+"feature_guide_sync_result_title" = "看懂同步结果";
+"feature_guide_sync_result_detail" = "同步页的「数据」区按应用 / 挂起 / 发送 / 删除跳过列出本次接收的条数，并标出失败的类别与原因；没有同步记录时显示空态";
+
 /* 播放顺序 */
 "play_order_sequential" = "顺序播放";
 "play_order_shuffle" = "随机播放";

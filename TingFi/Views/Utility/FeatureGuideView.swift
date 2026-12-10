@@ -66,11 +66,12 @@ struct FeatureGuideView: View {
                     ForEach(filteredSections) { section in
                         Section(section.titleKey.localized) {
                             ForEach(section.entries) { entry in
-                                // 详情页只做「查看演示」（P2b 才接深层深链）
+                                // 详情页只做「查看演示」（深层深链见页面级「?」入口）
                                 NavigationLink {
                                     GuideEntryDetailView(entry: entry)
                                 } label: {
-                                    row(for: entry)
+                                    // 行外观与页面级帮助 sheet 共用（唯一实现见 GuideEntryRow）
+                                    GuideEntryRow(entry: entry)
                                 }
                             }
                         }
@@ -102,29 +103,6 @@ struct FeatureGuideView: View {
                 GesturePracticeView()
             }
         #endif
-    }
-
-    /// 一条目录行：图标 + 标题 + 详情（详情页复用同一文案 key）
-    private func row(for entry: GuideEntry) -> some View {
-        HStack(alignment: .top, spacing: DesignTokens.space12) {
-            Image(systemName: entry.icon)
-                .font(.system(size: DesignTokens.font18, weight: .medium))
-                .foregroundColor(accentColor)
-                .frame(width: 28, height: 28)
-                .background(accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: DesignTokens.radius8))
-
-            VStack(alignment: .leading, spacing: DesignTokens.space4) {
-                Text(entry.titleKey.localized)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundColor(.primary)
-
-                Text(entry.detailKey.localized)
-                    .font(.footnote)
-                    .foregroundColor(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(.vertical, DesignTokens.space2)
     }
 
     #if os(iOS)

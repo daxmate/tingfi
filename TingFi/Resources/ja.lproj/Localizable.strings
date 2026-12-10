@@ -454,6 +454,19 @@
 "feature_guide_import_title" = "音楽ファイルの読み込み";
 "feature_guide_import_detail" = "このデバイスのTingFiフォルダに音楽ファイルを入れます（「ファイル」App → 「このiPhone内」 → TingFi）。ライブラリの「ファイルを開く」をタップしてもかまいません。";
 
+/* Page-level help (P2b) */
+"guide_context_button_a11y" = "このページのヘルプを表示";
+"guide_context_footer" = "このページに関係するジェスチャーと機能だけを表示しています。すべてのガイドは下の「すべてのヘルプを見る」から開けます。";
+"guide_context_title_playback" = "プレイヤーのヘルプ";
+"guide_context_title_lyrics" = "歌詞のヘルプ";
+"guide_context_title_sync" = "同期のヘルプ";
+"guide_context_all" = "すべてのヘルプを見る";
+"feature_guide_section_sync" = "同期";
+"feature_guide_sync_pairing_title" = "Mac とペアリング（ホストを追加）";
+"feature_guide_sync_pairing_detail" = "設定 → 同期 → ホストを追加：QRコードをスキャンするか、デバイス ID を入力します。ペアリングは Mac 側での承認が必要で、同じローカルネットワーク内でのみ行われます";
+"feature_guide_sync_result_title" = "同期結果の見方";
+"feature_guide_sync_result_detail" = "同期ページの「再生データ」には、前回の同期で適用 / 保留 / 送信 / 削除スキップした件数と、失敗したカテゴリと理由が表示されます。記録がないときは空の状態を表示します";
+
 /* Sleep Timer */
 "sleep_timer" = "スリープタイマー";
 "sleep_timer_off" = "スリープタイマーはオフ";

@@ -454,6 +454,19 @@
 "feature_guide_import_title" = "음악 파일 가져오기";
 "feature_guide_import_detail" = "이 기기의 TingFi 폴더에 음악 파일을 넣습니다('파일' 앱 → '나의 iPhone' → TingFi). 또는 라이브러리에서 '파일 열기'를 탭합니다.";
 
+/* Page-level help (P2b) */
+"guide_context_button_a11y" = "이 페이지의 도움말 보기";
+"guide_context_footer" = "이 페이지와 관련된 제스처와 기능만 표시합니다. 전체 안내는 아래 '모든 도움말 보기'에서 확인하세요.";
+"guide_context_title_playback" = "재생 화면 도움말";
+"guide_context_title_lyrics" = "가사 화면 도움말";
+"guide_context_title_sync" = "동기화 도움말";
+"guide_context_all" = "모든 도움말 보기";
+"feature_guide_section_sync" = "동기화";
+"feature_guide_sync_pairing_title" = "Mac과 페어링(호스트 추가)";
+"feature_guide_sync_pairing_detail" = "설정 → 동기화 → 호스트 추가: QR 코드를 스캔하거나 기기 ID를 입력합니다. 페어링은 Mac에서 승인해야 하며 같은 로컬 네트워크에서만 이루어집니다";
+"feature_guide_sync_result_title" = "동기화 결과 보기";
+"feature_guide_sync_result_detail" = "동기화 화면의 '재생 데이터'에는 지난 동기화에서 적용 / 보류 / 전송 / 삭제 건너뜀 항목 수와 실패한 범주 및 이유가 표시됩니다. 기록이 없으면 빈 상태가 표시됩니다";
+
 /* Sleep Timer */
 "sleep_timer" = "수면 타이머";
 "sleep_timer_off" = "수면 타이머 꺼짐";

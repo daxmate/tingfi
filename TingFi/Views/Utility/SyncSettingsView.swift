@@ -22,6 +22,8 @@ struct SyncSettingsView: View {
     @State private var hosts: [PeerDevice] = []
     @State private var loadError: String?
     @State private var pendingUnpair: PeerDevice?
+    /// 页面级帮助 sheet（导航栏「?」→ 只列同步页相关条目）
+    @State private var isShowingGuide = false
     /// App 级被动同步中心（Mac 推送接收状态；T4/T5）
     /// 2026-09-19 批 2：由组合根（`TingFiApp`）环境注入，不再直连 `.shared`。
     @Environment(IOSPassiveSyncCenter.self) private var passiveSync
@@ -202,6 +204,17 @@ struct SyncSettingsView: View {
         // 真透明导航栏（与库页面同款：背景让路给封面玻璃）
         .toolbarBackground(.clear, for: .navigationBar)
         .toolbarBackground(.clear, for: .automatic)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                GuideHelpButton {
+                    isShowingGuide = true
+                }
+            }
+        }
+        // 页面帮助（同步页相关条目）：sheet 只读目录，不触发配对 / 同步动作
+        .sheet(isPresented: $isShowingGuide) {
+            GuideContextSheet(context: .sync)
+        }
         .onAppear {
             loadIdentityIfNeeded()
             reloadHosts()

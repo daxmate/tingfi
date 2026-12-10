@@ -454,6 +454,19 @@
 "feature_guide_import_title" = "Importar archivos de música";
 "feature_guide_import_detail" = "Coloca archivos de música en la carpeta TingFi de este dispositivo (app Archivos → «En mi iPhone» → TingFi) o toca Abrir archivos en la biblioteca";
 
+/* Page-level help (P2b) */
+"guide_context_button_a11y" = "Mostrar la ayuda de esta página";
+"guide_context_footer" = "Solo se muestran los gestos y funciones de esta página. Abre «Ver toda la ayuda» abajo para la guía completa.";
+"guide_context_title_playback" = "Ayuda del reproductor";
+"guide_context_title_lyrics" = "Ayuda de la letra";
+"guide_context_title_sync" = "Ayuda de la sincronización";
+"guide_context_all" = "Ver toda la ayuda";
+"feature_guide_section_sync" = "Sincronización";
+"feature_guide_sync_pairing_title" = "Emparejar con tu Mac (Añadir host)";
+"feature_guide_sync_pairing_detail" = "Ajustes → Sincronización → Añadir host: escanea el código QR o introduce el ID del dispositivo. El emparejamiento debe aprobarse en el Mac y solo ocurre en tu red local";
+"feature_guide_sync_result_title" = "Entender los resultados de sincronización";
+"feature_guide_sync_result_detail" = "La sección «Datos de reproducción» de la página Sincronización muestra los cambios aplicados / pendientes / enviados / eliminaciones omitidas de la última sincronización y señala las categorías con error y su motivo; si no hay registros, se muestra un estado vacío";
+
 /* Sleep Timer */
 "sleep_timer" = "Temporizador";
 "sleep_timer_off" = "Temporizador desactivado";

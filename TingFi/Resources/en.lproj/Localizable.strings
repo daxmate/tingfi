@@ -454,6 +454,19 @@
 "feature_guide_import_title" = "Importing music files";
 "feature_guide_import_detail" = "Put music files into the TingFi folder on this device (Files app → \'On My iPhone\' → TingFi), or tap Open Files in the library";
 
+/* Page-level help (P2b) */
+"guide_context_button_a11y" = "Show help for this page";
+"guide_context_footer" = "Only gestures and features for this page are listed. Open View All Help below for the full guide.";
+"guide_context_title_playback" = "Player Help";
+"guide_context_title_lyrics" = "Lyrics Help";
+"guide_context_title_sync" = "Sync Help";
+"guide_context_all" = "View All Help";
+"feature_guide_section_sync" = "Sync";
+"feature_guide_sync_pairing_title" = "Pair with your Mac (Add Host)";
+"feature_guide_sync_pairing_detail" = "Settings → Sync → Add Host: scan the QR code or enter the device ID. Pairing must be approved on the Mac and happens only on your local network";
+"feature_guide_sync_result_title" = "Reading sync results";
+"feature_guide_sync_result_detail" = "The Data section on the Sync page lists applied / pending / sent / deletions skipped counts from the last sync and marks failed categories with their reason; with no sync on record it shows an empty state";
+
 /* Sleep Timer */
 "sleep_timer" = "Sleep Timer";
 "sleep_timer_off" = "Sleep timer off";
