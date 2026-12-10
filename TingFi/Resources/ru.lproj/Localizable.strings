@@ -397,9 +397,9 @@
 "feature_guide_expand_controls_title" = "Развернуть больше кнопок";
 "feature_guide_expand_controls_detail" = "Смахните вверх по области управления, чтобы открыть больше кнопок (порядок / очередь / таймер / текст / AirPlay), смахните вниз, чтобы свернуть";
 "feature_guide_open_full_lyrics_title" = "Открыть полный текст";
-"feature_guide_open_full_lyrics_detail" = "Коснитесь мини-текста или смахните его влево";
+"feature_guide_open_full_lyrics_detail" = "Коснитесь мини-текста или смахните влево в любом месте экрана воспроизведения, чтобы открыть текст на весь экран";
 "feature_guide_search_lyrics_title" = "Найти нужный текст";
-"feature_guide_search_lyrics_detail" = "Смахните мини-текст вправо, чтобы открыть поиск; выберите результат, чтобы задать его вручную, или верните автоматический режим";
+"feature_guide_search_lyrics_detail" = "Смахните вправо в любом месте экрана воспроизведения, чтобы открыть поиск текста; выберите результат, чтобы задать его вручную, или верните автоматический режим";
 "feature_guide_karaoke_start_title" = "Двойное касание — включить караоке";
 "feature_guide_karaoke_start_detail" = "Дважды коснитесь в любом месте полного текста, чтобы включить караоке (скорость / цикл AB / цикл одной строки)";
 "feature_guide_karaoke_controls_title" = "Управление караоке";
@@ -419,13 +419,6 @@
 "feature_guide_import_title" = "Импорт музыкальных файлов";
 "feature_guide_import_detail" = "Поместите файлы в папку TingFi на этом устройстве («Файлы» → «На iPhone» → TingFi) или коснитесь «Открыть файлы» в медиатеке";
 
-/* Page-level help (P2b) */
-"guide_context_button_a11y" = "Показать справку по этой странице";
-"guide_context_footer" = "Здесь только жесты и функции этой страницы. Полный справочник — в разделе «Вся справка» ниже.";
-"guide_context_title_playback" = "Справка по экрану воспроизведения";
-"guide_context_title_lyrics" = "Справка по тексту песни";
-"guide_context_title_sync" = "Справка по синхронизации";
-"guide_context_all" = "Вся справка";
 "feature_guide_section_sync" = "Синхронизация";
 "feature_guide_sync_pairing_title" = "Сопряжение с Mac (добавить хост)";
 "feature_guide_sync_pairing_detail" = "Настройки → Синхронизация → Добавить хост: отсканируйте QR-код или введите ID устройства. Сопряжение нужно подтвердить на Mac; оно работает только в локальной сети";

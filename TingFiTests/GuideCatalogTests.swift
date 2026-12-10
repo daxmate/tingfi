@@ -11,8 +11,8 @@
 //  P2b 新增 sync 分组 2 条（sync_pairing / sync_result）⇒ 16 条 / 6 分组。
 //  若清单有意增减，改 GuideCatalog 的同时必须显式改这里。
 //
-//  P2b 追加：页面级帮助入口（GuideContext）的深链必须指向真实存在的条目，
-//  否则 sheet 会静默少几行（id 过滤是 compactMap，不会崩）。
+//  演示类型：每个 GuideDemoKind（除 .none）都必须至少被一条条目使用——
+//  否则新增 kind 后忘了接线，详情页会落回静态说明而不报错。
 //
 
 import Foundation
@@ -49,48 +49,22 @@ struct GuideCatalogTests {
         #expect(GuideCatalog.sections.count == 6, "分组数变化：\(GuideCatalog.sections.count)")
     }
 
-    @Test("页面级帮助上下文：条目非空、id 都真实存在、无重复")
-    func contextEntriesAreResolvable() {
-        let knownIDs = Set(GuideCatalog.allEntries.map(\.id))
+    @Test("每个演示类型（除 .none）至少被一条条目使用")
+    func everyDemoKindIsUsed() {
+        let used = Set(GuideCatalog.allEntries.map(\.demo))
 
-        for context in GuideContext.allCases {
-            let entries = GuideCatalog.entries(for: context)
-            #expect(!entries.isEmpty, "上下文没有条目：\(context.rawValue)")
-            #expect(
-                entries.count == context.entryIDs.count,
-                "上下文有 id 指向了不存在的条目：\(context.rawValue)"
-            )
-
-            for entry in entries {
-                #expect(knownIDs.contains(entry.id), "深链指向不存在的条目：\(entry.id)")
-            }
-
-            let ids = entries.map(\.id)
-            #expect(Set(ids).count == ids.count, "上下文内重复条目：\(ids)")
+        for kind in GuideDemoKind.allCases where kind != .none {
+            #expect(used.contains(kind), "演示类型没有任何条目使用：\(kind)")
         }
     }
 
-    @Test("页面级帮助标题在 8 个语言都有非空文案")
-    func contextTitlesExistInAllLanguages() {
-        for context in GuideContext.allCases {
-            let key = GuideCatalog.titleKey(for: context)
-            #expect(key.hasPrefix("guide_context_title_"), "标题 key 不符合命名约定：\(key)")
-            for language in Self.languages {
-                let value = AppLanguageResources.localizedString(forKey: key, languageCode: language)
-                #expect(value?.isEmpty == false, "缺少上下文标题：key=\(key) language=\(language)")
-            }
-        }
-    }
+    @Test("歌词两条入口分别使用「进入全屏歌词」/「歌词搜索」演示")
+    func lyricsDemoKindsMatchRealGestures() {
+        let byID = Dictionary(GuideCatalog.allEntries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
-    @Test("sheet 的固定文案（无障碍标签 / 说明 / 全部帮助）在 8 个语言都有非空文案")
-    func contextSheetCopyExistsInAllLanguages() {
-        let keys = ["guide_context_button_a11y", "guide_context_footer", "guide_context_all"]
-        for key in keys {
-            for language in Self.languages {
-                let value = AppLanguageResources.localizedString(forKey: key, languageCode: language)
-                #expect(value?.isEmpty == false, "缺少文案：key=\(key) language=\(language)")
-            }
-        }
+        // 进入全屏歌词 = 小歌词窗单击 / 播放页左滑；歌词搜索 = 播放页右滑（唯一实现见 PlayerView+PageGestures）
+        #expect(byID["open_full_lyrics"]?.demo == .openFullLyrics)
+        #expect(byID["search_lyrics"]?.demo == .searchLyrics)
     }
 
     @Test("titleKey / detailKey 在 8 个语言都有非空文案")

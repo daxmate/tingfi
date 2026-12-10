@@ -397,9 +397,9 @@
 "feature_guide_expand_controls_title" = "Afficher plus de commandes";
 "feature_guide_expand_controls_detail" = "Balayez vers le haut sur la zone de commandes pour afficher plus de boutons (ordre de lecture / file / minuterie / paroles / AirPlay), balayez vers le bas pour masquer";
 "feature_guide_open_full_lyrics_title" = "Ouvrir les paroles plein écran";
-"feature_guide_open_full_lyrics_detail" = "Touchez les mini-paroles ou balayez-les vers la gauche";
+"feature_guide_open_full_lyrics_detail" = "Touchez les mini-paroles ou balayez vers la gauche n'importe où sur l'écran de lecture pour ouvrir les paroles en plein écran";
 "feature_guide_search_lyrics_title" = "Rechercher des paroles spécifiques";
-"feature_guide_search_lyrics_detail" = "Balayez les mini-paroles vers la droite pour ouvrir la recherche ; choisissez un résultat pour l'attribuer manuellement, ou rétablissez l'automatique";
+"feature_guide_search_lyrics_detail" = "Balayez vers la droite n'importe où sur l'écran de lecture pour ouvrir la recherche de paroles ; choisissez un résultat pour l'attribuer manuellement, ou rétablissez l'automatique";
 "feature_guide_karaoke_start_title" = "Double-toucher pour lancer le karaoké";
 "feature_guide_karaoke_start_detail" = "Double-touchez n'importe où dans les paroles plein écran pour lancer le karaoké (vitesse / boucle AB / boucle sur une ligne)";
 "feature_guide_karaoke_controls_title" = "Commandes du karaoké";
@@ -419,13 +419,6 @@
 "feature_guide_import_title" = "Import de fichiers musicaux";
 "feature_guide_import_detail" = "Placez vos fichiers dans le dossier TingFi de cet appareil (Fichiers → \'Sur mon iPhone\' → TingFi), ou touchez Ouvrir des fichiers dans la bibliothèque";
 
-/* Page-level help (P2b) */
-"guide_context_button_a11y" = "Afficher l'aide de cette page";
-"guide_context_footer" = "Seuls les gestes et fonctions de cette page sont listés. Le guide complet est disponible via « Voir toute l'aide » ci-dessous.";
-"guide_context_title_playback" = "Aide du lecteur";
-"guide_context_title_lyrics" = "Aide des paroles";
-"guide_context_title_sync" = "Aide de la synchronisation";
-"guide_context_all" = "Voir toute l'aide";
 "feature_guide_section_sync" = "Synchronisation";
 "feature_guide_sync_pairing_title" = "Associer votre Mac (ajouter un hôte)";
 "feature_guide_sync_pairing_detail" = "Réglages → Synchronisation → Ajouter un hôte : scannez le code QR ou saisissez l'ID de l'appareil. L'association doit être approuvée sur le Mac et se fait uniquement sur votre réseau local";

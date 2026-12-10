@@ -66,11 +66,11 @@ struct FeatureGuideView: View {
                     ForEach(filteredSections) { section in
                         Section(section.titleKey.localized) {
                             ForEach(section.entries) { entry in
-                                // 详情页只做「查看演示」（深层深链见页面级「?」入口）
+                                // 详情页只做「查看演示」，不放跳转按钮
                                 NavigationLink {
                                     GuideEntryDetailView(entry: entry)
                                 } label: {
-                                    // 行外观与页面级帮助 sheet 共用（唯一实现见 GuideEntryRow）
+                                    // 行外观唯一实现见 GuideEntryRow
                                     GuideEntryRow(entry: entry)
                                 }
                             }
@@ -150,6 +150,36 @@ struct FeatureGuideView: View {
             .accessibilityElement(children: .combine)
         }
     #endif
+}
+
+/// 一条目录行：图标 + 标题 + 详情（帮助中心各列表共用同一份行外观）
+struct GuideEntryRow: View {
+    let entry: GuideEntry
+
+    /// App 强调色（读环境值；根注入见 ContentView / TingFiMacApp）
+    @Environment(\.appAccentColor) private var accentColor
+
+    var body: some View {
+        HStack(alignment: .top, spacing: DesignTokens.space12) {
+            Image(systemName: entry.icon)
+                .font(.system(size: DesignTokens.font18, weight: .medium))
+                .foregroundColor(accentColor)
+                .frame(width: 28, height: 28)
+                .background(accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: DesignTokens.radius8))
+
+            VStack(alignment: .leading, spacing: DesignTokens.space4) {
+                Text(entry.titleKey.localized)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundColor(.primary)
+
+                Text(entry.detailKey.localized)
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, DesignTokens.space2)
+    }
 }
 
 #Preview {

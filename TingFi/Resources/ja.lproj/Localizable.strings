@@ -432,9 +432,9 @@
 "feature_guide_expand_controls_title" = "コントロールを広げる";
 "feature_guide_expand_controls_detail" = "コントロール領域を上にスワイプすると、再生順／キュー／スリープタイマー／歌詞／AirPlayのボタンが表示されます。下にスワイプすると折りたたみます。";
 "feature_guide_open_full_lyrics_title" = "全画面の歌詞を開く";
-"feature_guide_open_full_lyrics_detail" = "ミニ歌詞をタップするか、左にスワイプします";
+"feature_guide_open_full_lyrics_detail" = "ミニ歌詞をタップするか、プレイヤー画面のどこでも左にスワイプすると、全画面歌詞が開きます";
 "feature_guide_search_lyrics_title" = "特定の歌詞を検索";
-"feature_guide_search_lyrics_detail" = "ミニ歌詞を右にスワイプすると歌詞検索が開きます。結果を選んで手動で割り当てるか、自動に戻せます。";
+"feature_guide_search_lyrics_detail" = "プレイヤー画面のどこでも右にスワイプすると歌詞検索が開きます。結果を選んで手動で割り当てるか、自動に戻せます。";
 "feature_guide_karaoke_start_title" = "ダブルタップでカラオケを開始";
 "feature_guide_karaoke_start_detail" = "全画面の歌詞のどこかをダブルタップするとカラオケが始まります（速度／ABリピート／1行リピート）";
 "feature_guide_karaoke_controls_title" = "カラオケ操作";
@@ -454,13 +454,6 @@
 "feature_guide_import_title" = "音楽ファイルの読み込み";
 "feature_guide_import_detail" = "このデバイスのTingFiフォルダに音楽ファイルを入れます（「ファイル」App → 「このiPhone内」 → TingFi）。ライブラリの「ファイルを開く」をタップしてもかまいません。";
 
-/* Page-level help (P2b) */
-"guide_context_button_a11y" = "このページのヘルプを表示";
-"guide_context_footer" = "このページに関係するジェスチャーと機能だけを表示しています。すべてのガイドは下の「すべてのヘルプを見る」から開けます。";
-"guide_context_title_playback" = "プレイヤーのヘルプ";
-"guide_context_title_lyrics" = "歌詞のヘルプ";
-"guide_context_title_sync" = "同期のヘルプ";
-"guide_context_all" = "すべてのヘルプを見る";
 "feature_guide_section_sync" = "同期";
 "feature_guide_sync_pairing_title" = "Mac とペアリング（ホストを追加）";
 "feature_guide_sync_pairing_detail" = "設定 → 同期 → ホストを追加：QRコードをスキャンするか、デバイス ID を入力します。ペアリングは Mac 側での承認が必要で、同じローカルネットワーク内でのみ行われます";

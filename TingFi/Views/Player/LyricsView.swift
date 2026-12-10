@@ -25,8 +25,6 @@ struct LyricsView: View {
     @State private var dragX: CGFloat = 0
     /// 首次进入全屏歌词页的手势提示气泡
     @State private var showHint = false
-    /// 页面级帮助 sheet（右上角「?」→ 只列歌词页相关条目）
-    @State private var isShowingGuide = false
     /// 上次自动滚动的行号：仅 activeIndex 变化才 scrollTo（替代每 tick 全量遍历 + 对未变行也发起滚动）
     /// 分片：跨文件可见（原 private）
     @State var lastScrolledIndex: Int?
@@ -93,15 +91,6 @@ struct LyricsView: View {
                 .transition(.opacity)
             }
         }
-        // 页面帮助入口：右上角 + 安全区内边距（内容层 ignoresSafeArea，这里挂在 ZStack 上才取到安全区）。
-        // 只用 32pt Button、不铺满宽度，且右滑关闭 / 双击跟唱的手势挂在本修饰器更外层 ⇒ 不被拦截。
-        .overlay(alignment: .topTrailing) {
-            GuideHelpButton {
-                isShowingGuide = true
-            }
-            .padding(.top, DesignTokens.space4)
-            .padding(.trailing, DesignTokens.space16)
-        }
         // 封面毛玻璃底：走「背景修饰器」接法（不能包 ZStack，否则整页被撑宽，见 f21a109）。
         // 原「不透明底色 + 媒体库光晕」整体作为装饰底节点原地保留：玻璃生效时由容器隐藏，
         // 关闭时逐像素回原样（见 ArtworkGlassScreenBackground）。
@@ -129,10 +118,6 @@ struct LyricsView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
             settings = DeleteSettings.load()
-        }
-        // 页面帮助（歌词页相关条目）：sheet 只读目录，不碰播放 / 跟唱状态
-        .sheet(isPresented: $isShowingGuide) {
-            GuideContextSheet(context: .lyrics)
         }
         // 右滑关闭：跟手位移，达阈值/快速回甩滑出（Apple Music 风格）。
         // simultaneousGesture：ScrollView 可交互（pan 手势）时，pan 与关闭拖动互不取消——

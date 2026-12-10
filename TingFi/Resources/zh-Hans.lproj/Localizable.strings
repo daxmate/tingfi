@@ -484,9 +484,9 @@
 "feature_guide_expand_controls_title" = "展开更多控制按钮";
 "feature_guide_expand_controls_detail" = "在底部控制区向上滑动展开更多按钮（播放顺序 / 队列 / 定时 / 歌词 / 隔空播放），向下滑动收起";
 "feature_guide_open_full_lyrics_title" = "进入全屏歌词";
-"feature_guide_open_full_lyrics_detail" = "单击小歌词窗，或在小歌词窗上向左滑动";
+"feature_guide_open_full_lyrics_detail" = "单击小歌词窗，或在播放页任意处向左滑动，进入全屏歌词";
 "feature_guide_search_lyrics_title" = "搜索指定歌词";
-"feature_guide_search_lyrics_detail" = "在小歌词窗上向右滑动，打开歌词搜索页；可搜索并手动指定歌词，也可恢复自动";
+"feature_guide_search_lyrics_detail" = "在播放页任意处向右滑动，打开歌词搜索页；可搜索并手动指定歌词，也可恢复自动";
 "feature_guide_karaoke_start_title" = "双击开启跟唱";
 "feature_guide_karaoke_start_detail" = "在全屏歌词页任意位置双击，开启跟唱模式（倍速 / AB 循环 / 单句循环）";
 "feature_guide_karaoke_controls_title" = "跟唱模式操作";
@@ -506,13 +506,6 @@
 "feature_guide_import_title" = "文件导入";
 "feature_guide_import_detail" = "将音乐文件放入本机「文件」App 的婷听文件夹（我的 iPhone → 婷听），或在媒体库点击「打开文件」直接导入";
 
-/* Page-level help (P2b) */
-"guide_context_button_a11y" = "查看本页帮助";
-"guide_context_footer" = "这里只列出与本页相关的手势与功能；完整目录请点下方「查看全部帮助」。";
-"guide_context_title_playback" = "播放页帮助";
-"guide_context_title_lyrics" = "歌词页帮助";
-"guide_context_title_sync" = "同步帮助";
-"guide_context_all" = "查看全部帮助";
 "feature_guide_section_sync" = "同步";
 "feature_guide_sync_pairing_title" = "配对 Mac（添加主机）";
 "feature_guide_sync_pairing_detail" = "设置 → 同步 → 添加主机：扫码或手动输入设备 ID；配对需在 Mac 上批准，只在本机局域网内进行";

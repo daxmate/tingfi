@@ -698,11 +698,11 @@
 
 "feature_guide_open_full_lyrics_title" = "進入全屏歌詞";
 
-"feature_guide_open_full_lyrics_detail" = "單擊小歌詞窗，或在小歌詞窗上向左滑動";
+"feature_guide_open_full_lyrics_detail" = "點一下小歌詞窗，或在播放頁任意處向左滑動，進入全屏歌詞";
 
 "feature_guide_search_lyrics_title" = "搜尋指定歌詞";
 
-"feature_guide_search_lyrics_detail" = "在小歌詞窗上向右滑動，開啟歌詞搜尋頁；可搜尋並手動指定歌詞，也可恢復自動";
+"feature_guide_search_lyrics_detail" = "在播放頁任意處向右滑動，開啟歌詞搜尋頁；可搜尋並手動指定歌詞，也可恢復自動";
 
 "feature_guide_karaoke_start_title" = "雙擊開啟跟唱";
 
@@ -740,13 +740,6 @@
 
 "feature_guide_import_detail" = "將音樂檔案放入本機「檔案」App 的婷聽資料夾（我的 iPhone → 婷聽），或在媒體庫點擊「打開檔案」直接匯入";
 
-/* Page-level help (P2b) */
-"guide_context_button_a11y" = "查看本頁說明";
-"guide_context_footer" = "這裡只列出與本頁相關的手勢與功能；完整目錄請點下方「查看全部說明」。";
-"guide_context_title_playback" = "播放頁說明";
-"guide_context_title_lyrics" = "歌詞頁說明";
-"guide_context_title_sync" = "同步說明";
-"guide_context_all" = "查看全部說明";
 "feature_guide_section_sync" = "同步";
 "feature_guide_sync_pairing_title" = "配對 Mac（新增主機）";
 "feature_guide_sync_pairing_detail" = "設定 → 同步 → 新增主機：掃碼或手動輸入裝置 ID；配對需在 Mac 上核准，只在本機區域網路內進行";

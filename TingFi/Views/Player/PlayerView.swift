@@ -95,8 +95,6 @@ struct PlayerView: View {
     @State private var showArtworkHint = false
     /// 首次进入播放页的锚定提示：控制区（上滑展开）——封面提示关掉后再出现；同一时刻只显示一个
     @State private var showControlsHint = false
-    /// 页面级帮助 sheet（右上角「?」→ 只列播放页相关条目）
-    @State private var isShowingGuide = false
     /// 歌词对齐入口不可用提示（无同步歌词）：2.4 秒后自动收起
     /// AirPlay 路由选择器宿主（常驻层级，见 RoutePickerHost / showAirPlayPicker）
     /// 分片：跨文件可见（原 private）
@@ -274,16 +272,6 @@ struct PlayerView: View {
 
     private var mainContent: some View {
         contentView
-            // 页面帮助入口：贴右上角。内容左右有 16–20pt 自适应 padding，按钮再向屏幕边缘
-            // 外扩 8pt 后落在封面右侧留白内（与封面手势区几乎不重叠）；挂在手势修饰器之前
-            // ⇒ 按钮上的拖动仍由整页手势识别，轻点才归按钮，下拉关闭区不被占掉。
-            .overlay(alignment: .topTrailing) {
-                GuideHelpButton {
-                    isShowingGuide = true
-                }
-                .padding(.top, DesignTokens.space4)
-                .padding(.trailing, -DesignTokens.space8)
-            }
             // 刻意例外（B2c-b 保留，非漏做）：这是自适应夹取——左右留白随屏宽变化
             // （5% 屏宽，夹在 16…20pt 之间），不是「哪个档位」的选择，无法表达为刻度令牌。
             .padding(.horizontal, max(16, min(20, UIScreen.main.bounds.width * 0.05)))
@@ -350,10 +338,6 @@ struct PlayerView: View {
             }
             .sheet(isPresented: $showQueueSheet) {
                 queueSheet
-            }
-            // 页面帮助（播放页相关条目）：sheet 不重建引擎 / 歌词控制器，收起后播放不中断
-            .sheet(isPresented: $isShowingGuide) {
-                GuideContextSheet(context: .playback)
             }
             // 自制歌词页：挂在播放页宿主（与歌词页内的自制入口同一份 sheet）
             .sheet(isPresented: $showsLyricsDraft) {

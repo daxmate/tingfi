@@ -13,11 +13,14 @@
 import Foundation
 
 /// 条目可演示的手势 / 动效（详情页据此选演示；`.none` = 没有手势可演示，只给静态说明）
-enum GuideDemoKind: Equatable {
+enum GuideDemoKind: CaseIterable, Hashable {
     case artworkSwipe
     case pullClose
     case expandControls
-    case tapLyrics
+    /// 进入全屏歌词：小歌词窗单击，或播放页任意处左滑
+    case openFullLyrics
+    /// 歌词搜索：播放页任意处右滑
+    case searchLyrics
     case karaoke
     case none
 }
@@ -47,33 +50,6 @@ enum GuideSectionID: String, CaseIterable, Identifiable {
         case .smart: return "feature_guide_section_smart"
         case .sync: return "feature_guide_section_sync"
         case .misc: return "feature_guide_section_misc"
-        }
-    }
-}
-
-/// 页面级帮助入口的上下文：播放页 / 全屏歌词页 / 同步设置页的「?」按钮只列本页相关条目（P2b）。
-/// 条目一律**按 id 引用** `GuideCatalog` 里的既有条目，不复制条目、也不新建第二份清单；
-/// id 是否存在由 GuideCatalogTests 守护。
-enum GuideContext: String, CaseIterable {
-    case playback
-    case lyrics
-    case sync
-
-    /// 本页相关条目 id（顺序即 sheet 内的展示顺序）
-    var entryIDs: [String] {
-        switch self {
-        case .playback: return ["swipe_artwork", "pull_to_close", "expand_controls", "order_modes"]
-        case .lyrics: return ["open_full_lyrics", "search_lyrics", "karaoke_start", "karaoke_controls", "karaoke_exit"]
-        case .sync: return ["sync_pairing", "sync_result"]
-        }
-    }
-
-    /// sheet 导航标题 key
-    var titleKey: String {
-        switch self {
-        case .playback: return "guide_context_title_playback"
-        case .lyrics: return "guide_context_title_lyrics"
-        case .sync: return "guide_context_title_sync"
         }
     }
 }
@@ -110,8 +86,8 @@ enum GuideCatalog {
         GuideCatalogSection(
             id: .lyrics,
             entries: [
-                entry("open_full_lyrics", "text.quote", .tapLyrics),
-                entry("search_lyrics", "magnifyingglass", .tapLyrics),
+                entry("open_full_lyrics", "text.quote", .openFullLyrics),
+                entry("search_lyrics", "magnifyingglass", .searchLyrics),
                 entry("karaoke_start", "hand.tap", .karaoke),
                 entry("karaoke_controls", "quote.bubble", .karaoke),
                 entry("karaoke_exit", "arrow.uturn.backward", .karaoke),
@@ -149,18 +125,6 @@ enum GuideCatalog {
 
     /// 全部条目（展平；供测试与概览使用）
     static var allEntries: [GuideEntry] { sections.flatMap(\.entries) }
-
-    /// 某个页面上下文相关的条目（按 id 引用全量目录；找不到的 id 直接丢弃，
-    /// 是否漏配由 GuideCatalogTests 的全量断言拦截）
-    static func entries(for context: GuideContext) -> [GuideEntry] {
-        let byID = Dictionary(allEntries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return context.entryIDs.compactMap { byID[$0] }
-    }
-
-    /// 某个页面上下文的 sheet 导航标题 key
-    static func titleKey(for context: GuideContext) -> String {
-        context.titleKey
-    }
 
     /// key 命名约定：`feature_guide_<id>_title` / `feature_guide_<id>_detail`。
     /// 约定是否被 8 语资源兑现，由 GuideCatalogTests 全量校验（不在此处复制 key 表）。
