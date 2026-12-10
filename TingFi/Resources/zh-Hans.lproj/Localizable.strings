@@ -1719,6 +1719,8 @@
 "guide_search_prompt" = "搜索功能与手势";
 "guide_search_empty_title" = "没有匹配的条目";
 "guide_search_empty_detail" = "换个关键词，例如「切歌」「同步」「歌词」";
+"guide_demo_static_note" = "这一条没有可演示的手势，按上方说明操作即可";
+"guide_detail_footer" = "随时可在「设置 → 功能与手势」重新打开这一页";
 
 /* Guide practice */
 "practice_title" = "手势练习场";

@@ -16,6 +16,10 @@ extension Localized {
     static var guideSearchEmptyTitle: String { "guide_search_empty_title".localized }
     static var guideSearchEmptyDetail: String { "guide_search_empty_detail".localized }
 
+    // MARK: - 帮助详情页（P2a 手势演示）
+    static var guideDemoStaticNote: String { "guide_demo_static_note".localized }
+    static var guideDetailFooter: String { "guide_detail_footer".localized }
+
     // MARK: - 曲库空状态（首次导入引导）
     static var libraryEmptyTitle: String { "library_empty_title".localized }
     static var libraryEmptySubtitle: String { "library_empty_subtitle".localized }

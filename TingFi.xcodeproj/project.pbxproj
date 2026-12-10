@@ -429,6 +429,7 @@
 		9D94020F59E24520828136DC /* GuideSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00E0A0E302084AE48FF39042 /* GuideSearchTests.swift */; };
 		738F93C1C3B24B46A473A082 /* ArtworkSwipeDecisionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5D7F087922244DBA09C9B78 /* ArtworkSwipeDecisionTests.swift */; };
 		F3A6706FDBE84BC4A960381C /* GesturePracticeStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7441D105859A4AF58A29B85F /* GesturePracticeStoreTests.swift */; };
+		C413CEC2F362445F8736C6B5 /* GuideCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5C79E64CCC4BBDB72256AF /* GuideCatalogTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -913,6 +914,7 @@
 		00E0A0E302084AE48FF39042 /* GuideSearchTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GuideSearchTests.swift; sourceTree = "<group>"; };
 		F5D7F087922244DBA09C9B78 /* ArtworkSwipeDecisionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ArtworkSwipeDecisionTests.swift; sourceTree = "<group>"; };
 		7441D105859A4AF58A29B85F /* GesturePracticeStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GesturePracticeStoreTests.swift; sourceTree = "<group>"; };
+		7E5C79E64CCC4BBDB72256AF /* GuideCatalogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GuideCatalogTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2274,6 +2276,7 @@
 				00E0A0E302084AE48FF39042 /* GuideSearchTests.swift */,
 				F5D7F087922244DBA09C9B78 /* ArtworkSwipeDecisionTests.swift */,
 				7441D105859A4AF58A29B85F /* GesturePracticeStoreTests.swift */,
+				7E5C79E64CCC4BBDB72256AF /* GuideCatalogTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -3043,6 +3046,7 @@
 				9D94020F59E24520828136DC /* GuideSearchTests.swift in Sources */,
 				738F93C1C3B24B46A473A082 /* ArtworkSwipeDecisionTests.swift in Sources */,
 				F3A6706FDBE84BC4A960381C /* GesturePracticeStoreTests.swift in Sources */,
+				C413CEC2F362445F8736C6B5 /* GuideCatalogTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

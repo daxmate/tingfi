@@ -5,24 +5,10 @@
 //  帮助中心：设置 → 功能与手势。图文列出所有隐藏手势与功能入口。
 //  文案与代码真实行为一一对应（手势判定在 PlayerGestureLogic /
 //  KaraokeController / CollapsiblePlayerControls 等现有实现中，本页只做展示）。
+//  条目 / 分组 / 可演示动效的唯一数据源是 GuideCatalog；本页只渲染与过滤。
 //
 
 import SwiftUI
-
-/// 一条功能说明（icon 为 SF Symbol 名）
-struct FeatureGuideItem: Identifiable {
-    let id = UUID()
-    let icon: String
-    let title: String
-    let detail: String
-}
-
-/// 一组功能说明
-struct FeatureGuideSection: Identifiable {
-    let id = UUID()
-    let title: String
-    let items: [FeatureGuideItem]
-}
 
 struct FeatureGuideView: View {
     /// App 强调色（读环境值；根注入见 ContentView / TingFiMacApp）
@@ -38,115 +24,22 @@ struct FeatureGuideView: View {
         @State private var practiceCompleted = GesturePracticeStore().isCompleted
     #endif
 
-    private var sections: [FeatureGuideSection] {
-        [
-            FeatureGuideSection(
-                title: Localized.featureGuideSectionPlayer,
-                items: [
-                    FeatureGuideItem(
-                        icon: "arrow.left.and.right",
-                        title: Localized.featureGuideSwipeArtworkTitle,
-                        detail: Localized.featureGuideSwipeArtworkDetail
-                    ),
-                    FeatureGuideItem(
-                        icon: "arrow.down",
-                        title: Localized.featureGuidePullToCloseTitle,
-                        detail: Localized.featureGuidePullToCloseDetail
-                    ),
-                    FeatureGuideItem(
-                        icon: "chevron.up.chevron.down",
-                        title: Localized.featureGuideExpandControlsTitle,
-                        detail: Localized.featureGuideExpandControlsDetail
-                    ),
-                ]
-            ),
-            FeatureGuideSection(
-                title: Localized.featureGuideSectionLyrics,
-                items: [
-                    FeatureGuideItem(
-                        icon: "text.quote",
-                        title: Localized.featureGuideOpenFullLyricsTitle,
-                        detail: Localized.featureGuideOpenFullLyricsDetail
-                    ),
-                    FeatureGuideItem(
-                        icon: "magnifyingglass",
-                        title: Localized.featureGuideSearchLyricsTitle,
-                        detail: Localized.featureGuideSearchLyricsDetail
-                    ),
-                    FeatureGuideItem(
-                        icon: "hand.tap",
-                        title: Localized.featureGuideKaraokeStartTitle,
-                        detail: Localized.featureGuideKaraokeStartDetail
-                    ),
-                    FeatureGuideItem(
-                        icon: "quote.bubble",
-                        title: Localized.featureGuideKaraokeControlsTitle,
-                        detail: Localized.featureGuideKaraokeControlsDetail
-                    ),
-                    FeatureGuideItem(
-                        icon: "arrow.uturn.backward",
-                        title: Localized.featureGuideKaraokeExitTitle,
-                        detail: Localized.featureGuideKaraokeExitDetail
-                    ),
-                ]
-            ),
-            FeatureGuideSection(
-                title: Localized.featureGuideSectionControls,
-                items: [
-                    FeatureGuideItem(
-                        icon: "repeat",
-                        title: Localized.featureGuideOrderModesTitle,
-                        detail: Localized.featureGuideOrderModesDetail
-                    ),
-                ]
-            ),
-            FeatureGuideSection(
-                title: Localized.featureGuideSectionSmart,
-                items: [
-                    FeatureGuideItem(
-                        icon: "sparkles",
-                        title: Localized.featureGuideSmartSourceTitle,
-                        detail: Localized.featureGuideSmartSourceDetail
-                    ),
-                    FeatureGuideItem(
-                        icon: "rectangle.grid.2x2",
-                        title: Localized.featureGuideSmartWhereTitle,
-                        detail: Localized.featureGuideSmartWhereDetail
-                    ),
-                ]
-            ),
-            FeatureGuideSection(
-                title: Localized.featureGuideSectionMisc,
-                items: [
-                    FeatureGuideItem(
-                        icon: "slider.horizontal.3",
-                        title: Localized.featureGuideEQTitle,
-                        detail: Localized.featureGuideEQDetail
-                    ),
-                    FeatureGuideItem(
-                        icon: "moon.fill",
-                        title: Localized.featureGuideDarkModeTitle,
-                        detail: Localized.featureGuideDarkModeDetail
-                    ),
-                    FeatureGuideItem(
-                        icon: "folder",
-                        title: Localized.featureGuideImportTitle,
-                        detail: Localized.featureGuideImportDetail
-                    ),
-                ]
-            ),
-        ]
-    }
+    /// 目录内容（唯一数据源见 GuideCatalog）
+    private var sections: [GuideCatalogSection] { GuideCatalog.sections }
 
     /// 搜索过滤：分组内无命中则整组不显示；空查询返回完整目录（匹配规则唯一实现见 GuideSearch）。
-    private var filteredSections: [FeatureGuideSection] {
+    private var filteredSections: [GuideCatalogSection] {
         guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return sections }
         return sections.compactMap { section in
-            let items = section.items.filter { item in
-                GuideSearch.matches(query: query, title: item.title, detail: item.detail)
+            let entries = section.entries.filter { entry in
+                GuideSearch.matches(
+                    query: query,
+                    title: entry.titleKey.localized,
+                    detail: entry.detailKey.localized
+                )
             }
-            guard !items.isEmpty else { return nil }
-            return FeatureGuideSection(title: section.title, items: items)
+            guard !entries.isEmpty else { return nil }
+            return GuideCatalogSection(id: section.id, entries: entries)
         }
     }
 
@@ -171,27 +64,14 @@ struct FeatureGuideView: View {
                     #endif
 
                     ForEach(filteredSections) { section in
-                        Section(section.title) {
-                            ForEach(section.items) { item in
-                                HStack(alignment: .top, spacing: DesignTokens.space12) {
-                                    Image(systemName: item.icon)
-                                        .font(.system(size: DesignTokens.font18, weight: .medium))
-                                        .foregroundColor(accentColor)
-                                        .frame(width: 28, height: 28)
-                                        .background(accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: DesignTokens.radius8))
-
-                                    VStack(alignment: .leading, spacing: DesignTokens.space4) {
-                                        Text(item.title)
-                                            .font(.subheadline.weight(.medium))
-                                            .foregroundColor(.primary)
-
-                                        Text(item.detail)
-                                            .font(.footnote)
-                                            .foregroundColor(.secondary)
-                                            .fixedSize(horizontal: false, vertical: true)
-                                    }
+                        Section(section.titleKey.localized) {
+                            ForEach(section.entries) { entry in
+                                // 详情页只做「查看演示」（P2b 才接深层深链）
+                                NavigationLink {
+                                    GuideEntryDetailView(entry: entry)
+                                } label: {
+                                    row(for: entry)
                                 }
-                                .padding(.vertical, DesignTokens.space2)
                             }
                         }
                         // 分区卡片透明（玻璃生效时清掉行背景；分隔线 / 行高 / listStyle 不碰）
@@ -222,6 +102,29 @@ struct FeatureGuideView: View {
                 GesturePracticeView()
             }
         #endif
+    }
+
+    /// 一条目录行：图标 + 标题 + 详情（详情页复用同一文案 key）
+    private func row(for entry: GuideEntry) -> some View {
+        HStack(alignment: .top, spacing: DesignTokens.space12) {
+            Image(systemName: entry.icon)
+                .font(.system(size: DesignTokens.font18, weight: .medium))
+                .foregroundColor(accentColor)
+                .frame(width: 28, height: 28)
+                .background(accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: DesignTokens.radius8))
+
+            VStack(alignment: .leading, spacing: DesignTokens.space4) {
+                Text(entry.titleKey.localized)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundColor(.primary)
+
+                Text(entry.detailKey.localized)
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, DesignTokens.space2)
     }
 
     #if os(iOS)

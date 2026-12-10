@@ -2047,6 +2047,8 @@
 "guide_search_empty_title" = "沒有符合的項目";
 
 "guide_search_empty_detail" = "換個關鍵字，例如「切歌」「同步」「歌詞」";
+"guide_demo_static_note" = "這一條沒有可示範的手勢，依上方說明操作即可";
+"guide_detail_footer" = "隨時可在「設定 → 功能與手勢」重新開啟這一頁";
 
 /* Guide practice */
 "practice_title" = "手勢練習場";
