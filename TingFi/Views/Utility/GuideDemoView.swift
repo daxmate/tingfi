@@ -183,13 +183,6 @@ struct DemoPhoneSandbox: View {
                 .scaleEffect(1 - 0.015 * CGFloat(demo.dismiss))
                 .offset(y: CGFloat(demo.dismiss) * DemoPhoneMetrics.height * 0.3)
 
-                if demo.dismiss > 0 {
-                    DemoMiniPlayerLayer(
-                        song: demo.song,
-                        accentColor: accentColor,
-                        dismiss: demo.dismiss
-                    )
-                }
             }
 
             if demo.mode == .lyrics {

@@ -25,8 +25,22 @@ enum DemoPhoneMetrics {
     static let width: CGFloat = 200
     static let height: CGFloat = 434
 
-    /// 真实 393×852 机型 → 200×434 沙盒的比例（recon §8）
-    static let scale: CGFloat = 200.0 / 393.0
+    /// 真机画布尺寸（iPhone 15 逻辑点）：演示内容按这个尺寸排版，再整体缩放
+    static let canvasWidth: CGFloat = 393
+    static let canvasHeight: CGFloat = 852
+    /// 状态栏 / 灵动岛高度（真机 59）
+    static let safeAreaTop: CGFloat = 59
+    /// 底部 Home 指示条高度（真机 34）
+    static let homeIndicator: CGFloat = 34
+    /// 迷你播放条高度：封面 60 + 上下各 12
+    static let miniBarHeight: CGFloat = 84
+    /// 迷你播放条左右外边距（真机 12）
+    static let miniBarSideInset: CGFloat = 12
+
+    /// 真机画布 → 200×434 沙盒的比例（recon §8）
+    static let canvasScale: CGFloat = width / canvasWidth
+    /// 旧名（其它演示文件在用，= canvasScale）
+    static let scale: CGFloat = canvasScale
 
     /// 真实 App 的 pt → 沙盒 pt
     static func s(_ real: CGFloat) -> CGFloat { real * scale }

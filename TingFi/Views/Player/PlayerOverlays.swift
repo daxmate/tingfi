@@ -110,128 +110,53 @@ struct MiniPlayerView: View {
     var body: some View {
         Group {
             if playerEngine.currentTrack != nil {
-                // Mini player that shows sheet when tapped
-                VStack(spacing: DesignTokens.space0) {
-                    // Mini player content
-                    HStack(spacing: DesignTokens.space12) {
-                        // Album artwork
-                        ZStack {
-                            RoundedRectangle(cornerRadius: DesignTokens.radius8)
-                                .fill(Color.gray.opacity(0.2))
-                                .frame(width: 60, height: 60)
-
-                            if let artwork = currentArtwork {
-                                Image(uiImage: artwork)
-                                    .resizable().scaledToFill()
-                                    .frame(width: 60, height: 60)
-                                    .clipShape(RoundedRectangle(cornerRadius: DesignTokens.radius8))
-                            } else {
-                                Image(systemName: "music.note")
-                                    .font(.title2)
-                                    .foregroundColor(.secondary)
-                            }
+                // Mini player that shows sheet when tapped.
+                // 版式在 MiniPlayerBarContent（真机与帮助页演示共用）；这里只负责取数与交互。
+                MiniPlayerBarContent(
+                    title: playerEngine.currentTrack?.displayTitle ?? "",
+                    artist: currentArtistName,
+                    isPlaying: playerEngine.isPlaying,
+                    progressFraction: playbackFraction,
+                    artwork: {
+                        if let artwork = currentArtwork {
+                            Image(uiImage: artwork)
+                                .resizable().scaledToFill()
+                        } else {
+                            Image(systemName: "music.note")
+                                .font(.title2)
+                                .foregroundColor(.secondary)
                         }
-
-                        // Track info
-                        VStack(alignment: .leading, spacing: DesignTokens.space4) {
-                            Text(playerEngine.currentTrack?.displayTitle ?? "")
-                                .font(.headline)
-                                .foregroundColor(.primary)
-                                .lineLimit(1)
-
-                            if let artistId = playerEngine.currentTrack?.artistId,
-                               let artist = try? LibraryReads.artist(id: artistId) {
-                                Text(ArtistNameNormalizer.displayName(artist.name))
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                                    .lineLimit(1)
-                            }
+                    },
+                    onPrevious: {
+                        Task { await playerEngine.previousTrack() }
+                    },
+                    onPlayPause: {
+                        if playerEngine.isPlaying {
+                            playerEngine.pause()
+                        } else {
+                            playerEngine.play()
                         }
-                        // Take the slack rather than leaving it between the
-                        // labels and the transport controls, so titles have as
-                        // much room as possible before truncating.
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                        // Transport: previous / play-pause / next.
-                        // buttonStyle(.plain) and a contentShape per button stop
-                        // the row's tap gesture (which expands the player) from
-                        // swallowing these taps.
-                        HStack(spacing: DesignTokens.space12) {
-                            Button(action: {
-                                Task { await playerEngine.previousTrack() }
-                            }) {
-                                Image(systemName: "backward.fill")
-                                    .font(.title3)
-                                    .foregroundColor(.primary)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(PlainButtonStyle())
-
-                            Button(action: {
-                                if playerEngine.isPlaying {
-                                    playerEngine.pause()
-                                } else {
-                                    playerEngine.play()
-                                }
-                            }) {
-                                Image(systemName: playerEngine.isPlaying ? "pause.circle" : "play.circle")
-                                    .font(.title)
-                                    .foregroundColor(.primary)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(PlainButtonStyle())
-
-                            Button(action: {
-                                Task { await playerEngine.nextTrack() }
-                            }) {
-                                Image(systemName: "forward.fill")
-                                    .font(.title3)
-                                    .foregroundColor(.primary)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(PlainButtonStyle())
+                    },
+                    onNext: {
+                        Task { await playerEngine.nextTrack() }
+                    }
+                )
+                .contentShape(Rectangle())
+                // 轻点 = 全屏播放器（原行为）；长按 0.45s = 曲库「所有歌曲」定位当前播放行。
+                // 用 ExclusiveGesture 而不是 onTapGesture + onLongPressGesture：后者长按松手时
+                // 还会补发一次 tap，会变成「定位 + 全屏」两个动作一起发生。
+                .gesture(
+                    ExclusiveGesture(
+                        LongPressGesture(minimumDuration: 0.45),
+                        TapGesture()
+                    )
+                    .onEnded { value in
+                        switch value {
+                        case .first: requestLocateCurrentTrack()
+                        case .second: isExpanded = true
                         }
                     }
-                    // Trimmed from 16 to give the title and the three transport
-                    // buttons a little more room on narrow phones.
-                    .padding(.horizontal, DesignTokens.space12)
-                    .padding(.vertical, DesignTokens.space12)
-                    .background(
-                        // Very strong glassy background
-                        RoundedRectangle(cornerRadius: DesignTokens.radius16)
-                            .fill(.regularMaterial)
-                            .opacity(0.98)
-                    )
-                    .overlay(
-                        // Progress bar integrated into the mini player background
-                        VStack(spacing: DesignTokens.space0) {
-                            Spacer()
-
-                            MiniPlayerProgressBar(
-                                duration: playerEngine.duration
-                            )
-                        }
-                    )
-                    .cornerRadius(DesignTokens.radius16)
-                    .shadow(color: accentColor.opacity(0.3), radius: 8, x: 0, y: 4)
-                    .padding(.horizontal, DesignTokens.space12)
-                    .contentShape(Rectangle())
-                    // 轻点 = 全屏播放器（原行为）；长按 0.45s = 曲库「所有歌曲」定位当前播放行。
-                    // 用 ExclusiveGesture 而不是 onTapGesture + onLongPressGesture：后者长按松手时
-                    // 还会补发一次 tap，会变成「定位 + 全屏」两个动作一起发生。
-                    .gesture(
-                        ExclusiveGesture(
-                            LongPressGesture(minimumDuration: 0.45),
-                            TapGesture()
-                        )
-                        .onEnded { value in
-                            switch value {
-                            case .first: requestLocateCurrentTrack()
-                            case .second: isExpanded = true
-                            }
-                        }
-                    )
-                }
+                )
                 .fullScreenCover(isPresented: $isExpanded) {
                     // 全屏播放页（2026-08-29：sheet 弹窗改全屏覆盖，无圆角/拖动条/背景露出）
                     PlayerView()
@@ -274,34 +199,19 @@ struct MiniPlayerView: View {
         guard playerEngine.currentTrack != nil else { return }
         NotificationCenter.default.post(name: .locateCurrentTrack, object: nil)
     }
-}
 
-/// A render-only progress leaf. Scaling a full-width rectangle changes only
-/// its transform; it does not resize the safe-area inset or ask the underlying
-/// Library List to perform a collection diff on every playback tick.
-private struct MiniPlayerProgressBar: View {
-    @Environment(PlayerEngine.self) private var playerEngine
-    let duration: TimeInterval
-    /// App 强调色（读环境值；根注入见 ContentView）
-    @Environment(\.appAccentColor) private var accentColor
-
-    private var fraction: CGFloat {
-        guard duration > 0 else { return 0 }
-        let value = playerEngine.progress.playbackTime / duration
-        return CGFloat(max(0, min(1, value.isFinite ? value : 0)))
+    /// 当前曲目的艺人名：没有 artistId 或查不到就整行不显示（与拆分前一致）
+    private var currentArtistName: String? {
+        guard let artistId = playerEngine.currentTrack?.artistId,
+              let artist = try? LibraryReads.artist(id: artistId) else { return nil }
+        return ArtistNameNormalizer.displayName(artist.name)
     }
 
-    var body: some View {
-        ZStack(alignment: .leading) {
-            Rectangle()
-                .fill(Color.secondary.opacity(0.2))
-
-            Rectangle()
-                .fill(accentColor)
-                .scaleEffect(x: fraction, y: 1, anchor: .leading)
-                .animation(.linear(duration: 0.25), value: fraction)
-        }
-        .frame(height: 2)
-        .clipped()
+    /// 0…1 已播放比例（薄包装：原 MiniPlayerProgressBar 的 fraction 计算原样搬来，
+    /// 非有限值兜底 0；渲染叶在 MiniPlayerProgressFill）。
+    private var playbackFraction: Double {
+        guard playerEngine.duration > 0 else { return 0 }
+        let value = playerEngine.progress.playbackTime / playerEngine.duration
+        return max(0, min(1, value.isFinite ? value : 0))
     }
 }

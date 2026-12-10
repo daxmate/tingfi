@@ -170,72 +170,15 @@ struct LibraryView: View {
 
                     // Large section rows
                     ScrollView {
-                        VStack(spacing: DesignTokens.space16) {
-                            // Library title with icons that scrolls with content
-                            HStack(alignment: .center) {
-                                HStack(spacing: DesignTokens.space10) {
-                                    Image("AppLogo")
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(width: 32, height: 32)
-                                        .clipShape(RoundedRectangle(cornerRadius: DesignTokens.radius8))
-
-                                    Text(Localized.library)
-                                        .responsiveLibraryTitleFont()
-                                        .foregroundColor(.primary)
-                                }
-
-                                Spacer()
-
-                                HStack(spacing: DesignTokens.space20) {
-                                    // 桌面端连接状态指示（常驻；无点击交互）
-                                    // 亮绿 = 已连接；转圈 = 连接中；灰 = 未连接。
-                                    // 取色口径与 SyncSettingsView 一致（isConnected ? .green : .secondary）；
-                                    // 状态→文案映射的唯一实现是 IOSPassiveSyncPresenter（此处不落文案）。
-                                    Group {
-                                        if passiveSync.state.isConnecting {
-                                            ProgressView()
-                                                .scaleEffect(0.7)
-                                                .progressViewStyle(CircularProgressViewStyle(tint: accentColor))
-                                        } else {
-                                            Circle()
-                                                .fill(passiveSync.state.isConnected ? Color.green : Color.secondary)
-                                                .frame(width: 10, height: 10)
-                                        }
-                                    }
-                                    .frame(width: DesignTokens.font26, height: DesignTokens.font26)
-                                    .padding(.bottom, DesignTokens.space4)
-
-                                    // Search button (center)
-                                    Button(action: {
-                                        showSearch = true
-                                    }) {
-                                        Image(systemName: "magnifyingglass")
-                                            .font(.system(size: DesignTokens.font26, weight: .medium))
-                                            .foregroundColor(accentColor)
-                                    }
-
-                                    // Statistics button
-                                    Button(action: {
-                                        showStats = true
-                                    }) {
-                                        Image(systemName: "chart.bar.xaxis")
-                                            .font(.system(size: DesignTokens.font26, weight: .medium))
-                                            .foregroundColor(accentColor)
-                                    }
-
-                                    // Settings button
-                                    Button(action: {
-                                        showSettings = true
-                                    }) {
-                                        Image(systemName: "gearshape")
-                                            .font(.system(size: DesignTokens.font26, weight: .medium))
-                                            .foregroundColor(accentColor)
-                                    }
-                                }
-                            }
-                            .padding(.leading, DesignTokens.space4)
-                            .padding(.trailing, DesignTokens.space4)
+                        // 标题行（真机与帮助页演示共用同一份实现：LibraryHomeHeaderView）
+                        VStack(spacing: LibraryHomeLayout.rowSpacing) {
+                            LibraryHomeHeaderView(
+                                isConnecting: passiveSync.state.isConnecting,
+                                isConnected: passiveSync.state.isConnected,
+                                onSearch: { showSearch = true },
+                                onStats: { showStats = true },
+                                onSettings: { showSettings = true }
+                            )
                             if tracks.isEmpty && !libraryIndexer.isIndexing {
                                 // 曲库为空：显示导入引导，不再渲染首页分区（分区卡片全是空壳）
                                 LibraryEmptyStateView(
@@ -250,8 +193,8 @@ struct LibraryView: View {
                                 }
                             }
                         }
-                        .padding(DesignTokens.space16)
-                        .padding(.bottom, DesignTokens.space100) // Add padding for mini player
+                        .padding(LibraryHomeLayout.contentPadding)
+                        .padding(.bottom, LibraryHomeLayout.bottomPadding) // Add padding for mini player
                     }
                 }
                 .navigationTitle("")

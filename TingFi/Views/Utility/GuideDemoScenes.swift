@@ -92,7 +92,6 @@ struct GuideDemoIntroScene: View {
                 .scaleEffect(CGFloat(1 - 0.16 * lift), anchor: .bottom)
                 .offset(y: CGFloat(lift) * DemoPhoneMetrics.height * 1.12)
                 .opacity(1 - 0.92 * lift)
-            DemoMiniPlayerLayer(song: song, accentColor: accentColor, dismiss: lift)
             Image(systemName: "arrow.down")
                 .font(.system(size: DesignTokens.font16, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.8))
