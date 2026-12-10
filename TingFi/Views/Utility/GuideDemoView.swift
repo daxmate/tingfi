@@ -4,7 +4,8 @@
 //
 // target: ios-only（帮助详情页 iOS 手势演示；Mac 设置页不含帮助目录）
 //
-//  帮助详情页的手势演示卡：满宽卡片里嵌一台 200×434 的竖屏「手机」，演示本身**可以操作**。
+//  帮助详情页的手势演示：**没有底板**（旧版黑色圆角卡已去掉，用户 2026-12-10 拍板），
+//  只有一台 200×434 的竖屏「手机」浮在帮助页背景上，演示本身**可以操作**。
 //  进场自动把本条手势演一遍（DemoPhoneMetrics.introDuration = 4.4s，一次性），
 //  时间轴是「起点 → 动作 → 停住看结果 → 退回起点」；演完把沙盒复位到起点并浮出「试一下」，
 //  用户从这里能自己做出同一条手势（旧实现停在结果态，用户拿不到可操作起点）。
@@ -36,11 +37,7 @@ struct GuideDemoView: View {
             .padding(DesignTokens.space12)
             .frame(maxWidth: .infinity)
             .frame(height: 466)
-            .background(Color.black.opacity(0.85), in: RoundedRectangle(cornerRadius: DesignTokens.radius16))
-            .overlay {
-                RoundedRectangle(cornerRadius: DesignTokens.radius16)
-                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
-            }
+            // 无底板：演示直接浮在帮助页背景上（旧版黑卡 + 描边太抢眼，用户 2026-12-10 拍板去掉）
             // 演示是装饰性辅助：语义由详情文案承担，VoiceOver 不逐帧朗读
             .accessibilityHidden(true)
             .task { demo.beginIntro(reduceMotion: reduceMotion) }
