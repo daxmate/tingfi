@@ -21,7 +21,12 @@ enum GuideDemoKind: CaseIterable, Hashable {
     case openFullLyrics
     /// 歌词搜索：播放页任意处右滑
     case searchLyrics
-    case karaoke
+    /// 跟唱·开启：全屏歌词页任意位置双击 → 控制条升起、逐字高亮开始
+    case karaokeEnter
+    /// 跟唱·操作：单击歌词行跳句、AB 区间、倍速 / 单句循环
+    case karaokeControls
+    /// 跟唱·退出：再次双击 → 逐字高亮停住、控制条收起
+    case karaokeExit
     case none
 }
 
@@ -88,9 +93,9 @@ enum GuideCatalog {
             entries: [
                 entry("open_full_lyrics", "text.quote", .openFullLyrics),
                 entry("search_lyrics", "magnifyingglass", .searchLyrics),
-                entry("karaoke_start", "hand.tap", .karaoke),
-                entry("karaoke_controls", "quote.bubble", .karaoke),
-                entry("karaoke_exit", "arrow.uturn.backward", .karaoke),
+                entry("karaoke_start", "hand.tap", .karaokeEnter),
+                entry("karaoke_controls", "quote.bubble", .karaokeControls),
+                entry("karaoke_exit", "arrow.uturn.backward", .karaokeExit),
             ]
         ),
         GuideCatalogSection(

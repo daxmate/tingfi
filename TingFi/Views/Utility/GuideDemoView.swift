@@ -93,8 +93,8 @@ private struct GuideDemoFrame: View {
                     openFullLyrics(size: proxy.size)
                 case .searchLyrics:
                     searchLyrics(size: proxy.size)
-                case .karaoke:
-                    karaoke(size: proxy.size)
+                case .karaokeEnter, .karaokeControls, .karaokeExit:
+                    GuideDemoKaraoke(kind: kind, phase: phase, accentColor: accentColor)
                 case .none:
                     staticNote
                 }
@@ -425,36 +425,6 @@ private struct GuideDemoFrame: View {
         }
     }
 
-    /// 跟唱逐字高亮：中间一行按进度逐字点亮
-    private func karaoke(size: CGSize) -> some View {
-        let progress = ramp(phase, 0.12, 0.88)
-        let lineCounts = [5, 6, 4]
-        return VStack(spacing: size.height * 0.13) {
-            ForEach(0 ..< lineCounts.count, id: \.self) { line in
-                HStack(spacing: DesignTokens.space4) {
-                    ForEach(0 ..< lineCounts[line], id: \.self) { index in
-                        Capsule()
-                            .fill(karaokeFill(line: line, index: index, count: lineCounts[line], progress: progress))
-                            .frame(width: size.width * 0.07, height: 7)
-                    }
-                }
-                .opacity(line == 1 ? 1 : 0.45)
-            }
-        }
-        .overlay(alignment: .topTrailing) {
-            Image(systemName: "music.mic")
-                .font(.system(size: DesignTokens.font16, weight: .medium))
-                .foregroundStyle(accentColor.opacity(0.9))
-                .padding(.trailing, DesignTokens.space8)
-        }
-    }
-
-    private func karaokeFill(line: Int, index: Int, count: Int, progress: Double) -> Color {
-        guard line == 1 else { return Color.white.opacity(0.22) }
-        let filled = progress * Double(count)
-        return Double(index) + 0.5 < filled ? accentColor : Color.white.opacity(0.22)
-    }
-
     /// 无手势可演示：静态图标 + 一句说明（不假装有动画）
     private var staticNote: some View {
         VStack(spacing: DesignTokens.space8) {
@@ -474,12 +444,12 @@ private struct GuideDemoFrame: View {
 // MARK: - 相位工具
 
 /// 相位区间 → 0...1 线性进度（区间外夹紧）
-private func ramp(_ phase: Double, _ from: Double, _ to: Double) -> Double {
+func ramp(_ phase: Double, _ from: Double, _ to: Double) -> Double {
     guard to > from else { return 0 }
     return min(1, max(0, (phase - from) / (to - from)))
 }
 
 /// smoothstep：让分镜起落不那么机械
-private func ease(_ t: Double) -> Double {
+func ease(_ t: Double) -> Double {
     t * t * (3 - 2 * t)
 }

@@ -67,6 +67,16 @@ struct GuideCatalogTests {
         #expect(byID["search_lyrics"]?.demo == .searchLyrics)
     }
 
+    @Test("跟唱三条分别使用「双击开启」/「模式内操作」/「双击退出」演示")
+    func karaokeDemoKindsMatchRealGestures() {
+        let byID = Dictionary(GuideCatalog.allEntries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+
+        // 三条文案讲的是三件事（开启 / 操作 / 退出），不能共用一个「逐字高亮」演示
+        #expect(byID["karaoke_start"]?.demo == .karaokeEnter)
+        #expect(byID["karaoke_controls"]?.demo == .karaokeControls)
+        #expect(byID["karaoke_exit"]?.demo == .karaokeExit)
+    }
+
     @Test("titleKey / detailKey 在 8 个语言都有非空文案")
     func localizedCopyExistsInAllLanguages() {
         for entry in GuideCatalog.allEntries {
