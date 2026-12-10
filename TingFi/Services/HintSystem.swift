@@ -13,7 +13,10 @@ import Foundation
 
 /// 提示点：每个 case 对应一个界面，每个界面首次进入时提示一次。
 enum HintKey: String, CaseIterable {
-    case playbackPage
+    /// 播放页·封面区：左右滑切歌（首次进入播放页先出现）
+    case artworkSwipe
+    /// 播放页·控制区：上滑展开更多控制（关掉封面气泡后再出现）
+    case playerControls
     case fullLyricsPage
     case lyricsSearchPage
 }

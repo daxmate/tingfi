@@ -91,8 +91,10 @@ struct PlayerView: View {
     @State var trackArtist: Artist?
     /// 分片：跨文件可见（原 private）
     @State var trackArtistDisplayName: String?
-    /// 首次进入播放页的手势提示气泡
-    @State private var showHint = false
+    /// 首次进入播放页的锚定提示：封面区（左右滑切歌）——先出现
+    @State private var showArtworkHint = false
+    /// 首次进入播放页的锚定提示：控制区（上滑展开）——封面提示关掉后再出现；同一时刻只显示一个
+    @State private var showControlsHint = false
     /// 歌词对齐入口不可用提示（无同步歌词）：2.4 秒后自动收起
     /// AirPlay 路由选择器宿主（常驻层级，见 RoutePickerHost / showAirPlayPicker）
     /// 分片：跨文件可见（原 private）
@@ -316,10 +318,8 @@ struct PlayerView: View {
                 loadLyrics()
             }
             .onAppear {
-                // 首次进入播放页：触发手势提示气泡（之后永不再现）
-                withAnimation(.easeOut(duration: 0.3)) {
-                    showHint = HintCoordinator.showIfNeeded(.playbackPage)
-                }
+                // 首次进入播放页：触发锚定提示气泡（之后永不再现）
+                presentPlayerHintsIfNeeded()
                 Task {
                     await loadAllArtworks()
                     await loadTracks()
@@ -376,35 +376,38 @@ struct PlayerView: View {
             if let currentTrack = playerEngine.currentTrack {
                 VStack(spacing: UIScreen.main.scale < UIScreen.main.nativeScale ? 20 : 24) {
                     artworkSection
+
+                    // 首次提示（封面区）：箭头朝上指向封面；布局内插入，不遮挡手势区域
+                    if showArtworkHint {
+                        HintBubbleView(
+                            title: Localized.hintArtworkTitle,
+                            detail: Localized.hintArtworkDetail,
+                            accentColor: accentColor,
+                            arrowEdge: .top,
+                            onDismiss: { dismissArtworkHint() }
+                        )
+                    }
+
                     titleAndArtistSection(track: currentTrack)
                 }
 
                 // 封面区与控制区之间用弹性 Spacer 撑开：封面贴顶、控制区贴底、歌词居中
                 Spacer(minLength: UIScreen.main.scale < UIScreen.main.nativeScale ? 16 : 20)
 
-                // 首次进入播放页的手势提示气泡：显示在小歌词窗上方（布局内插入，
-                // 不遮挡任何手势区域；卡片自带过渡动画，隐藏后布局平滑复位）
-                VStack(spacing: DesignTokens.space10) {
-                    if showHint {
-                        HintCardView(
-                            title: Localized.hintPlaybackTitle,
-                            lines: [
-                                Localized.hintPlaybackLine1,
-                                Localized.hintPlaybackLine2,
-                                Localized.hintPlaybackLine3,
-                            ],
-                            accentColor: accentColor,
-                            onDismiss: {
-                                withAnimation(.easeOut(duration: 0.3)) {
-                                    showHint = false
-                                }
-                            }
-                        )
-                    }
-                    lyricMiniSection
-                }
+                lyricMiniSection
 
                 Spacer(minLength: UIScreen.main.scale < UIScreen.main.nativeScale ? 16 : 20)
+
+                // 首次提示（控制区）：箭头朝下指向控制区；布局内插入，不遮挡手势区域
+                if showControlsHint {
+                    HintBubbleView(
+                        title: Localized.hintControlsTitle,
+                        detail: Localized.hintControlsDetail,
+                        accentColor: accentColor,
+                        arrowEdge: .bottom,
+                        onDismiss: { dismissControlsHint() }
+                    )
+                }
 
                 CollapsiblePlayerControls(
                     isExpanded: $isControlsExpanded,
@@ -448,6 +451,40 @@ struct PlayerView: View {
                 emptyStateView
                 Spacer()
             }
+        }
+    }
+
+    // MARK: - 首次提示气泡（封面 → 控制区，顺序播报；同一时刻只显示一个）
+
+    /// 首次进入播放页：先尝试封面气泡；已看过则直接尝试控制区气泡。
+    private func presentPlayerHintsIfNeeded() {
+        withAnimation(.easeOut(duration: 0.3)) {
+            showArtworkHint = HintCoordinator.showIfNeeded(.artworkSwipe)
+            if !showArtworkHint {
+                showControlsHint = HintCoordinator.showIfNeeded(.playerControls)
+            }
+        }
+    }
+
+    private func dismissArtworkHint() {
+        withAnimation(.easeOut(duration: 0.3)) {
+            showArtworkHint = false
+        }
+        presentControlsHintIfNeeded()
+    }
+
+    private func dismissControlsHint() {
+        withAnimation(.easeOut(duration: 0.3)) {
+            showControlsHint = false
+        }
+    }
+
+    /// 关掉封面气泡后再显示控制区气泡（已显示 / 已读过则不重复触发）
+    private func presentControlsHintIfNeeded() {
+        guard !showControlsHint else { return }
+        guard HintCoordinator.showIfNeeded(.playerControls) else { return }
+        withAnimation(.easeOut(duration: 0.3)) {
+            showControlsHint = true
         }
     }
 

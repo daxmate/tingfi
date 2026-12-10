@@ -467,10 +467,10 @@
 "sleep_timer_remaining_minutes" = "残り%d分";
 /* Contextual hints (first-use bubbles) */
 "hint_dismiss" = "閉じる";
-"hint_playback_title" = "プレイヤー画面のジェスチャ";
-"hint_playback_line1" = "ミニ歌詞をタップするか、どこでも左にスワイプ：全画面の歌詞";
-"hint_playback_line2" = "どこでも右にスワイプ：歌詞の検索／手動割り当て";
-"hint_playback_line3" = "上にスワイプ：コントロールを表示。下にスワイプ：コントロールを隠す／プレイヤーを閉じる";
+
+
+
+
 "hint_full_lyrics_title" = "全画面の歌詞";
 "hint_full_lyrics_line1" = "どこかをダブルタップするとカラオケを開始（速度／ABリピート／1行リピート）";
 "hint_full_lyrics_line2" = "右にスワイプしてプレイヤーに戻る";
@@ -1697,3 +1697,21 @@
 "ab_loop_invalid_b_hint" = "B は A より後にしてください";
 "ab_loop_badge" = "A-B";
 "ab_loop_badge_help" = "A-B ループ実行中";
+
+/* Guide & hints（帮助搜索 / 情境提示 / 曲库空状态，2026-12-10） */
+"hint_got_it" = "了解";
+"hint_artwork_title" = "ジャケットを左右にスワイプで曲送り";
+"hint_artwork_detail" = "左で次の曲、右で前の曲。ミニ歌詞をタップすると歌詞を表示します";
+"hint_controls_title" = "上にスワイプでコントロールを展開";
+"hint_controls_detail" = "音量・イコライザー・再生モードはここ。下にスワイプで閉じます";
+"library_empty_title" = "まだ曲がありません";
+"library_empty_subtitle" = "2ステップでTingFiに曲を入れられます。";
+"library_empty_step1_title" = "「ファイル」App → 「このiPhone内」を開く";
+"library_empty_step1_detail" = "サイドバーでTingFiフォルダを探します";
+"library_empty_step2_title" = "TingFiフォルダに音楽をコピー";
+"library_empty_step2_detail" = "mp3 / flac / m4a / wav に対応";
+"library_empty_import_button" = "「ファイル」Appで読み込む";
+"library_empty_guide_button" = "機能とジェスチャを見る";
+"guide_search_prompt" = "機能とジェスチャを検索";
+"guide_search_empty_title" = "一致する項目がありません";
+"guide_search_empty_detail" = "「曲送り」「同期」「歌詞」など別の言葉で試してください";

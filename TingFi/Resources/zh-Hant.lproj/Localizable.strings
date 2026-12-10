@@ -617,14 +617,6 @@
 /* 情境提示氣泡（首次使用） */
 "hint_dismiss" = "關閉";
 
-"hint_playback_title" = "播放頁手勢";
-
-"hint_playback_line1" = "單擊小歌詞窗或左滑頁面：進入全屏歌詞";
-
-"hint_playback_line2" = "右滑頁面：搜尋 / 手動指定歌詞";
-
-"hint_playback_line3" = "上滑頁面：更多播放控制；下滑：收起控制 / 縮回主頁";
-
 "hint_full_lyrics_title" = "全屏歌詞頁";
 
 "hint_full_lyrics_line1" = "雙擊任意位置：開啟跟唱（倍速 / AB / 單句循環）";
@@ -2021,3 +2013,37 @@
 "ab_loop_invalid_b_hint" = "B 點必須在 A 點之後";
 "ab_loop_badge" = "A-B";
 "ab_loop_badge_help" = "片段循環執行中";
+
+/* Guide & hints（幫助搜尋 / 情境提示 / 曲庫空狀態，2026-12-10） */
+
+"hint_got_it" = "知道了";
+
+"hint_artwork_title" = "左右滑封面切歌";
+
+"hint_artwork_detail" = "向左滑下一首，向右滑上一首；點小歌詞窗看歌詞";
+
+"hint_controls_title" = "上滑展開更多控制";
+
+"hint_controls_detail" = "音量、等化器、播放模式都在裡面；下滑收起";
+
+"library_empty_title" = "還沒有音樂";
+
+"library_empty_subtitle" = "把歌曲放進婷聽，兩步就夠。";
+
+"library_empty_step1_title" = "打開「檔案」App → 我的 iPhone";
+
+"library_empty_step1_detail" = "在側邊欄找到婷聽資料夾";
+
+"library_empty_step2_title" = "把音樂拷進婷聽資料夾";
+
+"library_empty_step2_detail" = "支援 mp3 / flac / m4a / wav";
+
+"library_empty_import_button" = "打開「檔案」App 匯入";
+
+"library_empty_guide_button" = "查看功能與手勢";
+
+"guide_search_prompt" = "搜尋功能與手勢";
+
+"guide_search_empty_title" = "沒有符合的項目";
+
+"guide_search_empty_detail" = "換個關鍵字，例如「切歌」「同步」「歌詞」";

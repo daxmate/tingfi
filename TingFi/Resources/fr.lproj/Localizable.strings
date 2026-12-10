@@ -432,10 +432,10 @@
 "sleep_timer_remaining_minutes" = "%d min restantes";
 /* Astuces contextuelles (bulles de première utilisation) */
 "hint_dismiss" = "Fermer";
-"hint_playback_title" = "Gestes de la page de lecture";
-"hint_playback_line1" = "Touchez les mini-paroles ou balayez vers la gauche n'importe où : paroles en plein écran";
-"hint_playback_line2" = "Balayez vers la droite n'importe où : rechercher / définir les paroles manuellement";
-"hint_playback_line3" = "Balayez vers le haut : plus de commandes. Vers le bas : les masquer / fermer le lecteur";
+
+
+
+
 "hint_full_lyrics_title" = "Paroles plein écran";
 "hint_full_lyrics_line1" = "Double-touchez n'importe où pour lancer le karaoké (vitesse / boucle AB / boucle sur une ligne)";
 "hint_full_lyrics_line2" = "Balayez vers la droite pour revenir au lecteur";
@@ -1695,3 +1695,21 @@
 "ab_loop_invalid_b_hint" = "B doit être après A";
 "ab_loop_badge" = "A-B";
 "ab_loop_badge_help" = "La boucle A-B est active";
+
+/* Guide & hints（帮助搜索 / 情境提示 / 曲库空状态，2026-12-10） */
+"hint_got_it" = "Compris";
+"hint_artwork_title" = "Balayez la pochette pour changer de titre";
+"hint_artwork_detail" = "Vers la gauche : titre suivant, vers la droite : précédent. Touchez les mini-paroles pour les afficher";
+"hint_controls_title" = "Balayez vers le haut pour plus de commandes";
+"hint_controls_detail" = "Volume, égaliseur et modes de lecture s'y trouvent ; balayez vers le bas pour les masquer";
+"library_empty_title" = "Aucune musique pour l'instant";
+"library_empty_subtitle" = "Deux étapes suffisent pour ajouter vos titres à TingFi.";
+"library_empty_step1_title" = "Ouvrez Fichiers → « Sur mon iPhone »";
+"library_empty_step1_detail" = "Repérez le dossier TingFi dans la barre latérale";
+"library_empty_step2_title" = "Copiez votre musique dans le dossier TingFi";
+"library_empty_step2_detail" = "Formats mp3 / flac / m4a / wav";
+"library_empty_import_button" = "Ouvrir Fichiers pour importer";
+"library_empty_guide_button" = "Voir les fonctions et gestes";
+"guide_search_prompt" = "Rechercher fonctions et gestes";
+"guide_search_empty_title" = "Aucun résultat";
+"guide_search_empty_detail" = "Essayez un autre mot-clé, par exemple « balayer », « synchro » ou « paroles »";

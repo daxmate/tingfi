@@ -66,6 +66,8 @@ struct LibraryView: View {
     @State var syncToastColor = Color.green
     /// 分片：跨文件可见（原 private）
     @State var showMusicPicker = false
+    /// 空状态「查看功能与手势」sheet 开关
+    @State private var showGuide = false
 
     /// 分片：跨文件可见（原 private）
     func importMusicFiles(_ urls: [URL]) {
@@ -234,8 +236,18 @@ struct LibraryView: View {
                             }
                             .padding(.leading, DesignTokens.space4)
                             .padding(.trailing, DesignTokens.space4)
-                            ForEach(settings.homeSections.filter(\.isVisible)) { section in
-                                homeSectionView(for: section.id)
+                            if tracks.isEmpty && !libraryIndexer.isIndexing {
+                                // 曲库为空：显示导入引导，不再渲染首页分区（分区卡片全是空壳）
+                                LibraryEmptyStateView(
+                                    onImport: { showMusicPicker = true },
+                                    onOpenGuide: { showGuide = true }
+                                )
+                                .padding(.top, DesignTokens.space40)
+                                .padding(.horizontal, DesignTokens.space8)
+                            } else {
+                                ForEach(settings.homeSections.filter(\.isVisible)) { section in
+                                    homeSectionView(for: section.id)
+                                }
                             }
                         }
                         .padding(DesignTokens.space16)
@@ -411,6 +423,18 @@ struct LibraryView: View {
             MusicFilePicker { urls in
                 importMusicFiles(urls)
             }
+        }
+        .sheet(isPresented: $showGuide) {
+            // FeatureGuideView 自身没有关闭按钮（设置页里靠导航返回）→ 这里补「完成」
+            NavigationStack {
+                FeatureGuideView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(Localized.done) { showGuide = false }
+                        }
+                    }
+            }
+            .accentColor(accentColor)
         }
         .onReceive(NotificationCenter.default.publisher(for: .locateCurrentTrack)) { _ in
             handleLocateCurrentTrack()

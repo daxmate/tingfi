@@ -432,10 +432,10 @@
 "sleep_timer_remaining_minutes" = "Осталось %d мин";
 /* Контекстные подсказки (пузыри при первом использовании) */
 "hint_dismiss" = "Закрыть";
-"hint_playback_title" = "Жесты страницы плеера";
-"hint_playback_line1" = "Коснитесь мини-текста или смахните влево в любом месте: полный экран текста";
-"hint_playback_line2" = "Смахните вправо в любом месте: найти / задать текст вручную";
-"hint_playback_line3" = "Смахните вверх: больше элементов управления. Вниз: скрыть их / закрыть плеер";
+
+
+
+
 "hint_full_lyrics_title" = "Полноэкранный текст";
 "hint_full_lyrics_line1" = "Дважды коснитесь в любом месте, чтобы включить караоке (скорость / цикл AB / цикл одной строки)";
 "hint_full_lyrics_line2" = "Смахните вправо, чтобы вернуться к плееру";
@@ -1692,3 +1692,21 @@
 "ab_loop_invalid_b_hint" = "Точка B должна быть после A";
 "ab_loop_badge" = "A-B";
 "ab_loop_badge_help" = "Петля A-B выполняется";
+
+/* Guide & hints（帮助搜索 / 情境提示 / 曲库空状态，2026-12-10） */
+"hint_got_it" = "Понятно";
+"hint_artwork_title" = "Смахивайте обложку, чтобы менять треки";
+"hint_artwork_detail" = "Влево — следующий трек, вправо — предыдущий. Коснитесь мини-текста, чтобы открыть текст песни";
+"hint_controls_title" = "Смахните вверх, чтобы открыть больше настроек";
+"hint_controls_detail" = "Громкость, эквалайзер и режимы воспроизведения — там; смахните вниз, чтобы скрыть";
+"library_empty_title" = "Музыки пока нет";
+"library_empty_subtitle" = "Два шага, чтобы добавить песни в TingFi.";
+"library_empty_step1_title" = "Откройте «Файлы» → «На iPhone»";
+"library_empty_step1_detail" = "Найдите папку TingFi в боковой панели";
+"library_empty_step2_title" = "Скопируйте музыку в папку TingFi";
+"library_empty_step2_detail" = "Поддерживаются mp3 / flac / m4a / wav";
+"library_empty_import_button" = "Открыть «Файлы» для импорта";
+"library_empty_guide_button" = "Функции и жесты";
+"guide_search_prompt" = "Поиск по функциям и жестам";
+"guide_search_empty_title" = "Ничего не найдено";
+"guide_search_empty_detail" = "Попробуйте другое слово, например «свайп», «синхронизация» или «текст»";

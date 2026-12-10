@@ -473,10 +473,11 @@ struct Localized {
     static var cancelSleepTimer: String { "cancel_sleep_timer".localized }
     // MARK: - Contextual hints (首次提示气泡)
     static var hintDismiss: String { "hint_dismiss".localized }
-    static var hintPlaybackTitle: String { "hint_playback_title".localized }
-    static var hintPlaybackLine1: String { "hint_playback_line1".localized }
-    static var hintPlaybackLine2: String { "hint_playback_line2".localized }
-    static var hintPlaybackLine3: String { "hint_playback_line3".localized }
+    static var hintGotIt: String { "hint_got_it".localized }
+    static var hintArtworkTitle: String { "hint_artwork_title".localized }
+    static var hintArtworkDetail: String { "hint_artwork_detail".localized }
+    static var hintControlsTitle: String { "hint_controls_title".localized }
+    static var hintControlsDetail: String { "hint_controls_detail".localized }
     static var hintFullLyricsTitle: String { "hint_full_lyrics_title".localized }
     static var hintFullLyricsLine1: String { "hint_full_lyrics_line1".localized }
     static var hintFullLyricsLine2: String { "hint_full_lyrics_line2".localized }

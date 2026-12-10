@@ -28,6 +28,8 @@ struct FeatureGuideView: View {
     /// App 强调色（读环境值；根注入见 ContentView / TingFiMacApp）
     @Environment(\.appAccentColor) private var accentColor
     @State private var settings = DeleteSettings.load()
+    /// 帮助页搜索关键词（空 = 显示完整目录）
+    @State private var query = ""
 
     private var sections: [FeatureGuideSection] {
         [
@@ -129,36 +131,59 @@ struct FeatureGuideView: View {
         ]
     }
 
+    /// 搜索过滤：分组内无命中则整组不显示；空查询返回完整目录（匹配规则唯一实现见 GuideSearch）。
+    private var filteredSections: [FeatureGuideSection] {
+        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return sections }
+        return sections.compactMap { section in
+            let items = section.items.filter { item in
+                GuideSearch.matches(query: query, title: item.title, detail: item.detail)
+            }
+            guard !items.isEmpty else { return nil }
+            return FeatureGuideSection(title: section.title, items: items)
+        }
+    }
+
     var body: some View {
-        List {
-            ForEach(sections) { section in
-                Section(section.title) {
-                    ForEach(section.items) { item in
-                        HStack(alignment: .top, spacing: DesignTokens.space12) {
-                            Image(systemName: item.icon)
-                                .font(.system(size: DesignTokens.font18, weight: .medium))
-                                .foregroundColor(accentColor)
-                                .frame(width: 28, height: 28)
-                                .background(accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: DesignTokens.radius8))
+        Group {
+            if filteredSections.isEmpty {
+                ContentUnavailableView {
+                    Label(Localized.guideSearchEmptyTitle, systemImage: "magnifyingglass")
+                } description: {
+                    Text(Localized.guideSearchEmptyDetail)
+                }
+            } else {
+                List {
+                    ForEach(filteredSections) { section in
+                        Section(section.title) {
+                            ForEach(section.items) { item in
+                                HStack(alignment: .top, spacing: DesignTokens.space12) {
+                                    Image(systemName: item.icon)
+                                        .font(.system(size: DesignTokens.font18, weight: .medium))
+                                        .foregroundColor(accentColor)
+                                        .frame(width: 28, height: 28)
+                                        .background(accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: DesignTokens.radius8))
 
-                            VStack(alignment: .leading, spacing: DesignTokens.space4) {
-                                Text(item.title)
-                                    .font(.subheadline.weight(.medium))
-                                    .foregroundColor(.primary)
+                                    VStack(alignment: .leading, spacing: DesignTokens.space4) {
+                                        Text(item.title)
+                                            .font(.subheadline.weight(.medium))
+                                            .foregroundColor(.primary)
 
-                                Text(item.detail)
-                                    .font(.footnote)
-                                    .foregroundColor(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
+                                        Text(item.detail)
+                                            .font(.footnote)
+                                            .foregroundColor(.secondary)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                }
+                                .padding(.vertical, DesignTokens.space2)
                             }
                         }
-                        .padding(.vertical, DesignTokens.space2)
+                        // 分区卡片透明（玻璃生效时清掉行背景；分隔线 / 行高 / listStyle 不碰）
+                        .glassClearRowBackground()
                     }
                 }
-                // 分区卡片透明（玻璃生效时清掉行背景；分隔线 / 行高 / listStyle 不碰）
-                .glassClearRowBackground()
             }
         }
+        .searchable(text: $query, prompt: Text(Localized.guideSearchPrompt))
         .navigationTitle(Localized.featureGuide)
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

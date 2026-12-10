@@ -467,10 +467,10 @@
 "sleep_timer_remaining_minutes" = "%d min left";
 /* Contextual hints (first-use bubbles) */
 "hint_dismiss" = "Dismiss";
-"hint_playback_title" = "Player Page Gestures";
-"hint_playback_line1" = "Tap the mini lyrics or swipe left anywhere: full-screen lyrics";
-"hint_playback_line2" = "Swipe right anywhere: search / assign lyrics manually";
-"hint_playback_line3" = "Swipe up: more controls. Swipe down: hide them / close the player";
+
+
+
+
 "hint_full_lyrics_title" = "Full-Screen Lyrics";
 "hint_full_lyrics_line1" = "Double-tap anywhere to start karaoke (speed / AB loop / single-line loop)";
 "hint_full_lyrics_line2" = "Swipe right to return to the player";
@@ -1697,3 +1697,21 @@
 "ab_loop_invalid_b_hint" = "B must come after A";
 "ab_loop_badge" = "A-B";
 "ab_loop_badge_help" = "A-B loop is running";
+
+/* Guide & hints（帮助搜索 / 情境提示 / 曲库空状态，2026-12-10） */
+"hint_got_it" = "Got it";
+"hint_artwork_title" = "Swipe the artwork to change songs";
+"hint_artwork_detail" = "Swipe left for the next song, right for the previous; tap the mini lyrics for lyrics";
+"hint_controls_title" = "Swipe up for more controls";
+"hint_controls_detail" = "Volume, equalizer and play modes live there; swipe down to hide";
+"library_empty_title" = "No music yet";
+"library_empty_subtitle" = "Two steps to get your songs into TingFi.";
+"library_empty_step1_title" = "Open the Files app → On My iPhone";
+"library_empty_step1_detail" = "Find the TingFi folder in the sidebar";
+"library_empty_step2_title" = "Copy your music into the TingFi folder";
+"library_empty_step2_detail" = "mp3 / flac / m4a / wav supported";
+"library_empty_import_button" = "Open Files to import";
+"library_empty_guide_button" = "See features & gestures";
+"guide_search_prompt" = "Search features and gestures";
+"guide_search_empty_title" = "No matching entries";
+"guide_search_empty_detail" = "Try another keyword, like “swipe”, “sync” or “lyrics”";

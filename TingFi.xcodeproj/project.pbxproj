@@ -426,6 +426,7 @@
 		DBB249ADC6A04D8E8B710EC6 /* MacPlayerToolbarDrawerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86F0B2FF73C441EB85F53669 /* MacPlayerToolbarDrawerModel.swift */; };
 		E5E080F0631343E5915922CC /* MacPlayerContentWidthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFEEFE07A7D649EBA0332511 /* MacPlayerContentWidthTests.swift */; };
 		BF23650CED8E4E0DA68C90EA /* LyricAlignmentWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E30856737B468484FFA08F /* LyricAlignmentWindowTests.swift */; };
+		9D94020F59E24520828136DC /* GuideSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00E0A0E302084AE48FF39042 /* GuideSearchTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -907,6 +908,7 @@
 		86F0B2FF73C441EB85F53669 /* MacPlayerToolbarDrawerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacPlayerToolbarDrawerModel.swift; path = "TingFi/Mac/MacPlayerToolbarDrawerModel.swift"; sourceTree = SOURCE_ROOT; };
 		FFEEFE07A7D649EBA0332511 /* MacPlayerContentWidthTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacPlayerContentWidthTests.swift; sourceTree = "<group>"; };
 		14E30856737B468484FFA08F /* LyricAlignmentWindowTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricAlignmentWindowTests.swift; sourceTree = "<group>"; };
+		00E0A0E302084AE48FF39042 /* GuideSearchTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GuideSearchTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2265,6 +2267,7 @@
 				498AC7E29C0D46C7A52CF8B1 /* TrackSortPresetTests.swift */,
 				70A18FEFF58141B9A11D3D27 /* TimeABLoopTests.swift */,
 				14E30856737B468484FFA08F /* LyricAlignmentWindowTests.swift */,
+				00E0A0E302084AE48FF39042 /* GuideSearchTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -3031,6 +3034,7 @@
 				8EDF94AFFAF245A5A9052372 /* TrackSortPresetTests.swift in Sources */,
 				479534687E094477A1B7E206 /* TimeABLoopTests.swift in Sources */,
 				BF23650CED8E4E0DA68C90EA /* LyricAlignmentWindowTests.swift in Sources */,
+				9D94020F59E24520828136DC /* GuideSearchTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

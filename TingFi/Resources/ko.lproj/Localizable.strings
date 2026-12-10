@@ -467,10 +467,10 @@
 "sleep_timer_remaining_minutes" = "%d분 남음";
 /* Contextual hints (first-use bubbles) */
 "hint_dismiss" = "닫기";
-"hint_playback_title" = "플레이어 화면 제스처";
-"hint_playback_line1" = "미니 가사를 누르거나 아무 곳이나 왼쪽으로 밀기: 전체 화면 가사";
-"hint_playback_line2" = "아무 곳이나 오른쪽으로 밀기: 가사 검색 / 직접 지정";
-"hint_playback_line3" = "위로 밀기: 컨트롤 더 보기. 아래로 밀기: 컨트롤 숨기기 / 플레이어 닫기";
+
+
+
+
 "hint_full_lyrics_title" = "전체 화면 가사";
 "hint_full_lyrics_line1" = "아무 곳이나 두 번 탭하면 노래방 시작(속도 / AB 반복 / 한 줄 반복)";
 "hint_full_lyrics_line2" = "오른쪽으로 밀어 플레이어로 돌아가기";
@@ -1697,3 +1697,21 @@
 "ab_loop_invalid_b_hint" = "B는 A 이후여야 합니다";
 "ab_loop_badge" = "A-B";
 "ab_loop_badge_help" = "A-B 루프 실행 중";
+
+/* Guide & hints（帮助搜索 / 情境提示 / 曲库空状态，2026-12-10） */
+"hint_got_it" = "확인";
+"hint_artwork_title" = "앨범 아트를 좌우로 밀어 곡 전환";
+"hint_artwork_detail" = "왼쪽으로 밀면 다음 곡, 오른쪽으로 밀면 이전 곡. 미니 가사를 누르면 가사가 열립니다";
+"hint_controls_title" = "위로 밀어 컨트롤 더 보기";
+"hint_controls_detail" = "볼륨, 이퀄라이저, 재생 모드가 여기에 있습니다. 아래로 밀면 접힙니다";
+"library_empty_title" = "아직 음악이 없습니다";
+"library_empty_subtitle" = "두 단계면 TingFi에 노래를 넣을 수 있습니다.";
+"library_empty_step1_title" = "'파일' 앱 → '나의 iPhone' 열기";
+"library_empty_step1_detail" = "사이드바에서 TingFi 폴더를 찾습니다";
+"library_empty_step2_title" = "TingFi 폴더에 음악 복사";
+"library_empty_step2_detail" = "mp3 / flac / m4a / wav 지원";
+"library_empty_import_button" = "'파일' 앱으로 가져오기";
+"library_empty_guide_button" = "기능 및 제스처 보기";
+"guide_search_prompt" = "기능 및 제스처 검색";
+"guide_search_empty_title" = "일치하는 항목이 없습니다";
+"guide_search_empty_detail" = "'곡 전환', '동기화', '가사' 같은 다른 단어를 입력해 보세요";

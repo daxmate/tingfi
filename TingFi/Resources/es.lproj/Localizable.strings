@@ -467,10 +467,10 @@
 "sleep_timer_remaining_minutes" = "Quedan %d min";
 /* Contextual hints (first-use bubbles) */
 "hint_dismiss" = "Cerrar";
-"hint_playback_title" = "Gestos de la pantalla del reproductor";
-"hint_playback_line1" = "Toca la mini letra o desliza a la izquierda en cualquier lugar: letras a pantalla completa";
-"hint_playback_line2" = "Desliza a la derecha en cualquier lugar: buscar o asignar letras manualmente";
-"hint_playback_line3" = "Desliza hacia arriba: más controles. Desliza hacia abajo: ocultarlos o cerrar el reproductor";
+
+
+
+
 "hint_full_lyrics_title" = "Letras a pantalla completa";
 "hint_full_lyrics_line1" = "Toca dos veces en cualquier lugar para iniciar el karaoke (velocidad / bucle AB / bucle de una línea)";
 "hint_full_lyrics_line2" = "Desliza a la derecha para volver al reproductor";
@@ -1697,3 +1697,21 @@
 "ab_loop_invalid_b_hint" = "B debe ser posterior a A";
 "ab_loop_badge" = "A-B";
 "ab_loop_badge_help" = "El bucle A-B está activo";
+
+/* Guide & hints（帮助搜索 / 情境提示 / 曲库空状态，2026-12-10） */
+"hint_got_it" = "Entendido";
+"hint_artwork_title" = "Desliza la portada para cambiar de canción";
+"hint_artwork_detail" = "A la izquierda, siguiente; a la derecha, anterior. Toca la mini letra para verla";
+"hint_controls_title" = "Desliza hacia arriba para más controles";
+"hint_controls_detail" = "Volumen, ecualizador y modos de reproducción están ahí; desliza hacia abajo para ocultarlos";
+"library_empty_title" = "Aún no hay música";
+"library_empty_subtitle" = "Dos pasos para añadir tus canciones a TingFi.";
+"library_empty_step1_title" = "Abre Archivos → «En mi iPhone»";
+"library_empty_step1_detail" = "Busca la carpeta TingFi en la barra lateral";
+"library_empty_step2_title" = "Copia tu música en la carpeta TingFi";
+"library_empty_step2_detail" = "Compatible con mp3 / flac / m4a / wav";
+"library_empty_import_button" = "Abrir Archivos para importar";
+"library_empty_guide_button" = "Ver funciones y gestos";
+"guide_search_prompt" = "Buscar funciones y gestos";
+"guide_search_empty_title" = "No hay resultados";
+"guide_search_empty_detail" = "Prueba otra palabra, como «deslizar», «sincronizar» o «letras»";
