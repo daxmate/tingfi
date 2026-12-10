@@ -81,15 +81,18 @@ struct GuideDemoIntroScene: View {
 
     // MARK: 下拉收起播放页
 
-    /// 卡片整体下移缩小淡出，停一下再回到播放页。
+    /// 卡片整体下移缩小淡出，露出媒体库首页 + 底部迷你条；停一下再回到播放页。
     private var pullClose: some View {
         let lift = outQuint(t)
         return ZStack {
+            DemoLibraryHome(dismiss: lift, accentColor: accentColor)
             DemoPhoneBackdrop(song: song)
+                .opacity(1 - lift)
             DemoPlayerCard(song: song, accentColor: accentColor)
                 .scaleEffect(CGFloat(1 - 0.16 * lift), anchor: .bottom)
                 .offset(y: CGFloat(lift) * DemoPhoneMetrics.height * 1.12)
                 .opacity(1 - 0.92 * lift)
+            DemoMiniPlayerLayer(song: song, accentColor: accentColor, dismiss: lift)
             Image(systemName: "arrow.down")
                 .font(.system(size: DesignTokens.font16, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.8))

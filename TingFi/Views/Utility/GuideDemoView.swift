@@ -161,7 +161,13 @@ struct DemoPhoneSandbox: View {
 
     var body: some View {
         ZStack {
+            // 播放卡底下先铺媒体库首页：下拉收起时露出来，而不是只剩一层封面毛玻璃
+            if demo.mode == .player {
+                DemoLibraryHome(dismiss: demo.dismiss, accentColor: accentColor)
+            }
+
             DemoPhoneBackdropPair(song: demo.song, incoming: demo.incomingSong, slide: demo.coverSlide)
+                .opacity(demo.mode == .player ? 1 - demo.dismiss : 1)
 
             if demo.mode == .player {
                 DemoPlayerCard(
@@ -176,6 +182,14 @@ struct DemoPhoneSandbox: View {
                 .opacity(1 - demo.dismiss)
                 .scaleEffect(1 - 0.015 * CGFloat(demo.dismiss))
                 .offset(y: CGFloat(demo.dismiss) * DemoPhoneMetrics.height * 0.3)
+
+                if demo.dismiss > 0 {
+                    DemoMiniPlayerLayer(
+                        song: demo.song,
+                        accentColor: accentColor,
+                        dismiss: demo.dismiss
+                    )
+                }
             }
 
             if demo.mode == .lyrics {
@@ -204,6 +218,5 @@ struct DemoPhoneSandbox: View {
         }
         .animation(reduceMotion ? nil : .snappy, value: demo.mode)
         .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.85), value: demo.panelOpen)
-        .animation(reduceMotion ? nil : .easeIn(duration: 0.28), value: demo.dismiss)
     }
 }

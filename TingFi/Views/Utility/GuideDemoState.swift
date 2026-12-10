@@ -75,7 +75,6 @@ final class GuideDemoState {
     @ObservationIgnored private(set) var introStart = Date()
     @ObservationIgnored private var lastTapAt: Date?
     @ObservationIgnored private var swipeTask: Task<Void, Never>?
-    @ObservationIgnored private var dismissTask: Task<Void, Never>?
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var introTask: Task<Void, Never>?
     @ObservationIgnored private var karaokeTask: Task<Void, Never>?
@@ -205,8 +204,6 @@ final class GuideDemoState {
     private func cancelMotionTasks() {
         swipeTask?.cancel()
         swipeTask = nil
-        dismissTask?.cancel()
-        dismissTask = nil
         searchTask?.cancel()
         searchTask = nil
         karaokeTask?.cancel()
@@ -234,6 +231,11 @@ final class GuideDemoState {
     }
 
     private func tapPlayer(at point: CGPoint) {
+        // 播放页已收起：只有点迷你条才回播放页，其余位置不响应（真实 App 里底下是媒体库首页）
+        if dismiss > 0 {
+            if DemoMiniPlayerMetrics.barRect.contains(point) { reopenPlayer() }
+            return
+        }
         if panelOpen {
             let layout = DemoPhoneMetrics.playerControls(
                 width: DemoPhoneMetrics.width,
@@ -423,6 +425,8 @@ final class GuideDemoState {
     func swipe(horizontal direction: Int, from point: CGPoint, reduceMotion: Bool) {
         switch mode {
         case .player:
+            // 播放页已收起：底下是媒体库首页，左右滑不再切歌 / 开歌词搜索
+            guard dismiss == 0 else { return }
             if DemoPhoneMetrics.coverRect.contains(point) {
                 switchSong(by: direction, reduceMotion: reduceMotion)
             } else if direction < 0 {
@@ -470,7 +474,8 @@ final class GuideDemoState {
     // MARK: - 垂直手势
 
     func swipeUp(from point: CGPoint) {
-        guard mode == .player, !panelOpen, DemoPhoneMetrics.controlZone.contains(point) else { return }
+        guard mode == .player, dismiss == 0, !panelOpen,
+              DemoPhoneMetrics.controlZone.contains(point) else { return }
         withAnimation(snappy) { panelOpen = true }
     }
 
@@ -485,36 +490,26 @@ final class GuideDemoState {
             withAnimation(snappy) { panelOpen = false }
             return
         }
-        dismissBounce(reduceMotion: reduceMotion)
+        dismissPlayer()
     }
 
-    /// 下拉反馈：卡片下沉后弹回。Reduce Motion 时不跳过整个反馈，
-    /// 改成「瞬时 0.12 位移脉冲，0.5s 后归位」（旧实现直接 return = 完全没反应）。
-    private func dismissBounce(reduceMotion: Bool) {
-        guard dismissTask == nil else { return }
+    /// 下拉收起：卡片下滑到 media 库首页（dismiss = 1）后**停在那里**，不再自动弹回。
+    /// Reduce Motion 没有可看的位移，直接落到收起态。
+    private func dismissPlayer() {
+        guard dismiss < 1 else { return }
         if prefersReducedMotion {
             var transaction = Transaction()
             transaction.disablesAnimations = true
-            withTransaction(transaction) { dismiss = 0.12 }
-            dismissTask = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(500))
-                guard let self, !Task.isCancelled else { return }
-                var reset = Transaction()
-                reset.disablesAnimations = true
-                withTransaction(reset) { dismiss = 0 }
-                dismissTask = nil
-            }
+            withTransaction(transaction) { dismiss = 1 }
             return
         }
         withAnimation(.easeIn(duration: 0.28)) { dismiss = 1 }
-        dismissTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(620))
-            guard let self, !Task.isCancelled else { return }
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) { dismiss = 0 }
-            dismissTask = nil
-        }
+    }
+
+    /// 点迷你条：播放页弹回（与下拉同一 spring 曲线族；Reduce Motion 瞬时归位）。
+    func reopenPlayer() {
+        guard mode == .player, dismiss > 0 else { return }
+        withAnimation(snappy) { dismiss = 0 }
     }
 
     // MARK: - 页面切换
