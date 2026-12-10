@@ -2047,3 +2047,40 @@
 "guide_search_empty_title" = "沒有符合的項目";
 
 "guide_search_empty_detail" = "換個關鍵字，例如「切歌」「同步」「歌詞」";
+
+/* Guide practice */
+"practice_title" = "手勢練習場";
+"practice_subtitle" = "3 個小練習 · 約 2 分鐘";
+"practice_start" = "開始練習";
+"practice_completed" = "已通關";
+"practice_level_format" = "第 %1$d 關 / 共 %2$d 關";
+"practice_skip" = "略過本關";
+"practice_next" = "下一關";
+"practice_close" = "關閉";
+"practice_swipe_title" = "左右滑動切換歌曲";
+"practice_swipe_hint" = "按住封面左右滑動，放開就切換歌曲";
+"practice_swipe_success" = "對了！";
+"practice_sample_1" = "範例歌曲 1";
+"practice_sample_2" = "範例歌曲 2";
+"practice_sample_3" = "範例歌曲 3";
+"practice_expand_title" = "上滑展開控制項";
+"practice_expand_hint" = "把迷你播放器往上拖曳，展開更多控制項";
+"practice_expand_success" = "展開成功";
+"practice_expand_volume" = "音量";
+"practice_expand_eq" = "等化器";
+"practice_expand_repeat" = "播放模式";
+"practice_karaoke_title" = "點歌詞進跟唱";
+"practice_karaoke_hint" = "點任一句歌詞試試";
+"practice_karaoke_success" = "跟唱已開啟（練習）";
+"practice_karaoke_line1" = "晚風輕輕吹過我的耳邊";
+"practice_karaoke_line2" = "把今天的心事都唱給你聽";
+"practice_karaoke_line3" = "路燈一盞一盞點亮街角";
+"practice_karaoke_line4" = "我們跟著節奏慢慢搖晃";
+"practice_karaoke_line5" = "就讓這一刻停在這裡";
+"practice_complete_title" = "練完啦";
+"practice_complete_subtitle" = "三個手勢都試過一遍了";
+"practice_badge" = "手勢達人";
+"practice_badge_note" = "已記錄在本機，換裝置不通用";
+"practice_go_player" = "去播放頁試試";
+"practice_again" = "重新練一遍";
+"practice_footer" = "忘了也沒關係：設定 → 功能與手勢";

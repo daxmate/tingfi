@@ -170,3 +170,32 @@ enum PlayerPageGesture {
         translation > 60 || predictedTranslation > 120
     }
 }
+
+/// 播放页**封面横滑切歌**的提交判定（唯一实现）。
+///
+/// 消费点：生产手势 PlayerView+Artwork.artworkDragGesture 与帮助中心「手势练习场」共用，
+/// 阈值只在这里定义——别处不得再写 0.22 / 0.34 字面量或自建方向比较（防第二实现）。
+enum ArtworkSwipeDecision {
+    /// 拖动起始最小距离（pt）：与生产手势的 DragGesture(minimumDistance:) 一致
+    static let minimumDistance: CGFloat = 8
+    /// 位移阈值：超过封面宽度的 22% 即提交
+    static let distanceRatio: CGFloat = 0.22
+    /// 预测位移阈值：快速回甩超过封面宽度的 34% 即提交
+    static let projectionRatio: CGFloat = 0.34
+
+    /// 是否提交切歌：位移或预测位移任一超过对应阈值（严格大于，等于不算）
+    static func shouldCommit(translation: CGFloat, projected: CGFloat, width: CGFloat) -> Bool {
+        abs(translation) > width * distanceRatio || abs(projected) > width * projectionRatio
+    }
+
+    // 方向类型 ArtworkSwipeDirection 定义在 iOS 专属的 PlayerView.swift（Mac 无封面横滑切歌）
+    #if os(iOS)
+        /// 切歌方向：取位移 / 预测位移中绝对值较大的那个；> 0 → 上一首，< 0 → 下一首，0 → nil
+        static func direction(translation: CGFloat, projected: CGFloat) -> ArtworkSwipeDirection? {
+            let value = abs(projected) > abs(translation) ? projected : translation
+            if value > 0 { return .previous }
+            if value < 0 { return .next }
+            return nil
+        }
+    #endif
+}

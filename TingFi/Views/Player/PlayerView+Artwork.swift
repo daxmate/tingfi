@@ -129,7 +129,7 @@ extension PlayerView {
     }
 
     private func artworkDragGesture(gestureWidth: CGFloat, pageDistance: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 8)
+        DragGesture(minimumDistance: ArtworkSwipeDecision.minimumDistance)
             .onChanged { value in
                 guard !isAnimating else { return }
 
@@ -169,25 +169,25 @@ extension PlayerView {
 
                     let translation = value.translation.width
                     let projectedTranslation = value.predictedEndTranslation.width
-                    let distanceThreshold = gestureWidth * 0.22
-                    let projectionThreshold = gestureWidth * 0.34
-                    let shouldCommit = abs(translation) > distanceThreshold ||
-                        abs(projectedTranslation) > projectionThreshold
 
-                    guard shouldCommit else {
+                    guard ArtworkSwipeDecision.shouldCommit(
+                        translation: translation,
+                        projected: projectedTranslation,
+                        width: gestureWidth
+                    ) else {
                         resetArtworkDrag()
                         return
                     }
 
-                    let directionValue = abs(projectedTranslation) > abs(translation)
-                        ? projectedTranslation
-                        : translation
-
-                    if directionValue > 0 {
-                        completeArtworkSwipe(.previous, pageDistance: pageDistance)
-                    } else {
-                        completeArtworkSwipe(.next, pageDistance: pageDistance)
+                    guard let direction = ArtworkSwipeDecision.direction(
+                        translation: translation,
+                        projected: projectedTranslation
+                    ) else {
+                        resetArtworkDrag()
+                        return
                     }
+
+                    completeArtworkSwipe(direction, pageDistance: pageDistance)
                 } else if !isControlsExpanded {
                     // 纵向结束（无论最终位移方向）：达阈值/快速回甩 → 下滑滑出后关闭；否则回弹。
                     // 面板展开时竖向归「收起面板」（整页手势）。

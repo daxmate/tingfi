@@ -31,6 +31,13 @@ struct FeatureGuideView: View {
     /// 帮助页搜索关键词（空 = 显示完整目录）
     @State private var query = ""
 
+    #if os(iOS)
+        /// 手势练习场入口（fullScreenCover）
+        @State private var isShowingPractice = false
+        /// 练习场是否已三关全过（决定状态胶囊文案；sheet 关闭时刷新）
+        @State private var practiceCompleted = GesturePracticeStore().isCompleted
+    #endif
+
     private var sections: [FeatureGuideSection] {
         [
             FeatureGuideSection(
@@ -153,6 +160,16 @@ struct FeatureGuideView: View {
                 }
             } else {
                 List {
+                    #if os(iOS)
+                        // 手势练习场入口：搜索框所在页面顶部（只在一级目录显示，搜索结果里不出现）
+                        if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Section {
+                                practiceEntryCard
+                            }
+                            .glassClearRowBackground()
+                        }
+                    #endif
+
                     ForEach(filteredSections) { section in
                         Section(section.title) {
                             ForEach(section.items) { item in
@@ -198,7 +215,60 @@ struct FeatureGuideView: View {
             .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
                 settings = DeleteSettings.load()
             }
+        #if os(iOS)
+            .fullScreenCover(isPresented: $isShowingPractice, onDismiss: {
+                practiceCompleted = GesturePracticeStore().isCompleted
+            }) {
+                GesturePracticeView()
+            }
+        #endif
     }
+
+    #if os(iOS)
+        /// 练习场入口卡片（渐变底 + 状态胶囊）
+        private var practiceEntryCard: some View {
+            Button {
+                isShowingPractice = true
+            } label: {
+                HStack(spacing: DesignTokens.space12) {
+                    Image(systemName: "hand.tap.fill")
+                        .font(.system(size: DesignTokens.font20, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(width: 44, height: 44)
+                        .background(Color.white.opacity(0.18), in: RoundedRectangle(cornerRadius: DesignTokens.radius12))
+
+                    VStack(alignment: .leading, spacing: DesignTokens.space2) {
+                        Text(Localized.practiceTitle)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundColor(.white)
+                        Text(Localized.practiceSubtitle)
+                            .font(.footnote)
+                            .foregroundColor(.white.opacity(0.85))
+                    }
+
+                    Spacer(minLength: DesignTokens.space8)
+
+                    Text(practiceCompleted ? Localized.practiceCompleted : Localized.practiceStart)
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, DesignTokens.space10)
+                        .padding(.vertical, DesignTokens.space6)
+                        .background(Color.white.opacity(0.2), in: Capsule())
+                }
+                .padding(DesignTokens.space16)
+                .background(
+                    LinearGradient(
+                        colors: [accentColor, accentColor.opacity(0.6)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    in: RoundedRectangle(cornerRadius: DesignTokens.radius16)
+                )
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+        }
+    #endif
 }
 
 #Preview {
