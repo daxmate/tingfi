@@ -1720,6 +1720,7 @@
 "guide_search_empty_title" = "Aucun résultat";
 "guide_search_empty_detail" = "Essayez un autre mot-clé, par exemple « balayer », « synchro » ou « paroles »";
 "guide_demo_static_note" = "Aucun geste à démontrer pour cette entrée — suivez les indications ci-dessus";
+"guide_demo_try_it" = "Essayez-le";
 "guide_detail_footer" = "Vous pouvez rouvrir cette page à tout moment depuis Réglages → Fonctions et gestes";
 
 /* Guide practice */

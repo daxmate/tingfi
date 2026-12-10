@@ -18,6 +18,8 @@ extension Localized {
 
     // MARK: - 帮助详情页（P2a 手势演示）
     static var guideDemoStaticNote: String { "guide_demo_static_note".localized }
+    /// 演示沙盒的「试一下」提示（自动演示结束后出现，首次触摸即隐藏）
+    static var guideDemoTryIt: String { "guide_demo_try_it".localized }
     static var guideDetailFooter: String { "guide_detail_footer".localized }
 
     // MARK: - 曲库空状态（首次导入引导）

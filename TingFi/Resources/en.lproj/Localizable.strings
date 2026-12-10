@@ -1722,6 +1722,7 @@
 "guide_search_empty_title" = "No matching entries";
 "guide_search_empty_detail" = "Try another keyword, like “swipe”, “sync” or “lyrics”";
 "guide_demo_static_note" = "No gesture to demonstrate for this entry — follow the steps above";
+"guide_demo_try_it" = "Try it";
 "guide_detail_footer" = "You can reopen this page anytime from Settings → Features & Gestures";
 
 /* Guide practice */

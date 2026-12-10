@@ -30,7 +30,7 @@ struct GuideDemoView: View {
         phone
             .padding(DesignTokens.space12)
             .frame(maxWidth: .infinity)
-            .frame(height: 462)
+            .frame(height: 466)
             .background(Color.black.opacity(0.85), in: RoundedRectangle(cornerRadius: DesignTokens.radius16))
             .overlay {
                 RoundedRectangle(cornerRadius: DesignTokens.radius16)
@@ -80,7 +80,7 @@ struct GuideDemoView: View {
 
     /// 「试一下」提示：只在自动演示结束、用户还没操作过时出现
     private var hint: some View {
-        Text("试一下")
+        Text(Localized.guideDemoTryIt)
             .font(.system(size: DemoPhoneMetrics.hintFont, weight: .medium))
             .foregroundStyle(.white.opacity(0.9))
             .padding(.horizontal, DesignTokens.space10)

@@ -1722,6 +1722,7 @@
 "guide_search_empty_title" = "一致する項目がありません";
 "guide_search_empty_detail" = "「曲送り」「同期」「歌詞」など別の言葉で試してください";
 "guide_demo_static_note" = "この項目に実演できるジェスチャはありません。上の説明に従って操作してください";
+"guide_demo_try_it" = "試してみる";
 "guide_detail_footer" = "「設定 → 機能とジェスチャ」からいつでもこのページを開けます";
 
 /* Guide practice */

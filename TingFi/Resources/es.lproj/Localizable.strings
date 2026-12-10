@@ -1722,6 +1722,7 @@
 "guide_search_empty_title" = "No hay resultados";
 "guide_search_empty_detail" = "Prueba otra palabra, como «deslizar», «sincronizar» o «letras»";
 "guide_demo_static_note" = "Esta entrada no tiene ningún gesto que mostrar; sigue las indicaciones de arriba";
+"guide_demo_try_it" = "Pruébalo";
 "guide_detail_footer" = "Puedes volver a abrir esta página en Ajustes → Funciones y gestos";
 
 /* Guide practice */

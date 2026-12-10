@@ -47,7 +47,7 @@ enum DemoPhoneMetrics {
 
     /// 抓手条：下拉收起播放页的起点（不抢页面滚动）
     static var grabberRect: CGRect {
-        CGRect(x: 0, y: cardTop, width: width, height: 34)
+        CGRect(x: 0, y: 0, width: width, height: coverTop + 18)
     }
 
     /// 底部控制区：上滑展开更多控制的起点
