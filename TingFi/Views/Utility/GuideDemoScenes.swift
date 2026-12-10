@@ -51,6 +51,9 @@ struct GuideDemoIntroScene: View {
                 karaokeControls
             case .karaokeExit:
                 karaokeExit
+            case .smartLibrary, .syncPairing, .syncResult, .eqSettings, .appearance, .importFiles:
+                // 第二类屏幕族走 GuideDemoFlowView（设置 / 库 / 同步），不用播放页分镜
+                EmptyView()
             case .none:
                 EmptyView()
             }

@@ -29,6 +29,18 @@ enum GuideDemoKind: CaseIterable, Hashable {
     case karaokeExit
     /// 播放顺序四态：顺序 → 随机 → 循环列表 → 单曲循环（点击顺序键循环）
     case orderModes
+    /// 媒体库 → 播放列表 → 智能歌单四张卡 → 最近播放（smart_source + smart_where 共用）
+    case smartLibrary
+    /// 设置 → 同步 → 添加主机 → 扫码 → 确认 → 等待批准 → 配对完成
+    case syncPairing
+    /// 设置 → 同步 →「数据」区：四行计数 + 缺口 + 点开解释
+    case syncResult
+    /// 设置 → 音频引擎与解码 → 图示均衡器 → 选预设（自动开启）→ 自定义 10 段
+    case eqSettings
+    /// 设置 → 外观 → 强制深色模式（布尔开关）→ 整机翻黑 / 翻回
+    case appearance
+    /// 空曲库 → 打开文件 → 正在处理 → 列表多一行 → toast
+    case importFiles
     case none
 }
 
@@ -109,23 +121,24 @@ enum GuideCatalog {
         GuideCatalogSection(
             id: .smart,
             entries: [
-                entry("smart_source", "sparkles", .none),
-                entry("smart_where", "rectangle.grid.2x2", .none),
+                entry("smart_source", "sparkles", .smartLibrary),
+                // 两条共用同一演示（用户 2026-12-10 拍板「10 和 11 合并」）
+                entry("smart_where", "rectangle.grid.2x2", .smartLibrary),
             ]
         ),
         GuideCatalogSection(
             id: .sync,
             entries: [
-                entry("sync_pairing", "qrcode", .none),
-                entry("sync_result", "arrow.triangle.2.circlepath", .none),
+                entry("sync_pairing", "qrcode", .syncPairing),
+                entry("sync_result", "arrow.triangle.2.circlepath", .syncResult),
             ]
         ),
         GuideCatalogSection(
             id: .misc,
             entries: [
-                entry("eq", "slider.horizontal.3", .none),
-                entry("dark_mode", "moon.fill", .none),
-                entry("import", "folder", .none),
+                entry("eq", "slider.horizontal.3", .eqSettings),
+                entry("dark_mode", "moon.fill", .appearance),
+                entry("import", "folder", .importFiles),
             ]
         ),
     ]

@@ -115,7 +115,7 @@ final class GuideDemoState {
     // MARK: - 自动演示（一次性）
 
     func beginIntro(reduceMotion: Bool) {
-        guard !introStarted, kind != .none else { return }
+        guard !introStarted, kind != .none, !kind.isFlowScreen else { return }
         introStarted = true
         prefersReducedMotion = reduceMotion
         introStart = Date()
@@ -182,6 +182,9 @@ final class GuideDemoState {
                 mode = .karaoke
                 panelOpen = false
                 karaokeOn = true
+            case .smartLibrary, .syncPairing, .syncResult, .eqSettings, .appearance, .importFiles:
+                // 第二类屏幕族有自己的步骤机（GuideDemoFlow），这里只保证状态归零
+                return
             case .none:
                 return
             }

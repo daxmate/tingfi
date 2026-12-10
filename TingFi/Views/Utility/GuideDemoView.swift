@@ -33,14 +33,21 @@ struct GuideDemoView: View {
     }
 
     var body: some View {
-        phone
-            .padding(DesignTokens.space12)
-            .frame(maxWidth: .infinity)
-            .frame(height: 466)
-            // 无底板：演示直接浮在帮助页背景上（旧版黑卡 + 描边太抢眼，用户 2026-12-10 拍板去掉）
-            // 演示是装饰性辅助：语义由详情文案承担，VoiceOver 不逐帧朗读
-            .accessibilityHidden(true)
-            .task { demo.beginIntro(reduceMotion: reduceMotion) }
+        Group {
+            if kind.isFlowScreen {
+                // 第二类屏幕族（设置 / 媒体库 / 歌单 / 同步）：自带步骤机与页面栈
+                GuideDemoFlowView(kind: kind, accentColor: accentColor)
+            } else {
+                phone
+            }
+        }
+        .padding(DesignTokens.space12)
+        .frame(maxWidth: .infinity)
+        .frame(height: 466)
+        // 无底板：演示直接浮在帮助页背景上（旧版黑卡 + 描边太抢眼，用户 2026-12-10 拍板去掉）
+        // 演示是装饰性辅助：语义由详情文案承担，VoiceOver 不逐帧朗读
+        .accessibilityHidden(true)
+        .task { demo.beginIntro(reduceMotion: reduceMotion) }
     }
 
     // MARK: - 手机外壳
