@@ -4,12 +4,11 @@
 //
 // target: ios-only（帮助详情页 iOS 手势演示；Mac 设置页不含帮助目录）
 //
-//  帮助详情页的手势演示卡：3.5 秒一循环，用 TimelineView(.animation) 按时间算相位——
-//  **不用** repeatForever 常驻动画，页面不可见时随 TimelineView 自然停。
-//  Reduce Motion 为真时不跑时间轴，改为并排 3 帧静态分镜（同一套几何 + 固定相位）。
-//  演示画面本身是「真实播放页的微缩版」：真封面（GuideDemoArtwork 原生绘制）+ 真毛玻璃
-//  底 + 真字号层级；播放页相关分镜在 GuideDemoPlayer，跟唱三条在 GuideDemoKaraoke。
-//  也不驱动 PlayerEngine / KaraokeController（演示与真实播放无耦合）。
+//  帮助详情页的手势演示卡：满宽卡片里嵌一台 200×434 的竖屏「手机」，演示本身**可以操作**。
+//  进场自动把本条手势演一遍（3.2s，一次性，不是循环），演完停在结果状态并浮出「试一下」；
+//  用户一碰即交权，不再自动播。手势只做方向判定，垂直位移留给帮助页 ScrollView
+//  （仅底部控制区上滑展开面板、覆盖层下滑返回这两种是沙盒自己的）。
+//  演示与真实播放无耦合：不驱动 PlayerEngine / KaraokeController。
 //
 
 import SwiftUI
@@ -19,82 +18,77 @@ struct GuideDemoView: View {
     let accentColor: Color
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var startedAt = Date()
+    @State private var demo: GuideDemoState
 
-    private static let loopDuration: TimeInterval = 3.5
-    private static let storyboardPhases: [Double] = [0.15, 0.5, 0.85]
+    init(kind: GuideDemoKind, accentColor: Color) {
+        self.kind = kind
+        self.accentColor = accentColor
+        _demo = State(initialValue: GuideDemoState(kind: kind))
+    }
 
     var body: some View {
-        Group {
-            if reduceMotion {
-                if case .none = kind {
-                    // 没有手势可演示的条目：分镜没有意义，只给静态说明
-                    GuideDemoFrame(kind: kind, phase: 0.5, accentColor: accentColor)
-                } else {
-                    storyboard
-                }
-            } else {
-                TimelineView(.animation) { context in
-                    GuideDemoFrame(kind: kind, phase: phase(at: context.date), accentColor: accentColor)
-                }
+        phone
+            .padding(DesignTokens.space12)
+            .frame(maxWidth: .infinity)
+            .frame(height: 462)
+            .background(Color.black.opacity(0.85), in: RoundedRectangle(cornerRadius: DesignTokens.radius16))
+            .overlay {
+                RoundedRectangle(cornerRadius: DesignTokens.radius16)
+                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
             }
-        }
-        .padding(DesignTokens.space12)
-        .frame(maxWidth: .infinity)
-        .frame(height: 220)
-        .background(Color.black.opacity(0.85), in: RoundedRectangle(cornerRadius: DesignTokens.radius16))
-        .overlay(
-            RoundedRectangle(cornerRadius: DesignTokens.radius16)
-                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
-        )
-        // 演示是装饰性辅助：语义由详情文案承担，VoiceOver 不逐帧朗读
-        .accessibilityHidden(true)
+            // 演示是装饰性辅助：语义由详情文案承担，VoiceOver 不逐帧朗读
+            .accessibilityHidden(true)
+            .task { demo.beginIntro(reduceMotion: reduceMotion) }
     }
 
-    /// Reduce Motion：三帧静态分镜 + 方向箭头（同一套几何按固定相位绘制）
-    private var storyboard: some View {
-        HStack(spacing: DesignTokens.space4) {
-            ForEach(Array(Self.storyboardPhases.enumerated()), id: \.offset) { item in
-                GuideDemoFrame(kind: kind, phase: item.element, accentColor: accentColor)
-                if item.offset < Self.storyboardPhases.count - 1 {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: DesignTokens.font12, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.35))
+    // MARK: - 手机外壳
+
+    private var phone: some View {
+        ZStack(alignment: .bottom) {
+            sandbox
+                .frame(width: DemoPhoneMetrics.width, height: DemoPhoneMetrics.height)
+                .background(Color(hex: "08080C"))
+                .clipShape(RoundedRectangle(cornerRadius: DemoPhoneMetrics.corner))
+                .overlay {
+                    RoundedRectangle(cornerRadius: DemoPhoneMetrics.corner)
+                        .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
                 }
+                .shadow(color: .black.opacity(0.55), radius: 24, y: 14)
+
+            if demo.showHint, kind != .none {
+                hint
             }
+        }
+        .frame(width: DemoPhoneMetrics.width, height: DemoPhoneMetrics.height)
+        .contentShape(Rectangle())
+        // 手势挂在稳定的外壳上：自动演示 → 真实沙盒切换时手势不会中断
+        .simultaneousGesture(phoneGesture)
+        .animation(.easeOut(duration: 0.24), value: demo.showHint)
+    }
+
+    @ViewBuilder private var sandbox: some View {
+        if kind == .none {
+            staticNote
+        } else if !demo.hasInteracted, demo.introPhase < 1 {
+            TimelineView(.animation) { context in
+                GuideDemoIntroScene(kind: kind, phase: phase(at: context.date), accentColor: accentColor)
+            }
+        } else {
+            DemoPhoneSandbox(demo: demo, accentColor: accentColor)
         }
     }
 
-    /// 时间 → 循环相位（0..<1）；用取余而非累加，切后台回来不会漂移
-    private func phase(at date: Date) -> Double {
-        let elapsed = date.timeIntervalSince(startedAt)
-        guard elapsed > 0 else { return 0 }
-        return elapsed.truncatingRemainder(dividingBy: Self.loopDuration) / Self.loopDuration
-    }
-}
-
-// MARK: - 单帧几何
-
-private struct GuideDemoFrame: View {
-    let kind: GuideDemoKind
-    let phase: Double
-    let accentColor: Color
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack {
-                switch kind {
-                case .artworkSwipe, .pullClose, .expandControls, .openFullLyrics, .searchLyrics:
-                    DemoPlayerScene(kind: kind, phase: phase, accentColor: accentColor)
-                case .karaokeEnter, .karaokeControls, .karaokeExit:
-                    GuideDemoKaraoke(kind: kind, phase: phase, accentColor: accentColor)
-                case .none:
-                    staticNote
-                }
-            }
-            .frame(width: proxy.size.width, height: proxy.size.height)
-            .clipShape(RoundedRectangle(cornerRadius: DesignTokens.radius16))
-        }
+    /// 「试一下」提示：只在自动演示结束、用户还没操作过时出现
+    private var hint: some View {
+        Text("试一下")
+            .font(.system(size: DemoPhoneMetrics.hintFont, weight: .medium))
+            .foregroundStyle(.white.opacity(0.9))
+            .padding(.horizontal, DesignTokens.space10)
+            .padding(.vertical, DesignTokens.space2)
+            .background(.white.opacity(0.14), in: Capsule())
+            .padding(.bottom, DesignTokens.space2)
+            .allowsHitTesting(false)
+            .transition(.opacity.combined(with: .move(edge: .bottom)))
     }
 
     /// 无手势可演示：静态图标 + 一句说明（不假装有动画）
@@ -109,33 +103,91 @@ private struct GuideDemoFrame: View {
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.8)
         }
-        .padding(.horizontal, DesignTokens.space12)
+        .padding(.horizontal, DesignTokens.space16)
+    }
+
+    // MARK: - 手势
+
+    private var phoneGesture: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { _ in demo.touch() }
+            .onEnded { value in handle(value) }
+    }
+
+    private func handle(_ value: DragGesture.Value) {
+        let dx = value.translation.width
+        let dy = value.translation.height
+        // 位移 < 10pt 视为点按
+        guard dx * dx + dy * dy > 100 else {
+            demo.tap(at: value.startLocation, reduceMotion: reduceMotion)
+            return
+        }
+        if abs(dx) > DemoPhoneMetrics.swipeThreshold, abs(dx) > abs(dy) * 1.15 {
+            demo.swipe(horizontal: dx < 0 ? -1 : 1, from: value.startLocation, reduceMotion: reduceMotion)
+            return
+        }
+        guard abs(dy) > 50, abs(dy) > abs(dx) * 1.15 else { return }
+        if dy < 0 {
+            demo.swipeUp(from: value.startLocation)
+        } else {
+            demo.swipeDown(from: value.startLocation, reduceMotion: reduceMotion)
+        }
+    }
+
+    private func phase(at date: Date) -> Double {
+        let elapsed = date.timeIntervalSince(demo.introStart)
+        return min(1, max(0, elapsed / 3.2))
     }
 }
 
-// MARK: - 相位工具
+// MARK: - 可交互沙盒
 
-/// 相位区间 → 0...1 线性进度（区间外夹紧）
-func ramp(_ phase: Double, _ from: Double, _ to: Double) -> Double {
-    guard to > from else { return 0 }
-    return min(1, max(0, (phase - from) / (to - from)))
-}
+/// 真实状态下的沙盒：播放页 + 三个覆盖层 + 跟唱条，全部读 GuideDemoState
+struct DemoPhoneSandbox: View {
+    let demo: GuideDemoState
+    let accentColor: Color
 
-/// smoothstep：让分镜起落不那么机械
-func ease(_ t: Double) -> Double {
-    t * t * (3 - 2 * t)
-}
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-/// 五阶缓出：起步快、收尾慢（封面滑出 / 全屏歌词推开用）
-func outQuint(_ t: Double) -> Double {
-    let x = min(1, max(0, t))
-    return 1 - pow(1 - x, 5)
-}
+    var body: some View {
+        ZStack {
+            DemoPhoneBackdropPair(song: demo.song, incoming: demo.incomingSong, slide: demo.coverSlide)
 
-/// back 缓出：末段轻微过冲（跟唱控制条升起用）
-func backOut(_ t: Double) -> Double {
-    let x = min(1, max(0, t))
-    let c = 1.70158
-    let y = x - 1
-    return 1 + (c + 1) * y * y * y + c * y * y
+            DemoPlayerCard(
+                song: demo.song,
+                incoming: demo.incomingSong,
+                slide: demo.coverSlide,
+                panel: demo.panelOpen ? 1 : 0,
+                dimmed: demo.panelOpen ? 0.8 : 0
+            )
+            .opacity((demo.mode == .player ? 1 : 0) * (1 - demo.dismiss))
+            .scaleEffect(demo.mode == .player ? 1 : 0.985)
+            .offset(y: CGFloat(demo.dismiss) * DemoPhoneMetrics.height * 0.3)
+
+            if demo.mode == .lyrics || demo.mode == .karaoke {
+                DemoPhoneLyrics(
+                    song: demo.song,
+                    progress: demo.mode == .karaoke ? demo.karaokeProgress : 1
+                )
+                .transition(.opacity)
+            }
+
+            if demo.mode == .search {
+                DemoPhoneSearch(
+                    song: demo.song,
+                    typed: demo.searchTyped,
+                    appear: demo.searchAppear,
+                    accentColor: accentColor
+                )
+                .transition(.opacity)
+            }
+
+            if demo.mode == .karaoke {
+                DemoKaraokeBar(accentColor: accentColor, visible: 1)
+            }
+        }
+        .animation(reduceMotion ? nil : .snappy, value: demo.mode)
+        .animation(reduceMotion ? nil : .snappy, value: demo.panelOpen)
+        .animation(reduceMotion ? nil : .easeIn(duration: 0.28), value: demo.dismiss)
+    }
 }
