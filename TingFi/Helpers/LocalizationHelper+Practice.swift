@@ -64,7 +64,6 @@ extension Localized {
     static var practiceCompleteSubtitle: String { "practice_complete_subtitle".localized }
     static var practiceBadge: String { "practice_badge".localized }
     static var practiceBadgeNote: String { "practice_badge_note".localized }
-    static var practiceGoPlayer: String { "practice_go_player".localized }
     static var practiceAgain: String { "practice_again".localized }
     static var practiceFooter: String { "practice_footer".localized }
 }

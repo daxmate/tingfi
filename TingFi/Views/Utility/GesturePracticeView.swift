@@ -202,7 +202,7 @@ private struct GesturePracticeCompletionView: View {
 
                 VStack(spacing: DesignTokens.space12) {
                     Button(action: onGoPlayer) {
-                        Text(Localized.practiceGoPlayer)
+                        Text(Localized.done)
                             .font(.headline)
                             .foregroundColor(.white)
                             .frame(maxWidth: .infinity)
