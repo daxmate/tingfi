@@ -55,7 +55,7 @@ struct GuideEntryDetailView: View {
                 .foregroundColor(.primary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Spacer(minLength: 0)
+            Spacer(minLength: DesignTokens.space0)
         }
     }
 }

@@ -255,7 +255,7 @@ private struct GuideDemoFrame: View {
         let lineCounts = [5, 6, 4]
         return VStack(spacing: size.height * 0.13) {
             ForEach(0 ..< lineCounts.count, id: \.self) { line in
-                HStack(spacing: 5) {
+                HStack(spacing: DesignTokens.space4) {
                     ForEach(0 ..< lineCounts[line], id: \.self) { index in
                         Capsule()
                             .fill(karaokeFill(line: line, index: index, count: lineCounts[line], progress: progress))
