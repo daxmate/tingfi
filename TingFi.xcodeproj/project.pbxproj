@@ -430,6 +430,7 @@
 		738F93C1C3B24B46A473A082 /* ArtworkSwipeDecisionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5D7F087922244DBA09C9B78 /* ArtworkSwipeDecisionTests.swift */; };
 		F3A6706FDBE84BC4A960381C /* GesturePracticeStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7441D105859A4AF58A29B85F /* GesturePracticeStoreTests.swift */; };
 		C413CEC2F362445F8736C6B5 /* GuideCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5C79E64CCC4BBDB72256AF /* GuideCatalogTests.swift */; };
+		309955D94F8A449A830034D0 /* WebDAVClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09ED0A555F0F43FBB3AF5A1F /* WebDAVClientTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -915,6 +916,7 @@
 		F5D7F087922244DBA09C9B78 /* ArtworkSwipeDecisionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ArtworkSwipeDecisionTests.swift; sourceTree = "<group>"; };
 		7441D105859A4AF58A29B85F /* GesturePracticeStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GesturePracticeStoreTests.swift; sourceTree = "<group>"; };
 		7E5C79E64CCC4BBDB72256AF /* GuideCatalogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GuideCatalogTests.swift; sourceTree = "<group>"; };
+		09ED0A555F0F43FBB3AF5A1F /* WebDAVClientTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WebDAVClientTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1212,6 +1214,9 @@
 				Services/PlayerEngineDeckServices.swift,
 				Services/SFBEngineServices.swift,
 				Services/SFBGaplessPlans.swift,
+				Services/WebDAV/WebDAVClient.swift,
+				Services/WebDAV/WebDAVModels.swift,
+				Services/WebDAV/WebDAVPath.swift,
 				Views/EQShared/EQCurveGraph.swift,
 				Views/EQShared/EQEditorSections.swift,
 				"Services/EQ/EQManager+BandStore.swift",
@@ -2277,6 +2282,7 @@
 				F5D7F087922244DBA09C9B78 /* ArtworkSwipeDecisionTests.swift */,
 				7441D105859A4AF58A29B85F /* GesturePracticeStoreTests.swift */,
 				7E5C79E64CCC4BBDB72256AF /* GuideCatalogTests.swift */,
+				09ED0A555F0F43FBB3AF5A1F /* WebDAVClientTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -3047,6 +3053,7 @@
 				738F93C1C3B24B46A473A082 /* ArtworkSwipeDecisionTests.swift in Sources */,
 				F3A6706FDBE84BC4A960381C /* GesturePracticeStoreTests.swift in Sources */,
 				C413CEC2F362445F8736C6B5 /* GuideCatalogTests.swift in Sources */,
+				309955D94F8A449A830034D0 /* WebDAVClientTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
