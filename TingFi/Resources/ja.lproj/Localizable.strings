@@ -430,7 +430,7 @@
 "feature_guide_pull_to_close_title" = "下に引いてプレイヤーを閉じる";
 "feature_guide_pull_to_close_detail" = "アートワークを下にドラッグしてプレイヤーを閉じます";
 "feature_guide_expand_controls_title" = "コントロールを広げる";
-"feature_guide_expand_controls_detail" = "コントロール領域を上にスワイプすると、再生順／キュー／スリープタイマー／歌詞／AirPlayのボタンが表示されます。下にスワイプすると折りたたみます。";
+"feature_guide_expand_controls_detail" = "コントロール領域を上にスワイプすると、再生順／キュー／AirPlay／削除のボタンが表示されます。下にスワイプすると折りたたみます。";
 "feature_guide_open_full_lyrics_title" = "全画面の歌詞を開く";
 "feature_guide_open_full_lyrics_detail" = "ミニ歌詞をタップするか、プレイヤー画面のどこでも左にスワイプすると、全画面歌詞が開きます";
 "feature_guide_search_lyrics_title" = "特定の歌詞を検索";

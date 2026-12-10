@@ -430,7 +430,7 @@
 "feature_guide_pull_to_close_title" = "Desliza hacia abajo para cerrar el reproductor";
 "feature_guide_pull_to_close_detail" = "Arrastra hacia abajo en la portada para cerrar el reproductor";
 "feature_guide_expand_controls_title" = "Ampliar más controles";
-"feature_guide_expand_controls_detail" = "Desliza hacia arriba en el área de controles para ver más botones (orden de reproducción / cola / temporizador / letras / AirPlay); desliza hacia abajo para contraer.";
+"feature_guide_expand_controls_detail" = "Desliza hacia arriba en el área de controles para ver orden de reproducción / cola / AirPlay / eliminar; desliza hacia abajo para contraer.";
 "feature_guide_open_full_lyrics_title" = "Abrir letras a pantalla completa";
 "feature_guide_open_full_lyrics_detail" = "Toca la mini letra o desliza a la izquierda en cualquier parte del reproductor para abrir la letra a pantalla completa";
 "feature_guide_search_lyrics_title" = "Buscar letras específicas";

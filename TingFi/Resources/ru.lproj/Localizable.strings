@@ -395,7 +395,7 @@
 "feature_guide_pull_to_close_title" = "Потянуть вниз, чтобы закрыть";
 "feature_guide_pull_to_close_detail" = "Потяните обложку вниз, чтобы закрыть плеер";
 "feature_guide_expand_controls_title" = "Развернуть больше кнопок";
-"feature_guide_expand_controls_detail" = "Смахните вверх по области управления, чтобы открыть больше кнопок (порядок / очередь / таймер / текст / AirPlay), смахните вниз, чтобы свернуть";
+"feature_guide_expand_controls_detail" = "Смахните вверх по области управления, чтобы открыть порядок воспроизведения / очередь / AirPlay / удаление; смахните вниз, чтобы свернуть";
 "feature_guide_open_full_lyrics_title" = "Открыть полный текст";
 "feature_guide_open_full_lyrics_detail" = "Коснитесь мини-текста или смахните влево в любом месте экрана воспроизведения, чтобы открыть текст на весь экран";
 "feature_guide_search_lyrics_title" = "Найти нужный текст";

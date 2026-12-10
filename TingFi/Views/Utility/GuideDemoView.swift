@@ -5,9 +5,14 @@
 // target: ios-only（帮助详情页 iOS 手势演示；Mac 设置页不含帮助目录）
 //
 //  帮助详情页的手势演示卡：满宽卡片里嵌一台 200×434 的竖屏「手机」，演示本身**可以操作**。
-//  进场自动把本条手势演一遍（3.2s，一次性，不是循环），演完停在结果状态并浮出「试一下」；
-//  用户一碰即交权，不再自动播。手势只做方向判定，垂直位移留给帮助页 ScrollView
-//  （仅底部控制区上滑展开面板、覆盖层下滑返回这两种是沙盒自己的）。
+//  进场自动把本条手势演一遍（DemoPhoneMetrics.introDuration = 4.4s，一次性），
+//  时间轴是「起点 → 动作 → 停住看结果 → 退回起点」；演完把沙盒复位到起点并浮出「试一下」，
+//  用户从这里能自己做出同一条手势（旧实现停在结果态，用户拿不到可操作起点）。
+//  用户一碰即交权，不再自动播。
+//
+//  手势取舍：卡片内用 .gesture（不是 simultaneousGesture）——拖拽全部归演示，
+//  卡片外仍可正常滚动帮助页。因此「下滑关闭播放页」在卡片内任意位置都认，
+//  不再要求从顶部抓手起手；代价是卡片区域内不能靠拖动滚页面（200×434 的卡本来也不需要）。
 //  演示与真实播放无耦合：不驱动 PlayerEngine / KaraokeController。
 //
 
@@ -62,7 +67,7 @@ struct GuideDemoView: View {
         .frame(width: DemoPhoneMetrics.width, height: DemoPhoneMetrics.height)
         .contentShape(Rectangle())
         // 手势挂在稳定的外壳上：自动演示 → 真实沙盒切换时手势不会中断
-        .simultaneousGesture(phoneGesture)
+        .gesture(phoneGesture)
         .animation(.easeOut(duration: 0.24), value: demo.showHint)
     }
 
@@ -126,7 +131,8 @@ struct GuideDemoView: View {
             demo.swipe(horizontal: dx < 0 ? -1 : 1, from: value.startLocation, reduceMotion: reduceMotion)
             return
         }
-        guard abs(dy) > 50, abs(dy) > abs(dx) * 1.15 else { return }
+        // 垂直阈值与下拉判定共用 swipeThreshold（36pt），上下滑对称
+        guard abs(dy) > DemoPhoneMetrics.swipeThreshold, abs(dy) > abs(dx) * 1.15 else { return }
         if dy < 0 {
             demo.swipeUp(from: value.startLocation)
         } else {
@@ -136,13 +142,13 @@ struct GuideDemoView: View {
 
     private func phase(at date: Date) -> Double {
         let elapsed = date.timeIntervalSince(demo.introStart)
-        return min(1, max(0, elapsed / 3.2))
+        return min(1, max(0, elapsed / DemoPhoneMetrics.introDuration))
     }
 }
 
 // MARK: - 可交互沙盒
 
-/// 真实状态下的沙盒：播放页 + 三个覆盖层 + 跟唱条，全部读 GuideDemoState
+/// 真实状态下的沙盒：播放页 + 三个覆盖层（歌词 / 搜索 / 跟唱），全部读 GuideDemoState
 struct DemoPhoneSandbox: View {
     let demo: GuideDemoState
     let accentColor: Color
@@ -153,23 +159,24 @@ struct DemoPhoneSandbox: View {
         ZStack {
             DemoPhoneBackdropPair(song: demo.song, incoming: demo.incomingSong, slide: demo.coverSlide)
 
-            DemoPlayerCard(
-                song: demo.song,
-                incoming: demo.incomingSong,
-                slide: demo.coverSlide,
-                panel: demo.panelOpen ? 1 : 0,
-                dimmed: demo.panelOpen ? 0.8 : 0
-            )
-            .opacity((demo.mode == .player ? 1 : 0) * (1 - demo.dismiss))
-            .scaleEffect(demo.mode == .player ? 1 : 0.985)
-            .offset(y: CGFloat(demo.dismiss) * DemoPhoneMetrics.height * 0.3)
-
-            if demo.mode == .lyrics || demo.mode == .karaoke {
-                DemoPhoneLyrics(
+            if demo.mode == .player {
+                DemoPlayerCard(
                     song: demo.song,
-                    progress: demo.mode == .karaoke ? demo.karaokeProgress : 1
+                    incoming: demo.incomingSong,
+                    slide: demo.coverSlide,
+                    panel: demo.panelOpen ? 1 : 0,
+                    orderMode: demo.orderMode,
+                    panelPressed: demo.panelPressed,
+                    accentColor: accentColor
                 )
-                .transition(.opacity)
+                .opacity(1 - demo.dismiss)
+                .scaleEffect(1 - 0.015 * CGFloat(demo.dismiss))
+                .offset(y: CGFloat(demo.dismiss) * DemoPhoneMetrics.height * 0.3)
+            }
+
+            if demo.mode == .lyrics {
+                DemoPhoneLyrics(song: demo.song, progress: 1)
+                    .transition(.opacity)
             }
 
             if demo.mode == .search {
@@ -183,11 +190,16 @@ struct DemoPhoneSandbox: View {
             }
 
             if demo.mode == .karaoke {
-                DemoKaraokeBar(accentColor: accentColor, visible: 1)
+                DemoKaraokeLayer(
+                    snapshot: demo.karaokeSnapshot,
+                    accentColor: accentColor,
+                    lyrics: demo.song.lyricLines
+                )
+                .transition(.opacity)
             }
         }
         .animation(reduceMotion ? nil : .snappy, value: demo.mode)
-        .animation(reduceMotion ? nil : .snappy, value: demo.panelOpen)
+        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.85), value: demo.panelOpen)
         .animation(reduceMotion ? nil : .easeIn(duration: 0.28), value: demo.dismiss)
     }
 }

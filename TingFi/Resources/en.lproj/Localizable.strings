@@ -430,7 +430,7 @@
 "feature_guide_pull_to_close_title" = "Pull down to close the player";
 "feature_guide_pull_to_close_detail" = "Drag down on the artwork to dismiss the player";
 "feature_guide_expand_controls_title" = "Expand more controls";
-"feature_guide_expand_controls_detail" = "Swipe up on the controls area to reveal more buttons (play order / queue / sleep timer / lyrics / AirPlay), swipe down to collapse";
+"feature_guide_expand_controls_detail" = "Swipe up on the bottom controls to reveal play order / queue / AirPlay / delete; swipe down to collapse";
 "feature_guide_open_full_lyrics_title" = "Open full-screen lyrics";
 "feature_guide_open_full_lyrics_detail" = "Tap the mini lyrics, or swipe left anywhere on the player, to open full-screen lyrics";
 "feature_guide_search_lyrics_title" = "Search for specific lyrics";

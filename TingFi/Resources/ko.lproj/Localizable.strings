@@ -430,7 +430,7 @@
 "feature_guide_pull_to_close_title" = "아래로 당겨 플레이어 닫기";
 "feature_guide_pull_to_close_detail" = "아트워크를 아래로 끌어 플레이어를 닫습니다";
 "feature_guide_expand_controls_title" = "컨트롤 더 보기";
-"feature_guide_expand_controls_detail" = "컨트롤 영역을 위로 밀면 더 많은 버튼(재생 순서 / 대기열 / 수면 타이머 / 가사 / AirPlay)이 나타나고, 아래로 밀면 접힙니다.";
+"feature_guide_expand_controls_detail" = "컨트롤 영역을 위로 밀면 재생 순서 / 대기열 / AirPlay / 삭제 버튼이 나타나고, 아래로 밀면 접힙니다.";
 "feature_guide_open_full_lyrics_title" = "전체 화면 가사 열기";
 "feature_guide_open_full_lyrics_detail" = "미니 가사를 누르거나 재생 화면 아무 곳이나 왼쪽으로 밀면 전체 화면 가사가 열립니다";
 "feature_guide_search_lyrics_title" = "특정 가사 검색";

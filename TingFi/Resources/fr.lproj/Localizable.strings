@@ -395,7 +395,7 @@
 "feature_guide_pull_to_close_title" = "Tirer vers le bas pour fermer";
 "feature_guide_pull_to_close_detail" = "Faites glisser la pochette vers le bas pour refermer le lecteur";
 "feature_guide_expand_controls_title" = "Afficher plus de commandes";
-"feature_guide_expand_controls_detail" = "Balayez vers le haut sur la zone de commandes pour afficher plus de boutons (ordre de lecture / file / minuterie / paroles / AirPlay), balayez vers le bas pour masquer";
+"feature_guide_expand_controls_detail" = "Balayez vers le haut sur la zone de commandes pour afficher l'ordre de lecture / la file / AirPlay / la suppression ; balayez vers le bas pour masquer";
 "feature_guide_open_full_lyrics_title" = "Ouvrir les paroles plein écran";
 "feature_guide_open_full_lyrics_detail" = "Touchez les mini-paroles ou balayez vers la gauche n'importe où sur l'écran de lecture pour ouvrir les paroles en plein écran";
 "feature_guide_search_lyrics_title" = "Rechercher des paroles spécifiques";

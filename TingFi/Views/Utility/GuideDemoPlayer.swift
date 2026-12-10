@@ -6,8 +6,10 @@
 //
 //  200×434 手机沙盒里的「真实播放页」：真封面（GuideDemoArtwork 原生绘制）+ 真毛玻璃底
 //  + 真字号层级，全部按手机尺寸重新排版。播放页 / 全屏歌词 / 歌词搜索三个页面都在这里，
-//  跟唱控制条在 GuideDemoKaraoke，自动引导的分镜在 GuideDemoScenes。
-//  状态由 GuideDemoState 持有；本文件的视图只接渲染参数（封面滑动、面板展开、逐字进度）。
+//  跟唱层在 GuideDemoKaraoke，展开面板的四键在 GuideDemoPlayerPanel，自动分镜在 GuideDemoScenes。
+//  底部控制区（进度条 → 时间 → 三键 → 展开面板）是**底部锚定的 VStack**：
+//  自下而上按真实间距排，时间行与三键行永不重叠；内部不写按高度硬算的 y 坐标。
+//  状态由 GuideDemoState 持有；本文件的视图只接渲染参数（封面滑动、面板展开、顺序四态）。
 //
 
 import SwiftUI
@@ -54,21 +56,25 @@ struct DemoPhoneBackdropPair: View {
 
 // MARK: - 播放页卡片
 
-/// 播放页卡片：抓手 + 封面 / 标题 / 艺人 / 三行小歌词 + 进度 + 控制 + 更多控制面板。
+/// 播放页卡片：抓手 + 封面 / 标题 / 艺人 / 三行小歌词 + 底部控制区（进度 / 时间 / 三键 / 面板）。
 /// incoming / slide 用于切歌（当前曲目滑出、下一首从反侧滑入），其余参数供引导分镜复用。
 struct DemoPlayerCard: View {
     let song: DemoSong
     var incoming: DemoSong?
     var slide: Double = 0
     var highlight: Double = 0
+    /// 0…1 更多控制面板展开进度（驱动面板高度、上推与淡入）
     var panel: Double = 0
-    var dimmed: Double = 0
+    var orderMode: PlaybackOrderMode = .sequential
+    /// 分镜里顺序键的点按环（0…1）
+    var orderTap: Double = 0
+    var panelPressed: Int?
+    var accentColor: Color = .white
 
     var body: some View {
         GeometryReader { proxy in
-            let size = proxy.size
-            let w = size.width
-            let h = size.height
+            let w = proxy.size.width
+            let h = proxy.size.height
             let cardWidth = w - DemoPhoneMetrics.cardInset * 2
             let cardHeight = h - DemoPhoneMetrics.cardTop - DemoPhoneMetrics.cardInset
             ZStack {
@@ -100,11 +106,7 @@ struct DemoPlayerCard: View {
                         .opacity(slide)
                 }
 
-                progressRow(song: song, width: w, height: h)
-                    .opacity(1 - 0.8 * dimmed)
-                controlsRow(width: w, height: h)
-                    .opacity(1 - 0.8 * dimmed)
-                panelView(width: w, height: h)
+                bottomControls(width: w, height: h, cardWidth: cardWidth)
             }
             .frame(width: w, height: h)
         }
@@ -166,108 +168,88 @@ struct DemoPlayerCard: View {
         .frame(width: width * 0.86)
     }
 
-    // MARK: 进度 / 控制
+    // MARK: 底部控制区（底部锚定 VStack）
 
-    private func progressRow(song: DemoSong, width: CGFloat, height: CGFloat) -> some View {
-        VStack(spacing: DesignTokens.space4) {
-            ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.16))
-                Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [.white.opacity(0.92), .white.opacity(0.55)],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
+    /// 自下而上：底部内边距 s(16) → 三键行 s(72) → 间距 s(9) → 时间行 → 间距 s(6)
+    /// → 进度条 s(4)；面板打开时三键行下方再长出一行 s(72) 图标（间距 s(18)）。
+    /// 这个顺序就是真实 CollapsiblePlayerControls 的 VStack 顺序。
+    private func bottomControls(width: CGFloat, height: CGFloat, cardWidth: CGFloat) -> some View {
+        let layout = DemoPhoneMetrics.playerControls(width: width, height: height, panel: panel)
+        return VStack(spacing: DesignTokens.space0) {
+            Spacer(minLength: DesignTokens.space0)
+
+            progressBar(width: layout.progress.width, height: layout.progress.height)
+                .frame(width: layout.progress.width, height: layout.progress.height)
+                .padding(.bottom, DemoPhoneMetrics.s(6))
+
+            timeRow(song: song)
+                .frame(width: layout.timeRow.width, height: layout.timeRow.height)
+                .padding(.bottom, DemoPhoneMetrics.s(9))
+
+            controlsRow(height: DemoPhoneMetrics.s(72))
+
+            if panel > 0 {
+                DemoPlayerToolRow(
+                    width: cardWidth,
+                    orderMode: orderMode,
+                    pressed: panelPressed,
+                    orderTap: orderTap,
+                    accentColor: accentColor
+                )
+                .frame(height: DemoPhoneMetrics.s(72) * CGFloat(panel))
+                .padding(.top, DemoPhoneMetrics.s(18) * CGFloat(panel))
+                .opacity(panel)
+                .clipped()
+            }
+        }
+        .padding(.bottom, DemoPhoneMetrics.s(16))
+        .frame(width: width, height: height, alignment: .bottom)
+    }
+
+    private func progressBar(width: CGFloat, height: CGFloat) -> some View {
+        ZStack(alignment: .leading) {
+            Capsule().fill(.white.opacity(0.16))
+            Capsule()
+                .fill(
+                    LinearGradient(
+                        colors: [.white.opacity(0.92), .white.opacity(0.55)],
+                        startPoint: .leading,
+                        endPoint: .trailing
                     )
-                    .frame(width: width * 0.38)
-            }
-            .frame(height: 3)
-            HStack {
-                Text("1:24")
-                Spacer(minLength: DesignTokens.space0)
-                Text(song.duration)
-            }
-            .font(.system(size: DemoPhoneMetrics.smallFont))
-            .foregroundStyle(.white.opacity(0.34))
-            .monospacedDigit()
+                )
+                .frame(width: width * 0.38)
         }
-        .frame(width: width - DesignTokens.space40)
-        .position(x: width / 2, y: height - DesignTokens.space64)
+        .frame(width: width, height: height)
     }
 
-    private func controlsRow(width: CGFloat, height: CGFloat) -> some View {
-        HStack(spacing: DesignTokens.space24) {
-            controlButton(icon: "backward.fill", big: false)
-            controlButton(icon: "play.fill", big: true)
-            controlButton(icon: "forward.fill", big: false)
+    private func timeRow(song: DemoSong) -> some View {
+        HStack(spacing: DesignTokens.space0) {
+            Text("1:24")
+            Spacer(minLength: DesignTokens.space0)
+            Text(song.duration)
         }
-        .position(x: width / 2, y: height - 43)
+        .font(.system(size: DemoPhoneMetrics.smallFont))
+        .foregroundStyle(.white.opacity(0.34))
+        .monospacedDigit()
     }
 
-    private func controlButton(icon: String, big: Bool) -> some View {
-        Circle()
-            .fill(.white.opacity(big ? 0.14 : 0.08))
-            .overlay {
-                Image(systemName: icon)
-                    .font(.system(size: big ? DesignTokens.font20 : DesignTokens.font17, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.9))
-            }
-            .frame(width: big ? 42 : 34, height: big ? 42 : 34)
-            .overlay {
-                Circle().strokeBorder(.white.opacity(0.09), lineWidth: 1)
-            }
+    /// 三键行：与真实一致——无圆底、图标按 56 / 72 / 56 命中格排布，左右 s(8) + Spacer 均分
+    private func controlsRow(height: CGFloat) -> some View {
+        HStack(spacing: DemoPhoneMetrics.s(32)) {
+            controlIcon("backward.fill", size: DemoPhoneMetrics.s(28), frame: DemoPhoneMetrics.s(56))
+            controlIcon("play.fill", size: DemoPhoneMetrics.s(34), frame: DemoPhoneMetrics.s(72))
+            controlIcon("forward.fill", size: DemoPhoneMetrics.s(28), frame: DemoPhoneMetrics.s(56))
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
     }
 
-    // MARK: 更多控制面板
-
-    private func panelView(width: CGFloat, height: CGFloat) -> some View {
-        VStack(spacing: DesignTokens.space6) {
-            HStack(spacing: DesignTokens.space24) {
-                panelItem(icon: "list.bullet", title: "播放列表")
-                panelItem(icon: "text.alignleft", title: "歌词")
-                panelItem(icon: "waveform", title: "音质")
-            }
-            HStack(spacing: DesignTokens.space6) {
-                ForEach(0 ..< 3, id: \.self) { _ in
-                    Circle()
-                        .fill(.white.opacity(0.3))
-                        .frame(width: 4, height: 4)
-                }
-            }
-        }
-        .padding(.top, DesignTokens.space10)
-        .frame(width: width - DesignTokens.space24, height: 86, alignment: .top)
-        .background(
-            Color(hex: "16161C").opacity(0.94),
-            in: RoundedRectangle(cornerRadius: DesignTokens.radius12)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: DesignTokens.radius12)
-                .strokeBorder(.white.opacity(0.12), lineWidth: 1)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: DesignTokens.radius12))
-        .scaleEffect(x: 1, y: CGFloat(0.72 + 0.28 * panel), anchor: .bottom)
-        .offset(y: CGFloat(1 - panel) * DesignTokens.space12)
-        .opacity(panel)
-        .position(x: width / 2, y: height - DemoPhoneMetrics.panelBottomInset - 43)
-        .allowsHitTesting(false)
+    private func controlIcon(_ icon: String, size: CGFloat, frame: CGFloat) -> some View {
+        Image(systemName: icon)
+            .font(.system(size: size, weight: .medium))
+            .foregroundStyle(.white.opacity(0.9))
+            .frame(width: frame, height: frame)
     }
-
-    private func panelItem(icon: String, title: String) -> some View {
-        VStack(spacing: DesignTokens.space6) {
-            Image(systemName: icon)
-                .font(.system(size: DesignTokens.font16, weight: .regular))
-            Text(title)
-                .font(.system(size: DesignTokens.font9))
-        }
-        .foregroundStyle(.white.opacity(0.72))
-    }
-}
-
-extension DemoPhoneMetrics {
-    /// 面板底边与手机底边的间距（给控制条留位）
-    static let panelBottomInset: CGFloat = 72
 }
 
 // MARK: - 封面外框

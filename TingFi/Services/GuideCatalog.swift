@@ -27,6 +27,8 @@ enum GuideDemoKind: CaseIterable, Hashable {
     case karaokeControls
     /// 跟唱·退出：再次双击 → 逐字高亮停住、控制条收起
     case karaokeExit
+    /// 播放顺序四态：顺序 → 随机 → 循环列表 → 单曲循环（点击顺序键循环）
+    case orderModes
     case none
 }
 
@@ -101,7 +103,7 @@ enum GuideCatalog {
         GuideCatalogSection(
             id: .controls,
             entries: [
-                entry("order_modes", "repeat", .none),
+                entry("order_modes", "repeat", .orderModes),
             ]
         ),
         GuideCatalogSection(

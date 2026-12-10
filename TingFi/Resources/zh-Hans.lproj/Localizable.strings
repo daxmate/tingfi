@@ -482,7 +482,7 @@
 "feature_guide_pull_to_close_title" = "下拉关闭播放页";
 "feature_guide_pull_to_close_detail" = "在封面上向下拖动，即可收起播放页";
 "feature_guide_expand_controls_title" = "展开更多控制按钮";
-"feature_guide_expand_controls_detail" = "在底部控制区向上滑动展开更多按钮（播放顺序 / 队列 / 定时 / 歌词 / 隔空播放），向下滑动收起";
+"feature_guide_expand_controls_detail" = "在底部控制区向上滑动，展开播放顺序 / 队列 / 隔空播放 / 删除；向下滑动收起";
 "feature_guide_open_full_lyrics_title" = "进入全屏歌词";
 "feature_guide_open_full_lyrics_detail" = "单击小歌词窗，或在播放页任意处向左滑动，进入全屏歌词";
 "feature_guide_search_lyrics_title" = "搜索指定歌词";

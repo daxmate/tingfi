@@ -694,7 +694,7 @@
 
 "feature_guide_expand_controls_title" = "展開更多控制按鈕";
 
-"feature_guide_expand_controls_detail" = "在底部控制區向上滑動展開更多按鈕（播放順序 / 佇列 / 定時 / 歌詞 / 隔空播放），向下滑動收起";
+"feature_guide_expand_controls_detail" = "佇底部控制區向上滑動，展開播放順序 / 佇列 / 隔空播放 / 刪除；向下滑動收合";
 
 "feature_guide_open_full_lyrics_title" = "進入全屏歌詞";
 
