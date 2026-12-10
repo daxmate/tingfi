@@ -479,7 +479,7 @@ struct GuideDemoSyncResultPage: View {
             )
             .demoPlace(x: GuideDemoUI.pagePad, y: 356, width: GuideDemoUI.contentWidth, height: GuideDemoUI.rowHeight)
 
-            Text("sync_run_data_entity_breakdown".localized)
+            Text(SyncEntityOutcomeDisclosure.breakdownTitleKey.localized)
                 .font(.system(size: GuideDemoUI.hint))
                 .foregroundStyle(step >= 4 ? accentColor : palette.secondary)
                 .demoPlace(x: GuideDemoUI.pagePad + GuideDemoUI.cardPad, y: 388, width: GuideDemoUI.contentWidth, height: 10)

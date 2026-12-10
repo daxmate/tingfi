@@ -109,6 +109,8 @@ struct GuideCatalogTests {
         }
 
         #expect(GuideCatalog.allEntries.contains { $0.demo != .none }, "没有任何可演示条目")
-        #expect(GuideCatalog.allEntries.contains { $0.demo == .none }, "缺少 .none 静态条目")
+        // 2026-12-10：全部条目都接上了演示（含设置/库/同步六段），不再要求存在 .none 静态条目；
+        // .none 的静态说明分支仍保留在 GuideDemoView，供以后新增条目兜底。
+        #expect(GuideCatalog.allEntries.allSatisfy { $0.demo != .none }, "有条目没有接上演示")
     }
 }
