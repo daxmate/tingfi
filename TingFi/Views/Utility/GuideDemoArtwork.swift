@@ -4,19 +4,16 @@
 //
 // target: ios-only（帮助详情页手势演示的封面与毛玻璃底；Mac 设置页不含帮助目录）
 //
-//  演示用**虚构曲目**与封面：四首歌只在帮助演示里出现，不进曲库、不进本地化目录，
-//  也不新增任何图片资源（asset catalog / PDF 都不加）。
-//  封面全部用 SwiftUI 原生渐变 / 路径按 512pt 设计坐标绘制（参照用户拍板的
-//  HTML 原型），GeometryReader 按比例换算 ⇒ 任意尺寸都锐利。
-//  版式照原型：右下角英文标题 + 艺人名（白色 65%）。
+//  演示用**虚构曲目**与封面：只出现在帮助演示里，不进曲库、不进本地化目录，也不新增图片资源。
+//  封面用 SwiftUI 原生渐变 / 路径按 512pt 设计坐标绘制（参照拍板的 HTML 原型），
+//  GeometryReader 按比例换算 ⇒ 任意尺寸都锐利；右下角压英文标题 + 艺人名（白 65%）。
 //
 
 import SwiftUI
 
 // MARK: - 演示曲目（虚构内容，不进本地化目录）
 
-/// 帮助演示用曲目。四首、歌词、艺人名**都是虚构内容**，只服务于演示卡，
-/// 不参与曲库 / 搜索 / 歌词解析；文案不写进 Localizable。
+/// 帮助演示用曲目。四首、歌词、艺人名**都是虚构内容**，只服务于演示卡，不进 Localizable。
 struct DemoSong: Identifiable {
     let id: String
     let title: String
@@ -30,7 +27,7 @@ struct DemoSong: Identifiable {
     let palette: DemoPalette
 }
 
-/// 封面配色（每个风格一套；绘制函数只读这里，不再散落色值）
+/// 封面配色（每个风格一套，绘制函数只读这里）
 struct DemoPalette {
     /// 天空 / 底色的自上而下渐层
     let sky: [Color]
@@ -53,6 +50,16 @@ enum DemoCoverStyle {
 }
 
 extension DemoSong {
+    /// 每条演示挑一首封面（只有 `.artworkSwipe` 会在循环里走遍四首）
+    static func forKind(_ kind: GuideDemoKind) -> DemoSong {
+        switch kind {
+        case .pullClose: all[3]
+        case .expandControls, .searchLyrics: all[1]
+        case .openFullLyrics: all[2]
+        default: all[0]
+        }
+    }
+
     /// 演示曲库（顺序即滑动演示的循环顺序）
     static let all: [DemoSong] = [
         DemoSong(

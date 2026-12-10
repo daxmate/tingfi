@@ -292,7 +292,8 @@ struct DemoPlayerScene: View {
     let phase: Double
     let accentColor: Color
 
-    private var song: DemoSong { DemoSong.all[0] }
+    /// 每条演示各用一首封面（四首都露一面；换歌只发生在 artworkSwipe）
+    private var song: DemoSong { DemoSong.forKind(kind) }
 
     var body: some View {
         GeometryReader { proxy in
@@ -345,14 +346,15 @@ struct DemoPlayerScene: View {
                 .frame(width: size.width, height: size.height)
             }
 
-            Image(systemName: "chevron.left")
-                .font(.system(size: DesignTokens.font22, weight: .light))
-                .foregroundStyle(.white.opacity(0.15 + 0.65 * slide))
-                .position(x: DesignTokens.space12, y: size.height / 2)
-            Image(systemName: "chevron.right")
-                .font(.system(size: DesignTokens.font22, weight: .light))
-                .foregroundStyle(.white.opacity(0.15))
-                .position(x: size.width - DesignTokens.space12, y: size.height / 2)
+            HStack {
+                Image(systemName: "chevron.left")
+                    .foregroundStyle(.white.opacity(0.15 + 0.65 * slide))
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(.white.opacity(0.15))
+            }
+            .font(.system(size: DesignTokens.font18, weight: .light))
+            .padding(.horizontal, DesignTokens.space8)
         }
     }
 

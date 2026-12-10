@@ -19,7 +19,7 @@ struct GuideDemoKaraoke: View {
     let phase: Double
     let accentColor: Color
 
-    private var song: DemoSong { DemoSong.all[0] }
+    private var song: DemoSong { DemoSong.forKind(kind) }
 
     /// 三行歌词的纵向位置（相对卡片高度）
     private static let lineYs: [CGFloat] = [0.34, 0.50, 0.66]
