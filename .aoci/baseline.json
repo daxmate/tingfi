@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-10T05:09:43Z",
+  "updated_at": "2026-12-10T06:08:30Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -10962,17 +10962,29 @@
       "size": 4531,
       "normalized_sha256": "d4fc2a5ff3a42b313b9f6d6f8c1e7d9445376bd620dc2f39b8c502b349fa449f"
     },
+    "TingFi/Views/Utility/GuideDemoArtwork.swift": {
+      "role": "index",
+      "sha256": "163d85b7a919adb8c8a06080a943be73a60b4d71c514471030280a4bc7600a60",
+      "size": 22925,
+      "normalized_sha256": "163d85b7a919adb8c8a06080a943be73a60b4d71c514471030280a4bc7600a60"
+    },
     "TingFi/Views/Utility/GuideDemoKaraoke.swift": {
       "role": "index",
-      "sha256": "20e923420f265fd19dc96b37a1651c7152bf5445a3dc7be587256fa0fb156ecb",
-      "size": 13956,
-      "normalized_sha256": "20e923420f265fd19dc96b37a1651c7152bf5445a3dc7be587256fa0fb156ecb"
+      "sha256": "17a9114acf52983ca05a90e1d392c077c05dfb44ca0494517f41affe98086f14",
+      "size": 11631,
+      "normalized_sha256": "17a9114acf52983ca05a90e1d392c077c05dfb44ca0494517f41affe98086f14"
+    },
+    "TingFi/Views/Utility/GuideDemoPlayer.swift": {
+      "role": "index",
+      "sha256": "d59c0fefd507bdb3ab1675bb131ae4f5e29d759d268fb8944a6803d970cc28db",
+      "size": 23118,
+      "normalized_sha256": "d59c0fefd507bdb3ab1675bb131ae4f5e29d759d268fb8944a6803d970cc28db"
     },
     "TingFi/Views/Utility/GuideDemoView.swift": {
       "role": "index",
-      "sha256": "387201b735b5d82bd2ec5f81eb9e843ab6f3a116de930b7d71b843c94dec3eab",
-      "size": 21207,
-      "normalized_sha256": "387201b735b5d82bd2ec5f81eb9e843ab6f3a116de930b7d71b843c94dec3eab"
+      "sha256": "9ea4414ac082926e2410b5cecfb90396b9f1ca8115fd045f0433274df0d3b54c",
+      "size": 5508,
+      "normalized_sha256": "9ea4414ac082926e2410b5cecfb90396b9f1ca8115fd045f0433274df0d3b54c"
     },
     "TingFi/Views/Utility/GuideEntryDetailView.swift": {
       "role": "index",
@@ -13412,9 +13424,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "62037b5ea39a7f80d3e449bf8602561b697a418bb121c0f09894aa82745bd273",
-      "size": 683580,
-      "normalized_sha256": "62037b5ea39a7f80d3e449bf8602561b697a418bb121c0f09894aa82745bd273"
+      "sha256": "5fc6bf0ee0f99770668efeca2e03a641e8d8f986e2a8bbc9b3831242da80671f",
+      "size": 684906,
+      "normalized_sha256": "5fc6bf0ee0f99770668efeca2e03a641e8d8f986e2a8bbc9b3831242da80671f"
     },
     "aoci.meta.txt": {
       "role": "index",
