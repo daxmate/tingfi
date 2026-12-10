@@ -208,6 +208,7 @@ PTS=120.000 后 completed —— **必须自己按已下载字节范围 gate see
 4. `nativeFile` 路由在成长文件上的可用性**未证实**（`AVAudioFile` 对增长中的本地文件
    是否能在 EOF 后重新读到新数据，需二期实测；若不行，native 路由就等整段下载完成再播，
    解码路由用成长文件提前出声）。
+   → **2026-12-10 已补验，见 §7**：1MB 可开播；追加数据可见性分格式；EOF 后必须重开；m4a 除外。
 
 ### 4.2 缓存策略（一期建议参数）
 
@@ -270,7 +271,315 @@ PTS=120.000 后 completed —— **必须自己按已下载字节范围 gate see
 
 ---
 
-## 7. 复现与产物
+## 7. 补验：AVAudioFile 成长文件（2026-12-10）
+
+> 本节回答 §4.1 第 4 条「`nativeFile` 路由在成长文件上的可用性未证实」——**该条以本节为准**。
+> 一句话结论：**mp3 / flac / aac / wav 在 1MB 前缀即可开播**（m4a 除外）；追加数据在「句柄尚未读到 EOF」时**无需重开即可读到**；
+> 但**一旦读到 EOF，该句柄会粘在旧边界（seek 也救不回），必须重开**。重开 0–10ms，
+> 且重开 + seek 后的 PCM 与整文件**逐样本一致**（mp3 / flac 实测）。
+
+### 7.1 方法与素材
+
+新写探针 `/tmp/webdav-spike/audiofile-grow.swift`（**不进仓库**），macOS 27 / Swift 6 直编，输出 KEY=value：
+
+| 模式 | 作用 |
+| --- | --- |
+| `full <file>` | 打开完整文件，打印 `length` / `processingFormat` / 读到 EOF 的帧数（基线） |
+| `sequence <src> <dir>` | 复制前 1MB → 打开 → 读到 EOF → 追加 2MB（**不重开**）→ 再读 → 重开 → 再读 |
+| `midappend <src> <dir>` | 1MB 打开 → 先读 3 个 chunk（未到 EOF）→ 追加 2MB → 继续读到 EOF |
+| `stream <src> <dir> [秒]` | 每轮读 N 秒、追加 2MB，模拟「下载始终领先播放」的稳态 |
+| `seek <file> <frame>` / `seekrecover` | seek 到物理数据之外 / 失败后 seek 0 能否恢复 |
+| `pcmhash <file> <frame> <n>` | seek 后读 n 帧，对 float PCM 做 FNV-1a，比对重开边界是否逐样本一致 |
+
+素材同 §1：`long-30mb.mp3`（780s、320kbps CBR、带 LAME `Info` 头，等价 Xing）、`long-30mb.flac`（300s、24-bit）。
+补测素材（ffmpeg 现场生成）：`long.aac`（ADTS 256k）、`long-noxing.mp3`（320kbps、`-write_xing 0`）、
+`long-m4a-faststart.m4a` / `long-m4a-default.m4a`（AAC 256k）、`sample60.wav`（60s PCM 16/44.1）。
+
+```bash
+swiftc -O -o /tmp/webdav-spike/audiofile-grow /tmp/webdav-spike/audiofile-grow.swift
+
+# 1MB 前缀 → 读到 EOF → 追加 2MB（不重开）→ 再读 → 重开 → 再读
+/tmp/webdav-spike/audiofile-grow sequence /tmp/webdav-spike/media/long-30mb.mp3 /tmp/webdav-spike/grow-mp3
+/tmp/webdav-spike/audiofile-grow sequence /tmp/webdav-spike/media/long-30mb.flac /tmp/webdav-spike/grow-flac
+# 未到 EOF 时追加（模拟边下边播）
+/tmp/webdav-spike/audiofile-grow midappend /tmp/webdav-spike/media/long-30mb.mp3 /tmp/webdav-spike/mid-mp3
+# 稳态：每轮读 20s、追加 2MB
+/tmp/webdav-spike/audiofile-grow stream /tmp/webdav-spike/media/long-30mb.mp3 /tmp/webdav-spike/stream-mp3 20
+# seek 到未下载区 / 重开边界 PCM 比对
+/tmp/webdav-spike/audiofile-grow seek /tmp/webdav-spike/grow-mp3/prefix1mb.mp3 2000000
+/tmp/webdav-spike/audiofile-grow pcmhash /tmp/webdav-spike/media/long-30mb.mp3 1153728 16384
+/tmp/webdav-spike/audiofile-grow pcmhash /tmp/webdav-spike/grow-mp3/growing.mp3 1153728 16384
+```
+
+### 7.2 mp3：1MB 打开 → 读到 EOF → 追加 2MB（不重开）→ 重开
+
+```text
+MODE=sequence
+SOURCE_BYTES=31202809
+PHASE=open_1mb
+COPIED_BYTES=1048576 FILE_BYTES=1048576
+OPEN_OK=1
+OPEN1_OPEN_S=0.005
+OPEN1_LENGTH_FRAMES=34398000
+OPEN1_LENGTH_S=780.000
+OPEN1_FORMAT=sr=44100.000 ch=2 common=1 interleaved=false
+READ1_FRAMES=1153728
+READ1_SECONDS=26.162
+READ1_CHUNKS=71
+READ1_LAST_FRAME_LENGTH=6848
+READ1_ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file"
+READ1_FRAME_POSITION=1153728
+READ1_FRAMES_VS_LENGTH_DELTA=-33244272
+EOF_RETRY_FRAMES=0 EOF_RETRY_ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file" FIRST_PASS_ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file"
+PHASE=append_2mb
+APPENDED_BYTES=2097152 FILE_BYTES=3145728
+LENGTH_AFTER_APPEND_NO_REOPEN=34398000
+POSITION_AFTER_APPEND_NO_REOPEN=1153728
+READ2_NO_REOPEN_FRAMES=0
+READ2_NO_REOPEN_SECONDS=0.000
+READ2_NO_REOPEN_CHUNKS=0
+READ2_NO_REOPEN_LAST_FRAME_LENGTH=0
+READ2_NO_REOPEN_ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file"
+READ2_NO_REOPEN_FRAME_POSITION=1153728
+SEEK_BACK_TO_OLD_EOF=1153728 POSITION_NOW=1153728
+READ3_NO_REOPEN_AFTER_SEEK_FRAMES=0
+READ3_NO_REOPEN_AFTER_SEEK_SECONDS=0.000
+READ3_NO_REOPEN_AFTER_SEEK_CHUNKS=0
+READ3_NO_REOPEN_AFTER_SEEK_LAST_FRAME_LENGTH=0
+READ3_NO_REOPEN_AFTER_SEEK_ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file"
+READ3_NO_REOPEN_AFTER_SEEK_FRAME_POSITION=1153728
+READ3_FRAMES_VS_LENGTH_DELTA=-34398000
+PHASE=reopen_after_append
+REOPEN_OK=1
+OPEN2_OPEN_S=0.000
+OPEN2_LENGTH_FRAMES=34398000
+OPEN2_LENGTH_S=780.000
+OPEN2_FORMAT=sr=44100.000 ch=2 common=1 interleaved=false
+READ4_REOPEN_FRAMES=3465792
+READ4_REOPEN_SECONDS=78.589
+READ4_REOPEN_CHUNKS=212
+READ4_REOPEN_LAST_FRAME_LENGTH=8768
+READ4_REOPEN_ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file"
+READ4_REOPEN_FRAME_POSITION=3465792
+READ4_FRAMES_VS_LENGTH_DELTA=-30932208
+SEEK_REOPEN_100_POSITION=100
+FINAL_FILE_BYTES=3145728
+```
+
+完整文件基线（`full`）：`length=34,398,000` 帧 / 780.000s，读到 EOF 恰为 34,398,000 帧，末块 7,984 帧。
+
+### 7.3 flac：同一流程
+
+```text
+MODE=sequence
+SOURCE_BYTES=34746031
+PHASE=open_1mb
+COPIED_BYTES=1048576 FILE_BYTES=1048576
+OPEN_OK=1
+OPEN1_OPEN_S=0.005
+OPEN1_LENGTH_FRAMES=13230000
+OPEN1_LENGTH_S=300.000
+OPEN1_FORMAT=sr=44100.000 ch=2 common=1 interleaved=false
+READ1_FRAMES=396288
+READ1_SECONDS=8.986
+READ1_CHUNKS=25
+READ1_LAST_FRAME_LENGTH=3072
+READ1_ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file"
+READ1_FRAME_POSITION=396288
+READ1_FRAMES_VS_LENGTH_DELTA=-12833712
+EOF_RETRY_FRAMES=0 EOF_RETRY_ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file" FIRST_PASS_ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file"
+PHASE=append_2mb
+APPENDED_BYTES=2097152 FILE_BYTES=3145728
+LENGTH_AFTER_APPEND_NO_REOPEN=13230000
+POSITION_AFTER_APPEND_NO_REOPEN=396288
+READ2_NO_REOPEN_FRAMES=0
+READ2_NO_REOPEN_SECONDS=0.000
+READ2_NO_REOPEN_CHUNKS=0
+READ2_NO_REOPEN_LAST_FRAME_LENGTH=0
+READ2_NO_REOPEN_ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file"
+READ2_NO_REOPEN_FRAME_POSITION=396288
+SEEK_BACK_TO_OLD_EOF=396288 POSITION_NOW=396288
+READ3_NO_REOPEN_AFTER_SEEK_FRAMES=0
+READ3_NO_REOPEN_AFTER_SEEK_SECONDS=0.000
+READ3_NO_REOPEN_AFTER_SEEK_CHUNKS=0
+READ3_NO_REOPEN_AFTER_SEEK_LAST_FRAME_LENGTH=0
+READ3_NO_REOPEN_AFTER_SEEK_ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file"
+READ3_NO_REOPEN_AFTER_SEEK_FRAME_POSITION=396288
+READ3_FRAMES_VS_LENGTH_DELTA=-13230000
+PHASE=reopen_after_append
+REOPEN_OK=1
+OPEN2_OPEN_S=0.000
+OPEN2_LENGTH_FRAMES=13230000
+OPEN2_LENGTH_S=300.000
+OPEN2_FORMAT=sr=44100.000 ch=2 common=1 interleaved=false
+READ4_REOPEN_FRAMES=1195008
+READ4_REOPEN_SECONDS=27.098
+READ4_REOPEN_CHUNKS=73
+READ4_REOPEN_LAST_FRAME_LENGTH=15360
+READ4_REOPEN_ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file"
+READ4_REOPEN_FRAME_POSITION=1195008
+READ4_FRAMES_VS_LENGTH_DELTA=-12034992
+SEEK_REOPEN_100_POSITION=100
+FINAL_FILE_BYTES=3145728
+```
+
+### 7.4 mp3 / flac 结论表
+
+| 指标 | mp3（LAME Info 头） | flac（24-bit） |
+| --- | --- | --- |
+| 1MB 打开 | 成功，5ms | 成功，5ms |
+| 打开时 `length` | 34,398,000 帧 / 780.000s（头部声明总长） | 13,230,000 / 300.000s（STREAMINFO 总长） |
+| 读到 EOF 实读 | 1,153,728 帧 / 26.162s | 396,288 帧 / 8.986s |
+| `length` − 实读 | 33,244,272 帧（96.6% 未到） | 12,833,712 帧（97.0% 未到） |
+| EOF 后重试 | 0 帧，`-39` | 0 帧，`-39` |
+| 追加 2MB 后（不重开）`length` | 34,398,000（不变） | 13,230,000（不变） |
+| 追加 2MB 后在旧 EOF 再读 | 0 帧，`-39` | 0 帧，`-39` |
+| 重开后的 `length` | 34,398,000（仍是声明总长） | 13,230,000（不变） |
+| 重开实读 | 3,465,792 帧 / 78.589s（≈3MB） | 1,195,008 帧 / 27.098s（≈3MB） |
+| 重开 open 耗时 | 0.000–0.004s | 0.000–0.004s |
+| `processingFormat` | 44100 / 2ch / float32 / 非交织 | 同左 |
+
+### 7.5 关键事实（附补测）
+
+1. **1MB 开播成立**：mp3 前缀即 26.16s 音频、flac 8.99s，足够起播缓冲；open 3–7ms。
+2. **`length` 分两类**：
+   - mp3（带 Xing/Info）与 flac：`length` = 头部声明的**总时长**（780s / 300s），与实际可读差 96–97%；
+   - aac / 无 Xing mp3 / wav：`length` = **打开时的物理可读量**（见补测），重开后才会变。
+   → 进度条和 seek 上界**都不能**直接拿 `length` 当「已下载边界」。
+3. **EOF 不是返回 0 帧**：读完最后一个 chunk 后，下一次 `read(into:)` 抛 `-39 eofErr`，`framePosition` 停在最后成功帧。
+   播放器若把 0 帧当 EOF、忽略 `-39`，会表现为「播到缓冲末尾静默停止」。
+4. **未到 EOF 时，追加数据能否直接读到，取决于格式**：
+   - mp3（Info/Xing）与 flac：**能**。`midappend`（先读 49,152 帧 → 追加 2MB → 继续读）合计读到 3,465,792 / 1,195,008 帧（= 3MB 音频）；`stream` 每轮 20s / 5s 跨追加继续读，位置 2,646,000 / 661,500 帧全程无错。
+   - aac / 无 Xing mp3 / wav：**不能**，句柄停在打开时大小（1,440,768 / 1,155,456 / 262,119 帧），追加后继续读立即 `-39`；必须重开。
+5. **EOF 粘滞**：一旦 `-39`，seek 回 1s 或 0 都只能重读到旧边界（mp3 1,153,728 / flac 396,288），新数据永远不可见；只能重开。
+6. **重开安全**：新 `AVAudioFile` 立即可见当前全部字节；mp3 3MB → 3,465,792 帧、flac → 1,195,008、aac → 4,304,896、wav → 786,407；open 0–4ms；两次打开的 `processingFormat` 完全一致。
+7. **重开边界逐样本一致**：重开 + seek 到上一句柄终点，读 16,384 帧的 PCM 哈希与整文件同位置相同（mp3 `4aa27ecee950c4d5`、flac `dcf306d92f242ca1`；控制组 seek 500,000 亦相同）。无重样、无丢样。
+8. **seek 到未下载区**：`framePosition` 赋值不抛错（超过 `length` 也接受），下一次 `read` 才 `-39`；未触发过 EOF 的新句柄 seek 回 0 可恢复（`seekrecover` 读到 49,152 帧无错）。→ UI 必须 gate，失败后重建句柄。
+
+补测原始输出（aac / 无 Xing mp3 / wav 的「追加后不可见」与 mp3、flac 的「可见」对照）：
+
+```text
+## midappend mp3
+OPEN_OK=1 LENGTH=34398000
+PRE_APPEND_FRAMES=49152 POSITION=49152
+PHASE=append_2mb APPENDED=2097152 FILE_BYTES=3145728 LENGTH_CACHED=34398000
+POST_APPEND_FRAMES=3416640 CHUNKS=209 ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file" TOTAL=3465792 POSITION=3465792
+## midappend flac
+OPEN_OK=1 LENGTH=13230000
+PRE_APPEND_FRAMES=49152 POSITION=49152
+PHASE=append_2mb APPENDED=2097152 FILE_BYTES=3145728 LENGTH_CACHED=13230000
+POST_APPEND_FRAMES=1145856 CHUNKS=70 ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file" TOTAL=1195008 POSITION=1195008
+## midappend aac
+OPEN_OK=1 LENGTH=1440768
+PRE_APPEND_FRAMES=49152 POSITION=49152
+PHASE=append_2mb APPENDED=2097152 FILE_BYTES=3145728 LENGTH_CACHED=1440768
+POST_APPEND_FRAMES=1391616 CHUNKS=85 ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file" TOTAL=1440768 POSITION=1440768
+## midappend noxing
+OPEN_OK=1 LENGTH=1155456
+PRE_APPEND_FRAMES=49152 POSITION=49152
+PHASE=append_2mb APPENDED=2097152 FILE_BYTES=3145728 LENGTH_CACHED=1155456
+POST_APPEND_FRAMES=1106304 CHUNKS=68 ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file" TOTAL=1155456 POSITION=1155456
+## midappend wav
+OPEN_OK=1 LENGTH=262119
+PRE_APPEND_FRAMES=49152 POSITION=49152
+PHASE=append_2mb APPENDED=2097152 FILE_BYTES=3145728 LENGTH_CACHED=262119
+POST_APPEND_FRAMES=212967 CHUNKS=13 ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file" TOTAL=262119 POSITION=262119
+```
+
+```text
+## stream mp3 20s / 轮
+ROUND=1 READ_FRAMES=882000 POSITION=882000 ERROR=none
+ROUND=2 READ_FRAMES=882000 POSITION=1764000 ERROR=none
+ROUND=3 READ_FRAMES=882000 POSITION=2646000 ERROR=none
+## stream flac 5s / 轮
+ROUND=1 READ_FRAMES=220500 POSITION=220500 ERROR=none
+ROUND=2 READ_FRAMES=220500 POSITION=441000 ERROR=none
+ROUND=3 READ_FRAMES=220500 POSITION=661500 ERROR=none
+## stream aac 20s / 轮（第 2 轮在旧边界 1,440,768 处 -39）
+ROUND=2 READ_FRAMES=558768 POSITION=1440768 ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file"
+## stream noxing 15s / 轮（第 2 轮在旧边界 1,155,456 处 -39）
+ROUND=2 READ_FRAMES=493956 POSITION=1155456 ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file"
+## stream wav 10s / 轮（首轮就到 262,119 后 -39）
+ROUND=1 READ_FRAMES=262119 POSITION=262119 ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file"
+```
+
+EOF 粘滞（mp3）：
+
+```text
+MODE=stickyrecover
+FIRST_EOF_FRAMES=1153728 ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file" POSITION=1153728
+APPENDED=2097152 FILE_BYTES=3145728
+SEEK_BACK_ONE_SECOND=1109628 POSITION=1109628
+SECOND_READ_FRAMES=44100 CHUNKS=3 ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file" POSITION=1153728
+SEEK0_FULL_READ_FRAMES=1153728 CHUNKS=71 ERROR=Error Domain=NSOSStatusErrorDomain Code=-39 "eofErr: End of file" POSITION=1153728
+```
+
+flac 同样：`SEEK_BACK_ONE_SECOND=352188` → 读 44,100 帧后又停在 `396288`；seek 0 全读仍只有 `396288`。
+
+### 7.6 格式矩阵（含补测；均为 1MB 前缀）
+
+| 格式 | 1MB 打开 | 打开时 `length` | 实读 | 未到 EOF 追加可见 | 重开后实读（3MB） | 结论 |
+| --- | --- | --- | --- | --- | --- | --- |
+| mp3（Info/Xing, CBR320） | ✓ 5ms | 34,398,000（声明 780s） | 1,153,728（26.16s） | ✓ | 3,465,792 | 可早播；窗口重开兜底 |
+| mp3（无 Xing, CBR320） | ✓ 5ms | 1,155,456（26.2s，按物理大小） | 1,155,456 | ✗ | 3,467,520 | 可早播；必须窗口重开 |
+| flac（24-bit） | ✓ 5ms | 13,230,000（STREAMINFO 300s） | 396,288（8.99s） | ✓ | 1,195,008 | 可早播；窗口重开兜底 |
+| aac（ADTS 256k） | ✓ 7ms | 1,440,768（32.67s，按物理大小） | 1,440,768 | ✗ | 4,304,896 | 可早播；必须窗口重开 |
+| wav（PCM 16/44.1） | ✓ 3ms | 262,119（5.94s，按物理大小） | 262,119 | ✗ | 786,407 | 可早播；必须窗口重开 |
+| m4a（AAC, faststart） | ✗ `2003334207` | — | — | — | 25MB/25.09MB（99.65%）才 open，尾部 `-50` | 整段下载 |
+| m4a（AAC, moov 尾） | ✗ `1685348671` | — | — | — | 未测中间尺寸（1MB 打不开） | 整段下载 |
+
+m4a 原始输出（faststart）：
+
+```text
+1MB:  OPEN_OK=0 OPEN_ERROR=Error Domain=com.apple.coreaudio.avfaudio Code=2003334207 "(null)" UserInfo={failed call=ExtAudioFileOpenURL((__bridge CFURLRef)fileURL, &_extAudioFile)}
+10MB: OPEN_OK=0 OPEN_ERROR=Error Domain=com.apple.coreaudio.avfaudio Code=2003334207 "(null)" UserInfo={failed call=ExtAudioFileOpenURL((__bridge CFURLRef)fileURL, &_extAudioFile)}
+25MB: OPEN_OK=1 FULL_LENGTH_FRAMES=34398000
+      FULL_READ_FRAMES=34275328 FULL_READ_SECONDS=777.218
+      FULL_READ_ERROR=Error Domain=com.apple.coreaudio.avfaudio Code=-50 "(null)" UserInfo={failed call=ExtAudioFileRead(_impl->_extAudioFile, &ioFrames, buffer.mutableAudioBufferList)}
+```
+
+结论：m4a **不具备 1MB 早播条件**（moov 位置无关；sample table 指向未下载的 mdat 尾部）。
+
+### 7.7 对一期播放策略的最终建议：混合（按格式）
+
+| 方案 | 首播等待（1MB/s 带宽） | 改动量 | 结论 |
+| --- | --- | --- | --- |
+| 统一整段下载后播 | mp3 31MB ≈ 31s，flac 34MB ≈ 34s | 0 | 只作兜底/降级 |
+| 解码路由 1MB 提前出声（AVAssetReader + 成长文件） | ≈1s + 35ms | 中；且 §5.5 的 deprecated API 必须改 | **不再需要**（native 已验证） |
+| **混合：nativeFile + 1MB 开播 + 窗口重开** | ≈1s + 5–10ms | 中（窗口读器 + 字节 gate） | **推荐** |
+
+按格式落地的最终口径：
+
+- **mp3（有无 Xing 均可）/ flac / aac(ADTS) / wav → `nativeFile` 1MB 开播**，用「窗口读器」每 10–20s 音频重开一次 `AVAudioFile`；
+  不要依赖「不重开也能读新数据」——mp3/flac 只在未碰 EOF 时成立，aac/无 Xing/wav 根本不成立。
+- **m4a / ALAC → 整段下载完成后播**（`.part` 改名后再进 `nativeFile`）：1MB / 10MB 前缀都打不开，25MB（≈99.65%）才 open 且尾部 `-50`。
+- **dsf/dff/ogg/opus/ape → 仍走 SFB，整段下载后播**（SFB 对成长文件未验证，本期不扩）。
+- 若一期排期紧：B4 先交付「整段下载」基线（功能与音质链零风险），窗口读器作为同批开关打开；
+  **但不要**以「nativeFile 不能边下边播」为由改走 AVAssetReader——该前提已被本节推翻。
+
+窗口读器落地要点：
+
+1. **进度/seek 边界用下载器字节**，不用 `AVAudioFile.length`（见 7.5 第 2 条）。
+2. **seek gate**：目标帧对应字节必须已落盘；否则 UI 钳制，禁止把「赋 framePosition 成功」当可播。
+3. **读到 `-39` 不原地重试**（EOF 粘滞）：丢弃句柄 → 等新字节 → 重开 → `framePosition` seek 回最后交付帧。
+4. **重开不需要重建引擎**：两次打开 `processingFormat` 完全一致（44100/2ch/float32/非交织），
+   同一 `AVAudioPlayerNode` 直接续 scheduleBuffer 即可；提前一个窗口预开，4–10ms 完全可隐藏。
+5. **尾部留 ≥128KB 余量**：避免撞上「写了一半的最后一帧」；下载器按 chunk flush 后再让读端可见。
+6. 首段门槛沿用 §4.1：1MB（mp3 ≈ 26s / flac ≈ 9s 音频），512KB 亦可但余量更小。
+
+### 7.8 未验证项（不猜）
+
+- **iOS 真机**：本节全在 macOS 27；`AVAudioFile` 同属 CoreAudio 栈，行为大概率一致，但必须真机复测后再开关。
+- **真机听感**：重开接缝是否有爆音/间隙（PCM 已逐样本一致，但未跑 AVAudioEngine 实时调度与 EQ/淡化链）。
+- **VBR mp3**（带 Xing、码率可变）：只测 CBR 320。
+- **m4a 完整文件的实时播放**：只测 open/read，未接引擎。
+- **下载写入与 open 并发**（写一半时打开）：未测；建议写端 chunk flush + 读端余量规避。
+- **数小时长播的窗口累计漂移**：窗口按帧对齐理论上无漂移，未实测。
+- **iOS 后台/中断**：沿用 §5.6 / §5.7 的一期结论（切后台暂停远程播放）。
+
+---
+
+## 8. 复现与产物
 
 临时产物（**不进仓库**，均在 `/tmp/webdav-spike/`）：
 - `server.py`：最小 WebDAV（PROPFIND / Range / Basic / 限速 / 逐请求日志）
