@@ -51,6 +51,7 @@ enum AppNotificationContract {
         ("TingFiSettingsDidChange", "tingfiSettingsDidChange"),
         ("LibraryScanCriteriaChanged", "libraryScanCriteriaChanged"),
         ("LibraryImportFinished", "libraryImportFinished"),
+        ("LibraryImportStarted", "libraryImportStarted"),
         ("MacSyncDevicesChanged", "macSyncDevicesChanged"),
         ("LyricsDidChange", "lyricsDidChange"),
         ("TingFiLanguageDidChange", "tingfiLanguageDidChange"),
