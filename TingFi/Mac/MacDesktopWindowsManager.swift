@@ -274,11 +274,15 @@ final class DesktopWindowsManager {
                     .environment(AppServices.live)
             }
         case .lyric:
-            MacDesktopLyricView()
-                // 批 6-6：桌面歌词窗读 `@Environment(PlayerEngine.self)`（playbackTime 驱动行定位）
-                .environment(PlayerEngine.shared)
-                // 批 6-7：桌面歌词窗读 `@Environment(KaraokeController.self)`（跟唱行/AB 态）
-                .environment(KaraokeController.shared)
+            // 桌面歌词主行逐字高亮读 `@Environment(\.appAccentColor)`（填充色与播放页同一强调色）：
+            // 手工 hosting 不继承 App 场景环境 → 与迷你窗同用 `AccentInjector`（同源 store，换色即时跟随）。
+            AccentInjector {
+                MacDesktopLyricView()
+                    // 批 6-6：桌面歌词窗读 `@Environment(PlayerEngine.self)`（playbackTime 驱动行定位）
+                    .environment(PlayerEngine.shared)
+                    // 批 6-7：桌面歌词窗读 `@Environment(KaraokeController.self)`（跟唱行/AB 态）
+                    .environment(KaraokeController.shared)
+            }
         }
     }
 

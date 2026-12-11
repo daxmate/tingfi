@@ -439,6 +439,9 @@
 		D4663F8C13B24BD4BCE9DA4B /* ArtworkAccentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABF7A4B21622430AAD688A80 /* ArtworkAccentTests.swift */; };
 		AE6A20E6AACA4E0784564264 /* ArtworkAccentExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F72652748BD4F29B49D1F7E /* ArtworkAccentExtractor.swift */; };
 		8291056FC2864F228BE2E696 /* ArtworkAccentExtractorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66B5A0305CD742A9B7D4E839 /* ArtworkAccentExtractorTests.swift */; };
+		89AC034F4B8A48C9A2BB18BE /* MacDesktopLyricKaraokeContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A336DE8644864F22A5AE1C82 /* MacDesktopLyricKaraokeContractTests.swift */; };
+		2607F9218DB04650A70C1E0B /* LyricKaraokeProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16A757C6206D412FB2B4A76B /* LyricKaraokeProgress.swift */; };
+		54FEA2AA8DAE45FEA764841E /* LyricsModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61F646D28ECC45A6AE056610 /* LyricsModels.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -933,6 +936,9 @@
 		ABF7A4B21622430AAD688A80 /* ArtworkAccentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ArtworkAccentTests.swift; sourceTree = "<group>"; };
 		5F72652748BD4F29B49D1F7E /* ArtworkAccentExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ArtworkAccentExtractor.swift; path = "TingFi/Services/ArtworkAccentExtractor.swift"; sourceTree = SOURCE_ROOT; };
 		66B5A0305CD742A9B7D4E839 /* ArtworkAccentExtractorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ArtworkAccentExtractorTests.swift; sourceTree = "<group>"; };
+		A336DE8644864F22A5AE1C82 /* MacDesktopLyricKaraokeContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacDesktopLyricKaraokeContractTests.swift; sourceTree = "<group>"; };
+		16A757C6206D412FB2B4A76B /* LyricKaraokeProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LyricKaraokeProgress.swift; path = "TingFi/Services/LyricKaraokeProgress.swift"; sourceTree = SOURCE_ROOT; };
+		61F646D28ECC45A6AE056610 /* LyricsModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LyricsModels.swift; path = "TingFi/Services/LyricsModels.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2391,6 +2397,9 @@
 				108632D6A4964B93A85654F9 /* PlaybackFormatCapability.swift */,
 				ABF7A4B21622430AAD688A80 /* ArtworkAccentTests.swift */,
 				5F72652748BD4F29B49D1F7E /* ArtworkAccentExtractor.swift */,
+				A336DE8644864F22A5AE1C82 /* MacDesktopLyricKaraokeContractTests.swift */,
+				16A757C6206D412FB2B4A76B /* LyricKaraokeProgress.swift */,
+				61F646D28ECC45A6AE056610 /* LyricsModels.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3176,6 +3185,9 @@
 				9942D08DE259497BBF404A08 /* PlaybackFormatCapability.swift in Sources */,
 				D4663F8C13B24BD4BCE9DA4B /* ArtworkAccentTests.swift in Sources */,
 				AE6A20E6AACA4E0784564264 /* ArtworkAccentExtractor.swift in Sources */,
+				89AC034F4B8A48C9A2BB18BE /* MacDesktopLyricKaraokeContractTests.swift in Sources */,
+				2607F9218DB04650A70C1E0B /* LyricKaraokeProgress.swift in Sources */,
+				54FEA2AA8DAE45FEA764841E /* LyricsModels.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
