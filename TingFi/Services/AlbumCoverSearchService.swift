@@ -104,7 +104,7 @@ enum AlbumCoverSearchService {
         var report = AlbumCoverApplyReport()
         let writable = tracks.filter {
             TagWriterService.writableExtensions.contains(
-                URL(fileURLWithPath: $0.path).pathExtension.lowercased()
+                LibraryRoot.absoluteURL(forStoredPath: $0.path).pathExtension.lowercased()
             )
         }
         report.attempted = writable.count
@@ -112,7 +112,7 @@ enum AlbumCoverSearchService {
         guard !writable.isEmpty else { return report }
 
         for (index, track) in writable.enumerated() {
-            let url = URL(fileURLWithPath: track.path)
+            let url = LibraryRoot.absoluteURL(forStoredPath: track.path)
             do {
                 _ = try await Task.detached(priority: .userInitiated) { () -> Bool in
                     var request = TagWriteRequest()
@@ -124,7 +124,7 @@ enum AlbumCoverSearchService {
                 _ = await ArtworkManager.shared.forceRefreshArtwork(for: track)
             } catch {
                 report.failed += 1
-                AppLog.warn(.scrape, "⚠️ Album cover write failed: \(track.path)")
+                AppLog.warn(.scrape, "⚠️ Album cover write failed: \(LibraryRoot.absolutePath(forStoredPath: track.path))")
             }
             onProgress?(index + 1, writable.count)
         }

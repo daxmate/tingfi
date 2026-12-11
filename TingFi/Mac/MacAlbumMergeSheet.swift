@@ -5,7 +5,7 @@
 //  多碟合并确认 sheet（T15）：列出建议合并组（成员专辑 + 曲目数 + 碟号 + 歧义提示），
 //  用户逐组确认后执行；执行后可「撤销上一次合并」。
 //
-//  识别在 MultiDiscGrouping，写库在 DatabaseManager+AlbumMerge，本文件只做展示与确认。
+//  识别在 MultiDiscGrouping，写库在数据库层的专辑合并扩展，本文件只做展示与确认。
 //
 
 import SwiftUI

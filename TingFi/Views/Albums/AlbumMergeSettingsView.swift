@@ -5,7 +5,7 @@
 //
 //  iOS「设置 → 资料库 → 合并多碟专辑」入口（T15）：
 //  列出建议合并组（成员专辑 + 曲目数 + 歧义提示），逐组确认后执行；支持撤销上一次合并。
-//  识别在 MultiDiscGrouping，写库在 DatabaseManager+AlbumMerge，本文件只做展示与确认。
+//  识别在 MultiDiscGrouping，写库在数据库层的专辑合并扩展，本文件只做展示与确认。
 //
 
 import SwiftUI
