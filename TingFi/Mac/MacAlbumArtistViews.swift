@@ -34,6 +34,9 @@ struct MacAlbumGridView: View {
     @Environment(MacLibraryFactsStore.self) private var facts
     /// 进专辑失败提示（审计 L7：以前只 print）
     @State private var openError: String?
+    /// T15：疑似多碟建议组（纯逻辑从 albums + 曲目数算出）
+    @State private var mergeSuggestions: [MultiDiscMergeSuggestion] = []
+    @State private var showMergeSheet = false
 
     /// 专辑详情 sheet 由 item 非空驱动；`showAlbumSheet` 只保留给父层「右键 → 进专辑」外部触发。
     /// 不用 isPresented + 内容判空：present 瞬间读到 nil 会弹出空内容 sheet（白框）且卡住。
@@ -65,6 +68,11 @@ struct MacAlbumGridView: View {
                                 .font(.callout)
                                 .fontWeight(.medium)
                                 .lineLimit(1)
+                            if mergeSuggestionIds.contains(album.id ?? -1) {
+                                Text("album_merge_badge".localized)
+                                    .font(.caption2)
+                                    .foregroundColor(.orange)
+                            }
                             Text(album.albumArtist.map(ArtistNameNormalizer.displayName) ?? String(format: "track_count".localized, albumFacts.trackCount))
                                 .font(.caption)
                                 .foregroundColor(.secondary)
@@ -75,6 +83,13 @@ struct MacAlbumGridView: View {
                 }
             }
             .padding(DesignTokens.space16)
+        }
+        .safeAreaInset(edge: .top, spacing: DesignTokens.space0) {
+            mergeBanner
+        }
+        .task(id: albums.count) { refreshMergeSuggestions() }
+        .onReceive(NotificationCenter.default.publisher(for: .libraryNeedsRefresh)) { _ in
+            refreshMergeSuggestions()
         }
         .alert("error".localized, isPresented: openErrorBinding) {
             Button(Localized.ok, role: .cancel) { openError = nil }
@@ -89,6 +104,49 @@ struct MacAlbumGridView: View {
                 onPlay: { onPlayAlbum(album, albumTracks) }
             )
         }
+        .sheet(isPresented: $showMergeSheet) {
+            MacAlbumMergeSheet(initialSuggestions: mergeSuggestions) {
+                refreshMergeSuggestions()
+            }
+        }
+    }
+
+    /// 当前建议组里包含的专辑 id（卡片角标判据）
+    private var mergeSuggestionIds: Set<Int64> {
+        Set(mergeSuggestions.flatMap(\.memberAlbumIds))
+    }
+
+    @ViewBuilder
+    private var mergeBanner: some View {
+        if !mergeSuggestions.isEmpty {
+            HStack(spacing: DesignTokens.space8) {
+                Image(systemName: "opticaldisc")
+                    .foregroundColor(.orange)
+                Text("album_merge_detected".localized(with: mergeSuggestions.count))
+                    .font(.callout)
+                Spacer()
+                Button("album_merge_review".localized) {
+                    showMergeSheet = true
+                }
+            }
+            .padding(.horizontal, DesignTokens.space16)
+            .padding(.vertical, DesignTokens.space8)
+            .background(.thinMaterial)
+        }
+    }
+
+    /// 从当前专辑列表 + 曲目数生成建议（不查库；判别逻辑在 MultiDiscGrouping）
+    private func refreshMergeSuggestions() {
+        let candidates = albums.compactMap { album -> MultiDiscAlbumCandidate? in
+            guard let id = album.id else { return nil }
+            return MultiDiscAlbumCandidate(
+                albumId: id,
+                title: album.title,
+                artistKey: MultiDiscNaming.artistKey(albumArtist: album.albumArtist, artistId: album.artistId),
+                trackCount: facts.albumFacts(for: album).trackCount
+            )
+        }
+        mergeSuggestions = MultiDiscGrouping.suggestions(from: candidates)
     }
 
     /// 失败弹窗开关（审计 L7）
@@ -110,66 +168,6 @@ struct MacAlbumGridView: View {
             openError = "album_load_failed".localized(with: error.localizedDescription)
             AppLog.error(.ui, "❌ openAlbum failed: \(error)")
         }
-    }
-}
-
-struct MacAlbumDetailSheet: View {
-    let album: Album
-    let tracks: [Track]
-    let artistNameResolver: (Track) -> String?
-    let onPlay: () -> Void
-
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: DesignTokens.space12) {
-            HStack(spacing: DesignTokens.space12) {
-                MacArtworkThumbnail(
-                    track: MacArtworkResolver.representativeTrack(forAlbum: album),
-                    size: 120,
-                    cornerRadius: DesignTokens.radius10,
-                    placeholderIcon: "square.stack"
-                )
-                VStack(alignment: .leading, spacing: DesignTokens.space4) {
-                    Text(album.displayTitle)
-                        .font(.title2)
-                        .fontWeight(.bold)
-                    if let albumArtist = album.albumArtist, !albumArtist.isEmpty {
-                        Text(ArtistNameNormalizer.displayName(albumArtist))
-                            .foregroundColor(.secondary)
-                    }
-                }
-                Spacer()
-                MacActionButton(title: "play".localized, systemImage: "play.fill") { onPlay() }
-                    .keyboardShortcut(.return)
-                MacActionButton(title: "close".localized, systemImage: "xmark") { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-            }
-            .padding()
-
-            List(tracks, id: \.stableId) { track in
-                HStack {
-                    Text(track.displayTitle)
-                        .lineLimit(1)
-                    Spacer()
-                    Text(artistNameResolver(track) ?? "")
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
-                    Text(MacTimeFormat.format(duration(for: track)))
-                        .foregroundColor(.secondary)
-                        .monospacedDigit()
-                }
-            }
-            .frame(minWidth: 480, minHeight: 360)
-            .macSheetGlassListBackground()
-        }
-        .padding()
-        .macSheetGlass()
-    }
-
-    private func duration(for track: Track) -> TimeInterval {
-        guard let ms = track.durationMs else { return 0 }
-        return Double(ms) / 1000.0
     }
 }
 

@@ -1773,3 +1773,37 @@
 
 "artwork_accent_follow" = "Цвет обложки";
 "artwork_accent_follow_footnote" = "Акцентный цвет подстраивается под обложку текущего трека. Выбор цвета ниже переключает на ручной режим.";
+
+// T15 multi-disc merge + album cover search
+"album_cover_applied" = "Обложка записана в треки: %d.";
+"album_cover_apply" = "Использовать обложку";
+"album_cover_apply_failed" = "Не удалось применить обложку.";
+"album_cover_applying" = "Запись %d/%d…";
+"album_cover_discogs_unavailable" = "Discogs не настроен; показаны только результаты MusicBrainz.";
+"album_cover_empty" = "Обложки не найдены.";
+"album_cover_error" = "Не удалось выполнить поиск. Проверьте сеть и повторите.";
+"album_cover_failed_count" = "Не удалось записать треков: %d.";
+"album_cover_search" = "Найти обложку…";
+"album_cover_searching" = "Поиск…";
+"album_cover_skipped" = "Треков с форматом без поддержки обложек: %d.";
+"album_merge_action" = "Объединить";
+"album_merge_album_not_found" = "Альбом %lld не найден.";
+"album_merge_badge" = "Несколько дисков?";
+"album_merge_confirm_message" = "Объединить %d альбомов (%d треков) в один? Последнее объединение можно отменить.";
+"album_merge_confirm_title" = "Объединить эти альбомы?";
+"album_merge_conflict" = "Уже есть другой альбом с названием «%@». Проверьте перед объединением.";
+"album_merge_description" = "Похоже, это отдельные диски одного издания. Объединение меняет только принадлежность треков к альбому, аудиофайлы не затрагиваются.";
+"album_merge_detected" = "Найдено групп многодисковых альбомов: %d";
+"album_merge_done" = "Объединено альбомов: %d, треков: %d.";
+"album_merge_duplicate_disc" = "Диск %d встречается в группе дважды.";
+"album_merge_entry" = "Объединить многодисковые альбомы…";
+"album_merge_entry_description" = "Находит разбитые по дискам альбомы по названию и объединяет их после подтверждения.";
+"album_merge_no_disc" = "Без диска";
+"album_merge_no_members" = "Не выбрано ни одного альбома для объединения.";
+"album_merge_none" = "Многодисковые альбомы не найдены.";
+"album_merge_review" = "Проверить…";
+"album_merge_title" = "Многодисковые альбомы";
+"album_merge_total" = "Треков: %d";
+"album_merge_tracks" = "Треков: %d";
+"album_merge_undo" = "Отменить последнее объединение";
+"album_merge_undo_done" = "Объединение отменено.";

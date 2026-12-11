@@ -1776,3 +1776,37 @@
 
 "artwork_accent_follow" = "Couleur de la pochette";
 "artwork_accent_follow_footnote" = "La couleur d'accent suit la pochette du morceau en cours. Choisir une couleur ci-dessous repasse en manuel.";
+
+// T15 multi-disc merge + album cover search
+"album_cover_applied" = "Pochette écrite dans %d pistes.";
+"album_cover_apply" = "Utiliser cette pochette";
+"album_cover_apply_failed" = "Impossible d'appliquer la pochette.";
+"album_cover_applying" = "Écriture %d/%d…";
+"album_cover_discogs_unavailable" = "Discogs n'est pas configuré ; seuls les résultats MusicBrainz sont affichés.";
+"album_cover_empty" = "Aucune pochette trouvée.";
+"album_cover_error" = "La recherche a échoué. Vérifiez le réseau et réessayez.";
+"album_cover_failed_count" = "%d pistes n'ont pas pu être écrites.";
+"album_cover_search" = "Rechercher une pochette…";
+"album_cover_searching" = "Recherche…";
+"album_cover_skipped" = "%d pistes utilisent un format sans prise en charge des pochettes.";
+"album_merge_action" = "Fusionner";
+"album_merge_album_not_found" = "Album %lld introuvable.";
+"album_merge_badge" = "Multi-disques ?";
+"album_merge_confirm_message" = "Fusionner %d albums (%d pistes) en un seul ? La dernière fusion peut être annulée.";
+"album_merge_confirm_title" = "Fusionner ces albums ?";
+"album_merge_conflict" = "Un autre album nommé « %@ » existe déjà. Vérifiez avant de fusionner.";
+"album_merge_description" = "Ces albums semblent être des disques séparés d'une même édition. La fusion change seulement l'album auquel appartient chaque piste.";
+"album_merge_detected" = "%d groupes d'albums multi-disques détectés";
+"album_merge_done" = "%d albums et %d pistes fusionnés.";
+"album_merge_duplicate_disc" = "Le disque %d apparaît deux fois dans ce groupe.";
+"album_merge_entry" = "Fusionner les albums multi-disques…";
+"album_merge_entry_description" = "Détecte les albums découpés par disque d'après leur nom et les fusionne après confirmation.";
+"album_merge_no_disc" = "Sans disque";
+"album_merge_no_members" = "Aucun album sélectionné pour la fusion.";
+"album_merge_none" = "Aucun album multi-disques détecté.";
+"album_merge_review" = "Vérifier…";
+"album_merge_title" = "Albums multi-disques";
+"album_merge_total" = "%d pistes";
+"album_merge_tracks" = "%d pistes";
+"album_merge_undo" = "Annuler la dernière fusion";
+"album_merge_undo_done" = "Fusion annulée.";

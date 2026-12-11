@@ -1782,3 +1782,37 @@
 
 "artwork_accent_follow" = "跟随封面取色";
 "artwork_accent_follow_footnote" = "强调色跟随当前曲目封面的主色；取不到合适颜色时回落到手动配色。点选下方颜色即切回手动。";
+
+// T15 multi-disc merge + album cover search
+"album_cover_applied" = "已写入 %d 首曲目。";
+"album_cover_apply" = "使用此封面";
+"album_cover_apply_failed" = "封面写入失败。";
+"album_cover_applying" = "正在写入 %d/%d…";
+"album_cover_discogs_unavailable" = "Discogs 未配置 API 密钥，仅显示 MusicBrainz 结果。";
+"album_cover_empty" = "没有找到可用的封面。";
+"album_cover_error" = "搜索失败，请检查网络后重试。";
+"album_cover_failed_count" = "%d 首曲目写入失败。";
+"album_cover_search" = "搜索封面…";
+"album_cover_searching" = "正在搜索…";
+"album_cover_skipped" = "%d 首曲目的格式不支持写入封面。";
+"album_merge_action" = "合并";
+"album_merge_album_not_found" = "找不到专辑 %lld。";
+"album_merge_badge" = "疑似多碟";
+"album_merge_confirm_message" = "将把 %d 张专辑（%d 首曲目）合并为一张。合并后可撤销。";
+"album_merge_confirm_title" = "确认合并这些专辑？";
+"album_merge_conflict" = "库中已有另一张同名专辑「%@」，合并前请确认。";
+"album_merge_description" = "这些专辑看起来是同一套发行的不同碟片。合并只改变曲目所属的专辑，不动任何音频文件。";
+"album_merge_detected" = "检测到 %d 组疑似多碟专辑";
+"album_merge_done" = "已合并 %d 张专辑，共 %d 首曲目。";
+"album_merge_duplicate_disc" = "组内出现重复碟号：Disc %d。";
+"album_merge_entry" = "合并多碟专辑…";
+"album_merge_entry_description" = "按专辑名识别被拆成多张的多碟专辑，确认后再合并。";
+"album_merge_no_disc" = "无碟号";
+"album_merge_no_members" = "没有可合并的成员专辑。";
+"album_merge_none" = "没有检测到疑似多碟专辑。";
+"album_merge_review" = "查看…";
+"album_merge_title" = "多碟专辑";
+"album_merge_total" = "%d 首曲目";
+"album_merge_tracks" = "%d 首";
+"album_merge_undo" = "撤销上一次合并";
+"album_merge_undo_done" = "已撤销合并。";

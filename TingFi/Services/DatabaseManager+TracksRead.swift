@@ -89,21 +89,13 @@ extension DatabaseManager {
                 .filter(Column("album_id") == albumId)
                 .fetchAll(db)
 
-            // Sort in Swift to ensure proper integer sorting
-            let sortedTracks = tracks.sorted { track1, track2 in
-                // Sort by track number only (ignore disc number)
-                let trackNo1 = track1.trackNo ?? 999
-                let trackNo2 = track2.trackNo ?? 999
-
-                if trackNo1 != trackNo2 {
-                    return trackNo1 < trackNo2
-                }
-
-                // Tiebreaker: sort by title
-                return track1.title < track2.title
-            }
-
-            return sortedTracks
+            // 合并后的统一曲目排序（T15）：按（碟号, 曲目号）升序；
+            // 未知碟号 / 曲目号排后且保持原相对顺序。判据唯一入口 = AlbumTrackOrder。
+            return AlbumTrackOrder.sorted(
+                tracks,
+                discNumber: { $0.discNo },
+                trackNumber: { $0.trackNo }
+            )
         }
     }
 

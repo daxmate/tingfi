@@ -1778,3 +1778,37 @@
 
 "artwork_accent_follow" = "Use Artwork Color";
 "artwork_accent_follow_footnote" = "The accent color follows the main color of the current track's artwork. Picking a color below switches back to manual.";
+
+// T15 multi-disc merge + album cover search
+"album_cover_applied" = "Cover written to %d tracks.";
+"album_cover_apply" = "Use This Cover";
+"album_cover_apply_failed" = "Could not apply the cover.";
+"album_cover_applying" = "Writing %d/%d…";
+"album_cover_discogs_unavailable" = "Discogs is not configured; showing MusicBrainz results only.";
+"album_cover_empty" = "No cover art found.";
+"album_cover_error" = "Search failed. Check your network and try again.";
+"album_cover_failed_count" = "%d tracks failed to write.";
+"album_cover_search" = "Search Cover…";
+"album_cover_searching" = "Searching…";
+"album_cover_skipped" = "%d tracks use a format that cannot store cover art.";
+"album_merge_action" = "Merge";
+"album_merge_album_not_found" = "Album %lld not found.";
+"album_merge_badge" = "Multi-disc?";
+"album_merge_confirm_message" = "Merge %d albums (%d tracks) into one album? You can undo the last merge.";
+"album_merge_confirm_title" = "Merge these albums?";
+"album_merge_conflict" = "A different album named “%@” already exists. Check before merging.";
+"album_merge_description" = "These albums look like separate discs of the same release. Merging only changes which album each track belongs to.";
+"album_merge_detected" = "Detected %d multi-disc album groups";
+"album_merge_done" = "Merged %d albums, %d tracks.";
+"album_merge_duplicate_disc" = "Disc %d appears twice in this group.";
+"album_merge_entry" = "Merge Multi-Disc Albums…";
+"album_merge_entry_description" = "Detect albums split across discs by name and merge them after confirmation.";
+"album_merge_no_disc" = "No disc";
+"album_merge_no_members" = "No albums selected to merge.";
+"album_merge_none" = "No multi-disc albums detected.";
+"album_merge_review" = "Review…";
+"album_merge_title" = "Multi-Disc Albums";
+"album_merge_total" = "%d tracks";
+"album_merge_tracks" = "%d tracks";
+"album_merge_undo" = "Undo Last Merge";
+"album_merge_undo_done" = "Merge undone.";

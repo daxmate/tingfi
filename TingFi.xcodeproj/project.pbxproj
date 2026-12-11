@@ -447,6 +447,8 @@
 		6CC122B2356647D38BB21F07 /* MacPlaylistWindowLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB1EFE416EE4B0999D45B2E /* MacPlaylistWindowLogicTests.swift */; };
 		C262E0F845554166B5B8BAC7 /* MacPlaylistWindowContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82936FFC2FA14C9F8F2BB2DA /* MacPlaylistWindowContractTests.swift */; };
 		EAD1A6D767A144E3923BF775 /* MacPlaylistWindowRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94734BCA863D4E699ED0D068 /* MacPlaylistWindowRules.swift */; };
+		8C9F623A05CF4EE5A1E381A6 /* MultiDiscGroupingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 185DE23CE26A404A9F33106D /* MultiDiscGroupingTests.swift */; };
+		8C9F623A05CF4EE5A1E381A7 /* MultiDiscGrouping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C9F623A05CF4EE5A1E381A8 /* MultiDiscGrouping.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -949,6 +951,8 @@
 		AAB1EFE416EE4B0999D45B2E /* MacPlaylistWindowLogicTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacPlaylistWindowLogicTests.swift; sourceTree = "<group>"; };
 		82936FFC2FA14C9F8F2BB2DA /* MacPlaylistWindowContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacPlaylistWindowContractTests.swift; sourceTree = "<group>"; };
 		94734BCA863D4E699ED0D068 /* MacPlaylistWindowRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacPlaylistWindowRules.swift; path = "TingFi/Mac/MacPlaylistWindowRules.swift"; sourceTree = SOURCE_ROOT; };
+		185DE23CE26A404A9F33106D /* MultiDiscGroupingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MultiDiscGroupingTests.swift"; sourceTree = "<group>"; };
+		8C9F623A05CF4EE5A1E381A8 /* MultiDiscGrouping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MultiDiscGrouping.swift; path = "TingFi/Services/MultiDiscGrouping.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -958,7 +962,9 @@
 				Info.plist,
 				Mac/MacActionButton.swift,
 				Mac/MacAlbumArtistViews.swift,
+				Mac/MacAlbumDetailSheet.swift,
 				Mac/MacAlbumGrid.swift,
+				Mac/MacAlbumMergeSheet.swift,
 				Mac/MacAppearance.swift,
 				Mac/MacAppearanceSettingsView.swift,
 				Mac/MacArtistAvatar.swift,
@@ -1188,7 +1194,9 @@
 				Mac/CachedFont.swift,
 				Mac/MacActionButton.swift,
 				Mac/MacAlbumArtistViews.swift,
+				Mac/MacAlbumDetailSheet.swift,
 				Mac/MacAlbumGrid.swift,
+				Mac/MacAlbumMergeSheet.swift,
 				Mac/MacAppearance.swift,
 				Mac/MacAppearanceSettingsView.swift,
 				Mac/MacArtistAvatar.swift,
@@ -1233,6 +1241,7 @@
 				Models/TrackFiltering.swift,
 				Models/TrackSortPreset.swift,
 				Models/TrackSorting.swift,
+				Services/AlbumCoverSearchService.swift,
 				"Services/AppCoordinator+M3U.swift",
 				Services/AudioMetadata/MP3/MP3AssetLoader.swift,
 				Services/AudioMetadata/MP3/MP3CommonTagsReader.swift,
@@ -1244,6 +1253,7 @@
 				Services/AudioMetadata/MP3/MP3TagFields.swift,
 				Services/AudioMetadata/MP3/MP3TagReader.swift,
 				Services/CrossfadeModels.swift,
+				"Services/DatabaseManager+AlbumMerge.swift",
 				Services/DecodedTrackSource.swift,
 				Services/EQ/EQActivation.swift,
 				Services/EQ/EQBandMath.swift,
@@ -1256,6 +1266,8 @@
 				Services/LyricsGeneration/LyricsDraftController.swift,
 				Services/ManualLyricsStore.swift,
 				Services/MemoryReliefPolicy.swift,
+				Services/MultiDiscGrouping.swift,
+				"Services/MusicBrainzClient+AlbumCover.swift",
 				Services/PlaybackQueuePlans.swift,
 				"Services/PlayerEngine+TimeABLoop.swift",
 				Services/PlayerEngineDeckServices.swift,
@@ -1762,6 +1774,7 @@
 				Views/Player/KaraokeBarContent.swift,
 				Views/Player/LyricAlignmentProgressSheet.swift,
 				Views/Player/PlayerGestureLogic.swift,
+				Views/Shared/AlbumCoverSearchSheet.swift,
 				Views/Shared/FormatCapabilityNote.swift,
 				Views/Shared/LyricKaraokeText.swift,
 				Views/Shared/LyricsDraftSheet.swift,
@@ -2426,6 +2439,8 @@
 				AAB1EFE416EE4B0999D45B2E /* MacPlaylistWindowLogicTests.swift */,
 				82936FFC2FA14C9F8F2BB2DA /* MacPlaylistWindowContractTests.swift */,
 				94734BCA863D4E699ED0D068 /* MacPlaylistWindowRules.swift */,
+				185DE23CE26A404A9F33106D /* MultiDiscGroupingTests.swift */,
+				8C9F623A05CF4EE5A1E381A8 /* MultiDiscGrouping.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3219,6 +3234,8 @@
 				6CC122B2356647D38BB21F07 /* MacPlaylistWindowLogicTests.swift in Sources */,
 				C262E0F845554166B5B8BAC7 /* MacPlaylistWindowContractTests.swift in Sources */,
 				EAD1A6D767A144E3923BF775 /* MacPlaylistWindowRules.swift in Sources */,
+				8C9F623A05CF4EE5A1E381A6 /* MultiDiscGroupingTests.swift in Sources */,
+				8C9F623A05CF4EE5A1E381A7 /* MultiDiscGrouping.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

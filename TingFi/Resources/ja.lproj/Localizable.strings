@@ -1778,3 +1778,37 @@
 
 "artwork_accent_follow" = "アートワークの色に合わせる";
 "artwork_accent_follow_footnote" = "アクセントカラーを現在の曲のアートワークの主要色に合わせます。色を選ぶと手動設定に戻ります。";
+
+// T15 multi-disc merge + album cover search
+"album_cover_applied" = "%d 曲にカバーを書き込みました。";
+"album_cover_apply" = "このカバーを使う";
+"album_cover_apply_failed" = "カバーを適用できませんでした。";
+"album_cover_applying" = "書き込み中 %d/%d…";
+"album_cover_discogs_unavailable" = "Discogs の API キーが未設定のため、MusicBrainz の結果のみ表示しています。";
+"album_cover_empty" = "使えるカバーが見つかりませんでした。";
+"album_cover_error" = "検索に失敗しました。ネットワークを確認して再試行してください。";
+"album_cover_failed_count" = "%d 曲の書き込みに失敗しました。";
+"album_cover_search" = "カバーを検索…";
+"album_cover_searching" = "検索中…";
+"album_cover_skipped" = "%d 曲はカバーを保存できない形式です。";
+"album_merge_action" = "統合";
+"album_merge_album_not_found" = "アルバム %lld が見つかりません。";
+"album_merge_badge" = "マルチディスク？";
+"album_merge_confirm_message" = "%d 枚のアルバム（%d 曲）を 1 枚に統合します。統合後は元に戻せます。";
+"album_merge_confirm_title" = "これらのアルバムを統合しますか？";
+"album_merge_conflict" = "同名の別アルバム「%@」が既にあります。統合前に確認してください。";
+"album_merge_description" = "同じリリースの別ディスクと思われるアルバムです。統合しても音声ファイルは変更されず、曲の所属アルバムだけが変わります。";
+"album_merge_detected" = "%d 組のマルチディスクアルバムを検出しました";
+"album_merge_done" = "%d 枚のアルバム、%d 曲を統合しました。";
+"album_merge_duplicate_disc" = "この組に Disc %d が重複しています。";
+"album_merge_entry" = "マルチディスクアルバムを統合…";
+"album_merge_entry_description" = "ディスクごとに分かれたアルバムを名前から検出し、確認後に統合します。";
+"album_merge_no_disc" = "ディスクなし";
+"album_merge_no_members" = "統合するアルバムが選択されていません。";
+"album_merge_none" = "マルチディスクアルバムは見つかりませんでした。";
+"album_merge_review" = "確認…";
+"album_merge_title" = "マルチディスクアルバム";
+"album_merge_total" = "%d 曲";
+"album_merge_tracks" = "%d 曲";
+"album_merge_undo" = "直前の統合を元に戻す";
+"album_merge_undo_done" = "統合を元に戻しました。";

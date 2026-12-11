@@ -1778,3 +1778,37 @@
 
 "artwork_accent_follow" = "앨범 아트 색상 사용";
 "artwork_accent_follow_footnote" = "강조 색상을 현재 트랙 앨범 아트의 대표 색으로 맞춥니다. 색을 선택하면 수동 설정으로 돌아갑니다.";
+
+// T15 multi-disc merge + album cover search
+"album_cover_applied" = "%d곡에 커버를 기록했습니다.";
+"album_cover_apply" = "이 커버 사용";
+"album_cover_apply_failed" = "커버를 적용하지 못했습니다.";
+"album_cover_applying" = "기록 중 %d/%d…";
+"album_cover_discogs_unavailable" = "Discogs API 키가 없어 MusicBrainz 결과만 표시합니다.";
+"album_cover_empty" = "사용할 수 있는 커버를 찾지 못했습니다.";
+"album_cover_error" = "검색에 실패했습니다. 네트워크를 확인한 뒤 다시 시도하세요.";
+"album_cover_failed_count" = "%d곡 기록에 실패했습니다.";
+"album_cover_search" = "커버 검색…";
+"album_cover_searching" = "검색 중…";
+"album_cover_skipped" = "%d곡은 커버를 저장할 수 없는 형식입니다.";
+"album_merge_action" = "병합";
+"album_merge_album_not_found" = "앨범 %lld을(를) 찾을 수 없습니다.";
+"album_merge_badge" = "멀티 디스크?";
+"album_merge_confirm_message" = "앨범 %d개(%d곡)를 하나로 병합합니다. 마지막 병합은 되돌릴 수 있습니다.";
+"album_merge_confirm_title" = "이 앨범들을 병합할까요?";
+"album_merge_conflict" = "같은 이름의 다른 앨범 “%@”이(가) 이미 있습니다. 병합 전에 확인하세요.";
+"album_merge_description" = "같은 발매의 다른 디스크로 보이는 앨범입니다. 병합해도 오디오 파일은 바뀌지 않고 곡이 속한 앨범만 바뀝니다.";
+"album_merge_detected" = "멀티 디스크 앨범 %d개 그룹을 찾았습니다";
+"album_merge_done" = "앨범 %d개, %d곡을 병합했습니다.";
+"album_merge_duplicate_disc" = "이 그룹에 Disc %d이(가) 중복됩니다.";
+"album_merge_entry" = "멀티 디스크 앨범 병합…";
+"album_merge_entry_description" = "디스크별로 나뉜 앨범을 이름으로 찾아 확인 후 병합합니다.";
+"album_merge_no_disc" = "디스크 없음";
+"album_merge_no_members" = "병합할 앨범이 선택되지 않았습니다.";
+"album_merge_none" = "멀티 디스크 앨범을 찾지 못했습니다.";
+"album_merge_review" = "확인…";
+"album_merge_title" = "멀티 디스크 앨범";
+"album_merge_total" = "%d곡";
+"album_merge_tracks" = "%d곡";
+"album_merge_undo" = "마지막 병합 되돌리기";
+"album_merge_undo_done" = "병합을 되돌렸습니다.";

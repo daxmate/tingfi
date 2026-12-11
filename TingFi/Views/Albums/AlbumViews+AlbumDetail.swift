@@ -26,6 +26,7 @@ struct AlbumDetailScreen: View {
     @State private var artistNameCache: [Int64: String] = [:]
     @State private var isBulkMode = false
     @State private var selectedTracks: Set<String> = []
+    @State private var showCoverSearch = false
 
     private var playerEngine: PlayerEngine {
         appCoordinator.playerEngine
@@ -38,7 +39,8 @@ struct AlbumDetailScreen: View {
 
     private var groupedByDisc: [(discNumber: Int, tracks: [Track])] {
         let grouped = Dictionary(grouping: filteredAlbumTracks) { track in
-            track.discNo ?? 1
+            // 未知碟号排最后（合并后曲目排序契约，见 AlbumTrackOrder）
+            track.discNo ?? Int.max
         }
         return grouped.sorted(by: { $0.key < $1.key }).map { (discNumber: $0.key, tracks: $0.value) }
     }
@@ -145,6 +147,15 @@ struct AlbumDetailScreen: View {
                             }
                         }
                         .padding(.horizontal, DesignTokens.space8)
+
+                        Button {
+                            showCoverSearch = true
+                        } label: {
+                            Label("album_cover_search".localized, systemImage: "photo.badge.magnifyingglass")
+                                .font(.subheadline.weight(.medium))
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundColor(accentColor)
                     }
                     .padding(.horizontal)
 
@@ -166,7 +177,9 @@ struct AlbumDetailScreen: View {
                                 // Disc header (only show if multiple discs)
                                 if hasMultipleDiscs {
                                     HStack {
-                                        Text("disc_number".localized(with: disc.discNumber))
+                                        Text(disc.discNumber == Int.max
+                                            ? "album_merge_no_disc".localized
+                                            : "disc_number".localized(with: disc.discNumber))
                                             .font(.headline)
                                             .foregroundColor(.secondary)
                                         Spacer()
@@ -241,6 +254,13 @@ struct AlbumDetailScreen: View {
             isBulkMode: $isBulkMode,
             selectedTracks: $selectedTracks
         )
+        .sheet(isPresented: $showCoverSearch) {
+            AlbumCoverSearchSheet(
+                albumTitle: album.title,
+                artistName: album.albumArtist ?? "",
+                tracks: filteredAlbumTracks
+            )
+        }
         .onAppear {
             loadArtistNameCache()
             loadAlbumTracks()

@@ -1778,3 +1778,37 @@
 
 "artwork_accent_follow" = "Color de la portada";
 "artwork_accent_follow_footnote" = "El color de acento sigue la portada de la pista actual. Si eliges un color abajo, vuelves al modo manual.";
+
+// T15 multi-disc merge + album cover search
+"album_cover_applied" = "Portada escrita en %d pistas.";
+"album_cover_apply" = "Usar esta portada";
+"album_cover_apply_failed" = "No se pudo aplicar la portada.";
+"album_cover_applying" = "Escribiendo %d/%d…";
+"album_cover_discogs_unavailable" = "Discogs no está configurado; solo se muestran resultados de MusicBrainz.";
+"album_cover_empty" = "No se encontró ninguna portada.";
+"album_cover_error" = "La búsqueda falló. Comprueba la red e inténtalo de nuevo.";
+"album_cover_failed_count" = "%d pistas no se pudieron escribir.";
+"album_cover_search" = "Buscar portada…";
+"album_cover_searching" = "Buscando…";
+"album_cover_skipped" = "%d pistas usan un formato que no admite portada.";
+"album_merge_action" = "Combinar";
+"album_merge_album_not_found" = "No se encontró el álbum %lld.";
+"album_merge_badge" = "¿Varios discos?";
+"album_merge_confirm_message" = "Se combinarán %d álbumes (%d pistas) en uno. Puedes deshacer la última combinación.";
+"album_merge_confirm_title" = "¿Combinar estos álbumes?";
+"album_merge_conflict" = "Ya existe otro álbum llamado «%@». Revísalo antes de combinar.";
+"album_merge_description" = "Estos álbumes parecen discos separados de la misma edición. Combinar solo cambia a qué álbum pertenece cada pista.";
+"album_merge_detected" = "Se detectaron %d grupos de álbumes de varios discos";
+"album_merge_done" = "Se combinaron %d álbumes y %d pistas.";
+"album_merge_duplicate_disc" = "El disco %d aparece dos veces en este grupo.";
+"album_merge_entry" = "Combinar álbumes de varios discos…";
+"album_merge_entry_description" = "Detecta álbumes divididos por discos según el nombre y los combina tras confirmar.";
+"album_merge_no_disc" = "Sin disco";
+"album_merge_no_members" = "No hay álbumes seleccionados para combinar.";
+"album_merge_none" = "No se detectaron álbumes de varios discos.";
+"album_merge_review" = "Revisar…";
+"album_merge_title" = "Álbumes de varios discos";
+"album_merge_total" = "%d pistas";
+"album_merge_tracks" = "%d pistas";
+"album_merge_undo" = "Deshacer última combinación";
+"album_merge_undo_done" = "Combinación deshecha.";

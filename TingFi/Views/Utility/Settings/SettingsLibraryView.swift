@@ -62,6 +62,23 @@ struct SettingsLibraryView: View {
             }
             .glassClearRowBackground()
 
+            // 多碟专辑合并（T15）：疑似多碟组逐组确认，可撤销上一次合并。
+            Section {
+                NavigationLink(destination: AlbumMergeSettingsView()) {
+                    HStack {
+                        Image(systemName: "opticaldisc")
+                            .foregroundColor(.blue)
+                            .font(.system(size: DesignTokens.font20))
+                        Text("album_merge_entry".localized)
+                    }
+                }
+            } footer: {
+                Text("album_merge_entry_description".localized)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            .glassClearRowBackground()
+
             // 导出曲库备份（2026-12-01 B10）：入口 + 进行中/成功/失败态，导出逻辑在 Services。
             LibraryBackupSettingsSection()
 

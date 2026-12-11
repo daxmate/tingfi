@@ -2110,3 +2110,37 @@
 
 "artwork_accent_follow" = "跟隨封面取色";
 "artwork_accent_follow_footnote" = "強調色跟隨目前曲目封面的主色；取不到合適顏色時回落到手動配色。點選下方顏色即切回手動。";
+
+// T15 multi-disc merge + album cover search
+"album_cover_applied" = "已寫入 %d 首曲目。";
+"album_cover_apply" = "使用此封面";
+"album_cover_apply_failed" = "封面寫入失敗。";
+"album_cover_applying" = "正在寫入 %d/%d…";
+"album_cover_discogs_unavailable" = "Discogs 未設定 API 金鑰，僅顯示 MusicBrainz 結果。";
+"album_cover_empty" = "沒有找到可用的封面。";
+"album_cover_error" = "搜尋失敗，請檢查網路後重試。";
+"album_cover_failed_count" = "%d 首曲目寫入失敗。";
+"album_cover_search" = "搜尋封面…";
+"album_cover_searching" = "正在搜尋…";
+"album_cover_skipped" = "%d 首曲目的格式不支援寫入封面。";
+"album_merge_action" = "合併";
+"album_merge_album_not_found" = "找不到專輯 %lld。";
+"album_merge_badge" = "疑似多碟";
+"album_merge_confirm_message" = "將把 %d 張專輯（%d 首曲目）合併為一張。合併後可復原。";
+"album_merge_confirm_title" = "確認合併這些專輯？";
+"album_merge_conflict" = "資料庫中已有另一張同名專輯「%@」，合併前請確認。";
+"album_merge_description" = "這些專輯看起來是同一套發行的不同碟片。合併只改變曲目所屬的專輯，不動任何音訊檔案。";
+"album_merge_detected" = "偵測到 %d 組疑似多碟專輯";
+"album_merge_done" = "已合併 %d 張專輯，共 %d 首曲目。";
+"album_merge_duplicate_disc" = "組內出現重複碟號：Disc %d。";
+"album_merge_entry" = "合併多碟專輯…";
+"album_merge_entry_description" = "依專輯名稱辨識被拆成多張的多碟專輯，確認後再合併。";
+"album_merge_no_disc" = "無碟號";
+"album_merge_no_members" = "沒有可合併的成員專輯。";
+"album_merge_none" = "沒有偵測到疑似多碟專輯。";
+"album_merge_review" = "檢視…";
+"album_merge_title" = "多碟專輯";
+"album_merge_total" = "%d 首曲目";
+"album_merge_tracks" = "%d 首";
+"album_merge_undo" = "復原上一次合併";
+"album_merge_undo_done" = "已復原合併。";

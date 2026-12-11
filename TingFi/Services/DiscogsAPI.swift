@@ -56,6 +56,14 @@ struct DiscogsSearchResult: Codable {
     }
 }
 
+/// Discogs release 搜索的封面结果（T15 专辑封面搜索用）。
+struct DiscogsCoverHit: Sendable, Equatable {
+    let id: Int
+    let title: String
+    let thumbnailURL: URL
+    let imageURL: URL
+}
+
 struct DiscogsArtist: Codable {
     let id: Int
     let name: String
@@ -152,7 +160,8 @@ class DiscogsAPIService: ObservableObject, @unchecked Sendable {
 
     /// Discogs needs both API keys; without them the feature is disabled
     /// (requests return no results) instead of crashing at startup.
-    private var isConfigured: Bool {
+    /// 供按需封面搜索判断 Discogs 是否可用（未配置密钥 = 该源禁用，不是错误）。
+    var isConfigured: Bool {
         guard let key = consumerKey, let secret = consumerSecret,
               !key.isEmpty, !secret.isEmpty else { return false }
         return true
@@ -206,15 +215,37 @@ class DiscogsAPIService: ObservableObject, @unchecked Sendable {
         return artist
     }
 
+    /// 按「艺人 + 专辑」查 release 封面（T15 专辑封面搜索）。
+    /// 复用同一套凭据 / UA / 会话 / 错误语义；未配置密钥 → 空数组（功能禁用而非报错）。
+    func searchReleaseCovers(albumTitle: String, artist: String, limit: Int = 8) async throws -> [DiscogsCoverHit] {
+        let term = [artist, albumTitle]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        guard !term.isEmpty else { return [] }
+        let results = try await performSearch(query: term, type: "release", perPage: limit)
+        return results.compactMap { result in
+            guard let full = Self.coverURL(result.coverImage),
+                  let thumb = Self.coverURL(result.thumb) ?? Self.coverURL(result.coverImage) else { return nil }
+            return DiscogsCoverHit(id: result.id, title: result.title, thumbnailURL: thumb, imageURL: full)
+        }
+    }
+
+    private static func coverURL(_ raw: String?) -> URL? {
+        guard let raw, !raw.isEmpty, let url = URL(string: raw),
+              url.scheme == "https" || url.scheme == "http" else { return nil }
+        return url
+    }
+
     // MARK: - Private Methods
 
-    private func performSearch(query: String, type: String) async throws -> [DiscogsSearchResult] {
+    private func performSearch(query: String, type: String, perPage: Int = 5) async throws -> [DiscogsSearchResult] {
         guard isConfigured else {
             AppLog.warn(.scrape, "🎵 Discogs: Skipped search (API keys not configured)")
             return []
         }
         let encodedQuery = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? query
-        let urlString = "\(baseURL)/database/search?type=\(type)&q=\(encodedQuery)&per_page=5"
+        let urlString = "\(baseURL)/database/search?type=\(type)&q=\(encodedQuery)&per_page=\(perPage)"
 
         guard let url = URL(string: urlString) else {
             throw DiscogsAPIError.invalidURL
