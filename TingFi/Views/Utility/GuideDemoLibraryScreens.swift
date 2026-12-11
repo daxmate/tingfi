@@ -5,43 +5,109 @@
 // target: ios-only（帮助详情页 iOS「媒体库 / 歌单」演示页；Mac 设置页不含帮助目录）
 //
 //  smart_source + smart_where 合并为一条演示（用户 2026-12-10 拍板「10 和 11 合并」）：
-//  首页 → 播放列表 → 看智能歌单四张卡 → 进「最近播放」。
-//  真实结构：首页是 NavigationStack + 分区行（iOS 没有 TabView），播放列表页第一个分组
-//  就是「智能歌单」，四张固定卡没有「智能」角标（recon §3 / §4）。几何与点按共用 Metrics。
+//  首页 → 播放列表 → 智能歌单四卡 → 详情；importFiles 单独一条：空曲库 → 打开文件 → 处理中 → 多一行 + toast。
+//
+//  2026-12-11 批 B 重写：**不再手绘 App 界面**。内容按真机 393×852 pt 排版（DemoPhoneCanvas，
+//  整体缩放到 200×434 沙盒），页面主体全部调真机同一份组件：
+//    · 首页        ← DemoLibraryHome（首屏同一份：LibraryHomeHeaderView + LibrarySectionRowView + 迷你条）
+//    · 播放列表页  ← SmartPlaylistCardContent（真机 SmartPlaylistCardView 的版式）
+//    · 智能歌单详情 / 导入后的列表行 ← TrackRowLabel（真机 TrackRowView / PlaylistTrackRowView 的行内容）
+//    · 空曲库      ← LibraryEmptyStateView（真机叶子）
+//    · 处理中横幅  ← LibraryProcessingBanner（真机 LibraryView 顶部横幅）
+//    · toast       ← ActionFeedbackToastContent（真机反馈条本体）
+//  演示只提供 demo 数据（DemoSong / DemoCoverArt / 纯构造 Track），不注入任何真实依赖。
+//  画布整体 allowsHitTesting(false)：点按仍由外壳 DragGesture → GuideDemoFlow 按**真机 pt** 判定，
+//  命中表 GuideDemoLibraryMetrics 与这里的排版读同一组常量。
 //
 
 import SwiftUI
 
-// MARK: - 几何
+// MARK: - 几何（真机 pt；绘制与命中同源）
 
+/// 媒体库演示的真机几何。所有数字都是 393×852 画布里的真机尺寸，
+/// 与画布内真组件使用的 DesignTokens / LibraryHomeLayout / TrackRowLabelLayout 对齐。
 enum GuideDemoLibraryMetrics {
-    static let contentX: CGFloat = GuideDemoUI.pagePad
-    static let homeTop: CGFloat = 44
-    static let homeRowGap: CGFloat = 5
-    static let smartTop: CGFloat = 54
-    static let cardWidth: CGFloat = 88
-    static let cardHeight: CGFloat = 66
-    static let cardColumnGap: CGFloat = 96
-    static let cardRowGap: CGFloat = 72
-    static let detailTop: CGFloat = 42
-    static let detailRowHeight: CGFloat = 24
-
-    static func homeRow(_ index: Int) -> CGRect {
+    /// 画布宽（真机 393）
+    static let width = DemoPhoneMetrics.canvasWidth
+    /// 导航条高（真机 inline 导航条 44）
+    static let navHeight: CGFloat = 44
+    /// 导航条顶（状态栏之下）
+    static var navTop: CGFloat { DemoPhoneMetrics.safeAreaTop }
+    /// 内容起始 y（导航条之下）
+    static var contentTop: CGFloat { navTop + navHeight }
+    /// 返回键触控目标边长（真机 44）
+    static let backSide: CGFloat = 44
+    /// 返回键左内边距（真机 8）
+    static let backLeading = DesignTokens.space8
+    /// 返回键命中区（演示自绘导航条的返回键；与绘制同一份）
+    static var backRect: CGRect {
         CGRect(
-            x: contentX,
-            y: homeTop + CGFloat(index) * (GuideDemoUI.homeRowHeight + homeRowGap),
-            width: GuideDemoUI.contentWidth,
-            height: GuideDemoUI.homeRowHeight
+            x: backLeading,
+            y: navTop + (navHeight - backSide) / 2,
+            width: backSide,
+            height: backSide
         )
     }
 
+    // MARK: 首页（DemoLibraryHome：LibraryHomeHeaderView + LibrarySectionRowView）
+
+    /// 标题行高（真机 AppLogo 32 / .title 28pt 行高，取 34）
+    static let homeHeaderHeight: CGFloat = 34
+    /// 分区行图标格边长（真机 60，LibrarySectionRowView）
+    static let homeIconSide: CGFloat = 60
+    /// 分区行高（图标 60 + 上下各 16）
+    static var homeRowHeight: CGFloat { homeIconSide + DesignTokens.space16 * 2 }
+    /// 第一条分区行 top：状态栏 + 内容内边距 + 标题行 + 行间距
+    static var homeFirstRowTop: CGFloat {
+        DemoPhoneMetrics.safeAreaTop
+            + LibraryHomeLayout.contentPadding
+            + homeHeaderHeight
+            + LibraryHomeLayout.rowSpacing
+    }
+
+    /// 首页第 index 条分区行命中区（上下各外扩半个行间距，容忍标题行 1–2pt 的字形差）
+    static func homeRow(_ index: Int) -> CGRect {
+        let top = homeFirstRowTop
+            + CGFloat(index) * (homeRowHeight + LibraryHomeLayout.rowSpacing)
+            - LibraryHomeLayout.rowSpacing / 2
+        return CGRect(
+            x: LibraryHomeLayout.contentPadding,
+            y: top,
+            width: width - LibraryHomeLayout.contentPadding * 2,
+            height: homeRowHeight + LibraryHomeLayout.rowSpacing
+        )
+    }
+
+    // MARK: 播放列表页（SmartPlaylistCardContent 两列网格）
+
+    /// 分组标题 top（内容内边距之下）
+    static var sectionTitleTop: CGFloat { contentTop + DesignTokens.space16 }
+    /// 分组标题行高（.title3 20pt 行高约 24）
+    static let sectionTitleHeight: CGFloat = 24
+    /// 卡片网格 top：标题 + 标题与网格间距 12
+    static var cardGridTop: CGFloat { sectionTitleTop + sectionTitleHeight + DesignTokens.space12 }
+    /// 列间距（真机 playlistGridColumns spacing 8）
+    static let cardColumnSpacing = DesignTokens.space8
+    /// 行间距（真机 LazyVGrid spacing 16）
+    static let cardRowSpacing = DesignTokens.space16
+    /// 卡片文字块高（标题 headline + 2 + 计数 caption；网格用 .frame(height:) 钉住，绘制与命中同源）
+    static let cardTitleBlockHeight: CGFloat = 40
+    /// 卡片列宽（真机 361 宽 - 列间距 8 后两等分）
+    static var cardColumnWidth: CGFloat {
+        (width - LibraryHomeLayout.contentPadding * 2 - cardColumnSpacing) / 2
+    }
+
+    /// 卡片总高（方形封面 + 8 + 文字块）
+    static var cardHeight: CGFloat { cardColumnWidth + DesignTokens.space8 + cardTitleBlockHeight }
+
+    /// 第 index 张智能卡命中区（0…3，两列）
     static func smartCard(_ index: Int) -> CGRect {
         let column = index % 2
         let row = index / 2
         return CGRect(
-            x: contentX + CGFloat(column) * cardColumnGap,
-            y: smartTop + CGFloat(row) * cardRowGap,
-            width: cardWidth,
+            x: LibraryHomeLayout.contentPadding + CGFloat(column) * (cardColumnWidth + cardColumnSpacing),
+            y: cardGridTop + CGFloat(row) * (cardHeight + cardRowSpacing),
+            width: cardColumnWidth,
             height: cardHeight
         )
     }
@@ -50,379 +116,291 @@ enum GuideDemoLibraryMetrics {
         (0 ..< 4).first { smartCard($0).contains(point) }
     }
 
+    // MARK: 智能歌单详情（TrackRowLabel 行）
+
+    /// 详情第 index 行命中区（导航条之下，行高真机 80）
     static func detailRow(_ index: Int) -> CGRect {
         CGRect(
-            x: contentX,
-            y: detailTop + CGFloat(index) * detailRowHeight,
-            width: GuideDemoUI.contentWidth,
-            height: detailRowHeight
+            x: 0,
+            y: contentTop + CGFloat(index) * TrackRowLabelLayout.rowHeight,
+            width: width,
+            height: TrackRowLabelLayout.rowHeight
+        )
+    }
+
+    // MARK: 导入
+
+    /// 处理中横幅高（ProgressView 12 + 上下各 6）
+    static let bannerHeight: CGFloat = 25
+    /// 空曲库内容 top：状态栏 + 内容内边距 + 标题行 + 行间距 + 空态 .padding(.top, 40)
+    static var emptyStateTop: CGFloat {
+        homeFirstRowTop + homeHeaderHeight + LibraryHomeLayout.rowSpacing + DesignTokens.space40
+    }
+
+    /// 「打开文件」按钮命中带（真机 pt）。
+    /// 按钮在空态 VStack 的末尾，其 y 由多行文案的实际换行高度决定（随语言变化），
+    /// 因此用一条**带宽**覆盖「步骤说明之后 → 次按钮之前」的整块区域，而不是钉死 44pt 高。
+    static var importButtonBand: CGRect {
+        CGRect(
+            x: LibraryHomeLayout.contentPadding,
+            y: emptyStateTop + 320,
+            width: width - LibraryHomeLayout.contentPadding * 2,
+            height: 110
         )
     }
 }
 
-// MARK: - 页面
+// MARK: - 演示数据
+
+/// 媒体库演示的纯构造数据：只服务演示卡，不进曲库、不碰数据库。
+enum GuideDemoLibraryData {
+    /// 三首演示曲目（纯构造 Track：stableId / title / path，其余可选字段省略）
+    static let tracks: [Track] = DemoSong.all.map { song in
+        Track(stableId: "guide-demo-(song.id)", title: song.title, path: "")
+    }
+
+    /// 导入后新增的那一行
+    static var importedTrack: Track { tracks[0] }
+
+    /// 导入中的文件名（演示文案，同 DemoSong 口径不进本地化目录）
+    static var importedFileName: String { "\(DemoSong.all[0].title).mp3" }
+
+    /// 智能卡计数（与旧演示一致：12 / 8 / 5 / 5）
+    static func cardInfo(for kind: SmartPlaylistKind) -> SmartPlaylistCardInfo {
+        let counts = [12, 8, 5, 5]
+        let index = SmartPlaylistKind.allCases.firstIndex(of: kind) ?? 0
+        return SmartPlaylistCardInfo(kind: kind, title: "", count: counts[index])
+    }
+
+    /// 智能卡封面：第一张给 4 张（2×2 拼贴），其余各 1 张（真机常见形态）
+    static func covers(for index: Int) -> [DemoCoverArt] {
+        if index == 0 {
+            return DemoSong.all.map { DemoCoverArt(song: $0, showsCaption: false) }
+        }
+        return [DemoCoverArt(song: DemoSong.all[index], showsCaption: false)]
+    }
+}
+
+// MARK: - 演示页（智能歌单）
 
 struct GuideDemoLibraryPage: View {
     let flow: GuideDemoFlow
     let step: Int
     let accentColor: Color
 
-    private var palette: GuideDemoPalette { .light }
-
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            GuideDemoPageBackground(palette: palette, accentColor: accentColor)
-            switch step {
-            case 0:
-                home
-            case 1:
-                playlists
-            default:
-                detail
+        if step == 0 {
+            // 首页就是首屏那份真组件画布（标题行 + 分区行 + 迷你条），这里不再重画
+            DemoLibraryHome(dismiss: 1, accentColor: accentColor)
+                .environment(\.appAccentColor, accentColor)
+        } else {
+            DemoPhoneCanvas {
+                ZStack(alignment: .topLeading) {
+                    Color(.systemBackground)
+                    if step == 1 {
+                        playlistsPage
+                    } else {
+                        detailPage
+                    }
+                }
+                .environment(\.appAccentColor, accentColor)
             }
+            // 真组件绝不能被真点：点按仍按坐标判定（外壳 DragGesture → GuideDemoFlow）
+            .allowsHitTesting(false)
         }
-        .frame(width: DemoPhoneMetrics.width, height: DemoPhoneMetrics.height)
-        .clipped()
-    }
-
-    // MARK: 首页
-
-    private var home: some View {
-        ZStack(alignment: .topLeading) {
-            Text("library".localized)
-                .font(.system(size: GuideDemoUI.largeTitle, weight: .bold))
-                .foregroundStyle(palette.primary)
-                .demoPlace(x: GuideDemoUI.pagePad, y: 10, width: 150, height: 20)
-
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: GuideDemoUI.iconRow, weight: .medium))
-                .foregroundStyle(accentColor)
-                .demoPlace(x: 174, y: 10, width: 18, height: 20, alignment: .center)
-
-            ForEach(Array(homeRows.enumerated()), id: \.offset) { index, row in
-                let rect = GuideDemoLibraryMetrics.homeRow(index)
-                GuideDemoHomeRow(
-                    icon: row.icon,
-                    title: row.title,
-                    subtitle: row.subtitle,
-                    tint: row.tint,
-                    accentColor: accentColor
-                )
-                .demoPlace(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height)
-            }
-        }
-    }
-
-    private var homeRows: [HomeRowSpec] {
-        [
-            HomeRowSpec(
-                icon: "music.note",
-                title: "all_songs".localized,
-                subtitle: "songs_count".localized(with: 42),
-                tint: accentColor
-            ),
-            HomeRowSpec(
-                icon: "heart.fill",
-                title: "liked_songs".localized,
-                subtitle: "your_favorites".localized,
-                tint: .red
-            ),
-            HomeRowSpec(
-                icon: "music.note.list",
-                title: "playlists".localized,
-                subtitle: "your_playlists".localized,
-                tint: .green
-            ),
-            HomeRowSpec(
-                icon: "person.2.fill",
-                title: "artists".localized,
-                subtitle: "browse_by_artist".localized,
-                tint: .purple
-            ),
-        ]
     }
 
     // MARK: 播放列表
 
-    private var playlists: some View {
-        ZStack(alignment: .topLeading) {
-            GuideDemoNavBar(
-                title: "playlists".localized,
-                accentColor: accentColor,
-                palette: palette,
-                showsBack: true
-            )
+    private var playlistsPage: some View {
+        VStack(spacing: DesignTokens.space0) {
+            navBar(title: Localized.playlists)
+            ScrollView {
+                VStack(alignment: .leading, spacing: DesignTokens.space24) {
+                    VStack(alignment: .leading, spacing: DesignTokens.space12) {
+                        Text(Localized.playlistsSectionSmart)
+                            .font(.title3.weight(.semibold))
 
-            GuideDemoSectionHeader(
-                text: "playlists_section_smart".localized,
-                palette: palette,
-                y: 40
-            )
+                        LazyVGrid(columns: gridColumns, alignment: .leading, spacing: DesignTokens.space16) {
+                            ForEach(Array(SmartPlaylistKind.allCases.enumerated()), id: \.offset) { index, kind in
+                                SmartPlaylistCardContent(
+                                    info: GuideDemoLibraryData.cardInfo(for: kind),
+                                    artworks: GuideDemoLibraryData.covers(for: index)
+                                )
+                                .frame(height: GuideDemoLibraryMetrics.cardHeight, alignment: .top)
+                            }
+                        }
+                    }
 
-            ForEach(Array(SmartCardSpec.all.enumerated()), id: \.offset) { index, card in
-                let rect = GuideDemoLibraryMetrics.smartCard(index)
-                smartCard(card)
-                    .demoPlace(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height)
+                    VStack(alignment: .leading, spacing: DesignTokens.space12) {
+                        Text(Localized.playlistsSectionMine)
+                            .font(.title3.weight(.semibold))
+
+                        Text(Localized.noPlaylistsYet)
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                    }
+                }
+                .padding(LibraryHomeLayout.contentPadding)
             }
-
-            GuideDemoSectionHeader(
-                text: "playlists_section_mine".localized,
-                palette: palette,
-                y: 200
-            )
-
-            Text("no_playlists_yet".localized)
-                .font(.system(size: GuideDemoUI.rowSubtitle))
-                .foregroundStyle(palette.secondary)
-                .demoPlace(x: GuideDemoUI.pagePad, y: 214, width: GuideDemoUI.contentWidth, height: 12)
+            .scrollIndicators(.hidden)
         }
+        .padding(.top, DemoPhoneMetrics.safeAreaTop)
     }
 
-    private func smartCard(_ card: SmartCardSpec) -> some View {
-        VStack(alignment: .leading, spacing: DesignTokens.space4) {
-            ZStack {
-                RoundedRectangle(cornerRadius: GuideDemoUI.radiusCard, style: .continuous)
-                    .fill(Color(hex: "C7C7CC").opacity(0.35))
-                Image(systemName: card.icon)
-                    .font(.system(size: GuideDemoUI.iconCard, weight: .regular))
-                    .foregroundStyle(palette.secondary)
-            }
-            .frame(width: 40, height: 40)
-
-            Text(card.title)
-                .font(.system(size: GuideDemoUI.cardTitle))
-                .foregroundStyle(palette.primary)
-                .lineLimit(1)
-
-            Text(card.count)
-                .font(.system(size: GuideDemoUI.cardCount))
-                .foregroundStyle(palette.secondary)
-                .lineLimit(1)
-        }
+    private var gridColumns: [GridItem] {
+        [
+            GridItem(.flexible(), spacing: GuideDemoLibraryMetrics.cardColumnSpacing),
+            GridItem(.flexible(), spacing: GuideDemoLibraryMetrics.cardColumnSpacing),
+        ]
     }
 
     // MARK: 智能歌单详情
 
-    private var detail: some View {
-        ZStack(alignment: .topLeading) {
-            GuideDemoNavBar(
-                title: SmartCardSpec.all[flow.smartSelection].title,
-                accentColor: accentColor,
-                palette: palette,
-                showsBack: true
-            )
-
-            ForEach(Array(DemoSong.all.prefix(3).enumerated()), id: \.offset) { index, song in
-                let rect = GuideDemoLibraryMetrics.detailRow(index)
-                songRow(song)
-                    .demoPlace(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height)
-            }
-        }
-    }
-
-    private func songRow(_ song: DemoSong) -> some View {
-        HStack(spacing: DesignTokens.space6) {
-            RoundedRectangle(cornerRadius: GuideDemoUI.quoteCorner, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [song.palette.haze, song.palette.cool],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+    private var detailPage: some View {
+        VStack(spacing: DesignTokens.space0) {
+            navBar(title: Localized.smartPlaylistTitle(selectedKind))
+            VStack(spacing: DesignTokens.space0) {
+                ForEach(Array(GuideDemoLibraryData.tracks.prefix(3).enumerated()), id: \.offset) { index, track in
+                    TrackRowLabel(
+                        track: track,
+                        artistName: DemoSong.all[index].artist,
+                        isCurrentlyPlaying: false,
+                        isAudioPlaying: false,
+                        activeTrackId: nil,
+                        artwork: AnyView(DemoCoverArt(song: DemoSong.all[index], showsCaption: false))
                     )
-                )
-                .frame(width: 14, height: 14)
+                    .frame(height: TrackRowLabelLayout.rowHeight)
+                    .padding(.horizontal, TrackRowLabelLayout.horizontalPadding)
 
-            VStack(alignment: .leading, spacing: DesignTokens.space0) {
-                Text(song.title)
-                    .font(.system(size: GuideDemoUI.hint))
-                    .foregroundStyle(palette.primary)
-                    .lineLimit(1)
-                Text(song.artist)
-                    .font(.system(size: GuideDemoUI.tiny))
-                    .foregroundStyle(palette.secondary)
-                    .lineLimit(1)
+                    if index < 2 {
+                        Divider()
+                    }
+                }
             }
-
             Spacer(minLength: DesignTokens.space0)
         }
-        .padding(.horizontal, GuideDemoUI.pagePad)
-        .frame(height: GuideDemoLibraryMetrics.detailRowHeight)
+        .padding(.top, DemoPhoneMetrics.safeAreaTop)
+    }
+
+    /// 当前选中的智能歌单（外壳在点卡时写入 index）
+    private var selectedKind: SmartPlaylistKind {
+        let kinds = SmartPlaylistKind.allCases
+        let index = min(max(flow.smartSelection, 0), kinds.count - 1)
+        return kinds[index]
+    }
+
+    // MARK: 导航条（演示外壳：与真机 inline 导航条同字号/同高；真机是系统导航条）
+
+    private func navBar(title: String) -> some View {
+        ZStack {
+            Text(title)
+                .font(.headline)
+                .lineLimit(1)
+
+            HStack(spacing: DesignTokens.space0) {
+                Image(systemName: "chevron.left")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .frame(
+                        width: GuideDemoLibraryMetrics.backSide,
+                        height: GuideDemoLibraryMetrics.backSide,
+                        alignment: .leading
+                    )
+                    .padding(.leading, GuideDemoLibraryMetrics.backLeading)
+
+                Spacer(minLength: DesignTokens.space0)
+            }
+        }
+        .frame(height: GuideDemoLibraryMetrics.navHeight)
     }
 }
 
-// MARK: - 行数据
-
-private struct HomeRowSpec {
-    let icon: String
-    let title: String
-    let subtitle: String
-    let tint: Color
-}
-
-private struct SmartCardSpec {
-    let icon: String
-    let title: String
-    let count: String
-
-    static let all: [SmartCardSpec] = [
-        SmartCardSpec(
-            icon: "clock",
-            title: "smart_recent_added".localized,
-            count: "smart_songs_count".localized(with: 12)
-        ),
-        SmartCardSpec(
-            icon: "clock.arrow.circlepath",
-            title: "smart_recent_played".localized,
-            count: "smart_songs_count".localized(with: 8)
-        ),
-        SmartCardSpec(
-            icon: "flame",
-            title: "smart_top_played".localized,
-            count: "smart_songs_count".localized(with: 5)
-        ),
-        SmartCardSpec(
-            icon: "calendar",
-            title: "smart_decades".localized,
-            count: "smart_decade_count".localized(with: 5)
-        ),
-    ]
-}
-
-// MARK: - 导入
+// MARK: - 演示页（导入文件）
 
 struct GuideDemoImportPage: View {
     let flow: GuideDemoFlow
     let step: Int
     let accentColor: Color
 
-    private var palette: GuideDemoPalette { .light }
-
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            GuideDemoPageBackground(palette: palette, accentColor: accentColor)
+        DemoPhoneCanvas {
+            ZStack(alignment: .topLeading) {
+                Color(.systemBackground)
 
-            Text("library".localized)
-                .font(.system(size: GuideDemoUI.largeTitle, weight: .bold))
-                .foregroundStyle(palette.primary)
-                .demoPlace(x: GuideDemoUI.pagePad, y: 10, width: 150, height: 20)
-
-            if step == 0 {
-                emptyState
-            } else {
-                libraryList
-            }
-
-            if let toast = flow.toast {
-                GuideDemoToastView(toast: toast)
-            }
-        }
-        .frame(width: DemoPhoneMetrics.width, height: DemoPhoneMetrics.height)
-        .clipped()
-    }
-
-    private var emptyState: some View {
-        ZStack(alignment: .topLeading) {
-            ZStack {
-                Circle()
-                    .fill(accentColor.opacity(0.12))
-                    .frame(width: 25, height: 25)
-                Image(systemName: "music.note")
-                    .font(.system(size: GuideDemoUI.iconSmall, weight: .medium))
-                    .foregroundStyle(accentColor)
-            }
-            .offset(x: 87.5, y: 118)
-
-            Text("library_empty_title".localized)
-                .font(.system(size: GuideDemoUI.rowTitle, weight: .semibold))
-                .foregroundStyle(palette.primary)
-                .demoPlace(x: 16, y: 152, width: 168, height: 12, alignment: .center)
-
-            Text("library_empty_subtitle".localized)
-                .font(.system(size: GuideDemoUI.rowSubtitle))
-                .foregroundStyle(palette.secondary)
-                .demoPlace(x: 16, y: 168, width: 168, height: 10, alignment: .center)
-
-            Text("library_empty_import_button".localized)
-                .font(.system(size: GuideDemoUI.chipLabel, weight: .semibold))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(
-                    width: GuideDemoSettingsMetrics.importButton.width,
-                    height: GuideDemoSettingsMetrics.importButton.height,
-                    alignment: .center
-                )
-                .background(
-                    RoundedRectangle(cornerRadius: GuideDemoUI.radiusCard, style: .continuous)
-                        .fill(accentColor)
-                )
-                .offset(
-                    x: GuideDemoSettingsMetrics.importButton.minX,
-                    y: GuideDemoSettingsMetrics.importButton.minY
-                )
-        }
-    }
-
-    private var libraryList: some View {
-        ZStack(alignment: .topLeading) {
-            if flow.processing {
-                HStack(spacing: DesignTokens.space4) {
-                    ProgressView()
-                        .progressViewStyle(.circular)
-                        .scaleEffect(0.45)
-                        .frame(width: 8, height: 8)
-                    Text("\(Localized.processing): \(DemoSong.all[0].title).mp3")
-                        .font(.system(size: GuideDemoUI.tiny))
-                        .foregroundStyle(accentColor)
-                        .lineLimit(1)
-                    Spacer(minLength: DesignTokens.space0)
+                if step == 0 {
+                    emptyPage
+                } else {
+                    listPage
                 }
-                .padding(.horizontal, GuideDemoUI.pagePad)
-                .frame(width: DemoPhoneMetrics.width, height: 16)
-                .background(accentColor.opacity(0.05))
-                .offset(y: GuideDemoUI.navHeight)
-            }
 
-            SongMiniRow(song: DemoSong.all[0], palette: palette)
-                .offset(x: GuideDemoUI.pagePad, y: 84)
-        }
-    }
-}
-
-private struct SongMiniRow: View {
-    let song: DemoSong
-    let palette: GuideDemoPalette
-
-    var body: some View {
-        HStack(spacing: DesignTokens.space8) {
-            RoundedRectangle(cornerRadius: GuideDemoUI.radiusIcon, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [song.palette.haze, song.palette.cool],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+                if let toast = flow.toast {
+                    ActionFeedbackToastContent(
+                        item: .message(tone: toast.isSuccess ? .success : .failure, text: toast.text),
+                        accentColor: accentColor
                     )
-                )
-                .frame(width: GuideDemoUI.homeIconBox, height: GuideDemoUI.homeIconBox)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.top, DemoPhoneMetrics.safeAreaTop)
+                }
+            }
+            .environment(\.appAccentColor, accentColor)
+        }
+        // 真组件绝不能被真点：点按仍按坐标判定（外壳 DragGesture → GuideDemoFlow）
+        .allowsHitTesting(false)
+    }
 
-            VStack(alignment: .leading, spacing: DesignTokens.space0) {
-                Text(song.title)
-                    .font(.system(size: GuideDemoUI.hint))
-                    .foregroundStyle(palette.primary)
-                    .lineLimit(1)
-                Text(song.artist)
-                    .font(.system(size: GuideDemoUI.tiny))
-                    .foregroundStyle(palette.secondary)
-                    .lineLimit(1)
+    /// 空曲库：真机标题行 + LibraryEmptyStateView（真机叶子，唯一 A 类复用）
+    private var emptyPage: some View {
+        VStack(spacing: LibraryHomeLayout.rowSpacing) {
+            header
+            LibraryEmptyStateView(onImport: {}, onOpenGuide: {})
+                .padding(.top, DesignTokens.space40)
+                .padding(.horizontal, DesignTokens.space8)
+        }
+        .padding(LibraryHomeLayout.contentPadding)
+        .padding(.top, DemoPhoneMetrics.safeAreaTop)
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    /// 导入中 / 完成：真机顶部横幅 + 标题行 + 新增的那一行
+    private var listPage: some View {
+        VStack(spacing: DesignTokens.space0) {
+            if flow.processing {
+                LibraryProcessingBanner(
+                    text: "\(Localized.processing): \(GuideDemoLibraryData.importedFileName)"
+                )
             }
 
-            Spacer(minLength: DesignTokens.space0)
+            ScrollView {
+                VStack(spacing: LibraryHomeLayout.rowSpacing) {
+                    header
+
+                    TrackRowLabel(
+                        track: GuideDemoLibraryData.importedTrack,
+                        artistName: DemoSong.all[0].artist,
+                        isCurrentlyPlaying: false,
+                        isAudioPlaying: false,
+                        activeTrackId: nil,
+                        artwork: AnyView(DemoCoverArt(song: DemoSong.all[0], showsCaption: false))
+                    )
+                    .frame(height: TrackRowLabelLayout.rowHeight)
+                    .padding(.horizontal, TrackRowLabelLayout.horizontalPadding)
+                    .trackRowHighlight(accent: accentColor)
+                }
+                .padding(LibraryHomeLayout.contentPadding)
+            }
+            .scrollIndicators(.hidden)
         }
-        .padding(.horizontal, GuideDemoUI.cardPad)
-        .frame(width: GuideDemoUI.contentWidth, height: 34)
-        .background(
-            RoundedRectangle(cornerRadius: GuideDemoUI.radiusCard, style: .continuous)
-                .fill(palette.card)
+        .padding(.top, DemoPhoneMetrics.safeAreaTop)
+    }
+
+    private var header: some View {
+        LibraryHomeHeaderView(
+            isConnecting: false,
+            isConnected: false,
+            onSearch: {},
+            onStats: {},
+            onSettings: {}
         )
     }
 }

@@ -150,22 +150,11 @@ struct LibraryView: View {
             ZStack {
                 VStack(spacing: DesignTokens.space0) {
                     // Compact processing status at the top of library
+                    // 版式在 LibraryProcessingBanner（真机与帮助页「导入文件」演示同一份）
                     if libraryIndexer.isIndexing && !libraryIndexer.currentlyProcessing.isEmpty {
-                        HStack(spacing: DesignTokens.space8) {
-                            ProgressView()
-                                .scaleEffect(0.6)
-                                .frame(width: 12, height: 12)
-
-                            Text("\(Localized.processing): \(libraryIndexer.currentlyProcessing)")
-                                .font(.caption2)
-                                .foregroundColor(accentColor)
-                                .lineLimit(1)
-
-                            Spacer()
-                        }
-                        .padding(.horizontal, DesignTokens.space16)
-                        .padding(.vertical, DesignTokens.space6)
-                        .background(accentColor.opacity(0.05))
+                        LibraryProcessingBanner(
+                            text: "\(Localized.processing): \(libraryIndexer.currentlyProcessing)"
+                        )
                     }
 
                     // Large section rows

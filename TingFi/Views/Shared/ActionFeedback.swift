@@ -125,7 +125,7 @@ struct ActionFeedbackToastModifier: ViewModifier {
     func body(content: Content) -> some View {
         content.overlay(alignment: .top) {
             if let item = center.active {
-                ActionFeedbackToastView(item: item, accentColor: accentColor)
+                ActionFeedbackToastContent(item: item, accentColor: accentColor)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
@@ -134,7 +134,9 @@ struct ActionFeedbackToastModifier: ViewModifier {
 }
 
 /// 顶部居中提示条本体（风格与既有一致：material 背景 + 圆角 + 图标 + 文案）。
-private struct ActionFeedbackToastView: View {
+/// 2026-12-11 由 private 提升为 internal：帮助页「导入文件」演示必须复用同一条 toast，
+/// 不能再手绘（Modifier 与演示画布调用同一份）。
+struct ActionFeedbackToastContent: View {
     let item: ActionFeedbackItem
     let accentColor: Color
 

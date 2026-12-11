@@ -59,62 +59,17 @@ struct TrackRowView: View, @MainActor Equatable {
     var body: some View {
         HStack(spacing: DesignTokens.space0) {
             // MARK: - Tappable Content Area
-            HStack(spacing: DesignTokens.space12) {
-                // Album artwork thumbnail
-                ZStack {
-                    RoundedRectangle(cornerRadius: DesignTokens.radius8)
-                        .fill(Color.gray.opacity(0.2))
-                        .frame(width: 60, height: 60)
-
-                    if let image = artworkImage {
-                        Image(uiImage: image)
-                            .resizable().scaledToFill()
-                            .frame(width: 60, height: 60)
-                            .clipShape(RoundedRectangle(cornerRadius: DesignTokens.radius8))
-                    } else {
-                        Image(systemName: "music.note")
-                            .font(.title2)
-                            .foregroundColor(.secondary)
-                    }
-
-                    if isCurrentlyPlaying {
-                        RoundedRectangle(cornerRadius: DesignTokens.radius8)
-                            .stroke(accentColor, lineWidth: 2)
-                            .frame(width: 60, height: 60)
-                    }
+            // 行内容（60 封面 + 标题 / 艺人 + 播放中均衡器）在 TrackRowLabel：真机与帮助页演示同一份
+            TrackRowLabel(
+                track: track,
+                artistName: resolvedArtistName(),
+                isCurrentlyPlaying: isCurrentlyPlaying,
+                isAudioPlaying: isAudioPlaying,
+                activeTrackId: activeTrackId,
+                artwork: artworkImage.map {
+                    AnyView(Image(uiImage: $0).resizable().scaledToFill())
                 }
-
-                VStack(alignment: .leading, spacing: DesignTokens.space4) {
-                    Text(track.displayTitle)
-                        .font(.title3)
-                        .fontWeight(.medium)
-                        .foregroundColor(isCurrentlyPlaying ? accentColor : .primary)
-                        .lineLimit(1)
-
-                    if let resolvedArtistName = resolvedArtistName() {
-                        Text(resolvedArtistName)
-                            .font(.body)
-                            .foregroundColor(isCurrentlyPlaying ? accentColor.opacity(0.8) : .secondary)
-                            .lineLimit(1)
-                    }
-                }
-
-                Spacer()
-
-                // Equalizer uses passed params
-                if isCurrentlyPlaying {
-                    let eqKey = "\(isAudioPlaying && isCurrentlyPlaying)-\(activeTrackId ?? "")"
-
-                    EqualizerBarsExact(
-                        color: accentColor,
-                        isActive: isAudioPlaying && isCurrentlyPlaying,
-                        isLarge: true,
-                        trackId: activeTrackId
-                    )
-                    .id(eqKey)
-                    .padding(.trailing, DesignTokens.space8)
-                }
-            }
+            )
             .contentShape(Rectangle())
             .onTapGesture {
                 onTap()
@@ -210,12 +165,9 @@ struct TrackRowView: View, @MainActor Equatable {
                 .buttonStyle(PlainButtonStyle())
             }
         }
-        .frame(height: 80)
-        .padding(.horizontal, DesignTokens.space12)
-        .background(
-            RoundedRectangle(cornerRadius: DesignTokens.radius8)
-                .fill(accentColor.opacity(0.12))
-        )
+        .frame(height: TrackRowLabelLayout.rowHeight)
+        .padding(.horizontal, TrackRowLabelLayout.horizontalPadding)
+        .trackRowHighlight(accent: accentColor)
         .sheet(isPresented: $showPlaylistDialog) {
             PlaylistSelectionView(track: track)
                 .accentColor(accentColor)

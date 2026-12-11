@@ -66,83 +66,24 @@ struct SmartPlaylistCardView: View {
     @State private var didLoadCovers = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DesignTokens.space8) {
-            // Artwork area, matching PlaylistCardView's square artwork geometry.
-            ZStack {
-                RoundedRectangle(cornerRadius: DesignTokens.radius12)
-                    .fill(Color.gray.opacity(0.2))
-                    .aspectRatio(1, contentMode: .fit)
-
-                switch SmartPlaylistUILogic.coverLayout(artworkCount: artworks.count) {
-                case .icon:
-                    Image(systemName: SmartPlaylistUILogic.iconName(for: info.kind))
-                        .font(.system(size: DesignTokens.font40))
-                        .foregroundColor(.secondary)
-                case .single:
-                    GeometryReader { geometry in
-                        artworkView(at: 0, size: geometry.size.width)
-                    }
-                case .grid2x2:
-                    GeometryReader { geometry in
-                        let size = (geometry.size.width - 2) / 2
-                        VStack(spacing: DesignTokens.space2) {
-                            HStack(spacing: DesignTokens.space2) {
-                                artworkView(at: 0, size: size)
-                                artworkView(at: 1, size: size)
-                            }
-                            HStack(spacing: DesignTokens.space2) {
-                                artworkView(at: 2, size: size)
-                                artworkView(at: 3, size: size)
-                            }
-                        }
-                    }
-                }
+        // 版式在 SmartPlaylistCardContent（真机与帮助页演示同一份）；这里只负责取封面。
+        SmartPlaylistCardContent(info: info, artworks: coverImages)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Localized.smartPlaylistTitle(info.kind))
+            .accessibilityAddTraits(.isButton)
+            .task {
+                await loadCovers()
             }
-            .clipShape(RoundedRectangle(cornerRadius: DesignTokens.radius12))
-            .contentShape(RoundedRectangle(cornerRadius: DesignTokens.radius12))
-
-            // Text info
-            VStack(alignment: .leading, spacing: DesignTokens.space2) {
-                Text(Localized.smartPlaylistTitle(info.kind))
-                    .font(.headline)
-                    .lineLimit(1)
-
-                Text(SmartPlaylistUILogic.cardSubtitle(
-                    kind: info.kind,
-                    count: info.count,
-                    songsFormat: Localized.smartSongsCount,
-                    decadesFormat: Localized.smartDecadeCount
-                ))
-                .font(.caption)
-                .foregroundColor(.secondary)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Localized.smartPlaylistTitle(info.kind))
-        .accessibilityAddTraits(.isButton)
-        .task {
-            await loadCovers()
-        }
     }
 
-    @ViewBuilder
-    private func artworkView(at index: Int, size: CGFloat) -> some View {
-        if index < artworks.count {
-            Image(uiImage: artworks[index])
-                .resizable()
-                .scaledToFill()
-                .frame(width: size, height: size)
-                .clipped()
-                .clipShape(RoundedRectangle(cornerRadius: artworks.count >= 4 ? DesignTokens.radius6 : DesignTokens.radius12))
-        } else {
-            RoundedRectangle(cornerRadius: artworks.count >= 4 ? DesignTokens.radius6 : DesignTokens.radius12)
-                .fill(Color.gray.opacity(0.3))
-                .frame(width: size, height: size)
-                .overlay(
-                    Image(systemName: "music.note")
-                        .foregroundColor(.secondary)
-                        .font(.system(size: size / 4))
-                )
+    /// 已加载封面 → 组件吃的展示形态（真机送 UIImage，演示送 DemoCoverArt）
+    private var coverImages: [AnyView] {
+        artworks.map { artwork in
+            AnyView(
+                Image(uiImage: artwork)
+                    .resizable()
+                    .scaledToFill()
+            )
         }
     }
 
