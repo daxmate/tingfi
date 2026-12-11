@@ -1,0 +1,10 @@
+/* TingFi macOS 小组件文案（T8） */
+"mac_widget_display_name" = "再生中";
+"mac_widget_description" = "再生中の曲と次に再生する曲を表示します。";
+"mac_widget_now_playing" = "再生中";
+"mac_widget_paused" = "一時停止中";
+"mac_widget_not_playing" = "再生していません";
+"mac_widget_open_app" = "TingFi を開いて再生を開始";
+"mac_widget_up_next" = "次に再生";
+"mac_widget_queue_empty" = "キューは空です";
+"mac_widget_more" = "他 %d 曲";

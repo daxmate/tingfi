@@ -14,25 +14,7 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-// MARK: - Theme
-
-/// Same hex parsing as the medium layout (which keeps its fileprivate
-/// `Color(hex:)`); scoped by name so the two files do not redeclare it.
-enum WidgetTheme {
-    static func color(hex: String) -> Color {
-        let hex = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
-        var int: UInt64 = 0
-        Scanner(string: hex).scanHexInt64(&int)
-        let a, r, g, b: UInt64
-        switch hex.count {
-        case 3: (a, r, g, b) = (255, (int >> 8) * 17, (int >> 4 & 0xF) * 17, (int & 0xF) * 17)
-        case 6: (a, r, g, b) = (255, int >> 16, int >> 8 & 0xFF, int & 0xFF)
-        case 8: (a, r, g, b) = (int >> 24, int >> 16 & 0xFF, int >> 8 & 0xFF, int & 0xFF)
-        default: (a, r, g, b) = (255, 0, 0, 0)
-        }
-        return Color(.sRGB, red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255, opacity: Double(a) / 255)
-    }
-}
+// MARK: - Theme （WidgetTheme / WidgetTimeText 两个 target 共用 → WidgetPresentation.swift）
 
 // MARK: - Artwork
 
@@ -193,9 +175,9 @@ struct LargeWidgetView: View {
                 ProgressView(value: clamped, total: total)
                     .tint(themeColor)
                 HStack {
-                    Text(Self.timeText(clamped))
+                    Text(WidgetTimeText.text(clamped))
                     Spacer()
-                    Text(Self.timeText(total))
+                    Text(WidgetTimeText.text(total))
                 }
                 .font(.system(size: 9, weight: .medium))
                 .foregroundStyle(.secondary)
@@ -233,15 +215,4 @@ struct LargeWidgetView: View {
         }
     }
 
-    /// Static "m:ss" rendering — the widget never ticks per second.
-    private static func timeText(_ seconds: Double) -> String {
-        let total = Int(seconds.rounded())
-        let hours = total / 3600
-        let minutes = (total % 3600) / 60
-        let secs = total % 60
-        if hours > 0 {
-            return String(format: "%d:%02d:%02d", hours, minutes, secs)
-        }
-        return String(format: "%d:%02d", minutes, secs)
-    }
 }

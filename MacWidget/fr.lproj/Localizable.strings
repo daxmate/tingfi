@@ -1,0 +1,10 @@
+/* TingFi macOS 小组件文案（T8） */
+"mac_widget_display_name" = "En lecture";
+"mac_widget_description" = "Affiche le morceau en cours et la suite.";
+"mac_widget_now_playing" = "En lecture";
+"mac_widget_paused" = "En pause";
+"mac_widget_not_playing" = "Rien en lecture";
+"mac_widget_open_app" = "Ouvrez TingFi pour commencer";
+"mac_widget_up_next" = "À suivre";
+"mac_widget_queue_empty" = "La file est vide";
+"mac_widget_more" = "%d de plus";

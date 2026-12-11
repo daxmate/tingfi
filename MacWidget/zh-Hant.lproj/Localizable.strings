@@ -1,0 +1,10 @@
+/* TingFi macOS 小组件文案（T8） */
+"mac_widget_display_name" = "正在播放";
+"mac_widget_description" = "顯示目前播放的曲目與接下來要播放的歌曲。";
+"mac_widget_now_playing" = "正在播放";
+"mac_widget_paused" = "已暫停";
+"mac_widget_not_playing" = "未在播放";
+"mac_widget_open_app" = "開啟 TingFi 開始播放";
+"mac_widget_up_next" = "接下來";
+"mac_widget_queue_empty" = "佇列為空";
+"mac_widget_more" = "還有 %d 首";

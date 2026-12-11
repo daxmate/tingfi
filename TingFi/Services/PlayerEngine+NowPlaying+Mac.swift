@@ -13,11 +13,8 @@
     extension PlayerEngine {
         // macOS Now Playing / media keys: MPRemoteCommandCenter + MPNowPlayingInfoCenter
         // work on macOS (verified by the desktop shell, main.swift 834-918). The
-        // macOS playback timer drives elapsed time; WidgetKit stays iOS-only.
-
-        func updateWidgetData() {
-            // WidgetKit is iOS-only in this app; nothing to refresh on macOS.
-        }
+        // macOS playback timer drives elapsed time. 小组件写侧见
+        // TingFi/Mac/Widget/PlayerEngine+MacWidget.swift（T8）。
 
         func ensureRemoteCommandsSetup() {
             guard !hasSetupRemoteCommands else { return }

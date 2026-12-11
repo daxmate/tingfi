@@ -449,6 +449,10 @@
 		EAD1A6D767A144E3923BF775 /* MacPlaylistWindowRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94734BCA863D4E699ED0D068 /* MacPlaylistWindowRules.swift */; };
 		8C9F623A05CF4EE5A1E381A6 /* MultiDiscGroupingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 185DE23CE26A404A9F33106D /* MultiDiscGroupingTests.swift */; };
 		8C9F623A05CF4EE5A1E381A7 /* MultiDiscGrouping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C9F623A05CF4EE5A1E381A8 /* MultiDiscGrouping.swift */; };
+		B3A000000000000000000004 /* TingFiMacWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B3A000000000000000000001 /* TingFiMacWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		27E4282832E340BB87B24DC8 /* MacWidgetContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B4731FB053544FEBE7A0182 /* MacWidgetContractTests.swift */; };
+		136CCAEEAC8F40CA83D7B2BB /* MacWidgetSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E9701EB820E46549D0E043E /* MacWidgetSnapshotTests.swift */; };
+		EFB5A58DC21145F69EB3C0B5 /* MacWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30BCC102B1664B06BC49F9BA /* MacWidgetSnapshot.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -494,6 +498,13 @@
 			remoteGlobalIDString = B1A000000000000000000007;
 			remoteInfo = TingFiMac;
 		};
+		B3A000000000000000000005 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2312D6042E6090E2007F756D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B3A000000000000000000010;
+			remoteInfo = TingFiMacWidget;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -506,6 +517,17 @@
 				23AF813F2E71E15D0005527C /* Share.appex in Embed Foundation Extensions */,
 				23C312E42E78015500342F7C /* SiriIntentsExtension.appex in Embed Foundation Extensions */,
 				239B24902EE59BED009F83F1 /* PlayerWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B3A000000000000000000006 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B3A000000000000000000004 /* TingFiMacWidget.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -953,12 +975,18 @@
 		94734BCA863D4E699ED0D068 /* MacPlaylistWindowRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacPlaylistWindowRules.swift; path = "TingFi/Mac/MacPlaylistWindowRules.swift"; sourceTree = SOURCE_ROOT; };
 		185DE23CE26A404A9F33106D /* MultiDiscGroupingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MultiDiscGroupingTests.swift"; sourceTree = "<group>"; };
 		8C9F623A05CF4EE5A1E381A8 /* MultiDiscGrouping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MultiDiscGrouping.swift; path = "TingFi/Services/MultiDiscGrouping.swift"; sourceTree = SOURCE_ROOT; };
+		B3A000000000000000000001 /* TingFiMacWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TingFiMacWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		6B4731FB053544FEBE7A0182 /* MacWidgetContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacWidgetContractTests.swift; sourceTree = "<group>"; };
+		3E9701EB820E46549D0E043E /* MacWidgetSnapshotTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacWidgetSnapshotTests.swift; sourceTree = "<group>"; };
+		30BCC102B1664B06BC49F9BA /* MacWidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacWidgetSnapshot.swift; path = "TingFi/Mac/Widget/MacWidgetSnapshot.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
 		2312D6502E6090E2007F756D /* Exceptions for "TingFi" folder in "TingFi" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Mac/Widget/MacWidgetSnapshot.swift,
+				"Mac/Widget/PlayerEngine+MacWidget.swift",
 				Info.plist,
 				Mac/MacActionButton.swift,
 				Mac/MacAlbumArtistViews.swift,
@@ -1178,6 +1206,8 @@
 		B1A00000000000000000000B /* Exceptions for "TingFi" folder in "TingFiMac" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Mac/Widget/MacWidgetSnapshot.swift,
+				"Mac/Widget/PlayerEngine+MacWidget.swift",
 				Assets.xcassets,
 				Helpers/AppLanguage.swift,
 				Helpers/EnvironmentLoader.swift,
@@ -1829,6 +1859,28 @@
 			);
 			target = B1A000000000000000000007 /* TingFiMac */;
 		};
+		B3A000000000000000000003 /* Exceptions for "MacWidget" folder in "TingFiMacWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				MacWidget.entitlements,
+			);
+			target = B3A000000000000000000010 /* TingFiMacWidget */;
+		};
+		B3A000000000000000000007 /* Exceptions for "TingFi" folder in "TingFiMacWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Mac/Widget/MacWidgetSnapshot.swift,
+			);
+			target = B3A000000000000000000010 /* TingFiMacWidget */;
+		};
+		B3A000000000000000000008 /* Exceptions for "PlayerWidget" folder in "TingFiMacWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				WidgetPresentation.swift,
+			);
+			target = B3A000000000000000000010 /* TingFiMacWidget */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -1839,6 +1891,7 @@
 				B1A00000000000000000000B /* Exceptions for "TingFi" folder in "TingFiMac" target */,
 				5C0DE00000000000000000A1 /* Exceptions for "TingFi" folder in "SiriIntentsExtension" target */,
 				239B24A22EE5F806009F83F1 /* Exceptions for "TingFi" folder in "PlayerWidgetExtension" target */,
+				B3A000000000000000000007 /* Exceptions for "TingFi" folder in "TingFiMacWidget" target */,
 			);
 			path = TingFi;
 			sourceTree = "<group>";
@@ -1847,6 +1900,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				23FE5A582EE63B460027CEE8 /* Exceptions for "PlayerWidget" folder in "PlayerWidgetExtension" target */,
+				B3A000000000000000000008 /* Exceptions for "PlayerWidget" folder in "TingFiMacWidget" target */,
 			);
 			path = PlayerWidget;
 			sourceTree = "<group>";
@@ -1870,6 +1924,14 @@
 		7E57AB1E0000000000000001 /* TingFiSiriTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = TingFiSiriTests;
+			sourceTree = "<group>";
+		};
+		B3A000000000000000000002 /* MacWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B3A000000000000000000003 /* Exceptions for "MacWidget" folder in "TingFiMacWidget" target */,
+			);
+			path = MacWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -1943,6 +2005,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B3A000000000000000000009 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -1955,6 +2024,7 @@
 				23C312DE2E78015500342F7C /* SiriIntentsExtension */,
 				239B24802EE59BEC009F83F1 /* PlayerWidget */,
 				7E57AB1E0000000000000001 /* TingFiSiriTests */,
+				B3A000000000000000000002 /* MacWidget */,
 				23C312DB2E78015500342F7C /* Frameworks */,
 				2312D60D2E6090E2007F756D /* Products */,
 				6340A698F069DD4C6EBF660D /* TingFiTests */,
@@ -1971,6 +2041,7 @@
 				23AF81352E71E15D0005527C /* Share.appex */,
 				23C312DA2E78015500342F7C /* SiriIntentsExtension.appex */,
 				239B247B2EE59BEC009F83F1 /* PlayerWidgetExtension.appex */,
+				B3A000000000000000000001 /* TingFiMacWidget.appex */,
 				7E57AB1E0000000000000003 /* TingFiSiriTests.xctest */,
 				B708099358914775F10BAE5F /* TingFiTests.xctest */,
 				B2A1000000000000000000a8 /* TingFiMacTests.xctest */,
@@ -2441,6 +2512,9 @@
 				94734BCA863D4E699ED0D068 /* MacPlaylistWindowRules.swift */,
 				185DE23CE26A404A9F33106D /* MultiDiscGroupingTests.swift */,
 				8C9F623A05CF4EE5A1E381A8 /* MultiDiscGrouping.swift */,
+				6B4731FB053544FEBE7A0182 /* MacWidgetContractTests.swift */,
+				3E9701EB820E46549D0E043E /* MacWidgetSnapshotTests.swift */,
+				30BCC102B1664B06BC49F9BA /* MacWidgetSnapshot.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -2592,10 +2666,12 @@
 				B1A000000000000000000004 /* Sources */,
 				B1A000000000000000000005 /* Frameworks */,
 				B1A000000000000000000006 /* Resources */,
+				B3A000000000000000000006 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				B3A000000000000000000012 /* PBXTargetDependency */,
 			);
 			name = TingFiMac;
 			packageProductDependencies = (
@@ -2623,6 +2699,26 @@
 			productName = TingFiMacTests;
 			productReference = B2A1000000000000000000a8 /* TingFiMacTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		B3A000000000000000000010 /* TingFiMacWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B3A000000000000000000011 /* Build configuration list for PBXNativeTarget "TingFiMacWidget" */;
+			buildPhases = (
+				B3A00000000000000000000C /* Sources */,
+				B3A000000000000000000009 /* Frameworks */,
+				B3A00000000000000000000B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B3A000000000000000000002 /* MacWidget */,
+			);
+			name = TingFiMacWidget;
+			productName = TingFiMacWidget;
+			productReference = B3A000000000000000000001 /* TingFiMacWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -2686,6 +2782,7 @@
 			targets = (
 				2312D60B2E6090E2007F756D /* TingFi */,
 				B1A000000000000000000007 /* TingFiMac */,
+				B3A000000000000000000010 /* TingFiMacWidget */,
 				23AF81342E71E15D0005527C /* Share */,
 				23C312D92E78015500342F7C /* SiriIntentsExtension */,
 				239B247A2EE59BEC009F83F1 /* PlayerWidgetExtension */,
@@ -2763,6 +2860,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B2A1000000000000000000a7 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B3A00000000000000000000B /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -3236,6 +3340,16 @@
 				EAD1A6D767A144E3923BF775 /* MacPlaylistWindowRules.swift in Sources */,
 				8C9F623A05CF4EE5A1E381A6 /* MultiDiscGroupingTests.swift in Sources */,
 				8C9F623A05CF4EE5A1E381A7 /* MultiDiscGrouping.swift in Sources */,
+				27E4282832E340BB87B24DC8 /* MacWidgetContractTests.swift in Sources */,
+				136CCAEEAC8F40CA83D7B2BB /* MacWidgetSnapshotTests.swift in Sources */,
+				EFB5A58DC21145F69EB3C0B5 /* MacWidgetSnapshot.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B3A00000000000000000000C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -3272,6 +3386,11 @@
 			isa = PBXTargetDependency;
 			target = B1A000000000000000000007 /* TingFiMac */;
 			targetProxy = B2A1000000000000000000ac /* PBXContainerItemProxy */;
+		};
+		B3A000000000000000000012 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B3A000000000000000000010 /* TingFiMacWidget */;
+			targetProxy = B3A000000000000000000005 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -3829,6 +3948,60 @@
 			};
 			name = Release;
 		};
+		B3A000000000000000000013 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = MacWidget/MacWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = B6FA37AYT5;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MacWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = TingFi;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.daxmate.qqplayer.macos.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		B3A000000000000000000014 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = MacWidget/MacWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = B6FA37AYT5;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MacWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = TingFi;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.daxmate.qqplayer.macos.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -3909,6 +4082,15 @@
 			buildConfigurations = (
 				B2A1000000000000000000a3 /* Debug */,
 				B2A1000000000000000000a4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B3A000000000000000000011 /* Build configuration list for PBXNativeTarget "TingFiMacWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B3A000000000000000000013 /* Debug */,
+				B3A000000000000000000014 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
