@@ -666,6 +666,11 @@
 "playlist_manage_rename" = "Renommer";
 "playlist_manage_remove_from_playlist" = "Retirer de la playlist";
 "playlist_manage_empty" = "Cette playlist est vide";
+"playlist_window_title" = "Playlist";
+"playlist_open_in_new_window" = "Ouvrir dans une nouvelle fenêtre";
+"playlist_move_to_playlist" = "Déplacer vers une autre playlist…";
+"playlist_window_missing_title" = "Playlist indisponible";
+"playlist_window_missing_hint" = "Cette playlist a peut-être été supprimée. Vous pouvez fermer cette fenêtre.";
 
 /* Pochette de playlist (B5 : ajouté au fr) */
 "playlist_cover" = "Pochette de la playlist";

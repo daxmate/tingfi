@@ -444,6 +444,9 @@
 		54FEA2AA8DAE45FEA764841E /* LyricsModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61F646D28ECC45A6AE056610 /* LyricsModels.swift */; };
 		C4152DF8C151459E93B8FF6C /* LyricLineOffsetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E999A6C5EF4F497886ECA01C /* LyricLineOffsetTests.swift */; };
 		11214349EC1A4EAD88FB7CC4 /* SyncManualLyricsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBE5DEDCDEC34D06B7D8994E /* SyncManualLyricsTests.swift */; };
+		6CC122B2356647D38BB21F07 /* MacPlaylistWindowLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB1EFE416EE4B0999D45B2E /* MacPlaylistWindowLogicTests.swift */; };
+		C262E0F845554166B5B8BAC7 /* MacPlaylistWindowContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82936FFC2FA14C9F8F2BB2DA /* MacPlaylistWindowContractTests.swift */; };
+		EAD1A6D767A144E3923BF775 /* MacPlaylistWindowRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94734BCA863D4E699ED0D068 /* MacPlaylistWindowRules.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -943,6 +946,9 @@
 		61F646D28ECC45A6AE056610 /* LyricsModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LyricsModels.swift; path = "TingFi/Services/LyricsModels.swift"; sourceTree = SOURCE_ROOT; };
 		E999A6C5EF4F497886ECA01C /* LyricLineOffsetTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricLineOffsetTests.swift; sourceTree = "<group>"; };
 		CBE5DEDCDEC34D06B7D8994E /* SyncManualLyricsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncManualLyricsTests.swift; sourceTree = "<group>"; };
+		AAB1EFE416EE4B0999D45B2E /* MacPlaylistWindowLogicTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacPlaylistWindowLogicTests.swift; sourceTree = "<group>"; };
+		82936FFC2FA14C9F8F2BB2DA /* MacPlaylistWindowContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacPlaylistWindowContractTests.swift; sourceTree = "<group>"; };
+		94734BCA863D4E699ED0D068 /* MacPlaylistWindowRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacPlaylistWindowRules.swift; path = "TingFi/Mac/MacPlaylistWindowRules.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1019,6 +1025,9 @@
 				"Mac/MacPlayerView+PlayerSection.swift",
 				Mac/MacPlayerView.swift,
 				Mac/MacPlaylistDetailSheet.swift,
+				Mac/MacPlaylistWindowModel.swift,
+				Mac/MacPlaylistWindowRules.swift,
+				Mac/MacPlaylistWindowView.swift,
 				Mac/MacPlayingBadge.swift,
 				Mac/MacQuarkLoginView.swift,
 				Mac/MacQueuePanelView.swift,
@@ -1314,6 +1323,9 @@
 				"Mac/MacPlayerView+PlayerSection.swift",
 				Mac/MacPlayerView.swift,
 				Mac/MacPlaylistDetailSheet.swift,
+				Mac/MacPlaylistWindowModel.swift,
+				Mac/MacPlaylistWindowRules.swift,
+				Mac/MacPlaylistWindowView.swift,
 				Mac/MacPlayingBadge.swift,
 				Mac/MacQuarkLoginView.swift,
 				Mac/MacQueuePanelView.swift,
@@ -2411,6 +2423,9 @@
 				A336DE8644864F22A5AE1C82 /* MacDesktopLyricKaraokeContractTests.swift */,
 				16A757C6206D412FB2B4A76B /* LyricKaraokeProgress.swift */,
 				61F646D28ECC45A6AE056610 /* LyricsModels.swift */,
+				AAB1EFE416EE4B0999D45B2E /* MacPlaylistWindowLogicTests.swift */,
+				82936FFC2FA14C9F8F2BB2DA /* MacPlaylistWindowContractTests.swift */,
+				94734BCA863D4E699ED0D068 /* MacPlaylistWindowRules.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3201,6 +3216,9 @@
 				89AC034F4B8A48C9A2BB18BE /* MacDesktopLyricKaraokeContractTests.swift in Sources */,
 				2607F9218DB04650A70C1E0B /* LyricKaraokeProgress.swift in Sources */,
 				54FEA2AA8DAE45FEA764841E /* LyricsModels.swift in Sources */,
+				6CC122B2356647D38BB21F07 /* MacPlaylistWindowLogicTests.swift in Sources */,
+				C262E0F845554166B5B8BAC7 /* MacPlaylistWindowContractTests.swift in Sources */,
+				EAD1A6D767A144E3923BF775 /* MacPlaylistWindowRules.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

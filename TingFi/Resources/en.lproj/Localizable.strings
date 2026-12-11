@@ -672,6 +672,11 @@
 "playlist_manage_rename" = "Rename";
 "playlist_manage_remove_from_playlist" = "Remove from Playlist";
 "playlist_manage_empty" = "This playlist is empty";
+"playlist_window_title" = "Playlist";
+"playlist_open_in_new_window" = "Open in New Window";
+"playlist_move_to_playlist" = "Move to Playlist…";
+"playlist_window_missing_title" = "Playlist Unavailable";
+"playlist_window_missing_hint" = "This playlist may have been deleted. You can close this window.";
 
 /* Playlist cover (B5: added to en) */
 "playlist_cover" = "Playlist Cover";

@@ -672,6 +672,11 @@
 "playlist_manage_rename" = "Cambiar nombre";
 "playlist_manage_remove_from_playlist" = "Quitar de la lista";
 "playlist_manage_empty" = "Esta lista está vacía";
+"playlist_window_title" = "Lista";
+"playlist_open_in_new_window" = "Abrir en una ventana nueva";
+"playlist_move_to_playlist" = "Mover a otra lista…";
+"playlist_window_missing_title" = "Lista no disponible";
+"playlist_window_missing_hint" = "Es posible que esta lista se haya eliminado. Puedes cerrar esta ventana.";
 
 /* Playlist cover (B5: added to en) */
 "playlist_cover" = "Portada de la lista";

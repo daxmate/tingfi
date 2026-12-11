@@ -126,6 +126,14 @@ extension MacLibraryView {
                                 isSelected: selection == .userPlaylist(id)
                             )
                             .tag(MacLibrarySelection.userPlaylist(id))
+                            // T9：歌单可在独立窗口打开（值 = slug，跨窗稳定）
+                            .contextMenu {
+                                Button {
+                                    MacPlaylistWindowOpener(action: openWindow).open(slug: playlist.slug)
+                                } label: {
+                                    Label("playlist_open_in_new_window".localized, systemImage: "macwindow")
+                                }
+                            }
                         }
                     }
                 } header: {

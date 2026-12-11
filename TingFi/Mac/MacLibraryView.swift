@@ -21,6 +21,9 @@ struct MacLibraryView: View {
     /// 官方打开设置窗口的入口（macOS 14+ `OpenSettingsAction`；替代已失效的私有 selector）。
     /// 分片：跨文件可见（原 private）
     @Environment(\.openSettings) var openSettings
+    /// 歌单独立窗口（T9）：侧栏歌单行「在新窗口打开」；打开动作统一走 MacPlaylistWindowOpener。
+    /// 分片：跨文件可见（侧栏在 MacLibraryView+Sidebar.swift）。
+    @Environment(\.openWindow) var openWindow
     /// 分片：跨文件可见（原 private）
     @Environment(PlayerEngine.self) var player
     /// 「显示」菜单共享状态（侧栏 / 播放条显隐；组合根注入，视图不直连 .shared）

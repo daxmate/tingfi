@@ -339,6 +339,30 @@ struct TingFiMacApp: App {
         .windowResizability(.contentMinSize)
         // 首次启动（无历史 frame）的窗口尺寸；有历史 frame 时由 MacAppDelegate 启动兜底修正。
         .defaultSize(width: MacMainWindowMetrics.defaultWidth, height: MacMainWindowMetrics.defaultHeight)
+        // T9 歌单独立窗口（2026-12-11）：同一 WindowGroup 按歌单 slug 并开多个场景实例，
+        // 关窗不影响其他窗口；打开入口统一走 MacPlaylistWindowOpener（唯一 openWindow 调用点）。
+        // 值是 slug（跨窗稳定），不传对象；标题由内容 .navigationTitle 跟随歌单名。
+        WindowGroup(
+            "playlist_window_title".localized,
+            id: MacPlaylistWindowRules.windowID,
+            for: String.self
+        ) { $playlistSlug in
+            AccentInjector {
+                Group {
+                    if let slug = playlistSlug {
+                        MacPlaylistWindowView(slug: slug)
+                    } else {
+                        Color.clear
+                    }
+                }
+                // 独立场景不继承主窗环境 → 本窗口消费的 App 级对象在此显式装配
+                .environment(\.locale, AppLanguage.locale(forStoredCode: appLanguageRaw))
+                .environment(AppCoordinator.shared)
+                .environment(PlayerEngine.shared)
+            }
+        }
+        .defaultSize(width: 720, height: 520)
+        .windowResizability(.contentMinSize)
         // 设置：系统 Settings scene → App 菜单自动出现「Settings…」(⌘,)，
         // 打开独立设置窗口（macOS 惯例；主窗口 toolbar 不放设置按钮）
         Settings {

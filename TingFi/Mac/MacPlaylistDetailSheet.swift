@@ -21,6 +21,7 @@ struct MacManualPlaylistDetailView: View {
     let onExit: () -> Void
 
     @Environment(PlayerEngine.self) private var player
+    @Environment(\.openWindow) private var openWindow
 
     @State private var currentTitle: String
     @State private var tracks: [Track] = []
@@ -104,6 +105,10 @@ struct MacManualPlaylistDetailView: View {
                 title: "playlist_manage_play_all".localized,
                 systemImage: "play.fill"
             ) { onPlayAll() }
+            MacActionButton(
+                title: "playlist_open_in_new_window".localized,
+                systemImage: "macwindow"
+            ) { MacPlaylistWindowOpener(action: openWindow).open(slug: playlist.slug) }
             MacActionButton(
                 title: Localized.m3uExportMenu,
                 systemImage: "square.and.arrow.up"

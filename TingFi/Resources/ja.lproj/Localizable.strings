@@ -672,6 +672,11 @@
 "playlist_manage_rename" = "名前を変更";
 "playlist_manage_remove_from_playlist" = "プレイリストから削除";
 "playlist_manage_empty" = "このプレイリストは空です";
+"playlist_window_title" = "プレイリスト";
+"playlist_open_in_new_window" = "新規ウインドウで開く";
+"playlist_move_to_playlist" = "別のプレイリストへ移動…";
+"playlist_window_missing_title" = "プレイリストを利用できません";
+"playlist_window_missing_hint" = "このプレイリストは削除された可能性があります。このウインドウを閉じてください。";
 
 /* Playlist cover (B5: added to en) */
 "playlist_cover" = "プレイリストのカバー";

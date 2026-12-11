@@ -995,6 +995,11 @@
 "playlist_manage_rename" = "重新命名";
 "playlist_manage_remove_from_playlist" = "從歌單移除";
 "playlist_manage_empty" = "此歌單還沒有歌曲";
+"playlist_window_title" = "歌單";
+"playlist_open_in_new_window" = "在新視窗開啟";
+"playlist_move_to_playlist" = "移動到其他歌單…";
+"playlist_window_missing_title" = "歌單無法使用";
+"playlist_window_missing_hint" = "該歌單可能已被刪除，關閉此視窗即可。";
 
 // MARK: - Move to Trash (macOS)
 "move_to_trash" = "移到垃圾桶";

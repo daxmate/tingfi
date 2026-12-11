@@ -663,6 +663,11 @@
 "playlist_manage_rename" = "Переименовать";
 "playlist_manage_remove_from_playlist" = "Удалить из плейлиста";
 "playlist_manage_empty" = "В этом плейлисте пока нет песен";
+"playlist_window_title" = "Плейлист";
+"playlist_open_in_new_window" = "Открыть в новом окне";
+"playlist_move_to_playlist" = "Переместить в другой плейлист…";
+"playlist_window_missing_title" = "Плейлист недоступен";
+"playlist_window_missing_hint" = "Возможно, этот плейлист был удалён. Закройте это окно.";
 
 /* Обложка плейлиста (B5: добавлено в ru) */
 "playlist_cover" = "Обложка плейлиста";

@@ -672,6 +672,11 @@
 "playlist_manage_rename" = "이름 변경";
 "playlist_manage_remove_from_playlist" = "재생목록에서 제거";
 "playlist_manage_empty" = "이 재생목록은 비어 있습니다";
+"playlist_window_title" = "재생목록";
+"playlist_open_in_new_window" = "새 윈도우에서 열기";
+"playlist_move_to_playlist" = "다른 재생목록으로 이동…";
+"playlist_window_missing_title" = "재생목록을 사용할 수 없음";
+"playlist_window_missing_hint" = "이 재생목록이 삭제되었을 수 있습니다. 이 윈도우를 닫으세요.";
 
 /* Playlist cover (B5: added to en) */
 "playlist_cover" = "재생목록 커버";
