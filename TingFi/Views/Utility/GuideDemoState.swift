@@ -69,6 +69,9 @@ final class GuideDemoState {
     /// 跟唱条上方的短提示（对齐入口 / AB 等终点）
     var karaokeNotice: String?
     var speedMenuOpen = false
+    /// 跟唱控制条的实测几何（画布 pt；由 DemoKaraokeLayer 上报）
+    /// 命中优先用这份真实 frame，首帧缺失才回退到布局估算
+    var karaokeFrames: KaraokeBarFrameReport?
 
     // MARK: 内部
 
@@ -199,6 +202,7 @@ final class GuideDemoState {
         abStart = nil
         abEnd = nil
         karaokeProgress = 0
+        karaokeFrames = nil
     }
 
     private func cancelMotionTasks() {
@@ -286,10 +290,19 @@ final class GuideDemoState {
     private func tapKaraoke(at point: CGPoint) {
         // 画布 200×434 → 真机 pt（393×852）只在入口换算一次；下面的命中表全是真机 pt
         let canvasPoint = DemoPhoneMetrics.canvasPoint(point)
+        // 双击判定必须在任何按钮 / 歌词命中之前：真实跟唱页双击任意位置退出，
+        // 歌词行命中带覆盖大半个屏幕，放在最后会被两次歌词点按吃掉。
+        if isDoubleTap() {
+            exitKaraoke()
+            return
+        }
         let abLoop = abStart.map { ABLoopState(a: $0, b: abEnd) }
-        let layout = DemoKaraokeChrome.barMetrics(speed: karaokeSpeed, abLoop: abLoop)
-        // 胶囊按 44×44 扩展后的命中表判定（绘制几何不变，只补最小可点面积）
-        let hits = DemoKaraokeChrome.hitMetrics(layout)
+        // 首选控制条实测 frame（44×44 扩展 + 缝隙中线切开）；首帧未上报时回退到布局估算
+        let measured = karaokeFrames.flatMap { DemoKaraokeChrome.hitMetrics(from: $0) }
+        let fallback = DemoKaraokeChrome.hitMetrics(
+            DemoKaraokeChrome.barMetrics(speed: karaokeSpeed, abLoop: abLoop)
+        )
+        let hits = measured ?? fallback
 
         if speedMenuOpen {
             let options = DemoKaraokeChrome.speedOptionRects(speed: karaokeSpeed)
@@ -300,15 +313,15 @@ final class GuideDemoState {
             return
         }
 
-        if layout.play.contains(canvasPoint) {
+        if hits.play.contains(canvasPoint) {
             toggleKaraokePlayback()
             return
         }
-        if layout.prev.contains(canvasPoint) {
+        if hits.prev.contains(canvasPoint) {
             stepKaraokeLine(-1)
             return
         }
-        if layout.next.contains(canvasPoint) {
+        if hits.next.contains(canvasPoint) {
             stepKaraokeLine(1)
             return
         }
@@ -334,8 +347,6 @@ final class GuideDemoState {
             selectKaraokeLine(index)
             return
         }
-        // 空白处：真实跟唱页双击任意位置退出，这里同样要求双击，避免误触
-        if isDoubleTap() { exitKaraoke() }
     }
 
     private func toggleKaraokePlayback() {

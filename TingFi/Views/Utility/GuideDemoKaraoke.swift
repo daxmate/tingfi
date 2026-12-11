@@ -96,6 +96,8 @@ enum DemoKaraokeLyrics {
 /// 跟唱层命中几何：全部由 KaraokeBarLayout 与 393×852 画布派生，与画布内真组件同源。
 @MainActor
 enum DemoKaraokeChrome {
+    /// 画布坐标空间名：DemoKaraokeLayer 声明，控制条实测 frame 叠加其原点后换算到画布
+    static let canvasSpaceName = "tingfi.demoKaraokeCanvas"
     /// 单行歌词的占位高度（跟唱行高 ≈ 22pt 行高 27 + 上下各 18）
     static let lyricRowHeight: CGFloat = 63
     /// 歌词行数（与 DemoSong 的五句一致）
@@ -144,7 +146,93 @@ enum DemoKaraokeChrome {
     /// 胶囊最小可点面积（44×44pt，Apple HIG）；只扩命中、不扩绘制
     static let minimumHitSide: CGFloat = 44
 
-    /// 胶囊命中表：在 `barMetrics` 绘制矩形外再向外扩到 44×44。
+    /// 实测命中表（首选）：用控制条上报的真实 frame 扩到 44×44，
+    /// 同一行相邻元素扩完若重叠，在实测缝隙中线切开。坐标必须已换算到 393×852 画布 pt。
+    /// 任一槽位缺失（首帧 / 布局未完成）返回 nil，调用方回退到 `hitMetrics(barMetrics(...))`。
+    static func hitMetrics(from report: KaraokeBarFrameReport) -> KaraokeBarMetrics? {
+        guard let bar = report.bar,
+              let prev = report.frames[.prev],
+              let play = report.frames[.play],
+              let next = report.frames[.next],
+              let speed = report.frames[.speed],
+              let loop = report.frames[.loop],
+              let ab = report.frames[.ab],
+              let align = report.frames[.align]
+        else { return nil }
+
+        let drawn: [KaraokeBarSlot: CGRect] = [
+            .prev: prev,
+            .play: play,
+            .next: next,
+            .speed: speed,
+            .loop: loop,
+            .ab: ab,
+            .align: align,
+        ]
+        var hits = drawn.mapValues(expandedHitRect)
+        splitOverlaps(&hits, slots: [.prev, .play, .next], drawn: drawn)
+        splitOverlaps(&hits, slots: [.speed, .loop, .ab, .align], drawn: drawn)
+        guard let hitPrev = hits[.prev],
+              let hitPlay = hits[.play],
+              let hitNext = hits[.next],
+              let hitSpeed = hits[.speed],
+              let hitLoop = hits[.loop],
+              let hitAB = hits[.ab],
+              let hitAlign = hits[.align]
+        else { return nil }
+        return KaraokeBarMetrics(
+            bar: bar,
+            prev: hitPrev,
+            play: hitPlay,
+            next: hitNext,
+            speed: hitSpeed,
+            loop: hitLoop,
+            ab: hitAB,
+            align: hitAlign
+        )
+    }
+
+    /// 单个命中矩形：中心不变，宽高补到 ≥44pt（只扩命中、不扩绘制）
+    private static func expandedHitRect(_ rect: CGRect) -> CGRect {
+        let width = max(rect.width, minimumHitSide)
+        let height = max(rect.height, minimumHitSide)
+        return CGRect(
+            x: rect.midX - width / 2,
+            y: rect.midY - height / 2,
+            width: width,
+            height: height
+        )
+    }
+
+    /// 同一行相邻元素扩展后若重叠，按两者实测缝隙中线切开
+    private static func splitOverlaps(
+        _ hits: inout [KaraokeBarSlot: CGRect],
+        slots: [KaraokeBarSlot],
+        drawn: [KaraokeBarSlot: CGRect]
+    ) {
+        for index in 0 ..< (slots.count - 1) {
+            let leftSlot = slots[index]
+            let rightSlot = slots[index + 1]
+            guard let leftDrawn = drawn[leftSlot],
+                  let rightDrawn = drawn[rightSlot],
+                  var leftHit = hits[leftSlot],
+                  var rightHit = hits[rightSlot]
+            else { continue }
+            let cut = (leftDrawn.maxX + rightDrawn.minX) / 2
+            if leftHit.maxX > cut {
+                leftHit.size.width = max(0, cut - leftHit.minX)
+            }
+            if rightHit.minX < cut {
+                let right = rightHit.maxX
+                rightHit.origin.x = cut
+                rightHit.size.width = max(0, right - cut)
+            }
+            hits[leftSlot] = leftHit
+            hits[rightSlot] = rightHit
+        }
+    }
+
+    /// 胶囊命中表（回退）：在 `barMetrics` 绘制矩形外再向外扩到 44×44。
     /// 相邻胶囊扩完若重叠，在两者原始缝隙中线切开（互不重叠优先）。
     /// 三键行 / 控制条本体的命中沿用原矩形（它们本就有 ≥42pt 边长）。
     static func hitMetrics(_ bar: KaraokeBarMetrics) -> KaraokeBarMetrics {
@@ -223,6 +311,11 @@ struct DemoKaraokeLayer: View {
     let lyrics: [String]
     /// false = 只画控制条（「进入跟唱」分镜复用歌词页本身，保证与起点逐像素一致）
     var showsLyrics = true
+    /// 控制条实测 frame（画布 pt）回调：可交互沙盒传入并写进 GuideDemoState
+    var onFramesChange: ((KaraokeBarFrameReport) -> Void)?
+
+    @State private var measuredReport: KaraokeBarFrameReport?
+    @State private var barOrigin: CGPoint?
 
     private var displayLines: [LyricsLine] {
         DemoKaraokeLyrics.lines(lyrics)
@@ -250,6 +343,8 @@ struct DemoKaraokeLayer: View {
                     speedMenu
                 }
             }
+            // 控制条实测 frame 以本坐标空间（393×852 画布 pt，缩放前）为基准
+            .coordinateSpace(name: DemoKaraokeChrome.canvasSpaceName)
         }
         // 真组件绝不能被真点：点按仍按坐标判定（外壳 DragGesture → GuideDemoState）
         .allowsHitTesting(false)
@@ -317,11 +412,50 @@ struct DemoKaraokeLayer: View {
             entryNotice: nil,
             noticeText: snapshot.notice,
             hasAlignedLyrics: false,
-            canAlign: false
+            canAlign: false,
+            onFramesChange: { report in handleFrameReport(report) }
         )
         .padding(.bottom, DemoPhoneMetrics.homeIndicator + KaraokeBarLayout.barBottomPadding)
         .opacity(min(1, snapshot.visible * 1.25))
         .offset(y: CGFloat(1 - snapshot.visible) * (metrics.bar.height + DesignTokens.space16))
+        .background { barOriginReader }
+        .onPreferenceChange(DemoKaraokeBarOriginKey.self) { origin in
+            guard onFramesChange != nil else { return }
+            barOrigin = origin
+            publishFrameReport()
+        }
+    }
+
+    // MARK: - 实测几何（控制条本地 → 画布 pt）
+
+    private var barOriginReader: some View {
+        GeometryReader { proxy in
+            Color.clear.preference(
+                key: DemoKaraokeBarOriginKey.self,
+                value: proxy.frame(in: .named(DemoKaraokeChrome.canvasSpaceName)).origin
+            )
+        }
+    }
+
+    private func handleFrameReport(_ report: KaraokeBarFrameReport) {
+        guard onFramesChange != nil else { return }
+        measuredReport = report
+        publishFrameReport()
+    }
+
+    /// 控制条 frame 是相对自身原点的；加上实测原点到画布坐标后交给状态机命中
+    private func publishFrameReport() {
+        guard let onFramesChange, let report = measuredReport, let origin = barOrigin else { return }
+        var frames: [KaraokeBarSlot: CGRect] = [:]
+        for (slot, rect) in report.frames {
+            frames[slot] = rect.offsetBy(dx: origin.x, dy: origin.y)
+        }
+        onFramesChange(
+            KaraokeBarFrameReport(
+                frames: frames,
+                bar: report.bar.map { $0.offsetBy(dx: origin.x, dy: origin.y) }
+            )
+        )
     }
 
     // MARK: 倍速菜单（演示自绘；真机是系统 Menu）
@@ -350,6 +484,17 @@ struct DemoKaraokeLayer: View {
                 }
             }
         }
+    }
+}
+
+// MARK: - 实测几何上报
+
+/// 控制条在画布坐标空间里的原点（frame 换算用；只在可交互沙盒里上报）
+private struct DemoKaraokeBarOriginKey: PreferenceKey {
+    static var defaultValue: CGPoint? { nil }
+
+    static func reduce(value: inout CGPoint?, nextValue: () -> CGPoint?) {
+        if let next = nextValue() { value = next }
     }
 }
 

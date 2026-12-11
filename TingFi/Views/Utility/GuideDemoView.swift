@@ -204,7 +204,8 @@ struct DemoPhoneSandbox: View {
                 DemoKaraokeLayer(
                     snapshot: demo.karaokeSnapshot,
                     accentColor: accentColor,
-                    lyrics: demo.song.lyricLines
+                    lyrics: demo.song.lyricLines,
+                    onFramesChange: { report in demo.karaokeFrames = report }
                 )
                 .transition(.opacity)
             }

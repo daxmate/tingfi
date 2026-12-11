@@ -18,8 +18,67 @@ import SwiftUI
     import UIKit
 #endif
 
+// MARK: - 实测几何上报（演示命中用）
+
+/// 跟唱条上可点元素的槽位（与七动作一一对应）。
+enum KaraokeBarSlot: Hashable {
+    case prev, play, next, speed, loop, ab, align
+}
+
+/// 跟唱条实测几何报告：元素 frame 均在 `spaceName` 坐标空间内（控制条本地 pt）。
+/// 真机不消费（`onFramesChange` 不传）；帮助页演示按实测命中，不再用字体估算。
+struct KaraokeBarFrameReport: Equatable {
+    /// 控制条根视图声明的坐标空间名；所有元素 frame 相对它
+    static let spaceName = "tingfi.karaokeBarFrames"
+    var frames: [KaraokeBarSlot: CGRect] = [:]
+    var bar: CGRect?
+}
+
+private struct KaraokeBarFramesKey: PreferenceKey {
+    static var defaultValue: [KaraokeBarSlot: CGRect] { [:] }
+
+    static func reduce(
+        value: inout [KaraokeBarSlot: CGRect],
+        nextValue: () -> [KaraokeBarSlot: CGRect]
+    ) {
+        value.merge(nextValue(), uniquingKeysWith: { $1 })
+    }
+}
+
+private struct KaraokeBarBoundsKey: PreferenceKey {
+    static var defaultValue: CGRect? { nil }
+
+    static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) {
+        if let next = nextValue() { value = next }
+    }
+}
+
+/// 把某个可点元素在控制条坐标空间里的实测 frame 上报给根视图。
+private struct KaraokeBarFrameReporter: ViewModifier {
+    let slot: KaraokeBarSlot
+
+    func body(content: Content) -> some View {
+        content.background {
+            GeometryReader { proxy in
+                Color.clear.preference(
+                    key: KaraokeBarFramesKey.self,
+                    value: [slot: proxy.frame(in: .named(KaraokeBarFrameReport.spaceName))]
+                )
+            }
+        }
+    }
+}
+
+private extension View {
+    func reportingKaraokeFrame(_ slot: KaraokeBarSlot) -> some View {
+        modifier(KaraokeBarFrameReporter(slot: slot))
+    }
+}
+
 // MARK: - 跟唱条几何（真机 pt）
 
+/// 真机排版常量与回退估算。**iOS 命中以实测 frame 为准**（`KaraokeBarFrameReport`）；
+/// 这里的 `metrics` 只在 macOS / 演示首帧（布局尚未上报）时兜底，不再作为唯一口径。
 @MainActor
 enum KaraokeBarLayout {
     /// 上一句 / 下一句按钮
@@ -193,8 +252,12 @@ struct KaraokeBarContent: View {
     var onToggleSingleLineLoop: () -> Void = {}
     var onToggleAB: () -> Void = {}
     var onAlign: () -> Void = {}
+    /// 可点元素实测 frame 回调（帮助页演示传入；真机不传 = 零行为变化）
+    var onFramesChange: ((KaraokeBarFrameReport) -> Void)?
 
     @Environment(\.appAccentColor) private var accentColor
+    @State private var measuredSlotFrames: [KaraokeBarSlot: CGRect] = [:]
+    @State private var measuredBarFrame: CGRect?
 
     /// 等选终点态：AB 已启用但 b 未设
     private var isWaitingABEnd: Bool {
@@ -213,17 +276,17 @@ struct KaraokeBarContent: View {
         VStack(spacing: KaraokeBarLayout.stackSpacing) {
             // 播放控制三键：上一句 / 播放暂停 / 下一句（歌词行级，用户 2026-08-29 拍板）
             HStack(spacing: KaraokeBarLayout.buttonSpacing) {
-                prevLineButton
-                playPauseButton
-                nextLineButton
+                prevLineButton.reportingKaraokeFrame(.prev)
+                playPauseButton.reportingKaraokeFrame(.play)
+                nextLineButton.reportingKaraokeFrame(.next)
             }
 
             // 跟唱模式按钮：倍速 / 单句循环 / AB / 歌词对齐（第 4 键只放图标，避免窄机型挤出）
             HStack(spacing: KaraokeBarLayout.pillSpacing) {
-                speedButton
-                singleLineLoopButton
-                abButton
-                lyricAlignmentButton
+                speedButton.reportingKaraokeFrame(.speed)
+                singleLineLoopButton.reportingKaraokeFrame(.loop)
+                abButton.reportingKaraokeFrame(.ab)
+                lyricAlignmentButton.reportingKaraokeFrame(.align)
             }
         }
         .padding(.vertical, KaraokeBarLayout.innerVerticalPadding)
@@ -232,7 +295,38 @@ struct KaraokeBarContent: View {
                 // 浮层底边贴住控制条上沿：提示向上生长，控制条高度恒定
                 .alignmentGuide(.top) { $0[.bottom] }
         }
+        .coordinateSpace(name: KaraokeBarFrameReport.spaceName)
+        .background { barBoundsReader }
+        .onPreferenceChange(KaraokeBarFramesKey.self) { frames in
+            guard onFramesChange != nil else { return }
+            measuredSlotFrames = frames
+            publishFrames()
+        }
+        .onPreferenceChange(KaraokeBarBoundsKey.self) { frame in
+            guard onFramesChange != nil else { return }
+            measuredBarFrame = frame
+            publishFrames()
+        }
         .animation(.easeInOut(duration: 0.2), value: entryNotice)
+    }
+
+    // MARK: - 实测几何
+
+    /// 控制条根视图在自身坐标空间里的 bounds（origin 即元素 frame 的原点）
+    private var barBoundsReader: some View {
+        GeometryReader { proxy in
+            Color.clear.preference(
+                key: KaraokeBarBoundsKey.self,
+                value: proxy.frame(in: .named(KaraokeBarFrameReport.spaceName))
+            )
+        }
+    }
+
+    private func publishFrames() {
+        guard let onFramesChange else { return }
+        onFramesChange(
+            KaraokeBarFrameReport(frames: measuredSlotFrames, bar: measuredBarFrame)
+        )
     }
 
     /// AB 等终点提示 + 对齐入口即时反馈（浮层，不参与控制条排版）
