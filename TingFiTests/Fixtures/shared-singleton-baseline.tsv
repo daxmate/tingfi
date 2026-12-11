@@ -221,7 +221,8 @@
 #   契约 (e) 空转检查同样适用：源码里对不上 ⇒ 红；本区为空 ⇒ fail-closed（不静默放行）。
 #@	PlayerEngine	TingFi/Mac/MacDesktopWindowsManager.swift	2
 #@	KaraokeController	TingFi/Mac/MacDesktopWindowsManager.swift	1
-# COMPOSITION-ROOT TOTAL: 3
+#@	HandoffCoordinator	TingFi/Mac/MacDesktopWindowsManager.swift	1
+# COMPOSITION-ROOT TOTAL: 4
 
 # ═══ 登记区 C：`#Preview` 脚手架（预览装配成本；**只登记，不放宽扫描口径**）════════════════
 #   与 A / B 的区别：预览是**组合根之外的第二个合法装配点**，但它的 `<Type>.shared` 是预览画布
@@ -257,7 +258,7 @@
 #   （预览装配成本，不是可迁债）⇒ 该文件 1 → 2、#Preview 脚手架 6 → 7、TOTAL 20 → 21。
 
 TingFi/ContentView.swift	1
-TingFi/Mac/MacDesktopWindowsManager.swift	3
+TingFi/Mac/MacDesktopWindowsManager.swift	4
 TingFi/Mac/MacSettingsView.swift	1
 TingFi/Mac/MacSyncView.swift	1
 TingFi/Views/Artists/ArtistDetailScreen.swift	3
@@ -270,11 +271,13 @@ TingFi/Views/Utility/Settings/SettingsLyricsView.swift	1
 TingFi/Views/Utility/SyncQRScannerView.swift	1
 TingFi/Views/Utility/SyncSettingsView.swift	3
 
-# TOTAL = 视图层直连总数（**含**全部已登记条目：系统单例 10 + 合法装配点 3 + `#Preview` 脚手架 7）
+# TOTAL = 视图层直连总数（**含**全部已登记条目：系统单例 10 + 合法装配点 4 + `#Preview` 脚手架 7）
 #   = 棘轮上限，只能减不能增。
-# TOTAL: 21
-# MIGRATABLE TOTAL = 可迁预算（= TOTAL − 系统单例 10 − 合法装配点 3 − `#Preview` 脚手架 7）= 进度只看这一行。
-#   当代分解（并入 6-8 基线后按实测重算）：21 = 系统单例 10 + 已登记装配点 3 + #Preview 脚手架 7 + 待迁 1
+# 2026-12-11 T12 Handoff：MacDesktopWindowsManager 手工 hosting 根新增 HandoffCoordinator 注入
+#   （浮窗不继承场景环境，属合法装配点）⇒ 该文件 3 → 4、装配点 3 → 4、TOTAL 21 → 22。
+# TOTAL: 22
+# MIGRATABLE TOTAL = 可迁预算（= TOTAL − 系统单例 10 − 合法装配点 4 − `#Preview` 脚手架 7）= 进度只看这一行。
+#   当代分解：22 = 系统单例 10 + 已登记装配点 4 + #Preview 脚手架 7 + 待迁 1
 #   逐条点名剩余可迁（实测 1 处）：`TingFi/Mac/MacSyncView.swift:79` 的 `hostCenter ?? .shared`
 #     （View init 是非隔离上下文、读不到环境值；6-8 已把该类其余 3 处收口，这处属热点自身残留）
 # MIGRATABLE TOTAL: 1
