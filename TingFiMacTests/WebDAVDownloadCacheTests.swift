@@ -268,7 +268,7 @@ struct WebDAVSettingsTests {
         )
         try store.save(WebDAVSettings(servers: [server], cacheLimitBytes: 2_000_000_000, offlineRetain: true))
         let payload = try #require(store.encodedPayload())
-        let text = String(decoding: payload, as: UTF8.self)
+        let text = try #require(String(bytes: payload, encoding: .utf8))
         #expect(!text.lowercased().contains("password"))
         #expect(!text.contains("s3cret"))
         #expect(text.contains("alice"))
