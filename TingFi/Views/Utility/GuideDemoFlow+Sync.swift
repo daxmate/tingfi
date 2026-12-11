@@ -24,7 +24,7 @@ extension GuideDemoFlow {
         switch step {
         case 0:
             // 设置根 → 同步
-            if DemoSyncMetrics.settingsRootSyncRow.contains(pt) { go(to: 1) }
+            if DemoSettingsRootLayout.syncRow.contains(pt) { go(to: 1) }
         case 1:
             // 同步页 → 滚到「添加主机」区
             go(to: 2)

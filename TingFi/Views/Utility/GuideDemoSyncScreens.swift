@@ -239,14 +239,14 @@ struct GuideDemoSyncPairingPage: View {
                 Color(.systemGroupedBackground)
 
                 settingsCard(
-                    DemoSyncMetrics.settingsRootFirstCard,
+                    DemoSettingsRootLayout.firstCard,
                     rows: [
                         ("appearance", "paintbrush.fill", Color.blue),
                         ("audio_settings", "waveform", Color.purple),
                     ]
                 )
                 settingsCard(
-                    DemoSyncMetrics.settingsRootSyncCard,
+                    DemoSettingsRootLayout.syncCard,
                     rows: [("sync_settings", "arrow.triangle.2.circlepath", Color.green)]
                 )
             }
@@ -265,11 +265,20 @@ struct GuideDemoSyncPairingPage: View {
 
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 let rect = section.rows[index]
-                DemoSettingsCategoryRow(
-                    title: row.titleKey.localized,
-                    systemImage: row.systemImage,
-                    tint: row.tint
-                )
+                // 真机 SettingsCategoryRow（无内边距、无 chevron）：演示没有 List，
+                // 这里补上 List 的行内边距与 NavigationLink 的箭头，视觉与占位实现一致。
+                HStack(spacing: DesignTokens.space0) {
+                    SettingsCategoryRow(
+                        title: row.titleKey.localized,
+                        systemImage: row.systemImage,
+                        tint: row.tint
+                    )
+                    Spacer(minLength: DesignTokens.space0)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                .padding(.horizontal, DemoSyncMetrics.rowInset)
                 .frame(width: rect.width, height: rect.height)
                 .offset(x: rect.minX, y: rect.minY)
             }
@@ -384,40 +393,6 @@ struct GuideDemoSyncPairingPage: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(.systemBackground))
         }
-    }
-}
-
-// MARK: - 设置分类行（临时占位）
-
-/// 设置分类入口行：与真机 SettingsView 的 SettingsCategoryRow 同款（圆角方形图标底 + 标题）。
-///
-/// 真机那一份目前是 private（SettingsView.swift），本批不能改设置相关真机文件；
-/// 批 C 把行组件公开后这里换成真机组件（批 E 集成时处理）。
-private struct DemoSettingsCategoryRow: View {
-    let title: String
-    let systemImage: String
-    let tint: Color
-
-    var body: some View {
-        HStack(spacing: DesignTokens.space12) {
-            Image(systemName: systemImage)
-                .font(.system(size: DesignTokens.font15, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 28, height: 28)
-                .background(
-                    RoundedRectangle(cornerRadius: DesignTokens.radius6, style: .continuous)
-                        .fill(tint.opacity(0.16))
-                )
-
-            Text(title)
-
-            Spacer(minLength: DesignTokens.space0)
-
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
-        }
-        .padding(.horizontal, DemoSyncMetrics.rowInset)
     }
 }
 

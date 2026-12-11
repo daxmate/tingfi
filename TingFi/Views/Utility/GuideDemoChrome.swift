@@ -21,21 +21,15 @@ enum GuideDemoUI {
     static let rowTitle: CGFloat = 8.5
     static let rowSubtitle: CGFloat = 6.5
     static let sectionHeader: CGFloat = 6.5
-    static let cardTitle: CGFloat = 7.5
     static let cardCount: CGFloat = 6.5
-    static let chipLabel: CGFloat = 8
     static let hint: CGFloat = 7
     static let tiny: CGFloat = 6
     static let deviceID: CGFloat = 5.5
     static let number: CGFloat = 8
-    static let successIcon: CGFloat = 26
-    static let confirmIcon: CGFloat = 13
     static let chevron: CGFloat = 6
     static let backIcon: CGFloat = 10
     static let iconSmall: CGFloat = 9
     static let iconRow: CGFloat = 12
-    static let iconCard: CGFloat = 16
-    static let iconHome: CGFloat = 24
 
     // 几何
     static let navHeight: CGFloat = 34
@@ -46,16 +40,13 @@ enum GuideDemoUI {
     static let iconBox: CGFloat = 14
     static let homeIconBox: CGFloat = 30
     static let homeRowHeight: CGFloat = 44
-    static let homeRowGap: CGFloat = 4
     static let radiusCard: CGFloat = 6
     static let radiusIcon: CGFloat = 4
-    static let radiusChip: CGFloat = 4
     static let toggleW: CGFloat = 26
     static let toggleH: CGFloat = 16
     static let toggleKnob: CGFloat = 14
     static let chipHeight: CGFloat = 17
     static let sectionGap: CGFloat = 10
-    static let quoteCorner: CGFloat = 3
     static let toastHeight: CGFloat = 22
     /// 卡片底部的 accent 淡光晕（设置类页面背景，不用纯白卡片堆叠）
     static let glowHeight: CGFloat = 180

@@ -167,23 +167,6 @@ enum DemoSyncMetrics {
         page.addHost.rows[0]
     }
 
-    // MARK: - 设置根（配对第 0 步：设置 → 同步）
-
-    /// 设置根：两段卡片（外观/音频 两行，同步 一行）
-    static var settingsRootSyncRow: CGRect {
-        let firstCard = section(top: topInset, heights: [rowHeight, rowHeight], hasFooter: false)
-        let second = section(top: firstCard.nextY, heights: [rowHeight], hasFooter: false)
-        return second.rows[0]
-    }
-
-    static var settingsRootFirstCard: DemoSyncSectionLayout {
-        section(top: topInset, heights: [rowHeight, rowHeight], hasFooter: false)
-    }
-
-    static var settingsRootSyncCard: DemoSyncSectionLayout {
-        section(top: settingsRootFirstCard.nextY, heights: [rowHeight], hasFooter: false)
-    }
-
     // MARK: - 扫码 / 确认 / 等待 / 完成
 
     /// 取景框高度（真机 minHeight 340）
@@ -225,4 +208,34 @@ enum DemoSyncMetrics {
     static func scrollOffset(_ sandbox: CGFloat) -> CGFloat {
         sandbox / DemoPhoneMetrics.canvasScale
     }
+}
+
+// MARK: - 设置根（配对第 0 步：设置 → 同步）
+
+/// 设置根页的卡片与行矩形（真机 pt，**唯一来源**）。
+///
+/// 同步演示第 0 步的绘制（GuideDemoSyncScreens.settingsCard）与点按命中
+/// （GuideDemoFlow+Sync 的 step 0）都读这一份，不再各写一套数字。
+///
+/// 与设置族「设置根」页（GuideDemoSettingsRootPage → GuideDemoSettingsHit.rootRow）的关系：
+/// 那是同一页的另一种外壳——演示自绘顶栏 12 + 48，内容从 60 起；这里是系统内联导航栏
+/// （44）+ 16 顶部留白。两份都用 44pt 行高与 10pt 卡片圆角，但行起点由各自外壳决定、
+/// 相差 38pt，不能互换：同步演示的点按必须读本类型，设置族页必须读 GuideDemoSettingsLayout。
+enum DemoSettingsRootLayout {
+    /// 第一段卡片：外观 / 音频 两行
+    static let firstCard = DemoSyncMetrics.section(
+        top: DemoSyncMetrics.topInset,
+        heights: [DemoSyncMetrics.rowHeight, DemoSyncMetrics.rowHeight],
+        hasFooter: false
+    )
+
+    /// 第二段卡片：同步 一行
+    static let syncCard: DemoSyncSectionLayout = DemoSyncMetrics.section(
+        top: firstCard.nextY,
+        heights: [DemoSyncMetrics.rowHeight],
+        hasFooter: false
+    )
+
+    /// 「同步」行（配对流程第 0 步的绘制与命中）
+    static var syncRow: CGRect { syncCard.rows[0] }
 }

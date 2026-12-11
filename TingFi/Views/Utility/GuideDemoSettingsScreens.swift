@@ -457,27 +457,9 @@ struct GuideDemoAppearancePage: View {
     }
 }
 
-// MARK: - 旧几何（媒体库 / 同步批迁移中仍在用，值未改）
+// MARK: - 设置根几何（唯一来源不在本文件）
 
-enum GuideDemoSettingsRootMetrics {
-    static let rowHeight: CGFloat = GuideDemoUI.rowHeight
-    static let firstCardY: CGFloat = 42
-    static let secondCardY: CGFloat = 96
-
-    /// 0 外观 / 1 音频引擎与解码 / 2 同步（沙盒坐标，供同步演示的步骤判定）
-    static func row(_ index: Int) -> CGRect {
-        switch index {
-        case 0:
-            return CGRect(x: GuideDemoUI.pagePad, y: firstCardY, width: GuideDemoUI.contentWidth, height: rowHeight)
-        case 1:
-            return CGRect(x: GuideDemoUI.pagePad, y: firstCardY + rowHeight, width: GuideDemoUI.contentWidth, height: rowHeight)
-        default:
-            return CGRect(x: GuideDemoUI.pagePad, y: secondCardY, width: GuideDemoUI.contentWidth, height: rowHeight)
-        }
-    }
-}
-
-enum GuideDemoSettingsMetrics {
-    /// 空曲库导入按钮（沙盒坐标；媒体库批迁移前先留这一份）
-    static let importButton = CGRect(x: 12, y: 196, width: 176, height: 22)
-}
+// 本文件按真数组件流式排版：设置族「设置根」页 = DemoSettingsNavBar + DemoSettingsGroup，
+// 行起点由 GuideDemoSettingsLayout 派生（命中见 GuideDemoSettingsHit.rootRow）。
+// 同步演示第 0 步是同一页的另一种外壳（系统内联导航栏），卡片/行矩形唯一来源是
+// GuideDemoSyncMetrics.swift 的 DemoSettingsRootLayout —— 这里不再保留第二份（沙盒）坐标。

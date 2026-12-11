@@ -130,8 +130,6 @@ enum GuideDemoLibraryMetrics {
 
     // MARK: 导入
 
-    /// 处理中横幅高（ProgressView 12 + 上下各 6）
-    static let bannerHeight: CGFloat = 25
     /// 空曲库内容 top：状态栏 + 内容内边距 + 标题行 + 行间距 + 空态 .padding(.top, 40)
     static var emptyStateTop: CGFloat {
         homeFirstRowTop + homeHeaderHeight + LibraryHomeLayout.rowSpacing + DesignTokens.space40

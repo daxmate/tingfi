@@ -10,6 +10,13 @@
 //  演示命中表见 GuideDemoPlayer.swift 的 DemoPlayerChrome（真机 pt）。
 //  分镜相位工具（ramp / ease / outQuint / backOut）也在这里，Scenes 与状态机共用。
 //
+//  批 E 收口（2026-12-11）：退役的沙盒常量已删，沙盒几何现在只服务：
+//    · 外壳手势入口的换算：canvasPoint / canvasRect / canvasScale
+//    · 仍按沙盒排版的播放族页面（GuideDemoScenes / GuideDemoMiniPlayer）：
+//      width / height / safeAreaTop / homeIndicator / miniBarHeight / miniBarSideInset / s(_:)
+//    · 外壳视觉：corner / swipeThreshold / introDuration
+//  设置 / 同步 / 媒体库族已改真机 pt 画布，不再读沙盒常量。
+//
 
 import SwiftUI
 
@@ -40,11 +47,9 @@ enum DemoPhoneMetrics {
 
     /// 真机画布 → 200×434 沙盒的比例（recon §8）
     static let canvasScale: CGFloat = width / canvasWidth
-    /// 旧名（其它演示文件在用，= canvasScale）
-    static let scale: CGFloat = canvasScale
 
     /// 真实 App 的 pt → 沙盒 pt
-    static func s(_ real: CGFloat) -> CGFloat { real * scale }
+    static func s(_ real: CGFloat) -> CGFloat { real * canvasScale }
 
     /// 沙盒（200×434）坐标 → 真机 pt（393×852）：x / y 各自除以 canvasScale。
     ///
@@ -70,8 +75,6 @@ enum DemoPhoneMetrics {
     static let swipeThreshold: CGFloat = 36
     /// 自动演示时长（秒）；分镜时间轴的四段划分见文件头
     static let introDuration: TimeInterval = 4.4
-    /// 10.5pt（时间 / 角标）：落在 font12 与 font9 之间，按比例取
-    static let smallFont: CGFloat = DesignTokens.font12 * 0.875
     /// 10pt（「试一下」提示）
     static let hintFont: CGFloat = DesignTokens.font12 * 0.833
 }
