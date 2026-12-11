@@ -680,11 +680,12 @@ struct UIAccentContractTests {
         #expect(staleReads.isEmpty,
                 "注入点又直接读静态强调色（不可观察，换色后不重新求值；改走 AccentInjector / 环境值）：\n\(staleReads.joined(separator: "\n"))")
 
-        // WindowGroup / Settings / MenuBarExtra 是三个独立场景根，各自都要有自己的注入器
-        // （2026-12-09：菜单栏迷你播放器面板也在独立场景，播放键强调色须跟随设置）。
+        // WindowGroup / Settings / MenuBarExtra / 歌单窗口 是四个独立场景根，各自都要有自己的注入器
+        // （2026-12-09：菜单栏迷你播放器面板也在独立场景，播放键强调色须跟随设置；
+        //   2026-12-11：T9 歌单独立窗口是第四个独立场景，没有注入器则填充色回落系统强调色）。
         let sceneRoot = Self.repoRoot.appendingPathComponent("TingFi/TingFiMacApp.swift")
         let injectors = Self.linesContaining(#"AccentInjector\s*\{"#, in: [sceneRoot])
-        #expect(injectors.count == 3, "WindowGroup / Settings / MenuBarExtra 三个场景根都要走 AccentInjector，实际：\(injectors)")
+        #expect(injectors.count == 4, "WindowGroup / Settings / MenuBarExtra / 歌单窗口 四个场景根都要走 AccentInjector，实际：\(injectors)")
 
         // 浮窗手工 hosting 不继承场景环境，同样要显式注入。
         let panelRoot = Self.repoRoot.appendingPathComponent("TingFi/Mac/MacDesktopWindowsManager.swift")
