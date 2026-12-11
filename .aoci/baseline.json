@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-11T08:18:58Z",
+  "updated_at": "2026-12-11T08:35:37Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -12308,9 +12308,9 @@
     },
     "TingFiTests/Fixtures/shared-singleton-baseline.tsv": {
       "role": "index",
-      "sha256": "cfaf7f455d8f92f769697b5cba8f68932219ada1b7d17660d00e0b7e19ec7c63",
-      "size": 26970,
-      "normalized_sha256": "cfaf7f455d8f92f769697b5cba8f68932219ada1b7d17660d00e0b7e19ec7c63"
+      "sha256": "9b5622209ba21d91e46d12b197b4d7e404054dc2845444040745c09c5c79c845",
+      "size": 27219,
+      "normalized_sha256": "9b5622209ba21d91e46d12b197b4d7e404054dc2845444040745c09c5c79c845"
     },
     "TingFiTests/Fixtures/shared-singleton-budget-plan.md": {
       "role": "index",
@@ -14120,9 +14120,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "dfdfc68785e525b0f4f16e553d860d8df4b9ccc64a321e161d4e3a5969418830",
-      "size": 746620,
-      "normalized_sha256": "dfdfc68785e525b0f4f16e553d860d8df4b9ccc64a321e161d4e3a5969418830"
+      "sha256": "a3e25813fbbcfd099d7483b6840b8227e9b4db44e3c69c1de712fd5daff4dc20",
+      "size": 746714,
+      "normalized_sha256": "a3e25813fbbcfd099d7483b6840b8227e9b4db44e3c69c1de712fd5daff4dc20"
     },
     "aoci.meta.txt": {
       "role": "index",
