@@ -92,6 +92,16 @@ enum SyncManualLyricsNamespace {
     static func isValidContentHash(_ hash: String) -> Bool {
         SyncLyricsNamespace.isValidContentHash(hash)
     }
+
+    /// 显式 wire 路径 → 集合期望（直接作为歌词条目纳入，不经歌曲映射）。
+    /// 放在命名空间里：判定与条目形状同源，调用点（SyncCollectionExpander）不再各写一份。
+    static func collectionExpectation(wirePath: String) -> SyncCollectionExpectation {
+        SyncCollectionExpectation(
+            relativePath: wirePath,
+            contentHash: songContentHash(fromWirePath: wirePath),
+            isLyrics: true
+        )
+    }
 }
 
 // MARK: - 载荷（信封）
@@ -215,5 +225,30 @@ enum SyncManualLyricsConflict {
     static func decide(remoteUpdatedAtMs: Int64, localUpdatedAtMs: Int64?) -> Decision {
         guard let localUpdatedAtMs else { return .installRemote }
         return remoteUpdatedAtMs > localUpdatedAtMs ? .installRemote : .keepLocal
+    }
+}
+
+// MARK: - 拉取账目
+
+extension SyncLibraryPullSummary {
+    /// 记一笔自制歌词安装结论（调用方持锁；纯账目，不做 IO）。
+    /// 返回需要回调上层的已装盘 wire 路径（仅 installed 有；回调须在解锁后执行）。
+    mutating func record(manualOutcome: SyncManualLyricsReceiver.Outcome) -> String? {
+        switch manualOutcome {
+        case let .installed(wirePath):
+            manualLyricsInstalled.append(wirePath)
+            return wirePath
+        case .pending:
+            return nil // 本端歌曲还没入库：本轮收尾时再试一次映射
+        case let .discarded(wirePath):
+            manualLyricsDiscarded.append(wirePath)
+        case let .keptLocal(wirePath):
+            manualLyricsKeptLocal.append(wirePath)
+        case let .failed(wirePath):
+            failed.append(
+                SyncFileFetchFailure(relativePath: wirePath, reason: SyncFetchFailureReason.sendFailed)
+            )
+        }
+        return nil
     }
 }

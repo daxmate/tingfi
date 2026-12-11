@@ -561,29 +561,10 @@ final class SyncLibraryPullController: @unchecked Sendable {
 
     /// 自制歌词安装结论 → 账目（F3；与 aligned 的三类事实**分开计数**，面板各占一行）。
     private func apply(manualOutcome: SyncManualLyricsReceiver.Outcome) {
-        switch manualOutcome {
-        case let .installed(wirePath):
-            lock.lock()
-            summaryValue.manualLyricsInstalled.append(wirePath)
-            lock.unlock()
-            onFileApplied?(wirePath)
-        case .pending:
-            break // 本端歌曲还没入库：本轮收尾时再试一次映射
-        case let .discarded(wirePath):
-            lock.lock()
-            summaryValue.manualLyricsDiscarded.append(wirePath)
-            lock.unlock()
-        case let .keptLocal(wirePath):
-            lock.lock()
-            summaryValue.manualLyricsKeptLocal.append(wirePath)
-            lock.unlock()
-        case let .failed(wirePath):
-            lock.lock()
-            summaryValue.failed.append(
-                SyncFileFetchFailure(relativePath: wirePath, reason: SyncFetchFailureReason.sendFailed)
-            )
-            lock.unlock()
-        }
+        lock.lock()
+        let installedPath = summaryValue.record(manualOutcome: manualOutcome)
+        lock.unlock()
+        if let installedPath { onFileApplied?(installedPath) }
     }
 
     // MARK: 辅助

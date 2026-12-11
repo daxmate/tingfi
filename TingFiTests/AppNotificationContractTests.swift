@@ -31,7 +31,7 @@ enum AppNotificationContract {
     /// 唯一入口文件（全 App 唯一允许出现 `Notification.Name("…")` 字面量的地方）
     static let entryFileSuffix = "TingFi/Models/AppNotifications.swift"
 
-    /// 18 个常量的期望清单：`字符串值 → 常量属性名`（顺序即入口文件里的声明顺序）。
+    /// 全部常量的期望清单：`字符串值 → 常量属性名`（顺序即入口文件里的声明顺序）。
     /// 少一个 / 多一个 / 拼错名 / 字符串值被改动 → 契约红。
     static let expectedConstants: [(value: String, property: String)] = [
         ("LibraryNeedsRefresh", "libraryNeedsRefresh"),
@@ -54,6 +54,7 @@ enum AppNotificationContract {
         ("LibraryImportStarted", "libraryImportStarted"),
         ("MacSyncDevicesChanged", "macSyncDevicesChanged"),
         ("LyricsDidChange", "lyricsDidChange"),
+        ("ManualLyricsInstalledFromSync", "manualLyricsInstalledFromSync"),
         ("LyricLineOffsetDidChange", "lyricLineOffsetDidChange"),
         ("TingFiLanguageDidChange", "tingfiLanguageDidChange"),
     ]
@@ -95,7 +96,7 @@ enum AppNotificationContract {
             WhitelistEntry(
                 fileSuffix: entryFileSuffix,
                 lineSnippet: #"Notification.Name(""#,
-                reason: "唯一入口文件本身：18 个常量的字符串值在此定义，字符串值必须与历史字面量逐字相同"
+                reason: "唯一入口文件本身：全部常量的字符串值在此定义，字符串值必须与历史字面量逐字相同"
             ),
         ]
     )
@@ -579,10 +580,10 @@ struct AppNotificationContractTests {
         let result = Self.scanFiles(files, rules: [AppNotificationContract.literalRule])
 
         #expect(result.suspicious.isEmpty, "这些文件的注释剥离异常（块注释未闭合）：\(result.suspicious)")
-        // 非空转佐证：入口文件里那 18 行定义必须被模式命中（模式/路径写错就会漏抓）
+        // 非空转佐证：入口文件里的每一条常量定义都必须被模式命中（模式/路径写错就会漏抓）
         #expect(
             result.forbiddenLines == AppNotificationContract.expectedConstants.count,
-            "命中数应恰为入口文件的 18 处常量定义，实际 \(result.forbiddenLines) = 规则空转或迁移漏做"
+            "命中数应恰为入口文件的常量定义条数（\(AppNotificationContract.expectedConstants.count)），实际 \(result.forbiddenLines) = 规则空转或迁移漏做"
         )
         #expect(
             result.violations.isEmpty,
@@ -616,7 +617,7 @@ struct AppNotificationContractTests {
         )
     }
 
-    @Test("常量齐全：入口文件 18 个常量，值 ↔ 名一一对应（防拼错 / 防漏迁移）")
+    @Test("常量齐全：入口文件的常量与清单逐条对应，值 ↔ 名一一匹配（防拼错 / 防漏迁移）")
     func entryFileDeclaresAllExpectedConstants() throws {
         let source = try String(contentsOf: Self.entryFileURL, encoding: .utf8)
         let parsed = AppNotificationContract.parseConstants(source: source)
@@ -659,6 +660,7 @@ struct AppNotificationContractTests {
             case "libraryImportStarted": matched = Notification.Name.libraryImportStarted.rawValue
             case "macSyncDevicesChanged": matched = Notification.Name.macSyncDevicesChanged.rawValue
             case "lyricsDidChange": matched = Notification.Name.lyricsDidChange.rawValue
+            case "manualLyricsInstalledFromSync": matched = Notification.Name.manualLyricsInstalledFromSync.rawValue
             case "tingfiLanguageDidChange": matched = Notification.Name.tingfiLanguageDidChange.rawValue
             case "locateCurrentTrack": matched = Notification.Name.locateCurrentTrack.rawValue
             case "lyricLineOffsetDidChange": matched = Notification.Name.lyricLineOffsetDidChange.rawValue

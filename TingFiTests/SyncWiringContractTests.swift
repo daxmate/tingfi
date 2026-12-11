@@ -97,6 +97,9 @@ enum SyncWiringContract {
         // F2（对齐歌词）：出站随歌 / 入站接收器（后者是 INV-16 既有建议、此前一直缺）
         "mac-lyrics-push-attached",
         "ios-lyrics-receiver-attached",
+        // F3（自制歌词同步）：出站投影信封 / 入站接收器（T4）
+        "mac-manual-lyrics-push-attached",
+        "ios-manual-lyrics-receiver-attached",
         // G（曲库音频文件）
         "mac-library-push-attached",
         "ios-file-receiver-attached",

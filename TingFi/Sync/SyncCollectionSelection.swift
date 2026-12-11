@@ -326,16 +326,9 @@ enum SyncCollectionExpander {
             let isDownload = direction == .download
             var builder = Builder()
             for path in paths {
-                // 显式**自制歌词**路径（F3）：直接作为歌词条目纳入——本端有没有这件事
-                // 由 push/pull 两侧与各自 manifest 取交集即可，不在这里猜。
+                // 显式**自制歌词**路径（F3）：条目形状走命名空间既有出口（不在这里猜命中）。
                 if SyncManualLyricsNamespace.isManualLyricsPath(path) {
-                    builder.insert(
-                        SyncCollectionExpectation(
-                            relativePath: path,
-                            contentHash: SyncManualLyricsNamespace.songContentHash(fromWirePath: path),
-                            isLyrics: true
-                        )
-                    )
+                    builder.insert(SyncManualLyricsNamespace.collectionExpectation(wirePath: path))
                     continue
                 }
                 // 显式歌词路径：直接作为歌词条目纳入（不经歌曲映射）
