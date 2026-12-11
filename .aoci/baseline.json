@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-11T09:16:53Z",
+  "updated_at": "2026-12-11T09:17:29Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -7634,9 +7634,9 @@
     },
     "TingFi/Models/SettingsModels.swift": {
       "role": "index",
-      "sha256": "b0260c64f5606a041e14b872f61a301a3eff728960afc96ea07024c2fb565c98",
-      "size": 32784,
-      "normalized_sha256": "b0260c64f5606a041e14b872f61a301a3eff728960afc96ea07024c2fb565c98"
+      "sha256": "bf960b4ad9c17dea677b323671bfe02e2cbc0654101c890d98f4dfd3c05b446e",
+      "size": 32783,
+      "normalized_sha256": "bf960b4ad9c17dea677b323671bfe02e2cbc0654101c890d98f4dfd3c05b446e"
     },
     "TingFi/Models/SmartPlaylistRule.swift": {
       "role": "index",
@@ -11990,9 +11990,9 @@
     },
     "TingFiMacTests/WebDAVDownloadCacheTests.swift": {
       "role": "index",
-      "sha256": "8d128ee6fd83495f23c19a59be40e353421bbf10e51cb33d5cca372c3eef918b",
-      "size": 21156,
-      "normalized_sha256": "8d128ee6fd83495f23c19a59be40e353421bbf10e51cb33d5cca372c3eef918b"
+      "sha256": "698d67d09a2cd1ab8e80d851c6514e265b59e2214d838be2723f7e10405550aa",
+      "size": 21169,
+      "normalized_sha256": "698d67d09a2cd1ab8e80d851c6514e265b59e2214d838be2723f7e10405550aa"
     },
     "TingFiSiriTests/BaseTestCase.swift": {
       "role": "index",
