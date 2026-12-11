@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-11T07:19:52Z",
+  "updated_at": "2026-12-11T07:23:42Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -6512,9 +6512,9 @@
     },
     "TingFi/Mac/MacAlbumDetailSheet.swift": {
       "role": "index",
-      "sha256": "584b050d0c4bcd9fbea3157e99fd1a86a023c8bb7b2e1c216ffa8a5572ad55b6",
-      "size": 2952,
-      "normalized_sha256": "584b050d0c4bcd9fbea3157e99fd1a86a023c8bb7b2e1c216ffa8a5572ad55b6"
+      "sha256": "7b816edee3d43283132b3f59fcb79aafbcb7d02066e3b3b956d6f28e29fb8989",
+      "size": 2959,
+      "normalized_sha256": "7b816edee3d43283132b3f59fcb79aafbcb7d02066e3b3b956d6f28e29fb8989"
     },
     "TingFi/Mac/MacAlbumGrid.swift": {
       "role": "index",
@@ -6524,9 +6524,9 @@
     },
     "TingFi/Mac/MacAlbumMergeSheet.swift": {
       "role": "index",
-      "sha256": "d8f5a1d94a3b149d75ae6199fd8aac4f02d4e6fe8d23d38ad584a1643d9e1c65",
-      "size": 7512,
-      "normalized_sha256": "d8f5a1d94a3b149d75ae6199fd8aac4f02d4e6fe8d23d38ad584a1643d9e1c65"
+      "sha256": "01d91ce5d2b74a5b274f4ae896ec50feaf14a0b6c8f810aa6cad41da106ade25",
+      "size": 7518,
+      "normalized_sha256": "01d91ce5d2b74a5b274f4ae896ec50feaf14a0b6c8f810aa6cad41da106ade25"
     },
     "TingFi/Mac/MacAppearance.swift": {
       "role": "index",
@@ -7868,9 +7868,9 @@
     },
     "TingFi/Services/AlbumCoverSearchService.swift": {
       "role": "index",
-      "sha256": "b8423f9f64710b6d27cabc485b164ae83fd59fd83e9bc9c2b8e52073abc5438b",
-      "size": 5779,
-      "normalized_sha256": "b8423f9f64710b6d27cabc485b164ae83fd59fd83e9bc9c2b8e52073abc5438b"
+      "sha256": "d5b4af6da9373b59f43fb40bab30b4312db499733a2d46bc87acfd760a8cbf3f",
+      "size": 5856,
+      "normalized_sha256": "d5b4af6da9373b59f43fb40bab30b4312db499733a2d46bc87acfd760a8cbf3f"
     },
     "TingFi/Services/AlignedLyricsStore.swift": {
       "role": "index",
@@ -10652,9 +10652,9 @@
     },
     "TingFi/Views/Albums/AlbumMergeSettingsView.swift": {
       "role": "index",
-      "sha256": "18d16e2f36a22c92c4b16fcb3404284cfb6ce80a34f3330c6107dc1b78accf3b",
-      "size": 5799,
-      "normalized_sha256": "18d16e2f36a22c92c4b16fcb3404284cfb6ce80a34f3330c6107dc1b78accf3b"
+      "sha256": "16b89d5dc6fa8ac1aa18de45975016cc5e1e38e250fa638dd355eb7a8e6736d3",
+      "size": 5805,
+      "normalized_sha256": "16b89d5dc6fa8ac1aa18de45975016cc5e1e38e250fa638dd355eb7a8e6736d3"
     },
     "TingFi/Views/Albums/AlbumViews+AlbumDetail.swift": {
       "role": "index",
@@ -14000,9 +14000,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "fdb321021028e2399e41ae2d9f0a24a12a90002999b604bfbb3afb8351be9149",
-      "size": 738516,
-      "normalized_sha256": "fdb321021028e2399e41ae2d9f0a24a12a90002999b604bfbb3afb8351be9149"
+      "sha256": "628207d9ef457f4826b57726bc7c9baf7f2c0f0ae15d3e9d83d0ad40da8884cf",
+      "size": 738636,
+      "normalized_sha256": "628207d9ef457f4826b57726bc7c9baf7f2c0f0ae15d3e9d83d0ad40da8884cf"
     },
     "aoci.meta.txt": {
       "role": "index",
