@@ -320,31 +320,31 @@ TraditionalToSimplified.tsv[CL6L]: F:繁体→简体字形映射表（TSV 逐字
 AppIntentVocabulary.plist[FL4T]: F:英文 Siri 意图词表：INPlayMediaIntent/INAddMediaIntent 的 IntentExamples 语音短语，例句内品牌名写字面量 TingFi（不用 ${applicationName} 占位） | R:code:TingFi/TingFiApp.swift | A:- | S:IntentName 须为系统 INIntent 类名；词表仅辅助识别，不改 Intent 路由
 AppShortcuts.strings[FL4T]: F:英文 App Shortcuts Siri 调用短语（key 即短语，${applicationName} 为 App 名占位符） | R:code:TingFi/Resources/zh-Hans.lproj/AppShortcuts.strings | A:- | S:key 必须与 TingFiAppShortcuts.swift 的短语逐字一致，否则 Siri 认不出
 InfoPlist.strings[FL3T]: F:英文 Info.plist 本地化：CFBundleDisplayName 与 CFBundleName 均为 TingFi，另含权限文案（相机=扫码配对、本地网络=发现同网设备） | R:code:TingFi/Resources/zh-Hans.lproj/InfoPlist.strings | A:- | S:key 必须与 Info.plist 完全一致（改单边会静默回退 base 文案）
-Localizable.strings[FL6L]: F:PlayerWidget 扩展繁体中文界面文案表：10 键（正在播放/已暂停/暂无歌单/歌曲数单复数、播控上一首/播放/暂停/下一首，加接下来列表标题） | R:- | A:- | S:与主 App 资源分离，Widget target 只同步 PlayerWidget/ 目录；no_playlists_yet 复用主 App 同名键
+Localizable.strings[FL6T]: F:PlayerWidget 扩展繁体中文界面文案表：10 键（正在播放/已暂停/暂无歌单/歌曲数单复数、播控上一首/播放/暂停/下一首，加接下来列表标题） | R:- | A:- | S:与主 App 资源分离，Widget target 只同步 PlayerWidget/ 目录；no_playlists_yet 复用主 App 同名键
 
 ===/<repository>/TingFi/Resources/fr.lproj/===
 AppIntentVocabulary.plist[FL4T]: F:法文 Siri 意图词表：INPlayMediaIntent/INAddMediaIntent 的 IntentExamples 语音短语，例句品牌名写字面量 TingFi（不用 ${applicationName} 占位） | R:code:TingFi/Resources/en.lproj/AppIntentVocabulary.plist | A:- | S:IntentName 须与 en 版一致（仅短语本地化）
 AppShortcuts.strings[FL4T]: F:法文 App Shortcuts Siri 调用短语（key 同英文短语，${applicationName} 占位符） | R:code:TingFi/Resources/en.lproj/AppShortcuts.strings | A:- | S:key 必须与英文短语逐字一致（仅 value 本地化）
 InfoPlist.strings[FL3T]: F:法文 Info.plist 权限文案本地化（相机、本地网络）；CFBundleDisplayName/CFBundleName=TingFi | R:code:TingFi/Resources/en.lproj/InfoPlist.strings | A:- | S:key 必须与 Info.plist 完全一致
-Localizable.strings[FL6L]: F:PlayerWidget 扩展繁体中文界面文案表：10 键（正在播放/已暂停/暂无歌单/歌曲数单复数、播控上一首/播放/暂停/下一首，加接下来列表标题） | R:- | A:- | S:与主 App 资源分离，Widget target 只同步 PlayerWidget/ 目录；no_playlists_yet 复用主 App 同名键
+Localizable.strings[FL6T]: F:PlayerWidget 扩展繁体中文界面文案表：10 键（正在播放/已暂停/暂无歌单/歌曲数单复数、播控上一首/播放/暂停/下一首，加接下来列表标题） | R:- | A:- | S:与主 App 资源分离，Widget target 只同步 PlayerWidget/ 目录；no_playlists_yet 复用主 App 同名键
 
 ===/<repository>/TingFi/Resources/ru.lproj/===
 AppIntentVocabulary.plist[FL4T]: F:俄文 Siri 意图词表：INPlayMediaIntent/INAddMediaIntent 的 IntentExamples 语音短语，例句品牌名写字面量 TingFi（不用 ${applicationName} 占位） | R:code:TingFi/Resources/en.lproj/AppIntentVocabulary.plist | A:- | S:IntentName 须与 en 版一致（仅短语本地化）
 AppShortcuts.strings[FL4T]: F:俄文 App Shortcuts Siri 调用短语（key 同英文短语，${applicationName} 占位符） | R:code:TingFi/Resources/en.lproj/AppShortcuts.strings | A:- | S:key 必须与英文短语逐字一致（仅 value 本地化）
 InfoPlist.strings[FL3T]: F:俄文 Info.plist 权限文案本地化（相机、本地网络）；CFBundleDisplayName/CFBundleName=TingFi | R:code:TingFi/Resources/en.lproj/InfoPlist.strings | A:- | S:key 必须与 Info.plist 完全一致
-Localizable.strings[FL6L]: F:PlayerWidget 扩展繁体中文界面文案表：10 键（正在播放/已暂停/暂无歌单/歌曲数单复数、播控上一首/播放/暂停/下一首，加接下来列表标题） | R:- | A:- | S:与主 App 资源分离，Widget target 只同步 PlayerWidget/ 目录；no_playlists_yet 复用主 App 同名键
+Localizable.strings[FL6T]: F:PlayerWidget 扩展繁体中文界面文案表：10 键（正在播放/已暂停/暂无歌单/歌曲数单复数、播控上一首/播放/暂停/下一首，加接下来列表标题） | R:- | A:- | S:与主 App 资源分离，Widget target 只同步 PlayerWidget/ 目录；no_playlists_yet 复用主 App 同名键
 
 ===/<repository>/TingFi/Resources/zh-Hans.lproj/===
 AppIntentVocabulary.plist[FL4T]: F:简体中文 Siri 意图词表：INPlayMediaIntent/INAddMediaIntent 的 IntentExamples 语音短语，例句品牌名写字面量 婷听（不用 ${applicationName} 占位） | R:code:TingFi/Resources/en.lproj/AppIntentVocabulary.plist | A:- | S:IntentName 须与 en 版一致（仅短语本地化）
 AppShortcuts.strings[FL4T]: F:简体中文 App Shortcuts Siri 调用短语（key 为英文短语，仅 value 本地化） | R:code:TingFi/Resources/en.lproj/AppShortcuts.strings | A:- | S:key 必须与英文短语逐字一致（${applicationName} 占位符保留）
 InfoPlist.strings[FL3T]: F:简体中文 Info.plist 权限文案本地化（相机扫码配对、本地网络发现设备）；CFBundleDisplayName/CFBundleName=婷听 | R:code:TingFi/Resources/en.lproj/InfoPlist.strings | A:- | S:key 必须与 Info.plist 完全一致
-Localizable.strings[FL6L]: F:PlayerWidget 扩展繁体中文界面文案表：10 键（正在播放/已暂停/暂无歌单/歌曲数单复数、播控上一首/播放/暂停/下一首，加接下来列表标题） | R:- | A:- | S:与主 App 资源分离，Widget target 只同步 PlayerWidget/ 目录；no_playlists_yet 复用主 App 同名键
+Localizable.strings[FL6T]: F:PlayerWidget 扩展繁体中文界面文案表：10 键（正在播放/已暂停/暂无歌单/歌曲数单复数、播控上一首/播放/暂停/下一首，加接下来列表标题） | R:- | A:- | S:与主 App 资源分离，Widget target 只同步 PlayerWidget/ 目录；no_playlists_yet 复用主 App 同名键
 
 ===/<repository>/TingFi/Resources/zh-Hant.lproj/===
 AppIntentVocabulary.plist[FL4T]: F:繁体中文 Siri 意图词表：INPlayMediaIntent/INAddMediaIntent 的 IntentExamples 语音短语，例句品牌名写字面量 婷聽（不用 ${applicationName} 占位） | R:code:TingFi/Resources/en.lproj/AppIntentVocabulary.plist | A:- | S:IntentName 须与 en 版一致（仅短语本地化）
 AppShortcuts.strings[FL4T]: F:繁体中文 App Shortcuts Siri 调用短语（key 为英文短语，仅 value 本地化） | R:code:TingFi/Resources/en.lproj/AppShortcuts.strings | A:- | S:key 必须与英文短语逐字一致
 InfoPlist.strings[FL3T]: F:繁体中文 Info.plist 权限文案本地化（相机、本地网络）；CFBundleDisplayName/CFBundleName=婷聽 | R:code:TingFi/Resources/en.lproj/InfoPlist.strings | A:- | S:key 必须与 Info.plist 完全一致
-Localizable.strings[FL6L]: F:PlayerWidget 扩展繁体中文界面文案表：10 键（正在播放/已暂停/暂无歌单/歌曲数单复数、播控上一首/播放/暂停/下一首，加接下来列表标题） | R:- | A:- | S:与主 App 资源分离，Widget target 只同步 PlayerWidget/ 目录；no_playlists_yet 复用主 App 同名键
+Localizable.strings[FL6T]: F:PlayerWidget 扩展繁体中文界面文案表：10 键（正在播放/已暂停/暂无歌单/歌曲数单复数、播控上一首/播放/暂停/下一首，加接下来列表标题） | R:- | A:- | S:与主 App 资源分离，Widget target 只同步 PlayerWidget/ 目录；no_playlists_yet 复用主 App 同名键
 
 ===/<repository>/TingFi/Services/===
 ActionButtonStyle.swift[CU4T]: F:动作条按钮外观模型：图标 / 文字 / 图标+文字三档，UserDefaults key appearance.actionButtonStyle，默认图标，非法持久值读取时回落图标 | R:- | A:ActionButtonStyle,ActionButtonStyle.storageKey | S:读取必须容错非法原始值并回落 .icon；视图不注入 store、直接读同一 @AppStorage 键；只描述外观，不涉及按钮语义
@@ -493,6 +493,7 @@ MacShortcutLogic.swift[DU4S]: F:快捷键展示/冲突/绑定/条件生效/长�
 MacSpectrumDSP.swift[KP5S]: F:实时频谱 DSP 核（FFT + 对数频段聚合 + 峰值保持平滑 + 30fps 节流），无隔离域，供主 actor 分析器在音频线程安全调用 | R:code:TingFi/Mac/MacSpectrumAnalyzer.swift | A:MacSpectrumDSP,process(buffer:),reset() | S:全部可变状态须由内部锁保护：process 在音频线程、reset 可在主线程并发；频段分段须 guard i1>i0，否则高频段崩 Range requires lowerBound<=upperBound
 MacSyncClientPoolPolicy.swift[CR4T]: F:对端内容客户端池的退役保活上限策略（每会话只保活最新 1 个退役实例，防止反复切换上传/下载时实例堆积） | R:- | A:MacSyncClientPoolPolicy,maxRetiredPerSession,retiring(_:appending:) | S:分发链按存活 handler 倒序调用，丢更早退役实例只摘它自己槽位；上限=只保活最新
 MacTableScrollGeometry.swift[DU4T]: F:macOS 曲库列表「把某行垂直居中滚到可视区」的纯几何唯一事实源（居中目标 origin.y 并夹取到合法内容范围） | R:code:TingFi/Mac/MacTrackListView+LocateScroll.swift | A:MacTableScrollGeometry,centeredOriginY(rowMinY:rowHeight:viewportHeight:contentHeight:) | S:全仓唯一居中 origin 口径；NSTableView 为 flipped，row 矩形与 clipView.origin 同向，可直接相减
+ManualLyricsStore.swift[PB7M]: F:自制歌词磁盘存储唯一入口（双端）：文件名={stableId}.json、mtime=更新时间；读写/枚举/删除/容量判定，目录解析从 LyricsManager 抽出（macOS Documents/Lyrics，iOS 隐藏布局） | R:code:TingFi/Services/LyricsManager.swift,code:TingFi/Services/LibraryRoot.swift | A:ManualLyricsStore,save,load,enumerate,mtime | S:mtime 必须四舍五入到毫秒（截断会让对账每次判更新而无限重传）；本端 stableId 只在本地落盘，永不上线
 MemoryReliefPolicy.swift[DB6T]: F:内存归还时机的共享纯策略：只有从非 stopped 进入 stopped 才归还；暂停不算停止，前一态未知或重复 stopped 都不触发 | R:code:TingFi/Mac/MacMemoryRelief.swift | A:MemoryReliefPolicy,PlaybackPhase,shouldRelieve(previous:current:) | S:判定须与 PlayerEngine.PlaybackState 一一映射（映射点只在 Mac 薄壳）；不得在通知回调里内联判断
 MusicBrainzClient.swift[IN7L]: F:MusicBrainz recording 搜索 + Cover Art Archive + iTunes 封面兜底（移植 web tag_scraper.py）：三段降级查询、artist 仅排序加分、候选字段尽力取值、封面 fallback 链；艺人关系查询已拆到 +ArtistRelation | R:code:TingFi/Services/ScrapeSource.swift, code:TingFi/Services/MusicBrainzClient+ArtistRelation.swift | A:MusicBrainzClient, searchMusicBrainz, mbQueryStages, fallbackCoverURL, coverArtArchiveFront, artistMatches | S:UA 必须自定义（MB 拒绝默认 UA）；每阶段查询前 sleep 1s；CAA 不跟随重定向，2xx/3xx 视为有封面、404 视为无
 MusicDirectoryScanner.swift[DD6S]: F:音乐目录扫描共享实现（iOS/macOS 共用可单测）：按启用扩展名过滤、跳过隐藏、仅收录常规文件，支持递归与单层两种模式 | R:- | A:MusicDirectoryScanner,enabledExtensions(from:),audioFilesSync(in:enabledExtensions:recursive:),audioFiles(in:enabledExtensions:recursive:) | S:改名备份目录须 skipDescendants 排除，否则备份内音频被当曲目重新收录
@@ -722,6 +723,9 @@ SyncManifest.swift[DN6S]: F:文件 manifest 模型：ManifestEntry / SyncManifes
 SyncManifestGenerator.swift[DN6S]: F:manifest 生成纯逻辑（零 IO）：扫描结果+content_hash 映射→排序确定/去重/丢弃非法路径的 ManifestEntry；缺指纹由数据本体的 hasContentHash 表达 | R:code:TingFi/Sync/SyncManifest.swift | A:SyncManifestGenerator, SyncManifestSourceFile | S:normalizeRelativePath 拒空/拒绝对路径/拒 .. 逃逸/去 ./ 前缀（对账键单一事实源）；本文件不扫描、不算 SHA-256；统计缺指纹一律读 hasContentHash，不裸读 content_hash，也不为统计现算 SHA-256
 SyncManifestPeer.swift[MN6S]: F:manifest 帧的会话层分发钩子：解码 manifest_request→本地提供者→回 response；解码 response→交上层 | R:code:TingFi/Sync/SyncManifest.swift | A:SyncManifestPeer | S:本地提供者未接线时不回应答（宁可请求方超时，绝不回空表——空表会被误读为远端空库）；provider 的第二参数 rid 只用于日志；应答回显请求 rid
 SyncManifestReconciler.swift[DN7S]: F:manifest 对账纯逻辑（零 IO）：远端 vs 本地→toFetch/unchanged/alreadyPresent | R:code:TingFi/Sync/SyncManifest.swift | A:SyncManifestReconciler, SyncManifestReconciliation | S:不传播删除（远端无而本地有的条目不走同步，不拉不删）；任一侧 contentHash 为 nil 保守判需拉取；跨路径同 contentHash 进 alreadyPresent 不传输不落盘
+SyncManualLyrics.swift[DM5M]: F:T4 自制歌词同步纯逻辑：@manual-lyrics/{歌曲 content_hash}.json 命名空间、信封载荷（原始字节 base64+updatedAtMs+sha256）编解码与冲突判定；同时间戳保留本端 | R:code:TingFi/Sync/SyncAlignedLyrics.swift,code:TingFi/Sync/SyncLyricsResend.swift | A:SyncManualLyricsNamespace,SyncManualLyricsPayload,SyncManualLyricsTally | S:为什么不复用 @lyrics/：对轴是只补不覆盖、自制歌词要按时间戳覆盖；篡改摘要/超限必须拒收；本端 stableId 永不上线
+SyncManualLyricsOutbox.swift[DM5S]: F:自制歌词推送投影：把本端 {stableId}.json 投影成 {content_hash}.json 信封（唯一清单处），超限删旧投影；stableId→content_hash 经 SyncLyricsContentMapping 映射 | R:code:TingFi/Sync/SyncManualLyrics.swift,code:TingFi/Sync/SyncAlignedLyrics.swift | A:SyncManualLyricsOutbox | S:投影是派生缓存，删了可重建；任何保存路径只发通知不写 outbox；超限不生成投影并删旧投影，防陈旧字节反复重传
+SyncManualLyricsReceiver.swift[DM5M]: F:自制歌词接收：content_hash→本端 stableId 解析、摘要自校验、按 updatedAtMs 决定覆盖/保留本端、无此歌丢弃计数；装盘后只发通知（不依赖 LyricsManager） | R:code:TingFi/Sync/SyncManualLyrics.swift,code:TingFi/Services/ManualLyricsStore.swift | A:SyncManualLyricsReceiver | S:绝不写孤儿（本端无此歌=丢弃+计数）；装盘后发 manualLyricsInstalledFromSync 由 LyricsManager 自己重读；pending 队列 flush 语义与 aligned 一致
 SyncOutcomeTally.swift[DO7M]: F:结果计数的唯一存储（含(实体,结果)二维分桶）与穷尽词表 SyncRowOutcome；新增 futureTimestamp 槽位 | R:code:TingFi/Sync/SyncDataSyncCoordinator.swift, code:TingFi/Sync/SyncEntityOutcomeDisclosure.swift | A:SyncRowOutcome, SyncOutcomeSlot, SyncOutcomeTally, SyncEntityOutcomeCount | S:本文件是生产码里唯一允许声明/改写结果计数的文件，别处只准 accumulate/overwrite；SyncOutcomeContractTests 静态守住
 SyncPairingApprovalModel.swift[DI5T]: F:Host 侧批准卡模型：PendingPairRequest→SyncPairingApprovalCard 的纯映射 + PeerCandidate 生成 | R:code:TingFi/Sync/SyncPairingFlow.swift | A:SyncPairingApprovalCard | S:展示名 clientName trim 后非空优先、空回退 suggestedDisplayName；isReplacement 由调用方查信任表注入（本文件不做 IO）
 SyncPairingFlow.swift[DI5T]: F:配对流程接线薄层与设备列表辅助：UI 输入→状态机事件映射、失败本地化 key、设备列表纯函数 | R:code:TingFi/Sync/SyncPairingApprovalModel.swift | A:SyncPairingFlow, SyncDeviceList | S:UI→状态机接线收敛于此、脱离视图可测；设备列表两处（macOS/iOS）共用同一入口
@@ -1151,6 +1155,7 @@ SyncLibrarySyncModelsTests.swift[TN5S]: F:曲库同步模型：payload 与帧类
 SyncListenerTests.swift[TN6M]: F:监听层纯参数/纯状态测试：TCP noDelay 与 keepalive 实装非静默丢弃、未装 TLS、endpoint 四态可读、stop() 与通道关闭幂等 | R:code:TingFi/Sync/SyncListener.swift,code:TingFi/Services/SyncConnectDiag.swift | A:SyncTCPParametersTests,SyncConnectDiagDescribeTests,SyncListenerLifecycleTests,NWPeerChannelCloseTests,noDelayIsActuallyAppliedNotSilentlyDropped | S:TCP noDelay/keepalive 须真落到 socket 选项，不得被静默丢弃；SyncConnectDiag.log 落盘因共享单文件且路径写死不测（避 flaky）
 SyncManifestReconcileTests.swift[TD6M]: F:清单对账：缺失与未变更、内容不符、未知哈希取回、远端移除仍留本地、幂等、重复末位胜、空哈希不作身份、他路径已存在内容 | R:code:TingFi/Sync/SyncManifestReconciler.swift | A:SyncManifestReconcileTests | S:空哈希不得当身份键，否则会误判内容一致
 SyncManifestTests.swift[TD6M]: F:清单模型与生成：payload 与 frame roundtrip、无可选字段解码、生成排序保序、按哈希映射覆盖、丢弃非法路径、规范化去重、相对路径基准 | R:code:TingFi/Sync/SyncManifest.swift,code:TingFi/Sync/SyncManifestGenerator.swift | A:SyncManifestTests,generateDropsInvalidPaths,generateNormalizesAndDedupes,relativePathAgainstBaseDirectory | S:生成清单须丢弃非法与越根路径并去重
+SyncManualLyricsTests.swift[TB5M]: F:T4 单测：命名空间解析/拒绝嵌套、信封 roundtrip、摘要篡改拒收、超限拒收、冲突四象限（对端更新/更旧/同时间戳/本地无）、stableId→content_hash→对端 stableId 映射、无此歌丢弃 | R:code:TingFi/Sync/SyncManualLyrics.swift,code:TingFi/Sync/SyncManualLyricsReceiver.swift | A:SyncManualLyricsTests | S:纯逻辑用例直编源码不链 App；同时间戳保留本端是刻意口径（不是缺失）；超限边界按 512KB 精确字节
 SyncMemoryHardeningTests.swift[TN6M]: F:sync-mem 回归防线：超长 length 前缀在收帧体前被拒、残缺帧缓冲只到声明长度、release/解码失败/会话关闭后缓冲归零、退避序列与 ±20% 抖动边界；拼帧容量守卫（1MiB×300 帧，容量不得随流量增长，存储地址只作诊断） | R:code:TingFi/Sync/SyncFrame.swift,code:TingFi/Sync/SyncPeerSession.swift,code:TingFi/Sync/SyncRetryBackoff.swift | A:SyncMemoryHardeningTests,SyncRetryBackoffTests,SessionFixture | S:只用内存回环会话与纯函数，不起模拟器；补完帧体后 bufferedCount 必须归零；关闭后入站数据被忽略；造帧头用 10B 大端 length；容量守卫看 capacity 上界与驻留增量<64MiB，存储地址数只诊断不判定
 SyncPairOutcomePresenterTests.swift[TU7S]: F:配对结果呈现锁值测试：全部剩余 case 的图标/色调/标题/正文/按钮，含 hostNotFound.connectRejected.connectFailed 的空值回退分支 | R:code:TingFi/Views/Shared/SyncPairOutcomePresenter.swift | A:SyncPairOutcomePresenterTests | S:断到具体 SF Symbol 名与文案 key，不比译文；空字符串与 nil 走同一回退（视图侧行为）；新增 case 必须同时补这里，不许只剩 default
 SyncPairingApprovalModelTests.swift[TI6T]: F:配对待批准模型：展示名优先对端 clientName、空名回落、批准卡片字段、空名卡片、对端候选映射 | R:code:TingFi/Sync/SyncPairingApprovalModel.swift | A:SyncPairingApprovalModelTests,displayNamePrefersClientName,approvalCardFields,peerCandidateMapping | S:-
@@ -1360,7 +1365,7 @@ pre-push[XQ6S]: F:推送前门禁：main 禁 merge 提交、swiftformat/swiftlin
 ===/<repository>/scripts/sync-harness/===
 GRDBShim.swift[TN4T]: F:harness 专用最小 GRDB 模块桩（两个 Record 协议）不参与 App target | R:- | A:- | S:只给出同名空协议即可编译未改动的生产源码；单独编为 module GRDB 后 link
 HarnessSupport.swift[TN7L]: F:harness 共享支撑：LockedBox、内存信任表、回环通道、双 ready 会话、DeferredTransport（手动投递/延迟 ack）、R3a/R3b 曲库与携带事实桩、VirtualDeadlineScheduler 虚拟时钟 | R:- | A:HarnessSupport, LockedBox, MemoryTrustStore, LoopbackTransport, DeferredTransport, VirtualDeadlineScheduler | S:去掉 @testable import QQPlayer 以便 swiftc 直编，不参与 App target 编译；超时用例必须 advance 虚拟时钟，禁止真实 sleep 猜时间（否则慢机误判「无进展超时」）
-Stubs.swift[TN4M]: F:本地 harness 专用桩：Track/DatabaseManager/DeviceStore 等最小替身，含语言切换与同步刷新三通知同值桩 | R:- | A:Stubs | S:被测逻辑全部是真实源码文件；harness 行一律无 id 故内容哈希兜底分支恒不触发；AppNotifications 不入 harness，通知桩同名同值不参与 App target
+Stubs.swift[TQ2T]: F:harness 的最小桩（ArtworkImage / ArtworkBlurBackground / AppLog 同形桩，AppLog 含 info 与 warn），只为让生产文件独立编译，不参与任何断言 | R:- | A:- | S:桩要与生产签名一致；改签名即编译失败（fail-closed）；warn 供分隔线探针编入测试包
 blacklist.txt[TN4T]: F:本地 harness 编译集黑名单（只放确实编不进命令行的生产文件），含需真 GRDB 的 PeerFileStateStore | R:code:scripts/sync-harness/closure_resolver.py | A:- | S:自带两道守卫（路径须存在、声明仍被生产代码引用）违反即 exit 1；不许静默剔除
 closure_resolver.py[TN5L]: F:本地 harness 编译集依赖闭包解析器（自动发现+补闭包+缓存）；剔除基文件被黑名单的伴生扩展 | R:code:scripts/sync-harness/blacklist.txt, code:scripts/run-local-sync-tests.sh | A:- | S:四条硬约束：不静默降级、不悄悄漏文件、桩优先黑名单自带守卫；按内容哈希缓存；伴生扩展自身无顶层声明，基类型被黑名单排除后必须一并剔除，否则编译报找不到提供者
 main.swift[TN5L]: F:无模拟器 harness 主体（swiftc 直编生产源码+夹具）：帧 12/13 与 15/16 编解码、路径解析、控制器状态机、拉取/删除/越界/歌词/歌单补齐、覆盖判定 ㊽、传输提速 ㊾（虚拟时钟）、文件并发 ㊿、INV-35 游标、帧链换装、S52 keep-alive 判据、S53 预热与启动门控 | R:code:scripts/run-local-sync-tests.sh, code:scripts/sync-harness/HarnessSupport.swift | A:- | S:启动即用 directoryOverride 把歌词库改到临时目录（真实 ~/Documents 枚举可能挂死）；不参与 App target；台账存储层不进本编译集；㊾ 用例靠 scheduler.advance 推进，禁止 sleep 猜时间；S53 用注入假 pacer 断言门控；当前 718 断言 / 0 失败
@@ -1423,19 +1428,19 @@ SpeechAssetInstallPlanner.swift[IG6T]: F:语音模型资产安装的纯决策层
 AppIntentVocabulary.plist[FL4T]: F:es Siri 词汇表（意图名词与例句），品牌名按语种写字面量 TingFi | R:code:TingFi/Resources/en.lproj/AppIntentVocabulary.plist | A:- | S:结构须与 en 一致，只译字符串值
 AppShortcuts.strings[FL5T]: F:es Siri 短语（11 条，含占位符） | R:code:TingFi/Resources/en.lproj/AppShortcuts.strings | A:- | S:短语用口语形，识别依赖固定结构，不要改成书面体
 InfoPlist.strings[FL5T]: F:es Info.plist 本地化：CFBundleDisplayName 与 CFBundleName 均为 TingFi，另含权限提示（相机/本地网络） | R:code:TingFi/Info.plist | A:- | S:键必须与 Info.plist 完全一致，不一致会静默回退基串
-Localizable.strings[FL6L]: F:PlayerWidget 扩展繁体中文界面文案表：10 键（正在播放/已暂停/暂无歌单/歌曲数单复数、播控上一首/播放/暂停/下一首，加接下来列表标题） | R:- | A:- | S:与主 App 资源分离，Widget target 只同步 PlayerWidget/ 目录；no_playlists_yet 复用主 App 同名键
+Localizable.strings[FL6T]: F:PlayerWidget 扩展繁体中文界面文案表：10 键（正在播放/已暂停/暂无歌单/歌曲数单复数、播控上一首/播放/暂停/下一首，加接下来列表标题） | R:- | A:- | S:与主 App 资源分离，Widget target 只同步 PlayerWidget/ 目录；no_playlists_yet 复用主 App 同名键
 
 ===/<repository>/TingFi/Resources/ja.lproj/===
 AppIntentVocabulary.plist[FL4T]: F:ja Siri 词汇表（意图名词与例句），例句品牌名写字面量 TingFi（不用 ${applicationName} 占位） | R:code:TingFi/Resources/en.lproj/AppIntentVocabulary.plist | A:- | S:结构须与 en 一致，只译字符串值
 AppShortcuts.strings[FL5T]: F:ja Siri 短语（11 条，含占位符） | R:code:TingFi/Resources/en.lproj/AppShortcuts.strings | A:- | S:短语用口语形，与主 UI 敬体不同是刻意的，别统一
 InfoPlist.strings[FL5T]: F:ja Info.plist 权限提示（相机/本地网络）；CFBundleDisplayName/CFBundleName=TingFi | R:code:TingFi/Info.plist | A:- | S:键必须与 Info.plist 完全一致，否则静默回退基串
-Localizable.strings[FL6L]: F:PlayerWidget 扩展繁体中文界面文案表：10 键（正在播放/已暂停/暂无歌单/歌曲数单复数、播控上一首/播放/暂停/下一首，加接下来列表标题） | R:- | A:- | S:与主 App 资源分离，Widget target 只同步 PlayerWidget/ 目录；no_playlists_yet 复用主 App 同名键
+Localizable.strings[FL6T]: F:PlayerWidget 扩展繁体中文界面文案表：10 键（正在播放/已暂停/暂无歌单/歌曲数单复数、播控上一首/播放/暂停/下一首，加接下来列表标题） | R:- | A:- | S:与主 App 资源分离，Widget target 只同步 PlayerWidget/ 目录；no_playlists_yet 复用主 App 同名键
 
 ===/<repository>/TingFi/Resources/ko.lproj/===
 AppIntentVocabulary.plist[FL4T]: F:ko Siri 词汇表（意图名词与例句），例句品牌名写字面量 TingFi（不用 ${applicationName} 占位） | R:code:TingFi/Resources/en.lproj/AppIntentVocabulary.plist | A:- | S:结构须与 en 一致，只译字符串值
 AppShortcuts.strings[FL5T]: F:ko Siri 短语（11 条，含占位符） | R:code:TingFi/Resources/en.lproj/AppShortcuts.strings | A:- | S:短语结构与识别绑定，不要改语序
 InfoPlist.strings[FL5T]: F:ko Info.plist 权限提示（相机/本地网络）；CFBundleDisplayName/CFBundleName=TingFi | R:code:TingFi/Info.plist | A:- | S:键必须与 Info.plist 完全一致，否则静默回退基串
-Localizable.strings[FL6L]: F:PlayerWidget 扩展繁体中文界面文案表：10 键（正在播放/已暂停/暂无歌单/歌曲数单复数、播控上一首/播放/暂停/下一首，加接下来列表标题） | R:- | A:- | S:与主 App 资源分离，Widget target 只同步 PlayerWidget/ 目录；no_playlists_yet 复用主 App 同名键
+Localizable.strings[FL6T]: F:PlayerWidget 扩展繁体中文界面文案表：10 键（正在播放/已暂停/暂无歌单/歌曲数单复数、播控上一首/播放/暂停/下一首，加接下来列表标题） | R:- | A:- | S:与主 App 资源分离，Widget target 只同步 PlayerWidget/ 目录；no_playlists_yet 复用主 App 同名键
 
 ===/<repository>/scripts/mac-chrome-harness/===
 ChromeFixture.swift[TQ6L]: F:macOS chrome harness 夹具与判据（真窗口结构、视图树工具、玻璃开态不变量）；show() 先 hideHarnessWindowFromScreen（alpha=0）再 orderFront：窗口上屏但不可见，防闪白窗；同份夹具被 CLI harness 与测试编译 | R:code:scripts/mac-chrome-harness/HarnessSupport.swift,code:TingFiMacTests/MacWindowChromeTests.swift | A:ChromeFixture | S:两条通道只共用这一份夹具，禁止各留一份；不参与 App target；绝不复制生产实现；不上屏靠 alpha=0 + 关阴影，禁止改成不 orderFront（会退化 scrollerStyle/glass 系统解析）

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-11T04:37:10Z",
+  "updated_at": "2026-12-11T05:01:04Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -5990,9 +5990,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "d33e71fc4c2f18e6e76898c5d614da445682c2f61d815fda6f6594be338febbb",
-      "size": 308298,
-      "normalized_sha256": "d33e71fc4c2f18e6e76898c5d614da445682c2f61d815fda6f6594be338febbb"
+      "sha256": "31ec96ddf1246e8cf3f897ab2aad5cdf00ed033e22111a0b436f7f2d64844382",
+      "size": 308965,
+      "normalized_sha256": "31ec96ddf1246e8cf3f897ab2aad5cdf00ed033e22111a0b436f7f2d64844382"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -6644,9 +6644,9 @@
     },
     "TingFi/Mac/MacLyricsResendAutoRunner.swift": {
       "role": "index",
-      "sha256": "0fd6583a6fe476b85a18208a35322dbe54026cb2fd33027952dec8d5f5fd5382",
-      "size": 8110,
-      "normalized_sha256": "0fd6583a6fe476b85a18208a35322dbe54026cb2fd33027952dec8d5f5fd5382"
+      "sha256": "74314a3d79db157caeb96cdc6041d7c50263f835164c73f7d63267e318d9b608",
+      "size": 10062,
+      "normalized_sha256": "74314a3d79db157caeb96cdc6041d7c50263f835164c73f7d63267e318d9b608"
     },
     "TingFi/Mac/MacLyricsSearchView.swift": {
       "role": "index",
@@ -7100,9 +7100,9 @@
     },
     "TingFi/Mac/MacSyncView+Run.swift": {
       "role": "index",
-      "sha256": "b4da7d95bbec74914a66046432f4b81ec107a085fec74dabf16f9c7c252390a2",
-      "size": 25291,
-      "normalized_sha256": "b4da7d95bbec74914a66046432f4b81ec107a085fec74dabf16f9c7c252390a2"
+      "sha256": "dd5bc641cd568e68324b2cb32a67f6332687b7041d2d744215a7edbc6c8ea0cb",
+      "size": 25557,
+      "normalized_sha256": "dd5bc641cd568e68324b2cb32a67f6332687b7041d2d744215a7edbc6c8ea0cb"
     },
     "TingFi/Mac/MacSyncView.swift": {
       "role": "index",
@@ -7418,9 +7418,9 @@
     },
     "TingFi/Models/AppNotifications.swift": {
       "role": "index",
-      "sha256": "ffe3f2480a4d2ee5071f39849f0a243a80d6c2ef734d6341c7cbe0c5cebf4902",
-      "size": 6135,
-      "normalized_sha256": "ffe3f2480a4d2ee5071f39849f0a243a80d6c2ef734d6341c7cbe0c5cebf4902"
+      "sha256": "199b0b7c5c08b9ab5daa461f717fb43198a75f5684ae5de2fb08af382ab27d3f",
+      "size": 6667,
+      "normalized_sha256": "199b0b7c5c08b9ab5daa461f717fb43198a75f5684ae5de2fb08af382ab27d3f"
     },
     "TingFi/Models/AppearanceTheme.swift": {
       "role": "index",
@@ -7562,9 +7562,9 @@
     },
     "TingFi/Resources/en.lproj/Localizable.strings": {
       "role": "index",
-      "sha256": "25c3713339530fdf30d903c8c452e9a6772b3d57d5cf58ea82a1bfd549aa1c4a",
-      "size": 97605,
-      "normalized_sha256": "25c3713339530fdf30d903c8c452e9a6772b3d57d5cf58ea82a1bfd549aa1c4a"
+      "sha256": "78efcb9cf333a4983b203ce780b9aac5248618663f94320064616b1f369b9aa8",
+      "size": 98011,
+      "normalized_sha256": "78efcb9cf333a4983b203ce780b9aac5248618663f94320064616b1f369b9aa8"
     },
     "TingFi/Resources/es.lproj/AppIntentVocabulary.plist": {
       "role": "index",
@@ -7586,9 +7586,9 @@
     },
     "TingFi/Resources/es.lproj/Localizable.strings": {
       "role": "index",
-      "sha256": "6f36d03a5baceaddee185eb9a123904ff776f1316f9266dfd3738b88d74f2921",
-      "size": 108715,
-      "normalized_sha256": "6f36d03a5baceaddee185eb9a123904ff776f1316f9266dfd3738b88d74f2921"
+      "sha256": "5b7f301dc7467d9cf9aaf170eaded83f56893764d3eaad2cf5267a303a4ecf95",
+      "size": 109222,
+      "normalized_sha256": "5b7f301dc7467d9cf9aaf170eaded83f56893764d3eaad2cf5267a303a4ecf95"
     },
     "TingFi/Resources/fr.lproj/AppIntentVocabulary.plist": {
       "role": "index",
@@ -7610,9 +7610,9 @@
     },
     "TingFi/Resources/fr.lproj/Localizable.strings": {
       "role": "index",
-      "sha256": "9dbd6fb484603057b788180bc779f02e93d428384af17e157197610beb9182e5",
-      "size": 110343,
-      "normalized_sha256": "9dbd6fb484603057b788180bc779f02e93d428384af17e157197610beb9182e5"
+      "sha256": "2dbe25d92ca3144bab8365bd9eb44f4786fc49d3df46e59f785d873910a69b18",
+      "size": 110841,
+      "normalized_sha256": "2dbe25d92ca3144bab8365bd9eb44f4786fc49d3df46e59f785d873910a69b18"
     },
     "TingFi/Resources/ja.lproj/AppIntentVocabulary.plist": {
       "role": "index",
@@ -7634,9 +7634,9 @@
     },
     "TingFi/Resources/ja.lproj/Localizable.strings": {
       "role": "index",
-      "sha256": "40bd7f247b5a77633e0c29f89a5d1c18fa157bc8a3c3a068016082de2552b629",
-      "size": 120083,
-      "normalized_sha256": "40bd7f247b5a77633e0c29f89a5d1c18fa157bc8a3c3a068016082de2552b629"
+      "sha256": "dd6aa4058a3cf9a70632b3643c66b1a8db54262900733a7ed21462c4017155d0",
+      "size": 120569,
+      "normalized_sha256": "dd6aa4058a3cf9a70632b3643c66b1a8db54262900733a7ed21462c4017155d0"
     },
     "TingFi/Resources/ko.lproj/AppIntentVocabulary.plist": {
       "role": "index",
@@ -7658,9 +7658,9 @@
     },
     "TingFi/Resources/ko.lproj/Localizable.strings": {
       "role": "index",
-      "sha256": "931f441e0c8c49540f3f45349e7f2e50f5db364f6c5006eb647c0e07bd4006a1",
-      "size": 111368,
-      "normalized_sha256": "931f441e0c8c49540f3f45349e7f2e50f5db364f6c5006eb647c0e07bd4006a1"
+      "sha256": "b568d0d43e2c0bd95e82cfee05447ba5d6dd7ef17c26be31e9655c0474984e56",
+      "size": 111841,
+      "normalized_sha256": "b568d0d43e2c0bd95e82cfee05447ba5d6dd7ef17c26be31e9655c0474984e56"
     },
     "TingFi/Resources/ru.lproj/AppIntentVocabulary.plist": {
       "role": "index",
@@ -7682,9 +7682,9 @@
     },
     "TingFi/Resources/ru.lproj/Localizable.strings": {
       "role": "index",
-      "sha256": "7a5bfdc22ce3ec77fb627d53189f4dd8a57e5a3caef6e15f4f6ccd3cd55c0108",
-      "size": 143955,
-      "normalized_sha256": "7a5bfdc22ce3ec77fb627d53189f4dd8a57e5a3caef6e15f4f6ccd3cd55c0108"
+      "sha256": "f4cb05e570c5403922d71f09c0d1b5d4b91fb51ceaaa6ce1a7ab33091a49f0d5",
+      "size": 144648,
+      "normalized_sha256": "f4cb05e570c5403922d71f09c0d1b5d4b91fb51ceaaa6ce1a7ab33091a49f0d5"
     },
     "TingFi/Resources/zh-Hans.lproj/AppIntentVocabulary.plist": {
       "role": "index",
@@ -7706,9 +7706,9 @@
     },
     "TingFi/Resources/zh-Hans.lproj/Localizable.strings": {
       "role": "index",
-      "sha256": "054daec0575dc03b5e1e7217d369d1312cdfcff7a5a23b514389f41c1fbe95ee",
-      "size": 95423,
-      "normalized_sha256": "054daec0575dc03b5e1e7217d369d1312cdfcff7a5a23b514389f41c1fbe95ee"
+      "sha256": "49380468060034fa4272a30e279c98a47828c06e6e4c8b467da7144e4ef37dd6",
+      "size": 95800,
+      "normalized_sha256": "49380468060034fa4272a30e279c98a47828c06e6e4c8b467da7144e4ef37dd6"
     },
     "TingFi/Resources/zh-Hant.lproj/AppIntentVocabulary.plist": {
       "role": "index",
@@ -7730,9 +7730,9 @@
     },
     "TingFi/Resources/zh-Hant.lproj/Localizable.strings": {
       "role": "index",
-      "sha256": "ffe848b332a82c6a03dab728de7c932b1673890d6f2c783656c37e4953ba44d1",
-      "size": 96136,
-      "normalized_sha256": "ffe848b332a82c6a03dab728de7c932b1673890d6f2c783656c37e4953ba44d1"
+      "sha256": "aad5e5134c203070516c84b196d1c613e537ef2a0fb4905b829471a62e5f7000",
+      "size": 96513,
+      "normalized_sha256": "aad5e5134c203070516c84b196d1c613e537ef2a0fb4905b829471a62e5f7000"
     },
     "TingFi/Services/ActionButtonStyle.swift": {
       "role": "index",
@@ -8630,9 +8630,9 @@
     },
     "TingFi/Services/LibraryRoot.swift": {
       "role": "index",
-      "sha256": "ce4bdf3145f88821b3ad14d76de892e0b44522dfd1aaa18184cbf1a89f5a8b0e",
-      "size": 28481,
-      "normalized_sha256": "ce4bdf3145f88821b3ad14d76de892e0b44522dfd1aaa18184cbf1a89f5a8b0e"
+      "sha256": "2850f9823e2d12a78500b9729bb0278fce949887e6264d264ebede443b57bf18",
+      "size": 29434,
+      "normalized_sha256": "2850f9823e2d12a78500b9729bb0278fce949887e6264d264ebede443b57bf18"
     },
     "TingFi/Services/LibraryRootAccessPlan.swift": {
       "role": "index",
@@ -8798,9 +8798,9 @@
     },
     "TingFi/Services/LyricsManager.swift": {
       "role": "index",
-      "sha256": "604e6acb96e7513e29c5fb1b2485d90a2c6a153228560229ea2821f892bc8033",
-      "size": 23248,
-      "normalized_sha256": "604e6acb96e7513e29c5fb1b2485d90a2c6a153228560229ea2821f892bc8033"
+      "sha256": "9c49cc93ee09d8c8fa1be47a2f02744aeb5456713fea8c48ca0a8f4a21cbcb67",
+      "size": 22598,
+      "normalized_sha256": "9c49cc93ee09d8c8fa1be47a2f02744aeb5456713fea8c48ca0a8f4a21cbcb67"
     },
     "TingFi/Services/LyricsModels.swift": {
       "role": "index",
@@ -8969,6 +8969,12 @@
       "sha256": "09d227b54a3fe0a236e01fb496bc778eb983b9a1f521340676c2045b9e3d9801",
       "size": 1531,
       "normalized_sha256": "09d227b54a3fe0a236e01fb496bc778eb983b9a1f521340676c2045b9e3d9801"
+    },
+    "TingFi/Services/ManualLyricsStore.swift": {
+      "role": "index",
+      "sha256": "ce04a7bee5d2c298493602b65e18dee23cd44eb69fece00bc619e6dcc17bdfad",
+      "size": 13578,
+      "normalized_sha256": "ce04a7bee5d2c298493602b65e18dee23cd44eb69fece00bc619e6dcc17bdfad"
     },
     "TingFi/Services/MemoryDiagnostics.swift": {
       "role": "index",
@@ -9788,9 +9794,9 @@
     },
     "TingFi/Services/SyncUIState+BundleSummary.swift": {
       "role": "index",
-      "sha256": "7ad230bb7a2e3fa2c889a3afe8f09d096a966154ceac5bea643f63534b896012",
-      "size": 6916,
-      "normalized_sha256": "7ad230bb7a2e3fa2c889a3afe8f09d096a966154ceac5bea643f63534b896012"
+      "sha256": "6dc4f7a45176d5fca09039294bcad4a8db4eb4832f6d2c0223f89933f8cdfaa5",
+      "size": 7510,
+      "normalized_sha256": "6dc4f7a45176d5fca09039294bcad4a8db4eb4832f6d2c0223f89933f8cdfaa5"
     },
     "TingFi/Services/SyncUIState.swift": {
       "role": "index",
@@ -9926,9 +9932,9 @@
     },
     "TingFi/Sync/SyncAlignedLyrics.swift": {
       "role": "index",
-      "sha256": "58d01d9bc2625fe2e247c6a060c4741e8f3d92a2ef4618c065bc84b7d2f632cb",
-      "size": 17313,
-      "normalized_sha256": "58d01d9bc2625fe2e247c6a060c4741e8f3d92a2ef4618c065bc84b7d2f632cb"
+      "sha256": "da96e9daac09b19828cc36933c1d5fcaff65ea67138a6d66a988333a7102622f",
+      "size": 17843,
+      "normalized_sha256": "da96e9daac09b19828cc36933c1d5fcaff65ea67138a6d66a988333a7102622f"
     },
     "TingFi/Sync/SyncApplyRefreshBroadcaster.swift": {
       "role": "index",
@@ -10010,21 +10016,21 @@
     },
     "TingFi/Sync/SyncCollectionSelection.swift": {
       "role": "index",
-      "sha256": "82042811335a2764b3b347f2e3c2b43c4bf8a9515642f76f083446a6f05de767",
-      "size": 30022,
-      "normalized_sha256": "82042811335a2764b3b347f2e3c2b43c4bf8a9515642f76f083446a6f05de767"
+      "sha256": "669321d184d6fb1438e92ff5520c499de9bcb8fe8bd161a8490ac8febf6ca857",
+      "size": 30763,
+      "normalized_sha256": "669321d184d6fb1438e92ff5520c499de9bcb8fe8bd161a8490ac8febf6ca857"
     },
     "TingFi/Sync/SyncCollectionSyncCoordinator+Execution.swift": {
       "role": "index",
-      "sha256": "62d578726298203bb0e0c34029fddd7e51ba0c0c548eae8780a0e1093dd84091",
-      "size": 15159,
-      "normalized_sha256": "62d578726298203bb0e0c34029fddd7e51ba0c0c548eae8780a0e1093dd84091"
+      "sha256": "a679f8d75b30f28f77141da470464961e366e6c846e2405b339ed62199c1a66b",
+      "size": 15411,
+      "normalized_sha256": "a679f8d75b30f28f77141da470464961e366e6c846e2405b339ed62199c1a66b"
     },
     "TingFi/Sync/SyncCollectionSyncCoordinator+Models.swift": {
       "role": "index",
-      "sha256": "ebb92103f346fd047592aca330f254bc36bbb2074d1616071078d953f283fa08",
-      "size": 16361,
-      "normalized_sha256": "ebb92103f346fd047592aca330f254bc36bbb2074d1616071078d953f283fa08"
+      "sha256": "759a005957acd43d57207020b1e399dee6c8b1e211ed12bb8fc02c151b44f54e",
+      "size": 16760,
+      "normalized_sha256": "759a005957acd43d57207020b1e399dee6c8b1e211ed12bb8fc02c151b44f54e"
     },
     "TingFi/Sync/SyncCollectionSyncCoordinator.swift": {
       "role": "index",
@@ -10094,9 +10100,9 @@
     },
     "TingFi/Sync/SyncEntityOutcomeDisclosure.swift": {
       "role": "index",
-      "sha256": "91d7997a3d3d4bda5ec1dadc1dcfabdc8213670e015ed2b960305ab63b156bb2",
-      "size": 22316,
-      "normalized_sha256": "91d7997a3d3d4bda5ec1dadc1dcfabdc8213670e015ed2b960305ab63b156bb2"
+      "sha256": "0fdcec0bf93dbd310e77a424d27c9fa4fa445e7c6cf01e95e4871ebd1152eed5",
+      "size": 24143,
+      "normalized_sha256": "0fdcec0bf93dbd310e77a424d27c9fa4fa445e7c6cf01e95e4871ebd1152eed5"
     },
     "TingFi/Sync/SyncEntityRegistry+Assembly.swift": {
       "role": "index",
@@ -10112,9 +10118,9 @@
     },
     "TingFi/Sync/SyncEntityRegistry.swift": {
       "role": "index",
-      "sha256": "e802f798010406ce5034254d25eed254b1457a570280eff94037311d3dc64419",
-      "size": 22626,
-      "normalized_sha256": "e802f798010406ce5034254d25eed254b1457a570280eff94037311d3dc64419"
+      "sha256": "59212f316373640784b5642d9e46b7cbd6bc38eaa50cae17206c62475452f772",
+      "size": 25612,
+      "normalized_sha256": "59212f316373640784b5642d9e46b7cbd6bc38eaa50cae17206c62475452f772"
     },
     "TingFi/Sync/SyncEventHandlerChain.swift": {
       "role": "index",
@@ -10136,9 +10142,9 @@
     },
     "TingFi/Sync/SyncFileOverwriteJudge.swift": {
       "role": "index",
-      "sha256": "93ade023d94315e9a3d9132cb8c40570f2cd7b1c0d84ecc5aa1c234d79bd2e5d",
-      "size": 14651,
-      "normalized_sha256": "93ade023d94315e9a3d9132cb8c40570f2cd7b1c0d84ecc5aa1c234d79bd2e5d"
+      "sha256": "efa78cf2146872420f5cec7b087b0707b07cdc5cd571bca9ccf423cb3b74bcc5",
+      "size": 14797,
+      "normalized_sha256": "efa78cf2146872420f5cec7b087b0707b07cdc5cd571bca9ccf423cb3b74bcc5"
     },
     "TingFi/Sync/SyncFileReceiver+StateMachine.swift": {
       "role": "index",
@@ -10214,21 +10220,21 @@
     },
     "TingFi/Sync/SyncLibraryFetchResponder.swift": {
       "role": "index",
-      "sha256": "e6d0fd853f3470d88dcc625612c87d46cd043c1bd67f57c1d8c41e0714eadd40",
-      "size": 17922,
-      "normalized_sha256": "e6d0fd853f3470d88dcc625612c87d46cd043c1bd67f57c1d8c41e0714eadd40"
+      "sha256": "f45990e6b6af3e66921294ded485b6285271f3e71ef5dc9ce600d07faedc8991",
+      "size": 19872,
+      "normalized_sha256": "f45990e6b6af3e66921294ded485b6285271f3e71ef5dc9ce600d07faedc8991"
     },
     "TingFi/Sync/SyncLibraryPassiveHost.swift": {
       "role": "index",
-      "sha256": "ae1184ce9c31fb895f1cb5e698506c0457839c6c808b56fa57c2193972a492ca",
-      "size": 24070,
-      "normalized_sha256": "ae1184ce9c31fb895f1cb5e698506c0457839c6c808b56fa57c2193972a492ca"
+      "sha256": "db893037aea9d761180c658ece456ce4afc037eadcf7130af6fcfc0243eac1ad",
+      "size": 26635,
+      "normalized_sha256": "db893037aea9d761180c658ece456ce4afc037eadcf7130af6fcfc0243eac1ad"
     },
     "TingFi/Sync/SyncLibraryPullController.swift": {
       "role": "index",
-      "sha256": "13f35f7f955ed52a48e06cd3242fc22dac9732c92adb5ced39c20d1663b16f97",
-      "size": 23246,
-      "normalized_sha256": "13f35f7f955ed52a48e06cd3242fc22dac9732c92adb5ced39c20d1663b16f97"
+      "sha256": "abb906ca389babbef7ae7e66464d78824917cab2777fb1ff87ad0cc213440ef9",
+      "size": 25972,
+      "normalized_sha256": "abb906ca389babbef7ae7e66464d78824917cab2777fb1ff87ad0cc213440ef9"
     },
     "TingFi/Sync/SyncLibraryPushController+Concurrency.swift": {
       "role": "index",
@@ -10238,9 +10244,9 @@
     },
     "TingFi/Sync/SyncLibraryPushController.swift": {
       "role": "index",
-      "sha256": "0e71dc76ca28440366862dc9c552fb6ed11fd4dfad243a39f71df8f9a3e78685",
-      "size": 23006,
-      "normalized_sha256": "0e71dc76ca28440366862dc9c552fb6ed11fd4dfad243a39f71df8f9a3e78685"
+      "sha256": "1ea4d7c793eaaa90af66e45c09cea78672041d9e5de688a49f9933b3d7498c79",
+      "size": 23504,
+      "normalized_sha256": "1ea4d7c793eaaa90af66e45c09cea78672041d9e5de688a49f9933b3d7498c79"
     },
     "TingFi/Sync/SyncLibraryPushModels.swift": {
       "role": "index",
@@ -10256,9 +10262,9 @@
     },
     "TingFi/Sync/SyncLibrarySyncModels.swift": {
       "role": "index",
-      "sha256": "ee7554cf1dc56b2640c5925f23b0c80eb05c863e53876266223212251df6a85c",
-      "size": 8938,
-      "normalized_sha256": "ee7554cf1dc56b2640c5925f23b0c80eb05c863e53876266223212251df6a85c"
+      "sha256": "364abfb990ef046fcb67cf78f72e671a39480521f62a2b55dc7c0093efa31753",
+      "size": 9259,
+      "normalized_sha256": "364abfb990ef046fcb67cf78f72e671a39480521f62a2b55dc7c0093efa31753"
     },
     "TingFi/Sync/SyncListener.swift": {
       "role": "index",
@@ -10268,9 +10274,9 @@
     },
     "TingFi/Sync/SyncLocalLibraryProvider.swift": {
       "role": "index",
-      "sha256": "150d1d2ea2b4ce861127dcebeb40150468e449a1bc698823e6c5bf84af276b50",
-      "size": 17996,
-      "normalized_sha256": "150d1d2ea2b4ce861127dcebeb40150468e449a1bc698823e6c5bf84af276b50"
+      "sha256": "d0503bd82f024bbe3af9ae3f7b2795e159c997fae3395f71c3c57b3e8a3dfb23",
+      "size": 19898,
+      "normalized_sha256": "d0503bd82f024bbe3af9ae3f7b2795e159c997fae3395f71c3c57b3e8a3dfb23"
     },
     "TingFi/Sync/SyncLocalLibraryScanner.swift": {
       "role": "index",
@@ -10286,9 +10292,9 @@
     },
     "TingFi/Sync/SyncLyricsResend.swift": {
       "role": "index",
-      "sha256": "0773a9cb833cb276d595441f165b348d449ee623a9092faa17dd6e81d26555ed",
-      "size": 9403,
-      "normalized_sha256": "0773a9cb833cb276d595441f165b348d449ee623a9092faa17dd6e81d26555ed"
+      "sha256": "d65b0093e37d77b1cfefb8b9e03f24e03530d24bb7a9e66ec667756b377bb8cf",
+      "size": 10731,
+      "normalized_sha256": "d65b0093e37d77b1cfefb8b9e03f24e03530d24bb7a9e66ec667756b377bb8cf"
     },
     "TingFi/Sync/SyncLyricsResendController.swift": {
       "role": "index",
@@ -10316,9 +10322,27 @@
     },
     "TingFi/Sync/SyncManifestReconciler.swift": {
       "role": "index",
-      "sha256": "2c93e5f1c440058a90a402e359eeae47a511bf44729fc2a9cdacf394027fae25",
-      "size": 7320,
-      "normalized_sha256": "2c93e5f1c440058a90a402e359eeae47a511bf44729fc2a9cdacf394027fae25"
+      "sha256": "dbd841a8444ff0047dff31f930530e9a7cd96555cdeaa4998d305535be522574",
+      "size": 7405,
+      "normalized_sha256": "dbd841a8444ff0047dff31f930530e9a7cd96555cdeaa4998d305535be522574"
+    },
+    "TingFi/Sync/SyncManualLyrics.swift": {
+      "role": "index",
+      "sha256": "971d3e2dc2bc54a147bbd69701494d96b03227884980bafd4a9cbda609e668c5",
+      "size": 12327,
+      "normalized_sha256": "971d3e2dc2bc54a147bbd69701494d96b03227884980bafd4a9cbda609e668c5"
+    },
+    "TingFi/Sync/SyncManualLyricsOutbox.swift": {
+      "role": "index",
+      "sha256": "f282761ce521ff3ad92cd594399125ab08f19702a5f0ff22e20cf9ccdc449f49",
+      "size": 9816,
+      "normalized_sha256": "f282761ce521ff3ad92cd594399125ab08f19702a5f0ff22e20cf9ccdc449f49"
+    },
+    "TingFi/Sync/SyncManualLyricsReceiver.swift": {
+      "role": "index",
+      "sha256": "31b4a48dabca1c053d3006c0539fc1342f83d34ec01947621cf1bb5244c6b086",
+      "size": 8590,
+      "normalized_sha256": "31b4a48dabca1c053d3006c0539fc1342f83d34ec01947621cf1bb5244c6b086"
     },
     "TingFi/Sync/SyncOutcomeTally.swift": {
       "role": "index",
@@ -10382,9 +10406,9 @@
     },
     "TingFi/Sync/SyncPlaybackCarryPlan.swift": {
       "role": "index",
-      "sha256": "9d2be8ee66e6d649a13774505fc833424e3e04edb92ebabcd4400a885e0ccfe7",
-      "size": 19835,
-      "normalized_sha256": "9d2be8ee66e6d649a13774505fc833424e3e04edb92ebabcd4400a885e0ccfe7"
+      "sha256": "9b20c12237781d314925fcbafec597aa7e5ab32716362f6cb77d72b758cdc4e7",
+      "size": 19860,
+      "normalized_sha256": "9b20c12237781d314925fcbafec597aa7e5ab32716362f6cb77d72b758cdc4e7"
     },
     "TingFi/Sync/SyncProbe.swift": {
       "role": "index",
@@ -11378,9 +11402,9 @@
     },
     "TingFi/Views/Utility/SyncSettingsView.swift": {
       "role": "index",
-      "sha256": "e7e082fe53bad4ead54e482206e696d645ee21447f992099cb836c17687a2d0a",
-      "size": 12066,
-      "normalized_sha256": "e7e082fe53bad4ead54e482206e696d645ee21447f992099cb836c17687a2d0a"
+      "sha256": "d7cb046957028d1ce4192c26c55d37fce318cb82df53a1dcd2fdd0e1221f86a0",
+      "size": 12371,
+      "normalized_sha256": "d7cb046957028d1ce4192c26c55d37fce318cb82df53a1dcd2fdd0e1221f86a0"
     },
     "TingFi/Views/Utility/UtilityViews.swift": {
       "role": "index",
@@ -11600,9 +11624,9 @@
     },
     "TingFiTests/AlignedLyricsSyncTests.swift": {
       "role": "index",
-      "sha256": "f2bdedfb2d6b9d76a6aaf3c9bd6a3cf8cba821e992269b1d994919eca9408f74",
-      "size": 34226,
-      "normalized_sha256": "f2bdedfb2d6b9d76a6aaf3c9bd6a3cf8cba821e992269b1d994919eca9408f74"
+      "sha256": "b9699f35949307cf45775750f79b1c36273c4ed9df555da7ee1bb7efb710eb6a",
+      "size": 34384,
+      "normalized_sha256": "b9699f35949307cf45775750f79b1c36273c4ed9df555da7ee1bb7efb710eb6a"
     },
     "TingFiTests/AppLanguageHotSwitchTests.swift": {
       "role": "index",
@@ -12170,9 +12194,9 @@
     },
     "TingFiTests/LegacyWritePathGuardTests.swift": {
       "role": "index",
-      "sha256": "52f29a93d2103b672b1f5320c6843f864ff08212cc6171f2f8cc4bd9c5dc54b4",
-      "size": 16309,
-      "normalized_sha256": "52f29a93d2103b672b1f5320c6843f864ff08212cc6171f2f8cc4bd9c5dc54b4"
+      "sha256": "4a307f19618faecba80158db583519336777a4d5ad8e4400685f8dd783993000",
+      "size": 16487,
+      "normalized_sha256": "4a307f19618faecba80158db583519336777a4d5ad8e4400685f8dd783993000"
     },
     "TingFiTests/LibraryAudioFormatsTests.swift": {
       "role": "index",
@@ -13482,6 +13506,12 @@
       "size": 9961,
       "normalized_sha256": "a1280e1fccb035614287ad91af8e84bb9996b74821e27d874dfb9b5d4250e14c"
     },
+    "TingFiTests/SyncManualLyricsTests.swift": {
+      "role": "index",
+      "sha256": "b3f7d51121edb945e419e7888dfcf02870a7247b8515633ec1dada45acbe128d",
+      "size": 19425,
+      "normalized_sha256": "b3f7d51121edb945e419e7888dfcf02870a7247b8515633ec1dada45acbe128d"
+    },
     "TingFiTests/SyncMemoryHardeningTests.swift": {
       "role": "index",
       "sha256": "49d4c4a5ec0a81f6bf463892076d9e45cc51cc637d957f22c1d578dafa6c599f",
@@ -13610,9 +13640,9 @@
     },
     "TingFiTests/SyncWiringContractTests.swift": {
       "role": "index",
-      "sha256": "738b1a025799c04cb62e5e624bacdfe3085f01ef57cc46ea39c26860499ce678",
-      "size": 125837,
-      "normalized_sha256": "738b1a025799c04cb62e5e624bacdfe3085f01ef57cc46ea39c26860499ce678"
+      "sha256": "5298539230c7950ea26f14485a6f1b5bbe9932134c32b3b4c399c183e4256db6",
+      "size": 125974,
+      "normalized_sha256": "5298539230c7950ea26f14485a6f1b5bbe9932134c32b3b4c399c183e4256db6"
     },
     "TingFiTests/SyncWiringSelfCheckTests.swift": {
       "role": "index",
@@ -13772,9 +13802,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "fb822d0becca862106d656e13260741ebe2c1b0e73cf9d779047dade54dc69b6",
-      "size": 721646,
-      "normalized_sha256": "fb822d0becca862106d656e13260741ebe2c1b0e73cf9d779047dade54dc69b6"
+      "sha256": "98136ebc98f1a0aeb9f186fe83e407fb866e5861e3bbfbff21c0c8e935b8dea2",
+      "size": 724258,
+      "normalized_sha256": "98136ebc98f1a0aeb9f186fe83e407fb866e5861e3bbfbff21c0c8e935b8dea2"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -13874,21 +13904,21 @@
     },
     "docs/sync-contract.md": {
       "role": "index",
-      "sha256": "1c9b9414dded608b7dda0c2e187bda52d2bf03d24442989f192d0f4d566a02a3",
-      "size": 12899,
-      "normalized_sha256": "1c9b9414dded608b7dda0c2e187bda52d2bf03d24442989f192d0f4d566a02a3"
+      "sha256": "29e7f80a98fed8d3930dd0565dd70eedfa6322dde79fece2a8b64d4aca07df9c",
+      "size": 16194,
+      "normalized_sha256": "29e7f80a98fed8d3930dd0565dd70eedfa6322dde79fece2a8b64d4aca07df9c"
     },
     "docs/sync-invariants.md": {
       "role": "index",
-      "sha256": "3bbe2630e1c3514847e80aa1eb9b1a298b4146e05722c4568fb5482ea53c4b4a",
-      "size": 48033,
-      "normalized_sha256": "3bbe2630e1c3514847e80aa1eb9b1a298b4146e05722c4568fb5482ea53c4b4a"
+      "sha256": "f824198d27196d0512888fa3f36d39220b0b2589ad5704a98b89fc5708482539",
+      "size": 49900,
+      "normalized_sha256": "f824198d27196d0512888fa3f36d39220b0b2589ad5704a98b89fc5708482539"
     },
     "docs/sync-matrix.md": {
       "role": "index",
-      "sha256": "c70d0988f59fe2304f2cad8ec4de22109648678862b7c743adccd9eefb2318cb",
-      "size": 30773,
-      "normalized_sha256": "c70d0988f59fe2304f2cad8ec4de22109648678862b7c743adccd9eefb2318cb"
+      "sha256": "aba4e6a9a48aec841156d0ae47c479e228fb598006cc7c741cdbec9e28b9eb36",
+      "size": 32549,
+      "normalized_sha256": "aba4e6a9a48aec841156d0ae47c479e228fb598006cc7c741cdbec9e28b9eb36"
     },
     "docs/sync-slo.md": {
       "role": "index",
@@ -14036,9 +14066,9 @@
     },
     "scripts/doc-references-allowlist.txt": {
       "role": "index",
-      "sha256": "45ba2fb4d12eb4c2818d6535a5566bccaad81c561801913117c3b256ef7cb79a",
-      "size": 1856,
-      "normalized_sha256": "45ba2fb4d12eb4c2818d6535a5566bccaad81c561801913117c3b256ef7cb79a"
+      "sha256": "6f33987b68cd88080bf2512f9946639f65ba6c0847fcb87fe6f2c9656f81db32",
+      "size": 2140,
+      "normalized_sha256": "6f33987b68cd88080bf2512f9946639f65ba6c0847fcb87fe6f2c9656f81db32"
     },
     "scripts/dsq-shared-migrate.sh": {
       "role": "index",
@@ -14288,15 +14318,15 @@
     },
     "scripts/sync-harness/Stubs.swift": {
       "role": "index",
-      "sha256": "ace2e23f962822326681c6bd3aa1e474ee0d3d2c5b9b44d5022ded095f5df598",
-      "size": 13310,
-      "normalized_sha256": "ace2e23f962822326681c6bd3aa1e474ee0d3d2c5b9b44d5022ded095f5df598"
+      "sha256": "688a8acf94a478740ab86fd835b8d803f762b3f4b2a5431d76afc1106a1ee153",
+      "size": 13824,
+      "normalized_sha256": "688a8acf94a478740ab86fd835b8d803f762b3f4b2a5431d76afc1106a1ee153"
     },
     "scripts/sync-harness/blacklist.txt": {
       "role": "index",
-      "sha256": "458623fedc4e921a856915b2d3dfd539f985818c504d5008c27d2f69ba40756e",
-      "size": 4410,
-      "normalized_sha256": "458623fedc4e921a856915b2d3dfd539f985818c504d5008c27d2f69ba40756e"
+      "sha256": "dbfdd1312060db5aa59ca2e1af30d9e02f02ec48dd69a1063bc8630dcf2cd28d",
+      "size": 4760,
+      "normalized_sha256": "dbfdd1312060db5aa59ca2e1af30d9e02f02ec48dd69a1063bc8630dcf2cd28d"
     },
     "scripts/sync-harness/closure_resolver.py": {
       "role": "index",
