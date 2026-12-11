@@ -45,6 +45,7 @@ enum MacSettingsSearchContract {
     /// 设置页源码 = 契约扫描范围（锚点标记只能出现在这些文件里）
     static let settingsPageFiles: [String] = [
         "TingFi/Mac/MacSettingsView.swift",
+        "TingFi/Mac/MacAppearanceSettingsView.swift",
         "TingFi/Mac/MacLibrarySettingsView.swift",
         "TingFi/Mac/MacScrapeSettingsView.swift",
         "TingFi/Mac/MacDesktopWindowsSettingsView.swift",

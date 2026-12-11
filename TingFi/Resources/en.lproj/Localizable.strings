@@ -1766,3 +1766,6 @@
 "practice_badge_note" = "Saved on this device only";
 "practice_again" = "Practice again";
 "practice_footer" = "Forgot something? Settings → Features & gestures";
+
+"artwork_accent_follow" = "Use Artwork Color";
+"artwork_accent_follow_footnote" = "The accent color follows the main color of the current track's artwork. Picking a color below switches back to manual.";

@@ -15,6 +15,8 @@
 //
 // 不新增第二套色表 / 第二套设置读写：色值解析一律走 `MacAppearance.accentPresets`
 // 与 `Color(hex:)`，key 一律取自 `MacAppearance.currentAccentKey`（= `DeleteSettings`）。
+// 跟随封面（T11）也在这里合流：`ArtworkAccentCenter` 只提供「封面主色」，优先级
+// （封面 > 手动）只在这一处判定，视图仍只读 `store.color`。
 //
 
 import Combine
@@ -30,7 +32,13 @@ final class AccentStore {
     private(set) var key: String
 
     /// 当前强调色色值。body 求值期读取即登记对 `key` 的依赖。
-    var color: Color { MacAppearance.accentColor(forKey: key) }
+    ///
+    /// T11（2026-12-11）：跟随封面开启且取色成功时用封面色；失败 / 关闭 → 手动预设色。
+    /// 封面色来自 `ArtworkAccentCenter`（可观察；在 body 求值期读取同样会登记依赖）。
+    var color: Color {
+        if let artwork = ArtworkAccentCenter.shared.accentColor { return artwork }
+        return MacAppearance.accentColor(forKey: key)
+    }
 
     /// key 读取入口：默认走 `MacAppearance.currentAccentKey`（唯一读取入口）；
     /// 单测注入临时来源，避免污染真实 `UserDefaults.standard`。

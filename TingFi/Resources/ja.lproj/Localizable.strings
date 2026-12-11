@@ -1766,3 +1766,6 @@
 "practice_badge_note" = "この端末のみに保存されます";
 "practice_again" = "もう一度練習";
 "practice_footer" = "忘れたら：設定 → 機能とジェスチャー";
+
+"artwork_accent_follow" = "アートワークの色に合わせる";
+"artwork_accent_follow_footnote" = "アクセントカラーを現在の曲のアートワークの主要色に合わせます。色を選ぶと手動設定に戻ります。";

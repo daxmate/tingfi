@@ -34,8 +34,26 @@ struct SettingsAppearanceView: View {
                 playerGlass: $playerGlassBackground,
                 accentKey: accentKeyBinding,
                 onChanged: { deleteSettings.save() },
-                onAccentSelected: { _ in deleteSettings.save() }
+                // 点选具体颜色 = 回到手动模式（「手动主题优先」）：跟随封面自动关，避免用户
+                // 选了颜色却被封面主色盖住。
+                onAccentSelected: { _ in
+                    deleteSettings.artworkAccentEnabled = false
+                    deleteSettings.save()
+                }
             )
+            .glassClearRowBackground()
+
+            // T11（2026-12-11）：强调色跟随当前曲目封面主色（默认关，老用户视觉零变化）。
+            Section(Localized.artworkAccentFollow) {
+                Toggle(Localized.artworkAccentFollow, isOn: $deleteSettings.artworkAccentEnabled)
+                    .onChange(of: deleteSettings.artworkAccentEnabled) { _, _ in
+                        deleteSettings.save()
+                    }
+
+                Text(Localized.artworkAccentFollowFootnote)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
             .glassClearRowBackground()
         }
         // 封面毛玻璃底（分组底在玻璃生效时隐藏、未生效回落 .automatic，见 ArtworkGlassGroupedListModifier）

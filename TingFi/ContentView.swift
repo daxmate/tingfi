@@ -6,6 +6,8 @@ struct ContentView: View {
     @Environment(LibraryIndexer.self) private var libraryIndexer
     /// 动作结果反馈（唯一入口见 Views/Shared/ActionFeedback.swift）
     @Environment(ActionFeedbackCenter.self) private var actionFeedback
+    /// 封面取色（T11）：跟随开关开着且取色成功时，强调色跟随当前曲目封面。
+    @Environment(ArtworkAccentCenter.self) private var artworkAccentCenter
 
     @State private var tracks: [Track] = []
     @State private var selectedTab = 0
@@ -43,13 +45,19 @@ struct ContentView: View {
                 showWhatsNew: $showWhatsNew,
                 showPlaylistManagement: $showPlaylistManagement,
                 showSettings: $showSettings,
-                appLanguageRaw: appLanguageRaw
+                appLanguageRaw: appLanguageRaw,
+                accentColor: accentColor
             ))
     }
 
     /// 当前强调色。唯一取数入口 = `IOSAppearance`（8 色名单），唯一字段 = `accentColorName`
     /// （2026-09-17 设置字段层收口：不再有 `backgroundColorChoice`）。
-    private var accentColor: Color { IOSAppearance.accentColor(forKey: settings.accentColorName) }
+    /// T11：跟随封面开启且取色成功 → 封面色优先（失败 / 关闭时回落到手动主题色）。
+    /// 手动优先的判定只在注入点这一处（与 macOS `AccentStore.color` 同构）。
+    private var accentColor: Color {
+        if let artworkAccent = artworkAccentCenter.accentColor { return artworkAccent }
+        return IOSAppearance.accentColor(forKey: settings.accentColorName)
+    }
 
     private var mainContent: some View {
         LibraryView(
@@ -216,11 +224,10 @@ struct SheetModifier: ViewModifier {
     @Binding var showSettings: Bool
     /// 语言选择（由 ContentView 的 @AppStorage 传入：变化即重算本 modifier）
     let appLanguageRaw: String
+    /// 当前强调色（由 ContentView 解析后传入：本 modifier 在 .environment(\.appAccentColor) 外层，
+    /// 读不到内层注入的环境值 —— 传值而不是再算一遍，保证 sheet 与主界面同色）。
+    let accentColor: Color
     @Environment(AppServices.self) private var services
-    @State private var settings = DeleteSettings.load()
-
-    /// 当前强调色（同 ContentView：唯一取数 = `IOSAppearance`，唯一字段 = `accentColorName`）
-    private var accentColor: Color { IOSAppearance.accentColor(forKey: settings.accentColorName) }
 
     func body(content: Content) -> some View {
         content
@@ -252,9 +259,6 @@ struct SheetModifier: ViewModifier {
                     // 真透明弹层：系统 sheet 底色/材质让路，页面里的封面玻璃才是唯一底
                     // （玻璃未生效时 Form 的 .automatic 分组底自己铺满，外观与接入前一致）
                     .presentationBackground(.clear)
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
-                settings = DeleteSettings.load()
             }
             // 歌词时间轴对齐进度 / 结果 sheet：全局唯一宿主（菜单入口在任意列表行都能弹）
             .lyricAlignmentSheet(controller: LyricAlignmentActions.controller)

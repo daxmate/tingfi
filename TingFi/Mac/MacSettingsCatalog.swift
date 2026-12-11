@@ -355,6 +355,14 @@ enum MacSettingsCatalog {
         aliases: ["语言", "語言", "语言选择", "language", "言語", "언어", "idioma"]
     )
 
+    /// T11（2026-12-11）：强调色跟随封面主色（⌘K 可搜「跟随封面」）。
+    static let appearanceArtworkAccent = Item(
+        id: "settings.appearance.artworkAccent",
+        category: .appearance,
+        titleKey: "artwork_accent_follow",
+        aliases: ["跟随封面", "跟隨封面", "封面取色", "封面颜色", "封面主色", "artwork color", "cover color", "follow artwork"]
+    )
+
     static let appearanceActionButtonStyle = Item(
         id: "settings.appearance.actionButtonStyle",
         category: .appearance,
@@ -535,6 +543,7 @@ enum MacSettingsCatalog {
         scrapingBatchEnabled,
         appearanceTheme,
         appearanceAccentColor,
+        appearanceArtworkAccent,
         appearanceLanguage,
         appearanceActionButtonStyle,
         recommendationWeightLibrary,

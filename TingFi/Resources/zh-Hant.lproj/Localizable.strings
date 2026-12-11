@@ -2098,3 +2098,6 @@
 "practice_badge_note" = "已記錄在本機，換裝置不通用";
 "practice_again" = "重新練一遍";
 "practice_footer" = "忘了也沒關係：設定 → 功能與手勢";
+
+"artwork_accent_follow" = "跟隨封面取色";
+"artwork_accent_follow_footnote" = "強調色跟隨目前曲目封面的主色；取不到合適顏色時回落到手動配色。點選下方顏色即切回手動。";

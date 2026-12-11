@@ -208,6 +208,10 @@ struct DeleteSettings: Codable {
     /// 色值对齐 web `ACCENT_OPTIONS`）；色表按端独立是用户已拍板的（`docs/ui-design-tokens.md` §0.1）。
     /// 旧 iOS 字段 `backgroundColorChoice` 已退役，老数据迁移见 `init(from:)`。
     var accentColorName: String = AppAccentDefault.key
+    /// 强调色是否跟随当前曲目封面主色（T11，2026-12-11）。
+    /// **默认关**：老用户升级后视觉零变化；开启后主色不达标（灰白黑封面）自动回落手动色。
+    /// 点选手动色 = 回到手动模式（设置页写 false），保证「手动主题优先」。
+    var artworkAccentEnabled: Bool = false
     var dsdPlaybackMode: DSDPlaybackMode = .pcm
     var deleteFromLibraryOnly: Bool = true
     var lastLibraryScanDate: Date?
@@ -374,6 +378,7 @@ struct DeleteSettings: Codable {
             accentColorName = try container.decodeIfPresent(String.self, forKey: .accentColorName)
                 ?? AppAccentDefault.key
         }
+        artworkAccentEnabled = try container.decodeIfPresent(Bool.self, forKey: .artworkAccentEnabled) ?? false
         dsdPlaybackMode = try container.decodeIfPresent(DSDPlaybackMode.self, forKey: .dsdPlaybackMode) ?? .pcm
         // Default to app-only deletion - deleting the user's actual files
         // should always be an explicit opt-in

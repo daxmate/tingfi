@@ -1764,3 +1764,6 @@
 "practice_badge_note" = "Enregistré sur cet appareil uniquement";
 "practice_again" = "Refaire l'entraînement";
 "practice_footer" = "Oublié ? Réglages → Fonctions et gestes";
+
+"artwork_accent_follow" = "Couleur de la pochette";
+"artwork_accent_follow_footnote" = "La couleur d'accent suit la pochette du morceau en cours. Choisir une couleur ci-dessous repasse en manuel.";

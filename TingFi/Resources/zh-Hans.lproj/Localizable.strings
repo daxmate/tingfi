@@ -1770,3 +1770,6 @@
 "practice_badge_note" = "已记录在本机，换设备不通用";
 "practice_again" = "重新练一遍";
 "practice_footer" = "忘了也没关系：设置 → 功能与手势";
+
+"artwork_accent_follow" = "跟随封面取色";
+"artwork_accent_follow_footnote" = "强调色跟随当前曲目封面的主色；取不到合适颜色时回落到手动配色。点选下方颜色即切回手动。";

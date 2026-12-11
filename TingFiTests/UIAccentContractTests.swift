@@ -85,7 +85,8 @@ enum UIAccentContract {
 
     /// 规则 3：macOS 「当前强调色」只能有一处读取（M2）。
     /// 允许读 `accentColorName` 的只有两者：`MacAppearance`（取值唯一入口）与
-    /// `MacSettingsView`（设置页本身要读/写这个字段）。窗口/视图里再自读就是第二条路径。
+    /// 设置页的外观分页（`MacAppearanceSettingsView`，2026-12-11 从 `MacSettingsView` 拆出）。
+    /// 窗口/视图里再自读就是第二条路径。
     /// （`accentColorName` 自 2026-09-17 起是**两端共用的唯一配色字段**，iOS 侧同名约束见规则 2；
     /// 下方 setter 那行是 macOS 侧唯一写点。）
     static let macAccentReadRule = Rule(
@@ -98,14 +99,14 @@ enum UIAccentContract {
                 reason: "全 App 唯一的强调色读取入口（主窗/浮窗/频谱都从 currentAccentColor 取）"
             ),
             WhitelistEntry(
-                fileSuffix: "TingFi/Mac/MacSettingsView.swift",
+                fileSuffix: "TingFi/Mac/MacAppearanceSettingsView.swift",
                 lineSnippet: "let isSelected = deleteSettings.accentColorName == preset.key",
-                reason: "设置页强调色选择器：读当前值做选中态"
+                reason: "设置页强调色选择器：读当前值做选中态（2026-12-11 T11 起在该页拆出的文件里）"
             ),
             WhitelistEntry(
-                fileSuffix: "TingFi/Mac/MacSettingsView.swift",
+                fileSuffix: "TingFi/Mac/MacAppearanceSettingsView.swift",
                 lineSnippet: "settings.accentColorName = preset.key",
-                reason: "设置页强调色选择器：写入新值（唯一写点）"
+                reason: "设置页强调色选择器：写入新值（唯一写点；同上）"
             ),
         ]
     )
@@ -516,7 +517,7 @@ struct UIAccentContractTests {
         // iOS 规则的模式是「字段名」，拿它扫 Mac 文件会把 Mac 设置页那行误判成违规。
         let report = UIAccentContract.scan(
             source: source,
-            filePath: "TingFi/Mac/MacSettingsView.swift",
+            filePath: "TingFi/Mac/MacAppearanceSettingsView.swift",
             rules: [UIAccentContract.macSystemAccentRule, UIAccentContract.macAccentReadRule]
         )
         let settingsWhitelisted = report.whitelistHits.contains("\(UIAccentContract.macAccentReadRule.name)|1")
@@ -640,7 +641,7 @@ struct UIAccentContractTests {
         let writes = Self.linesContaining(#"(?:deleteSettings|settings)\.accentColorName\s*=[^=]"#, in: files)
         #expect(writes.count == 2, "配色写点应只有两处（iOS / macOS 设置页）：\n\(writes.joined(separator: "\n"))")
         #expect(writes.contains { $0.hasPrefix("TingFi/Views/Utility/Settings/SettingsAppearanceView.swift") }, "iOS 设置页应写 accentColorName：\(writes)")
-        #expect(writes.contains { $0.hasPrefix("TingFi/Mac/MacSettingsView.swift") }, "macOS 设置页应写 accentColorName：\(writes)")
+        #expect(writes.contains { $0.hasPrefix("TingFi/Mac/MacAppearanceSettingsView.swift") }, "macOS 设置页应写 accentColorName：\(writes)")
     }
 
     @Test("已退役的配色字段不得复活（唯一配色字段 = accentColorName）")

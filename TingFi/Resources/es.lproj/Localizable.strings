@@ -1766,3 +1766,6 @@
 "practice_badge_note" = "Guardado solo en este dispositivo";
 "practice_again" = "Practicar otra vez";
 "practice_footer" = "¿Lo olvidaste? Ajustes → Funciones y gestos";
+
+"artwork_accent_follow" = "Color de la portada";
+"artwork_accent_follow_footnote" = "El color de acento sigue la portada de la pista actual. Si eliges un color abajo, vuelves al modo manual.";

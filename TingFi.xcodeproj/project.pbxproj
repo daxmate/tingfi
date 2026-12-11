@@ -436,6 +436,8 @@
 		4787BE073F8B4D48B369D29C /* PlaybackFormatCapabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAA55F3B53B74DD2B22B87E9 /* PlaybackFormatCapabilityTests.swift */; };
 		314AD743920743988BAF5B1A /* MacOpenFilePlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70123CD69A6946F79D6089D2 /* MacOpenFilePlanner.swift */; };
 		9942D08DE259497BBF404A08 /* PlaybackFormatCapability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 108632D6A4964B93A85654F9 /* PlaybackFormatCapability.swift */; };
+		D4663F8C13B24BD4BCE9DA4B /* ArtworkAccentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABF7A4B21622430AAD688A80 /* ArtworkAccentTests.swift */; };
+		AE6A20E6AACA4E0784564264 /* ArtworkAccentExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F72652748BD4F29B49D1F7E /* ArtworkAccentExtractor.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -927,6 +929,8 @@
 		CAA55F3B53B74DD2B22B87E9 /* PlaybackFormatCapabilityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackFormatCapabilityTests.swift; sourceTree = "<group>"; };
 		70123CD69A6946F79D6089D2 /* MacOpenFilePlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacOpenFilePlanner.swift; path = "TingFi/Mac/MacOpenFilePlanner.swift"; sourceTree = SOURCE_ROOT; };
 		108632D6A4964B93A85654F9 /* PlaybackFormatCapability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PlaybackFormatCapability.swift; path = "TingFi/Models/PlaybackFormatCapability.swift"; sourceTree = SOURCE_ROOT; };
+		ABF7A4B21622430AAD688A80 /* ArtworkAccentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ArtworkAccentTests.swift; sourceTree = "<group>"; };
+		5F72652748BD4F29B49D1F7E /* ArtworkAccentExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ArtworkAccentExtractor.swift; path = "TingFi/Services/ArtworkAccentExtractor.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -938,6 +942,7 @@
 				Mac/MacAlbumArtistViews.swift,
 				Mac/MacAlbumGrid.swift,
 				Mac/MacAppearance.swift,
+				Mac/MacAppearanceSettingsView.swift,
 				Mac/MacArtistAvatar.swift,
 				Mac/MacArtworkThumbnail.swift,
 				Mac/MacDesktopWindowsManager.swift,
@@ -1150,6 +1155,7 @@
 				Helpers/AppLanguage.swift,
 				Helpers/EnvironmentLoader.swift,
 				Helpers/LocalizationHelper.swift,
+				"Helpers/Localized+ArtworkAccent.swift",
 				"Helpers/Localized+Crossfade.swift",
 				"Helpers/Localized+FormatCapability.swift",
 				"Helpers/Localized+Notifications.swift",
@@ -1163,6 +1169,7 @@
 				Mac/MacAlbumArtistViews.swift,
 				Mac/MacAlbumGrid.swift,
 				Mac/MacAppearance.swift,
+				Mac/MacAppearanceSettingsView.swift,
 				Mac/MacArtistAvatar.swift,
 				Mac/MacArtworkThumbnail.swift,
 				Mac/MacDesktopWindowsManager.swift,
@@ -1388,6 +1395,8 @@
 				Models/StateModels.swift,
 				Models/WidgetData.swift,
 				Services/AppleMusicChartClient.swift,
+				Services/ArtworkAccentCenter.swift,
+				Services/ArtworkAccentExtractor.swift,
 				Services/ArtworkBlurCache.swift,
 				Services/ChartPopularityIndex.swift,
 				Services/LyricsAlignment/LyricAlignmentActions.swift,
@@ -2377,6 +2386,8 @@
 				CAA55F3B53B74DD2B22B87E9 /* PlaybackFormatCapabilityTests.swift */,
 				70123CD69A6946F79D6089D2 /* MacOpenFilePlanner.swift */,
 				108632D6A4964B93A85654F9 /* PlaybackFormatCapability.swift */,
+				ABF7A4B21622430AAD688A80 /* ArtworkAccentTests.swift */,
+				5F72652748BD4F29B49D1F7E /* ArtworkAccentExtractor.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3159,6 +3170,8 @@
 				4787BE073F8B4D48B369D29C /* PlaybackFormatCapabilityTests.swift in Sources */,
 				314AD743920743988BAF5B1A /* MacOpenFilePlanner.swift in Sources */,
 				9942D08DE259497BBF404A08 /* PlaybackFormatCapability.swift in Sources */,
+				D4663F8C13B24BD4BCE9DA4B /* ArtworkAccentTests.swift in Sources */,
+				AE6A20E6AACA4E0784564264 /* ArtworkAccentExtractor.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

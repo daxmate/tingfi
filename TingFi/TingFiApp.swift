@@ -160,6 +160,9 @@ struct TingFiApp: App {
                 // ⚠️ 漏了这一行的后果：视图 `@Environment(AppServices.self)` 在**运行时**致命错
                 // （编译期与单测都发现不了），`SyncSettingsView.onAppear` 这种必读点会一进页就崩。
                 .environment(AppServices.live)
+                // 封面取色（T11，2026-12-11）：强调色跟随当前曲目封面主色的唯一状态源。
+                // ContentView 读它决定注入什么 appAccentColor（取色失败 = 回落手动色）。
+                .environment(ArtworkAccentCenter.shared)
                 // 播放引擎（批 6-6）：视图按属性追踪驱动重绘（播放状态 / 队列 / 进度）
                 .environment(PlayerEngine.shared)
                 // 跟唱控制器（批 6-7）：歌词页 / 控制条按属性追踪跟唱态与速度

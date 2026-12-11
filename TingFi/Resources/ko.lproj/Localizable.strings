@@ -1766,3 +1766,6 @@
 "practice_badge_note" = "이 기기에만 저장됩니다";
 "practice_again" = "다시 연습";
 "practice_footer" = "잊어버렸다면: 설정 → 기능 및 제스처";
+
+"artwork_accent_follow" = "앨범 아트 색상 사용";
+"artwork_accent_follow_footnote" = "강조 색상을 현재 트랙 앨범 아트의 대표 색으로 맞춥니다. 색을 선택하면 수동 설정으로 돌아갑니다.";
