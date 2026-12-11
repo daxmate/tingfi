@@ -661,6 +661,7 @@ struct AppNotificationContractTests {
             case "lyricsDidChange": matched = Notification.Name.lyricsDidChange.rawValue
             case "tingfiLanguageDidChange": matched = Notification.Name.tingfiLanguageDidChange.rawValue
             case "locateCurrentTrack": matched = Notification.Name.locateCurrentTrack.rawValue
+            case "lyricLineOffsetDidChange": matched = Notification.Name.lyricLineOffsetDidChange.rawValue
             default:
                 Issue.record("契约清单里出现了未登记的常量：\(property)")
                 continue
