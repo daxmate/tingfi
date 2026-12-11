@@ -84,7 +84,8 @@ final class WebDAVDownloadMockProtocol: URLProtocol {
     override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
-        WebDAVDownloadMockProtocol.requests.withLock { $0.append(request) }
+        let currentRequest = request
+        WebDAVDownloadMockProtocol.requests.withLock { $0.append(currentRequest) }
         guard let handler = WebDAVDownloadMockProtocol.handler.withLock({ $0 }) else {
             client?.urlProtocol(self, didFailWithError: URLError(.unsupportedURL))
             return
