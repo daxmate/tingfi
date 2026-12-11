@@ -49,8 +49,6 @@ struct GuideDemoIntroScene: View {
                 karaokeEnter
             case .karaokeControls:
                 karaokeControls
-            case .karaokeExit:
-                karaokeExit
             case .smartLibrary, .syncPairing, .syncResult, .eqSettings, .appearance, .importFiles:
                 // 第二类屏幕族走 GuideDemoFlowView（设置 / 库 / 同步），不用播放页分镜
                 EmptyView()
@@ -274,29 +272,6 @@ struct GuideDemoIntroScene: View {
     /// 真机 pt 矩形中心 → 沙盒坐标
     private func canvasCenter(_ rect: CGRect) -> CGPoint {
         CGPoint(x: DemoPhoneMetrics.s(rect.midX), y: DemoPhoneMetrics.s(rect.midY))
-    }
-
-    // MARK: 跟唱·退出
-
-    /// 逐字高亮停住 → 歌词退回普通色 → 控制条向下收起；停住后再回到「跟唱中」的起点。
-    private var karaokeExit: some View {
-        var snapshot = DemoKaraokeSnapshot()
-        let lit = ramp(t, 0.02, 0.30)
-        let plain = ramp(t, 0.34, 0.60)
-        snapshot.line = 0
-        snapshot.progress = lit * 0.7
-        snapshot.plain = plain
-        snapshot.visible = 1 - ease(ramp(t, 0.46, 0.76))
-        snapshot.playing = true
-        let tap = pulse(t, at: 0.06, halfWidth: 0.06)
-        return ZStack {
-            DemoPhoneBackdrop(song: song)
-            DemoKaraokeLayer(snapshot: snapshot, accentColor: accentColor, lyrics: lyrics)
-            DemoFinger(tap: tap)
-                .position(x: DemoPhoneMetrics.width / 2, y: DemoPhoneMetrics.height * 0.48)
-                .opacity(1 - ramp(t, 0.14, 0.24))
-            micBadge.opacity(snapshot.visible)
-        }
     }
 
     // MARK: 零件

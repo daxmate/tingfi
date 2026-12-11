@@ -177,7 +177,7 @@ final class GuideDemoState {
                 mode = .lyrics
                 panelOpen = false
                 karaokeOn = false
-            case .karaokeControls, .karaokeExit:
+            case .karaokeControls:
                 mode = .karaoke
                 panelOpen = false
                 karaokeOn = true
@@ -288,6 +288,8 @@ final class GuideDemoState {
         let canvasPoint = DemoPhoneMetrics.canvasPoint(point)
         let abLoop = abStart.map { ABLoopState(a: $0, b: abEnd) }
         let layout = DemoKaraokeChrome.barMetrics(speed: karaokeSpeed, abLoop: abLoop)
+        // 胶囊按 44×44 扩展后的命中表判定（绘制几何不变，只补最小可点面积）
+        let hits = DemoKaraokeChrome.hitMetrics(layout)
 
         if speedMenuOpen {
             let options = DemoKaraokeChrome.speedOptionRects(speed: karaokeSpeed)
@@ -310,20 +312,20 @@ final class GuideDemoState {
             stepKaraokeLine(1)
             return
         }
-        if layout.speed.contains(canvasPoint) {
+        if hits.speed.contains(canvasPoint) {
             guard !DemoKaraokeMetrics.speedOptions(excluding: karaokeSpeed).isEmpty else { return }
             withAnimation(.easeOut(duration: 0.12)) { speedMenuOpen = true }
             return
         }
-        if layout.loop.contains(canvasPoint) {
+        if hits.loop.contains(canvasPoint) {
             singleLineLoop.toggle()
             return
         }
-        if layout.ab.contains(canvasPoint) {
+        if hits.ab.contains(canvasPoint) {
             toggleABLoop()
             return
         }
-        if layout.align.contains(canvasPoint) {
+        if hits.align.contains(canvasPoint) {
             // 真实 App 里这里跑时间轴对齐；演示只给「准备中」提示，不跑真实对齐
             showNotice("lyrics.align.entry.preparing".localized)
             return

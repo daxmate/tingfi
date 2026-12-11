@@ -207,6 +207,36 @@ struct KaraokeBarContent: View {
     }
 
     var body: some View {
+        // ⚠️ 提示 / 反馈行是**浮层**，不得回到下面的 VStack：它们是条件出现的，
+        // 一旦参与排版会把整条控制条顶高约一行（≈32pt），而 KaraokeBarLayout.metrics
+        // 按「没有提示行」算高度 —— 演示命中表会整体偏低、胶囊点不中（2026-12-11 真机反馈）。
+        VStack(spacing: KaraokeBarLayout.stackSpacing) {
+            // 播放控制三键：上一句 / 播放暂停 / 下一句（歌词行级，用户 2026-08-29 拍板）
+            HStack(spacing: KaraokeBarLayout.buttonSpacing) {
+                prevLineButton
+                playPauseButton
+                nextLineButton
+            }
+
+            // 跟唱模式按钮：倍速 / 单句循环 / AB / 歌词对齐（第 4 键只放图标，避免窄机型挤出）
+            HStack(spacing: KaraokeBarLayout.pillSpacing) {
+                speedButton
+                singleLineLoopButton
+                abButton
+                lyricAlignmentButton
+            }
+        }
+        .padding(.vertical, KaraokeBarLayout.innerVerticalPadding)
+        .overlay(alignment: .top) {
+            hintLayer
+                // 浮层底边贴住控制条上沿：提示向上生长，控制条高度恒定
+                .alignmentGuide(.top) { $0[.bottom] }
+        }
+        .animation(.easeInOut(duration: 0.2), value: entryNotice)
+    }
+
+    /// AB 等终点提示 + 对齐入口即时反馈（浮层，不参与控制条排版）
+    @ViewBuilder private var hintLayer: some View {
         VStack(spacing: KaraokeBarLayout.stackSpacing) {
             if isWaitingABEnd {
                 Text("karaoke_ab_end_hint".localized)
@@ -234,24 +264,7 @@ struct KaraokeBarContent: View {
                     Text(noticeText)
                 }
             }
-
-            // 播放控制三键：上一句 / 播放暂停 / 下一句（歌词行级，用户 2026-08-29 拍板）
-            HStack(spacing: KaraokeBarLayout.buttonSpacing) {
-                prevLineButton
-                playPauseButton
-                nextLineButton
-            }
-
-            // 跟唱模式按钮：倍速 / 单句循环 / AB / 歌词对齐（第 4 键只放图标，避免窄机型挤出）
-            HStack(spacing: KaraokeBarLayout.pillSpacing) {
-                speedButton
-                singleLineLoopButton
-                abButton
-                lyricAlignmentButton
-            }
         }
-        .padding(.vertical, KaraokeBarLayout.innerVerticalPadding)
-        .animation(.easeInOut(duration: 0.2), value: entryNotice)
     }
 
     private func noticeRow<Leading: View, Content: View>(

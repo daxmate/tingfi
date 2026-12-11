@@ -145,6 +145,14 @@ private struct DemoSyncSettingsPageBody: View {
             .frame(width: DemoSyncMetrics.screenWidth, height: layout.contentHeight, alignment: .topLeading)
             .offset(y: -scroll)
         }
+        // 裁剪到「导航栏下沿 → 画布底」（真机滚动视图的口径）：内层内容高 contentHeight，
+        // 外层若不定高，ZStack 会被撑到内容高度 ⇒ .clipped() 拦不住越顶的内容，
+        // 向上滚时卡片会画到导航栏上与标题重叠（2026-12-11 真机反馈）。
+        .frame(
+            width: DemoSyncMetrics.screenWidth,
+            height: layout.visibleHeight,
+            alignment: .topLeading
+        )
         .clipped()
     }
 

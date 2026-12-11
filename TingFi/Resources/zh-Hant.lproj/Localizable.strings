@@ -705,9 +705,9 @@
 
 "feature_guide_search_lyrics_detail" = "在播放頁任意處向右滑動，開啟歌詞搜尋頁；可搜尋並手動指定歌詞，也可恢復自動";
 
-"feature_guide_karaoke_start_title" = "雙擊開啟跟唱";
+"feature_guide_karaoke_start_title" = "雙擊開啟/退出跟唱";
 
-"feature_guide_karaoke_start_detail" = "在全屏歌詞頁任意位置雙擊，開啟跟唱模式（倍速 / AB 循環 / 單句循環）";
+"feature_guide_karaoke_start_detail" = "在全屏歌詞頁任意位置雙擊即可開啟跟唱（倍速 / AB 循環 / 單句循環），再次雙擊退出";
 
 "feature_guide_karaoke_controls_title" = "跟唱模式操作";
 

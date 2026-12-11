@@ -25,8 +25,8 @@ enum GuideDemoKind: CaseIterable, Hashable {
     case karaokeEnter
     /// 跟唱·操作：单击歌词行跳句、AB 区间、倍速 / 单句循环
     case karaokeControls
-    /// 跟唱·退出：再次双击 → 逐字高亮停住、控制条收起
-    case karaokeExit
+    // 跟唱·退出（2026-12-11 用户拍板合并）：再次双击退出已并入 karaokeEnter 的分镜，
+    // 不再单列条目 / 演示类型。
     /// 播放顺序四态：顺序 → 随机 → 循环列表 → 单曲循环（点击顺序键循环）
     case orderModes
     /// 媒体库 → 播放列表 → 智能歌单四张卡 → 最近播放（smart_source + smart_where 共用）
@@ -109,7 +109,6 @@ enum GuideCatalog {
                 entry("search_lyrics", "magnifyingglass", .searchLyrics),
                 entry("karaoke_start", "hand.tap", .karaokeEnter),
                 entry("karaoke_controls", "quote.bubble", .karaokeControls),
-                entry("karaoke_exit", "arrow.uturn.backward", .karaokeExit),
             ]
         ),
         GuideCatalogSection(

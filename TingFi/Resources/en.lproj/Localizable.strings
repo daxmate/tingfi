@@ -436,8 +436,8 @@
 "feature_guide_open_full_lyrics_detail" = "Tap the mini lyrics, or swipe left anywhere on the player, to open full-screen lyrics";
 "feature_guide_search_lyrics_title" = "Search for specific lyrics";
 "feature_guide_search_lyrics_detail" = "Swipe right anywhere on the player to open lyrics search; pick a result to assign it manually, or restore automatic";
-"feature_guide_karaoke_start_title" = "Double-tap to start karaoke";
-"feature_guide_karaoke_start_detail" = "Double-tap anywhere in full-screen lyrics to start karaoke (speed / AB loop / single-line loop)";
+"feature_guide_karaoke_start_title" = "Double-tap to start or exit karaoke";
+"feature_guide_karaoke_start_detail" = "Double-tap anywhere in full-screen lyrics to start karaoke (speed / AB loop / single-line loop); double-tap again to exit";
 "feature_guide_karaoke_controls_title" = "Karaoke controls";
 "feature_guide_karaoke_controls_detail" = "Tap a lyric line to jump to it; tap AB to set the current line as the start, then tap a line to set the end (auto-swapped if earlier than the start); the bar also offers speed and single-line loop";
 "feature_guide_karaoke_exit_title" = "Exit karaoke";

@@ -141,6 +141,47 @@ enum DemoKaraokeChrome {
         )
     }
 
+    /// 胶囊最小可点面积（44×44pt，Apple HIG）；只扩命中、不扩绘制
+    static let minimumHitSide: CGFloat = 44
+
+    /// 胶囊命中表：在 `barMetrics` 绘制矩形外再向外扩到 44×44。
+    /// 相邻胶囊扩完若重叠，在两者原始缝隙中线切开（互不重叠优先）。
+    /// 三键行 / 控制条本体的命中沿用原矩形（它们本就有 ≥42pt 边长）。
+    static func hitMetrics(_ bar: KaraokeBarMetrics) -> KaraokeBarMetrics {
+        let drawn = [bar.speed, bar.loop, bar.ab, bar.align]
+        var hits = drawn.map { rect in
+            let width = max(rect.width, minimumHitSide)
+            let height = max(rect.height, minimumHitSide)
+            return CGRect(
+                x: rect.midX - width / 2,
+                y: rect.midY - height / 2,
+                width: width,
+                height: height
+            )
+        }
+        for index in 0 ..< (hits.count - 1) {
+            let cut = (drawn[index].maxX + drawn[index + 1].minX) / 2
+            if hits[index].maxX > cut {
+                hits[index].size.width = cut - hits[index].minX
+            }
+            if hits[index + 1].minX < cut {
+                let right = hits[index + 1].maxX
+                hits[index + 1].origin.x = cut
+                hits[index + 1].size.width = right - cut
+            }
+        }
+        return KaraokeBarMetrics(
+            bar: bar.bar,
+            prev: bar.prev,
+            play: bar.play,
+            next: bar.next,
+            speed: hits[0],
+            loop: hits[1],
+            ab: hits[2],
+            align: hits[3]
+        )
+    }
+
     /// 倍速菜单各行（真机 pt）：菜单贴在倍速胶囊上方
     static func speedOptionRects(speed: Double) -> [CGRect] {
         let options = DemoKaraokeMetrics.speedOptions(excluding: speed)

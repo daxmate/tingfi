@@ -488,8 +488,8 @@
 "feature_guide_open_full_lyrics_detail" = "单击小歌词窗，或在播放页任意处向左滑动，进入全屏歌词";
 "feature_guide_search_lyrics_title" = "搜索指定歌词";
 "feature_guide_search_lyrics_detail" = "在播放页任意处向右滑动，打开歌词搜索页；可搜索并手动指定歌词，也可恢复自动";
-"feature_guide_karaoke_start_title" = "双击开启跟唱";
-"feature_guide_karaoke_start_detail" = "在全屏歌词页任意位置双击，开启跟唱模式（倍速 / AB 循环 / 单句循环）";
+"feature_guide_karaoke_start_title" = "双击开启/退出跟唱";
+"feature_guide_karaoke_start_detail" = "在全屏歌词页任意位置双击即可开启跟唱（倍速 / AB 循环 / 单句循环），再次双击退出";
 "feature_guide_karaoke_controls_title" = "跟唱模式操作";
 "feature_guide_karaoke_controls_detail" = "单击歌词行跳到该句；点 AB 按钮以当前句为起点，再点一个歌词行设为终点 B（终点早于起点自动交换）；控制条还可调倍速、开单句循环";
 "feature_guide_karaoke_exit_title" = "退出跟唱";

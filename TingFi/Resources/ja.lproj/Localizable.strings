@@ -436,8 +436,8 @@
 "feature_guide_open_full_lyrics_detail" = "ミニ歌詞をタップするか、プレイヤー画面のどこでも左にスワイプすると、全画面歌詞が開きます";
 "feature_guide_search_lyrics_title" = "特定の歌詞を検索";
 "feature_guide_search_lyrics_detail" = "プレイヤー画面のどこでも右にスワイプすると歌詞検索が開きます。結果を選んで手動で割り当てるか、自動に戻せます。";
-"feature_guide_karaoke_start_title" = "ダブルタップでカラオケを開始";
-"feature_guide_karaoke_start_detail" = "全画面の歌詞のどこかをダブルタップするとカラオケが始まります（速度／ABリピート／1行リピート）";
+"feature_guide_karaoke_start_title" = "ダブルタップでカラオケの開始／終了";
+"feature_guide_karaoke_start_detail" = "全画面の歌詞のどこかをダブルタップするとカラオケが始まります（速度／ABリピート／1行リピート）。もう一度ダブルタップで終了します";
 "feature_guide_karaoke_controls_title" = "カラオケ操作";
 "feature_guide_karaoke_controls_detail" = "歌詞の行をタップするとその行に移動します。ABをタップして現在の行を開始位置に設定し、次に行をタップして終了位置を設定します（開始位置より前の場合は自動的に入れ替わります）。バーには速度と1行リピートの操作もあります。";
 "feature_guide_karaoke_exit_title" = "カラオケを終了";

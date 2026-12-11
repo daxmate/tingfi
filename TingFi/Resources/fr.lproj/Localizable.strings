@@ -401,8 +401,8 @@
 "feature_guide_open_full_lyrics_detail" = "Touchez les mini-paroles ou balayez vers la gauche n'importe où sur l'écran de lecture pour ouvrir les paroles en plein écran";
 "feature_guide_search_lyrics_title" = "Rechercher des paroles spécifiques";
 "feature_guide_search_lyrics_detail" = "Balayez vers la droite n'importe où sur l'écran de lecture pour ouvrir la recherche de paroles ; choisissez un résultat pour l'attribuer manuellement, ou rétablissez l'automatique";
-"feature_guide_karaoke_start_title" = "Double-toucher pour lancer le karaoké";
-"feature_guide_karaoke_start_detail" = "Double-touchez n'importe où dans les paroles plein écran pour lancer le karaoké (vitesse / boucle AB / boucle sur une ligne)";
+"feature_guide_karaoke_start_title" = "Double-toucher pour lancer ou quitter le karaoké";
+"feature_guide_karaoke_start_detail" = "Double-touchez n'importe où dans les paroles plein écran pour lancer le karaoké (vitesse / boucle AB / boucle sur une ligne) ; double-touchez à nouveau pour quitter";
 "feature_guide_karaoke_controls_title" = "Commandes du karaoké";
 "feature_guide_karaoke_controls_detail" = "Touchez une ligne de paroles pour y accéder ; touchez AB pour définir la ligne courante comme début, puis touchez une ligne pour la fin (inversée automatiquement si antérieure au début) ; la barre offre aussi vitesse et boucle sur une ligne";
 "feature_guide_karaoke_exit_title" = "Quitter le karaoké";

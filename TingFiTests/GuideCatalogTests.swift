@@ -9,6 +9,7 @@
 //
 //  口径说明：P0 内联清单 14 条（player 3 + lyrics 5 + controls 1 + smart 2 + misc 3）；
 //  P2b 新增 sync 分组 2 条（sync_pairing / sync_result）⇒ 16 条 / 6 分组。
+//  2026-12-11 用户拍板把「退出跟唱」合并进「双击开启跟唱」⇒ 15 条 / 6 分组。
 //  若清单有意增减，改 GuideCatalog 的同时必须显式改这里。
 //
 //  演示类型：每个 GuideDemoKind（除 .none）都必须至少被一条条目使用——
@@ -37,7 +38,7 @@ struct GuideCatalogTests {
         #expect(Set(ids).count == ids.count, "重复 id：\(ids)")
     }
 
-    @Test("每节至少 1 条，且总数锁定 16 / 6 分组")
+    @Test("每节至少 1 条，且总数锁定 15 / 6 分组")
     func sectionCoverage() {
         for section in GuideCatalog.sections {
             #expect(!section.entries.isEmpty, "空分组：\(section.id.rawValue)")
@@ -45,7 +46,8 @@ struct GuideCatalogTests {
 
         let covered = Set(GuideCatalog.sections.map(\.id))
         #expect(covered == Set(GuideSectionID.allCases), "有分组没有出现在目录里")
-        #expect(GuideCatalog.allEntries.count == 16, "条目数变化：\(GuideCatalog.allEntries.count)")
+        // 2026-12-11 用户拍板：把「退出跟唱」合并进「双击开启跟唱」（同一条目讲开启/退出），16 → 15。
+        #expect(GuideCatalog.allEntries.count == 15, "条目数变化：\(GuideCatalog.allEntries.count)")
         #expect(GuideCatalog.sections.count == 6, "分组数变化：\(GuideCatalog.sections.count)")
     }
 
@@ -67,14 +69,14 @@ struct GuideCatalogTests {
         #expect(byID["search_lyrics"]?.demo == .searchLyrics)
     }
 
-    @Test("跟唱三条分别使用「双击开启」/「模式内操作」/「双击退出」演示")
+    @Test("跟唱两条分别使用「双击开启（含退出）」/「模式内操作」演示")
     func karaokeDemoKindsMatchRealGestures() {
         let byID = Dictionary(GuideCatalog.allEntries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
-        // 三条文案讲的是三件事（开启 / 操作 / 退出），不能共用一个「逐字高亮」演示
+        // 2026-12-11 用户拍板：退出与开启合并为一条（分镜天然演到控制条收回），只剩两条。
         #expect(byID["karaoke_start"]?.demo == .karaokeEnter)
         #expect(byID["karaoke_controls"]?.demo == .karaokeControls)
-        #expect(byID["karaoke_exit"]?.demo == .karaokeExit)
+        #expect(byID["karaoke_exit"] == nil, "退出跟唱应已合并，不再单列条目")
     }
 
     @Test("titleKey / detailKey 在 8 个语言都有非空文案")

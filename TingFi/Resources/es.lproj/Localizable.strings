@@ -436,8 +436,8 @@
 "feature_guide_open_full_lyrics_detail" = "Toca la mini letra o desliza a la izquierda en cualquier parte del reproductor para abrir la letra a pantalla completa";
 "feature_guide_search_lyrics_title" = "Buscar letras específicas";
 "feature_guide_search_lyrics_detail" = "Desliza a la derecha en cualquier parte del reproductor para abrir la búsqueda de letras; elige un resultado para asignarlo manualmente o vuelve al modo automático.";
-"feature_guide_karaoke_start_title" = "Toca dos veces para iniciar el karaoke";
-"feature_guide_karaoke_start_detail" = "Toca dos veces en cualquier parte de las letras a pantalla completa para iniciar el karaoke (velocidad / bucle AB / bucle de una línea)";
+"feature_guide_karaoke_start_title" = "Toca dos veces para iniciar o salir del karaoke";
+"feature_guide_karaoke_start_detail" = "Toca dos veces en cualquier parte de las letras a pantalla completa para iniciar el karaoke (velocidad / bucle AB / bucle de una línea); toca dos veces de nuevo para salir";
 "feature_guide_karaoke_controls_title" = "Controles de karaoke";
 "feature_guide_karaoke_controls_detail" = "Toca una línea de la letra para saltar a ella; toca AB para fijar la línea actual como inicio y luego toca otra línea para fijar el final (se intercambian automáticamente si es anterior al inicio); la barra también ofrece velocidad y bucle de una línea.";
 "feature_guide_karaoke_exit_title" = "Salir del karaoke";

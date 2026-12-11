@@ -151,4 +151,103 @@ struct GuideDemoLyricsComponentsTests {
             )
         }
     }
+
+    // MARK: - 跟唱条提示浮层与命中（2026-12-11 真机反馈）
+
+    @Test("跟唱条提示 / 反馈行是浮层，不参与控制条 VStack 排版")
+    func karaokeHintsAreOverlay() {
+        guard let bar = source("TingFi/Views/Player/KaraokeBarContent.swift") else {
+            Issue.record("KaraokeBarContent.swift 读取失败（fail-closed）")
+            return
+        }
+        guard let bodyStart = bar.range(of: "var body: some View {"),
+              let overlayStart = bar.range(of: ".overlay(alignment: .top)", range: bodyStart.upperBound ..< bar.endIndex)
+        else {
+            Issue.record("KaraokeBarContent 没把提示行改成 .overlay(alignment: .top) 浮层（控制条会跳高）")
+            return
+        }
+        // body 里 overlay 之前 = 参与排版的 VStack 段：提示 / 反馈行不得出现在这里
+        let laidOut = bar[bodyStart.upperBound ..< overlayStart.lowerBound]
+        #expect(
+            !laidOut.contains("isWaitingABEnd"),
+            "AB 等终点提示行又回到 VStack 排版序列（控制条跳高 → 演示命中整体偏低一行）"
+        )
+        #expect(
+            !laidOut.contains("noticeRow"),
+            "对齐入口反馈行又回到 VStack 排版序列（控制条跳高 → 命中错位）"
+        )
+        #expect(
+            !laidOut.contains("noticeText"),
+            "演示提示行又回到 VStack 排版序列（控制条跳高 → 命中错位）"
+        )
+        #expect(
+            bar[overlayStart.upperBound...].contains("alignmentGuide(.top)"),
+            "提示浮层没贴住控制条上沿（会压到胶囊行）"
+        )
+    }
+
+    @Test("演示跟唱命中表由 KaraokeBarLayout.metrics 派生，胶囊补到 44pt")
+    func karaokeHitTableDerivesFromLayout() {
+        guard let demo = source("TingFi/Views/Utility/GuideDemoKaraoke.swift") else {
+            Issue.record("GuideDemoKaraoke.swift 读取失败（fail-closed）")
+            return
+        }
+        #expect(
+            demo.contains("KaraokeBarLayout.metrics("),
+            "演示命中表不再与真机 KaraokeBarLayout.metrics 同源（会再次漂移）"
+        )
+        #expect(demo.contains("hitMetrics("), "演示胶囊命中没走 44×44 下限扩展")
+        #expect(
+            demo.contains("minimumHitSide: CGFloat = 44"),
+            "胶囊 44pt 最小可点面积被改小或删除"
+        )
+    }
+
+    @Test("AB 等终点不改变控制条纵向几何（提示行是浮层）")
+    @MainActor
+    func abHintDoesNotShiftBarGeometry() {
+        let idle = KaraokeBarLayout.metrics(
+            containerWidth: 393,
+            containerHeight: 852,
+            bottomInset: 34,
+            speed: 1.0,
+            isWaitingABEnd: false
+        )
+        let waiting = KaraokeBarLayout.metrics(
+            containerWidth: 393,
+            containerHeight: 852,
+            bottomInset: 34,
+            speed: 1.0,
+            isWaitingABEnd: true
+        )
+        #expect(waiting.bar == idle.bar, "等选终点提示改变了控制条高度")
+        #expect(waiting.prev == idle.prev)
+        #expect(waiting.play == idle.play)
+        #expect(waiting.next == idle.next)
+        let pairs = [(waiting.speed, idle.speed), (waiting.loop, idle.loop), (waiting.ab, idle.ab), (waiting.align, idle.align)]
+        for (waitingPill, idlePill) in pairs {
+            #expect(
+                waitingPill.minY == idlePill.minY && waitingPill.height == idlePill.height,
+                "胶囊行纵向位置 / 高度随提示行变化（宽度随 AB… 文案变化是预期的）"
+            )
+        }
+    }
+
+    @Test("演示胶囊命中扩到 44×44 且互不重叠")
+    @MainActor
+    func pillHitsExpandToMinimum() {
+        let bar = DemoKaraokeChrome.barMetrics(speed: 1.0, abLoop: nil)
+        let hits = DemoKaraokeChrome.hitMetrics(bar)
+        let pills = [hits.speed, hits.loop, hits.ab, hits.align]
+        for rect in pills {
+            #expect(rect.width >= 44 - 0.001, "胶囊命中宽度不足 44pt")
+            #expect(rect.height >= 44 - 0.001, "胶囊命中高度不足 44pt")
+        }
+        for index in 0 ..< (pills.count - 1) {
+            #expect(
+                pills[index].maxX <= pills[index + 1].minX + 0.001,
+                "扩展后的相邻胶囊命中矩形重叠"
+            )
+        }
+    }
 }
