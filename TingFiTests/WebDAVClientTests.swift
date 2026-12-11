@@ -297,6 +297,62 @@ struct WebDAVAudioFilterTests {
     }
 }
 
+/// WebDAV 专用 URLProtocol mock。
+///
+/// 为什么不复用 `MockURLProtocol`：它的 handler / 请求记录是进程级静态状态，
+/// 与 MusicAPITests 并行执行时会互相覆盖（2026-12-11 CI 实测：Discogs 与 WebDAV 传输用例同时假红）。
+/// 独立子类让两套 mock 状态彻底隔离；本套件自身仍 `.serialized`。
+final class WebDAVMockURLProtocol: URLProtocol {
+    typealias Handler = (URLRequest) throws -> (HTTPURLResponse, Data)
+
+    nonisolated(unsafe) static var handler: Handler?
+    nonisolated(unsafe) static var receivedRequests: [URLRequest] = []
+
+    static func reset() {
+        handler = nil
+        receivedRequests = []
+    }
+
+    static func makeSession() -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [WebDAVMockURLProtocol.self]
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: configuration)
+    }
+
+    static func jsonResponse(_ body: String, status: Int = 200, for request: URLRequest) -> (HTTPURLResponse, Data) {
+        let response = HTTPURLResponse(
+            url: request.url!,
+            statusCode: status,
+            httpVersion: nil,
+            headerFields: ["Content-Type": "application/json"]
+        )!
+        return (response, Data(body.utf8))
+    }
+
+    override static func canInit(with request: URLRequest) -> Bool { true }
+    override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        WebDAVMockURLProtocol.receivedRequests.append(request)
+        guard let handler = WebDAVMockURLProtocol.handler else {
+            client?.urlProtocol(self, didFailWithError: URLError(.unsupportedURL))
+            return
+        }
+        do {
+            let (response, data) = try handler(request)
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: data)
+            client?.urlProtocolDidFinishLoading(self)
+        } catch {
+            client?.urlProtocol(self, didFailWithError: error)
+        }
+    }
+
+    override func stopLoading() {}
+}
+
 // MARK: - ④ 传输错误映射（URLProtocol stub）
 
 @Suite(.serialized)
@@ -306,7 +362,7 @@ struct WebDAVClientTransportTests {
         return try WebDAVClient(
             config: config,
             password: "secret",
-            session: session ?? MockURLProtocol.makeSession()
+            session: session ?? WebDAVMockURLProtocol.makeSession()
         )
     }
 
@@ -323,14 +379,14 @@ struct WebDAVClientTransportTests {
 
     @Test("401 → unauthorized；请求是 PROPFIND Depth:1 + Basic 头")
     func mapsUnauthorized() async throws {
-        MockURLProtocol.reset()
-        MockURLProtocol.handler = { request in
-            MockURLProtocol.jsonResponse("denied", status: 401, for: request)
+        WebDAVMockURLProtocol.reset()
+        WebDAVMockURLProtocol.handler = { request in
+            WebDAVMockURLProtocol.jsonResponse("denied", status: 401, for: request)
         }
         let error = try await listError()
         #expect(error as? WebDAVError == .unauthorized)
 
-        let request = try #require(MockURLProtocol.receivedRequests.first)
+        let request = try #require(WebDAVMockURLProtocol.receivedRequests.first)
         #expect(request.httpMethod == "PROPFIND")
         #expect(request.value(forHTTPHeaderField: "Depth") == "1")
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Basic YWxpY2U6c2VjcmV0")
@@ -339,48 +395,48 @@ struct WebDAVClientTransportTests {
 
     @Test("403 → forbidden")
     func mapsForbidden() async throws {
-        MockURLProtocol.reset()
-        MockURLProtocol.handler = { request in
-            MockURLProtocol.jsonResponse("denied", status: 403, for: request)
+        WebDAVMockURLProtocol.reset()
+        WebDAVMockURLProtocol.handler = { request in
+            WebDAVMockURLProtocol.jsonResponse("denied", status: 403, for: request)
         }
         #expect(try await listError() as? WebDAVError == .forbidden)
     }
 
     @Test("404 → notFound")
     func mapsNotFound() async throws {
-        MockURLProtocol.reset()
-        MockURLProtocol.handler = { request in
-            MockURLProtocol.jsonResponse("missing", status: 404, for: request)
+        WebDAVMockURLProtocol.reset()
+        WebDAVMockURLProtocol.handler = { request in
+            WebDAVMockURLProtocol.jsonResponse("missing", status: 404, for: request)
         }
         #expect(try await listError() as? WebDAVError == .notFound)
     }
 
     @Test("5xx → serverError(状态码)")
     func mapsServerError() async throws {
-        MockURLProtocol.reset()
-        MockURLProtocol.handler = { request in
-            MockURLProtocol.jsonResponse("boom", status: 503, for: request)
+        WebDAVMockURLProtocol.reset()
+        WebDAVMockURLProtocol.handler = { request in
+            WebDAVMockURLProtocol.jsonResponse("boom", status: 503, for: request)
         }
         #expect(try await listError() as? WebDAVError == .serverError(503))
     }
 
     @Test("超时 → network（URLError.timedOut）")
     func mapsTimeout() async throws {
-        MockURLProtocol.reset()
-        MockURLProtocol.handler = { _ in throw URLError(.timedOut) }
+        WebDAVMockURLProtocol.reset()
+        WebDAVMockURLProtocol.handler = { _ in throw URLError(.timedOut) }
         #expect(try await listError() as? WebDAVError == .network)
     }
 
     @Test("取消不得吞成 network：URLError.cancelled → CancellationError")
     func cancellationStaysCancellation() async throws {
-        MockURLProtocol.reset()
-        MockURLProtocol.handler = { _ in throw URLError(.cancelled) }
+        WebDAVMockURLProtocol.reset()
+        WebDAVMockURLProtocol.handler = { _ in throw URLError(.cancelled) }
         #expect(try await listError() is CancellationError)
     }
 
     @Test("207 正常响应：解析子项、剔除目录自身、目录优先")
     func listsDirectoryChildren() async throws {
-        MockURLProtocol.reset()
+        WebDAVMockURLProtocol.reset()
         let xml = """
         <?xml version="1.0" encoding="utf-8"?>
         <d:multistatus xmlns:d="DAV:">
@@ -397,14 +453,14 @@ struct WebDAVClientTransportTests {
             <d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
         </d:multistatus>
         """
-        MockURLProtocol.handler = { request in
-            MockURLProtocol.jsonResponse(xml, status: 207, for: request)
+        WebDAVMockURLProtocol.handler = { request in
+            WebDAVMockURLProtocol.jsonResponse(xml, status: 207, for: request)
         }
         let client = try makeClient()
         let entries = try await client.list(path: "music")
 
         #expect(entries.map(\.displayName) == ["sub", "A Song.mp3", "b.flac"])
-        let request = try #require(MockURLProtocol.receivedRequests.first)
+        let request = try #require(WebDAVMockURLProtocol.receivedRequests.first)
         #expect(request.url?.absoluteString == "http://dav.example.com/dav/music/")
 
         // 播放层 URL：编码一次，可直接 GET
@@ -414,13 +470,13 @@ struct WebDAVClientTransportTests {
 
     @Test("probe 用 Depth:0 且失败上抛错误")
     func probeUsesDepthZero() async throws {
-        MockURLProtocol.reset()
-        MockURLProtocol.handler = { request in
-            MockURLProtocol.jsonResponse("<d:multistatus xmlns:d=\"DAV:\"/>", status: 207, for: request)
+        WebDAVMockURLProtocol.reset()
+        WebDAVMockURLProtocol.handler = { request in
+            WebDAVMockURLProtocol.jsonResponse("<d:multistatus xmlns:d=\"DAV:\"/>", status: 207, for: request)
         }
         let client = try makeClient()
         try await client.probe()
-        let request = try #require(MockURLProtocol.receivedRequests.first)
+        let request = try #require(WebDAVMockURLProtocol.receivedRequests.first)
         #expect(request.httpMethod == "PROPFIND")
         #expect(request.value(forHTTPHeaderField: "Depth") == "0")
     }

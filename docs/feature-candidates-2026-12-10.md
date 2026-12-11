@@ -1,6 +1,6 @@
 # TingFi 功能候选清单（2026-12-10）
 
-> 来源：2026-12-10 与大象的对话整理 + `docs/feature-completeness-2026-11-23.md` 决策表 + `memory/qqplayer/feature-benchmark-2026-12-01.md` + 当日代码核对。
+> 来源：2026-12-10 与大象的对话整理 + `docs/feature-completeness-2026-11-23.md` 决策表 + 工作区功能对标档案（2026-12-01） + 当日代码核对。
 > 基线：main `1119936b`（2.9.0 / 114），guide 帮助体系 P0–P2b 已合入。
 > 用途：**逐条拍板**。每条在 §4 记录「做 / 不做 / 搁置 / 待定」+ 日期，拍完再排期，不在本文档直接排工。
 
@@ -19,7 +19,7 @@
 | **T2** | 桌面歌词浮窗逐字高亮 | `Mac/MacLyricsOverlay.swift` 仅 96 行，全文 0 处 karaoke / `LyricKaraokeText`；播放页与全屏歌词已有 `LyricKaraokeText` | 桌面歌词是 Mac 端高频场景，逐字是 2.8.0 已建立的差异化体验，浮窗却仍是整行 | 小 | 浮窗独立窗口的刷新频率与功耗；需复用 `LyricKaraokeProgress`，不要复制时间轴逻辑 |
 | **T3** | 歌词逐行微调 | `Services/LyricOffsetStore.swift` 只有整体偏移（`lyricTime` 唯一减法） | 对轴后个别行仍偏 0.3–1s 时，现在只能整首挪；跟唱/卡拉OK 场景体验直接受损 | 小-中 | 行标识要稳定（行号 vs 文本 hash）；与 aligned 文件、同步的兼容 |
 | **T4** | 自制歌词跨设备同步 | 2026-12-08 交付清单明确「自制歌词跨设备同步」为待办；同步契约只覆盖收藏/歌单/历史/位置/aligned 歌词 | 用户在 iPhone 上粘贴/生成的歌词到 Mac 看不到，破坏「双端一体」卖点 | 中 | 需扩展 `sync-contract` / `sync-invariants` 与变更日志；冲突口径（保留对端？）需先定 |
-| **T5** | forced aligner（替代/兜底 ASR 对轴） | 现有 ASR 方案行匹配率 65–100%，中英混排/念白偏低（`memory/qqplayer/status.md` 2026-11-16） | 对轴质量是「跟唱」体验天花板；ASR 只能做到词级，forced aligner 能贴住给定歌词文本 | 大 | 模型体积/许可、Apple 平台推理、离线可用性；先做可行性 spike，不直接排期 |
+| **T5** | forced aligner（替代/兜底 ASR 对轴） | 现有 ASR 方案行匹配率 65–100%，中英混排/念白偏低（工作区状态档案，2026-11-16） | 对轴质量是「跟唱」体验天花板；ASR 只能做到词级，forced aligner 能贴住给定歌词文本 | 大 | 模型体积/许可、Apple 平台推理、离线可用性；先做可行性 spike，不直接排期 |
 | **T6** | 交叉淡化/无缝收口（解码源 + SFB） | `CrossfadeModels.swift` `DecodedCrossfadeGate` 对解码源一律 `.ineligible(.engineUnavailable)`；`SFBAudioEngineManager.swift` 无 fade；gapless 多处 `guard !usingSFBEngine` | 现在 ogg/opus/dsf/dff 既无淡化也无 gapless，用户感知为「设置时灵时不灵」 | 中 | 解码源需要独立淡化状态机（B2）；SFB 需评估其自身 fade API 或自管包络 |
 
 ## 3. 候选（B 级：小改动、高感知）
@@ -114,7 +114,7 @@ _创建：2026-12-10 · Coco_
 **已知限制（必须设计兜底）**
 - 对齐模型在**开头有音乐/长静音**时，常把第一个词钉在 0s → 需 VAD 预检（speech-swift 自带 Silero VAD）或裁剪前奏。
 - 可靠训练长度约 **270s**，超过会饱和 → 长曲必须分段对齐（CLI 已内置 chunk）。
-- 官方对齐模型音频类型标 “Speech”，**歌声质量需用现有评估集实测**（`memory/qqplayer/lyric-alignment-eval-2026-12-03.md`）；ASR 明确支持歌声，但对齐器未必。
+- 官方对齐模型音频类型标 “Speech”，**歌声质量需用现有评估集实测**（工作区现有的歌词对齐评估记录，未入库）；ASR 明确支持歌声，但对齐器未必。
 - speech-swift 平台要求 **macOS 15 / iOS 18**；TingFi macOS 部署目标 14.0 → 要么升最低版本，要么只对 macOS 15+ 开放该功能（SwiftPM 平台约束可能需独立 helper/子 target）。
 
 **建议落地**
