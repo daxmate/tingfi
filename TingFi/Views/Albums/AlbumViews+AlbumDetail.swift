@@ -256,7 +256,7 @@ struct AlbumDetailScreen: View {
         )
         .sheet(isPresented: $showCoverSearch) {
             AlbumCoverSearchSheet(
-                albumTitle: album.title,
+                albumTitle: album.displayTitle,
                 artistName: album.albumArtist ?? "",
                 tracks: filteredAlbumTracks
             )

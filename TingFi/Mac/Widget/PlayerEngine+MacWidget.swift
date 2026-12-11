@@ -99,7 +99,7 @@
 
             // 两次 await 期间可能已切歌：旧曲写进去会一直留在小组件上。
             guard engine.currentTrack?.stableId == trackId else {
-                AppLog.warn(.general, "↩️ MacWidget 更新丢弃：\(track.title) 已不是当前曲目")
+                AppLog.warn(.general, "↩️ MacWidget 更新丢弃：\(track.displayTitle) 已不是当前曲目")
                 return
             }
 

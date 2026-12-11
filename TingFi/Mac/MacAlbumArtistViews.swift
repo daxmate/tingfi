@@ -141,7 +141,7 @@ struct MacAlbumGridView: View {
             guard let id = album.id else { return nil }
             return MultiDiscAlbumCandidate(
                 albumId: id,
-                title: album.title,
+                title: album.displayTitle,
                 artistKey: MultiDiscNaming.artistKey(albumArtist: album.albumArtist, artistId: album.artistId),
                 trackCount: facts.albumFacts(for: album).trackCount
             )
