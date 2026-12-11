@@ -26,10 +26,11 @@ Info.plist[FV4T]: F:Widget 扩展 Info.plist，声明 NSExtensionPointIdentifier
 PlayerWidget.entitlements[FI4T]: F:Widget target 的 entitlements，声明 App Group group.com.daxmate.qqplayer.ios | R:code:PlayerWidgetExtension.entitlements | A:- | S:主 App 与 Widget 必须共用同一 App Group，Widget 才能读取共享容器中的封面文件
 PlayerWidget.swift[AU7M]: F:正在播放 Widget 入口：支持小/中/大三尺寸并按 family 分发；时间线播放中每 15s、空闲每 60s 刷新；中尺寸保持原封面+曲名+三播控，小/大交给布局扩展 | R:code:PlayerWidget/PlayerWidgetLayouts.swift,code:PlayerWidget/WidgetPlaybackControls.swift | A:PlayerWidget,PlayerWidgetView,PlayerWidgetProvider,MediumWidgetView | S:按钮只构造 Intent（openAppWhenRun），真正执行在 App 进程；扩展不链接主 App 的 LocalizationHelper，只能用 Text 键或 NSLocalizedString
 PlayerWidgetBundle.swift[AU4T]: F:WidgetBundle 入口，@main 注册 PlayerWidget 与 PlaylistWidget 两个主屏幕小组件 | R:code:PlayerWidget/PlayerWidget.swift,code:PlayerWidget/PlaylistWidget.swift | A:PlayerWidgetBundle | S:-
-PlayerWidgetLayouts.swift[AU7M]: F:正在播放小组件 small/large 布局：small 封面铺满+右下半透明播放暂停；large 封面+标题/艺人+三播控+静态进度+接下来最多 3 首；medium 仍用原布局 | R:code:PlayerWidget/PlayerWidget.swift,code:PlayerWidget/WidgetPlaybackControls.swift | A:SmallWidgetView,LargeWidgetView,WidgetArtworkTile,WidgetTheme | S:整块 widgetURL 打开 App，播控按钮走 Intent 后台执行；large 进度为事件快照，两次低频同步之间不刷新
+PlayerWidgetLayouts.swift[AU7M]: F:正在播放小组件 small/large 布局：small 封面铺满+右下半透明播放暂停；large 封面+标题/艺人+三播控+静态进度+接下来最多 3 首；主题色与时间格式改由 WidgetPresentation 提供 | R:code:PlayerWidget/PlayerWidget.swift,code:PlayerWidget/WidgetPlaybackControls.swift,code:PlayerWidget/WidgetPresentation.swift | A:SmallWidgetView,LargeWidgetView,WidgetArtworkTile | S:整块 widgetURL 打开 App，播控按钮走 Intent 后台执行；large 进度为事件快照，两次低频同步之间不刷新；WidgetTheme/WidgetTimeText 已抽到共享文件
 PlaylistWidget.swift[AU7M]: F:我的歌单中尺寸 Widget：最多 3 个歌单卡片，封面用自定义图或 2x2 拼图，点击经 URL scheme 跳转；空态与歌曲数走扩展内本地化 | R:code:PlayerWidget/PlayerWidget.swift | A:PlaylistWidgetProvider,PlaylistWidget | S:Widget 不支持滚动，固定 3 卡横向布局；歌曲数按 1 与其它两态取 widget_song_one/other，不用 %d 复数规则
 PrivacyInfo.xcprivacy[FS5T]: F:PlayerWidget 扩展的隐私清单：不追踪、不采集数据，声明 UserDefaults 与文件时间戳访问理由 | R:code:TingFi/PrivacyInfo.xcprivacy | A:NSPrivacyAccessedAPICategoryUserDefaults CA92.1 | S:新增 Accessed API 必须同步声明理由码
 WidgetPlaybackControls.swift[AU3T]: F:小组件播控行：三个 Button(intent:) 分别触发上一首/播放暂停/下一首，图标随 isPlaying 在 play.fill 与 pause.fill 间切换，无曲目时禁用 | R:code:TingFi/AppIntents/Intents/WidgetPlaybackIntents.swift | A:WidgetPlaybackControls | S:扩展无引擎访问，按钮只发 Intent
+WidgetPresentation.swift[AU5T]: F:iOS 与 macOS 小组件共用的展示原语：WidgetTheme hex 取色（默认 FF6B9D）与 WidgetTimeText 静态 m:ss 格式化 | R:code:PlayerWidget/PlayerWidgetLayouts.swift,code:MacWidget/MacPlayerWidgetViews.swift | A:WidgetTheme,WidgetTimeText | S:必须保持纯 SwiftUI（不 import UIKit/AppKit），否则无法编进 macOS 扩展
 
 ===/<repository>/PlayerWidget/Assets.xcassets/AccentColor.colorset/===
 Contents.json[FU2T]: F:Widget 资源目录的 AccentColor 颜色集声明（universal，无显式色值） | R:- | A:- | S:-
@@ -534,7 +535,7 @@ PlayerEngine+DecodedPlayback.swift[AB8M]: F:解码路由（ogg/opus/vorbis 等�
 PlayerEngine+DecodedScheduling.swift[AB7T]: F:音频调度分片（iOS）：scheduleDecoded 经注入 sink 排段、DecodedPlaybackPump 驱动流水线，代次失效/解码失败统一收尾 | R:code:TingFi/Services/PlayerEngine+AudioScheduling.swift,code:TingFi/Services/DecodedTrackSource.swift,code:TingFi/Services/DecodedPlaybackPump.swift | A:scheduleDecoded | S:B1a 从 AudioScheduling 拆出守 600 行预算，行为零变化；暂停/恢复补排门控留 B1b
 PlayerEngine+NowPlaying+Artwork.swift[DU5L]: F:iOS 封面加载与发布解析：ArtworkManager 缓存探测 + AVAsset/FLAC PICTURE/DSD 解析；resolveArtworkForPublication 永不 nil，失败分无封面与可重试，图方化且长边 ≤1024；无封面也标记 cachedArtworkTrackId；解析出口走注入缝 | R:code:TingFi/Services/PlayerEngine+NowPlaying+ArtworkID3.swift,code:TingFi/Services/ArtworkManager.swift,code:TingFi/Services/FLACPictureParser.swift | A:loadAndCacheArtwork,loadArtworkInBackground,resolveArtworkForPublication,retryArtworkIfNeeded,normalizedArtworkImage | S:解包失败记 artworkRetryTrackId 回前台重试；图必须用 boundsSize:requestHandler:；FLAC PICTURE 解析统一走 FLACPictureParser；extractArtworkFromFile 为原内联块原样搬出
 PlayerEngine+NowPlaying+ArtworkID3.swift[DU5S]: F:播放器 NowPlaying 封面：从 ID3 标签取 APIC（走 ID3ArtworkExtractor） | R:code:TingFi/Services/ID3/ID3ArtworkExtractor.swift,code:TingFi/Services/ArtworkManager.swift | A:文件头 ID3 定位 + 候选 Data 依次尝试解码 | S:不再自写帧遍历；候选顺序按帧出现顺序
-PlayerEngine+NowPlaying+Mac.swift[AU6S]: F:macOS Now Playing/媒体键：MPRemoteCommandCenter 装配、MPNowPlayingInfoCenter 更新、macOS 播放计时器与曲终轮询、进度取 active deck；WidgetKit 为 iOS 专属，updateWidgetData 在 macOS 为空实现 | R:code:TingFi/Services/PlayerEngine+NowPlaying.swift | A:ensureRemoteCommandsSetup,updateNowPlayingInfoEnhanced,startPlaybackTimer,nowPlayingElapsedTime | S:已有 SFB 预排下一首时曲终不得直接调 handleTrackEnd（会打断引擎接续），改由 nowPlayingChanged 推进并以 2s 看门狗兜底；淡化中进度读 active deck
+PlayerEngine+NowPlaying+Mac.swift[AU6S]: F:macOS Now Playing/媒体键：MPRemoteCommandCenter 装配、MPNowPlayingInfoCenter 更新、macOS 播放计时器与曲终轮询、进度取 active deck；updateWidgetData 改由 PlayerEngine+MacWidget 提供 | R:code:TingFi/Services/PlayerEngine+NowPlaying.swift,code:TingFi/Mac/Widget/PlayerEngine+MacWidget.swift | A:ensureRemoteCommandsSetup,updateNowPlayingInfoEnhanced,startPlaybackTimer,nowPlayingElapsedTime | S:已有 SFB 预排下一首时曲终不得直接调 handleTrackEnd（会打断引擎接续），改由 nowPlayingChanged 推进并以 2s 看门狗兜底；淡化中进度读 active deck
 PlayerEngine+NowPlaying+Widget.swift[IU6S]: F:iOS 小组件桥：把当前曲目、封面、主题色、时长/进度与接下来最多 3 首推入快照并刷新时间线；写盘与 WidgetCenter 刷新走注入缝 | R:code:TingFi/Models/WidgetData.swift,code:TingFi/Services/PlayerEngine+NowPlaying.swift | A:updateWidgetData,makeWidgetQueuePreview | S:两次 await 后须用 PlaybackTrackGate.isStillCurrent 做同曲校验；只在切歌/播放暂停/seek 等低频事件写，不每秒写
 PlayerEngine+NowPlaying.swift[AU7L]: F:Now Playing 与远程命令：锁屏信息、封面门控、0.25s 计时器；tick 兼作交叉淡化触发与推进，位置取 active deck；Q7-2 B4 起信息中心/远程命令/封面/小组件走注入缝 | R:code:TingFi/Services/PlayerEngine+NowPlaying+Artwork.swift,code:TingFi/Services/PlayerEngine+NowPlaying+Widget.swift,code:TingFi/Services/MemoryDiagnostics.swift,code:TingFi/Services/NowPlayingArtworkGate.swift | A:ensureRemoteCommandsSetup,updateNowPlayingInfoEnhanced,awaitFirstArtworkForCurrentTrack,NowPlayingInfoBuilder,startPlaybackTimer,updatePlaybackTime | S:后台不得启动 0.25s UI 计时器；曲终检测交 backgroundCheckTimer；禁止读旧字典只改 artwork 键；计时器位置门禁为 audioFile 或 decodedSource；nowPlayingSeams 为 nil 即落回系统实现
 PlayerEngine+PlaybackControl+Mac.swift[DU5L]: F:macOS native 播放链（AVAudioEngine + AVAudioPlayerNode）：loadTrack、play/pause、seek、引擎图装配与 SFB 委托；切曲先废段 completion 再停 SFB 与拆 deck；起播/回零由段起点帧同步时间轴；起播成功即登记推进校验并装重配观察者 | R:code:TingFi/Services/PlayerEngine+AudioScheduling.swift,code:TingFi/Services/MacPlaybackGate.swift | A:loadTrack,play,pause,seek,togglePlayPause | S:播放前必须等 isRunning；末尾/越界回零；起播写 seekTimeOffset=段起点帧时间并同步 playbackTime；重连引擎图须先停；调度失败不置 isPlaying；拆 deck 前先 cancel；切歌先停 SFB；起播成功必 armMacStartVerification
@@ -1489,7 +1490,7 @@ UpdateVersion.swift[KG7T]: F:版本号解析与比较（纯逻辑）：容忍 v 
 main.swift[TQ6S]: F:MacViewMenuState 的 swiftc 断言主程序：默认三栏、两模式侧栏档位解释、切模式归一、播放条持久化（写盘/新实例读回） | R:code:TingFi/Mac/MacViewMenuState.swift | A:checks,expectTrue,expectEqual | S:仓库无 macOS 单测 target→沿用 swiftc 直编生产源码；断言用独立 UserDefaults suite，不污染真实域；档位断言要覆盖两套模式
 
 ===/<repository>/TingFi.xcodeproj/===
-project.pbxproj[FV8L]: F:Xcode 工程：同步组自动入 target；iOS 例外表与 Mac 白名单（T10 TrackFilterResultBadge / T11 ArtworkAccent 系列 / T2 桌面歌词逐字契约与测试包源已登记）；Sparkle 与版本构建配置；macOS 15.0 / iOS 18.5 | R:code:scripts/bump-version.sh,code:scripts/check-target-membership.py,code:scripts/pbxproj-membership.py | A:targets,PBXFileSystemRootGroup,membershipExceptions,add-test-file.py,pbxproj-membership.py | S:改号只改项目级版本字段并用 bump-version.sh；共享源码 iOS 自动包含但必须用 pbxproj-membership.py --target mac-whitelist 校验；新测试文件走 add-test-file.py 不手改
+project.pbxproj[FV8L]: F:Xcode 工程：同步组自动入 target；iOS 例外表与 Mac 白名单（T10/T11/T2/T8 新文件已登记）；新增 macOS 专用 TingFiMacWidget 扩展 target 与嵌入阶段；Sparkle 与版本构建配置；macOS 15.0 / iOS 18.5 | R:code:scripts/bump-version.sh,code:scripts/check-target-membership.py,code:scripts/pbxproj-membership.py | A:targets,PBXFileSystemRootGroup,membershipExceptions,TingFiMacWidget | S:改号只改项目级版本字段并用 bump-version.sh；共享源码 iOS 自动包含但必须用 pbxproj-membership.py --target mac-whitelist 校验；新测试文件走 add-test-file.py 不手改；TingFiMacWidget 只支持 macosx
 
 ===/<repository>/TingFi.xcodeproj/project.xcworkspace/===
 contents.xcworkspacedata[FV5T]: F:工作区声明：仅自引用 TingFi.xcodeproj | R:- | A:- | S:-
@@ -1567,6 +1568,8 @@ MacTestSupport.swift[TQ6T]: F:共享夹具：独立 UserDefaults suite（用前�
 MacTrackColumnWidthTests.swift[TQ6M]: F:迁移列宽 50 项：列宽持久化（缺失/round-trip/夹紧/脏值）、渲染期收敛（只压不放/保底）、写盘唯一入口源码契约 | R:code:TingFi/Mac/MacTrackColumnWidthStore.swift,code:TingFi/Mac/MacTrackColumnResizer.swift | A:MacTrackColumnWidthTests | S:key 口径复用生产 defaultsKey；写盘唯一入口用源码扫描锁
 MacViewMenuStateTests.swift[TQ6T]: F:迁移 view-menu 26 项：侧栏三态与播放条显隐的持久化 | R:code:TingFi/Mac/MacViewMenuState.swift | A:MacViewMenuStateTests | S:用 makeForTesting(defaults:) 注入独立 suite，不读本机偏好
 MacVisualizerMemoryTests.swift[TQ6S]: F:Mac 内存相关纯逻辑测试：窗口可见性四态、内存归还策略边界（播放→停、暂停、重复 stopped、前一态未知、延迟归还只认仍停在 stopped）、切歌序列不得在过渡窗口归还、频谱条几何/不透明度/重绘去重 | R:code:TingFi/Mac/MacWindowVisibility.swift,code:TingFi/Services/MemoryReliefPolicy.swift,code:TingFi/Mac/MacSpectrumBarsGeometry.swift | A:MacVisualizerMemoryTests | S:不碰真实 NSWindow；生产源直接编入测试包，不复制实现；延迟归还断言 = 切歌 .loading→.stopped→.playing 之后 must not 归还
+MacWidgetContractTests.swift[TU5S]: F:macOS 小组件契约：源码扫描确认无播控、仅 medium/large、iOS 尺寸不变、两侧 App Group 一致且沙盒、kind 单一真源、写后 reload、provider 读共享容器 | R:code:TingFi/Mac/Widget/MacWidgetSnapshot.swift,code:MacWidget/MacPlayerWidget.swift | A:testMacWidgetSourcesCarryNoPlaybackControl,testIOSWidgetFamiliesUnchanged,testAppGroupIdentifierMatchesBothEntitlements,testPublisherReloadsTimelineAfterWrite | S:断言基于源码文本扫描，改注释措辞也可能命中，改动前先看匹配规则
+MacWidgetSnapshotTests.swift[TU5M]: F:小组件快照逻辑测试：编解码往返、损坏 JSON/缺字段解码为 nil、容器读写与封面增删、队列截断与剩余数、进度推进/暂停冻结/封顶、节流三档 | R:code:TingFi/Mac/Widget/MacWidgetSnapshot.swift | A:testRoundTripPreservesEveryField,testCorruptPayloadDecodesToNilInsteadOfThrowing,testQueueTruncationKeepsFourAndReportsRemaining,testThrottleBlocksRapidPositionWrites | S:节流用注入时间戳断言不 sleep；容器测试用临时目录
 MacWindowRestorationPolicyTests.swift[TQ6S]: F:窗口可恢复性策略测试：各窗口特征的决策组合、真实 NSWindow 落地后 isRestorable=false 且重复应用为 no-op、无边框 NSPanel 不被写属性 | R:code:TingFi/Mac/MacWindowRestorationPolicy.swift | A:MacWindowRestorationPolicyTests | S:先断言带标题栏窗口默认可恢复再测关闭（AppKit 默认值若变测试先红）；生产源直接编入测试包；窗口/面板 alpha=0 不上屏
 MacWindowChromeTests.swift[TQ6S]: F:迁移 chrome 段①–⑤：整窗玻璃开关、10 轮翻转、冷启动残留、工具栏几何与按钮分区 | R:code:scripts/mac-chrome-harness/ChromeFixture.swift,code:TingFi/Mac/MacWindowGlass.swift | A:MacWindowChromeTests | S:夹具与 CLI harness 共用同一份；真实 NSWindow 断言，不截图、不做像素对比；fixture.show 前先 hideFromScreen
 MacWindowFrameAnchorTests.swift[TQ6S]: F:迁移几何 G1–G6：增删 .fullSizeContentView 只改高度不改 origin，掩码手术锚定窗口上边缘 | R:code:TingFi/Mac/MacWindowFrameAnchor.swift | A:MacWindowFrameAnchorTests | S:公式来自生产实现，不复制；夹具窗口 alpha=0 不上屏
@@ -1637,4 +1640,39 @@ Contents.json[FV4T]: F:菜单栏图标 MenuBarIcon 的 asset catalog 清单：18
 WebDAVClient.swift[IN7S]: F:WebDAV 只读客户端：Basic Auth、PROPFIND Depth 0/1、15s 超时、错误映射与取消透传；列目录、探测连通、给播放层只读 URL | R:code:TingFi/Services/WebDAV/WebDAVPath.swift,code:TingFi/Services/WebDAV/WebDAVModels.swift | A:WebDAVClient,probe,list,contentURL,transportError | S:取消必须透传 CancellationError，不得吞成 .network；list 目标目录带尾斜杠避免 301 丢 Depth；密码由调用方传入，本批不落 Keychain
 WebDAVModels.swift[DN7M]: F:WebDAV 数据形状与 multistatus 纯解析：条目、错误、配置；XMLParser 兼容命名空间前缀与三类 href | R:code:TingFi/Services/WebDAV/WebDAVPath.swift | A:WebDAVEntry,WebDAVConfig,WebDAVError,WebDAVMultistatusParser.parse | S:错误文案暂用英文（二期 i18n）；畸形 XML 一律 .parse；href 缺失的 response 直接丢弃
 WebDAVPath.swift[KN6S]: F:WebDAV 地址与路径规则：base 规范化、逐段百分号编码、href 转相对路径、音频扩展名过滤 | R:code:TingFi/Services/WebDAV/WebDAVClient.swift | A:normalizeBaseURL,url,relativePath,trimmedRelativePath,isPlayableAudio,audioFiles | S:编码只做一次；逃出 base 的 .. 抛 invalidURL；音频白名单唯一事实源是 LibraryAudioFormats.allSupported，禁止再写列表
+
+===/<repository>/MacWidget/===
+Info.plist[FE5T]: F:TingFiMacWidget 扩展配置：NSExtensionPointIdentifier=com.apple.widgetkit-extension，macOS 专用小组件扩展点 | R:code:TingFi.xcodeproj/project.pbxproj | A:- | S:版本号由 target 构建设置注入，勿写死
+MacPlayerWidget.swift[AU7T]: F:macOS 小组件入口：TimelineProvider 读 App Group 快照渲染，medium/large 只读；播放中 60s 重算进度、空闲 30min 再看一眼 | R:code:TingFi/Mac/Widget/MacWidgetSnapshot.swift,code:MacWidget/MacPlayerWidgetViews.swift | A:MacPlayerWidgetProvider,MacPlayerWidget,MacPlayerWidgetEntry | S:快照或封面读不到一律空态；即时刷新靠 App 写盘后 reloadTimelines，时间线只是兜底
+MacPlayerWidgetViews.swift[AU7M]: F:macOS 小组件布局：medium 封面+曲名/歌手+播放态+进度条，large 再加接下来最多 4 首与「还有 N 首」；空态引导打开 App | R:code:MacWidget/MacPlayerWidget.swift,code:PlayerWidget/WidgetPresentation.swift | A:MacPlayerWidgetView,MacPlayerMediumView,MacPlayerLargeView,MacWidgetEmptyState | S:macOS 不渲染播控按钮（口径只展示）；进度按快照+经过时间推算，不逐秒 tick
+MacWidget.entitlements[FI4T]: F:TingFiMacWidget 扩展 entitlements：开启 App Sandbox 并声明 App Group B6FA37AYT5.dsqcommon | R:code:TingFiMac.entitlements,code:MacWidget/Info.plist | A:- | S:扩展必须沙盒；group 必须与主 App 一致，否则读不到共享容器
+MacWidgetBundle.swift[EU4T]: F:macOS 小组件扩展入口，@main 注册 MacPlayerWidget 一个小组件 | R:code:MacWidget/MacPlayerWidget.swift | A:MacWidgetBundle | S:-
+
+===/<repository>/MacWidget/en.lproj/===
+Localizable.strings[FL4T]: F:TingFiMacWidget 界面文案表（9 键）：小组件名与描述、正在播放/已暂停/未播放、接下来、队列空、还有 N 首、打开 App 引导 | R:- | A:- | S:与主 App 及 iOS PlayerWidget 资源分离，扩展只同步 MacWidget 目录；key 须 8 语一致
+
+===/<repository>/MacWidget/es.lproj/===
+Localizable.strings[FL4T]: F:TingFiMacWidget 界面文案表（9 键）：小组件名与描述、正在播放/已暂停/未播放、接下来、队列空、还有 N 首、打开 App 引导 | R:- | A:- | S:与主 App 及 iOS PlayerWidget 资源分离，扩展只同步 MacWidget 目录；key 须 8 语一致
+
+===/<repository>/MacWidget/fr.lproj/===
+Localizable.strings[FL4T]: F:TingFiMacWidget 界面文案表（9 键）：小组件名与描述、正在播放/已暂停/未播放、接下来、队列空、还有 N 首、打开 App 引导 | R:- | A:- | S:与主 App 及 iOS PlayerWidget 资源分离，扩展只同步 MacWidget 目录；key 须 8 语一致
+
+===/<repository>/MacWidget/ja.lproj/===
+Localizable.strings[FL4T]: F:TingFiMacWidget 界面文案表（9 键）：小组件名与描述、正在播放/已暂停/未播放、接下来、队列空、还有 N 首、打开 App 引导 | R:- | A:- | S:与主 App 及 iOS PlayerWidget 资源分离，扩展只同步 MacWidget 目录；key 须 8 语一致
+
+===/<repository>/MacWidget/ko.lproj/===
+Localizable.strings[FL4T]: F:TingFiMacWidget 界面文案表（9 键）：小组件名与描述、正在播放/已暂停/未播放、接下来、队列空、还有 N 首、打开 App 引导 | R:- | A:- | S:与主 App 及 iOS PlayerWidget 资源分离，扩展只同步 MacWidget 目录；key 须 8 语一致
+
+===/<repository>/MacWidget/ru.lproj/===
+Localizable.strings[FL4T]: F:TingFiMacWidget 界面文案表（9 键）：小组件名与描述、正在播放/已暂停/未播放、接下来、队列空、还有 N 首、打开 App 引导 | R:- | A:- | S:与主 App 及 iOS PlayerWidget 资源分离，扩展只同步 MacWidget 目录；key 须 8 语一致
+
+===/<repository>/MacWidget/zh-Hans.lproj/===
+Localizable.strings[FL4T]: F:TingFiMacWidget 界面文案表（9 键）：小组件名与描述、正在播放/已暂停/未播放、接下来、队列空、还有 N 首、打开 App 引导 | R:- | A:- | S:与主 App 及 iOS PlayerWidget 资源分离，扩展只同步 MacWidget 目录；key 须 8 语一致
+
+===/<repository>/MacWidget/zh-Hant.lproj/===
+Localizable.strings[FL4T]: F:TingFiMacWidget 界面文案表（9 键）：小组件名与描述、正在播放/已暂停/未播放、接下来、队列空、还有 N 首、打开 App 引导 | R:- | A:- | S:与主 App 及 iOS PlayerWidget 资源分离，扩展只同步 MacWidget 目录；key 须 8 语一致
+
+===/<repository>/TingFi/Mac/Widget/===
+MacWidgetSnapshot.swift[DD6M]: F:macOS 小组件共享快照层：快照模型、JSON 编解码、upNext 截断、进度推算、3s 位置节流、App Group 容器读写 | R:code:MacWidget/MacPlayerWidget.swift,code:TingFi/Mac/Widget/PlayerEngine+MacWidget.swift | A:MacWidgetSnapshot,MacWidgetSnapshotCodec,MacWidgetStore,MacWidgetWriteThrottle,MacWidgetProgress | S:同一份源码编进主 App 与扩展；解码失败必须返回 nil 走空态；widget kind 字面量只在本文件出现
+PlayerEngine+MacWidget.swift[AU6M]: F:macOS 小组件写侧：替换 updateWidgetData 空实现，按切歌/播放暂停/队列变化/位置判定原因，写 JSON 快照与 512px JPEG 封面后 reloadTimelines | R:code:TingFi/Mac/Widget/MacWidgetSnapshot.swift,code:TingFi/Services/PlayerEngine+NowPlaying+Mac.swift | A:MacWidgetSnapshotPublisher,updateWidgetData,requestUpdate | S:封面只在换曲或缺失时重编码；两次 await 后必须复核当前曲目否则丢弃；无曲目写空态并清封面
 
