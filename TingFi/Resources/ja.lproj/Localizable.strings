@@ -410,6 +410,7 @@
 "filter_play_count_at_least" = "%d回以上再生";
 "filter_empty_title" = "一致する曲がありません";
 "filter_empty_action" = "フィルターをクリア";
+"filter_result_count" = "%d 曲を表示";
 
 /* Queue Actions */
 "play_next" = "次に再生";

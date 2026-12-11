@@ -35,8 +35,8 @@ struct PlaylistDetailScreen: View {
     /// 分片：跨文件可见（原 private）
     /// 排序规则（共享模型；默认手动顺序，兼容旧 playlistOrder）。
     @State var sortSpec: TrackSortSpec = .init(field: .manualOrder)
-    /// 单选筛选（内存态，与歌单排序一致，不持久化）。
-    @State var filter: TrackFilter?
+    /// 多选筛选（内存态，与歌单排序一致，不持久化；组内 OR、组间 AND）。
+    @State var filter: TrackFilterSet?
     /// B18 已存排序方案（按歌单 id 分 key）
     @State private var presetHost = TrackSortPresetHostState()
     /// 播放次数筛选上下文（只在需要时加载）。
@@ -307,6 +307,9 @@ struct PlaylistDetailScreen: View {
                             Text(Localized.songs)
                                 .font(.title3.weight(.bold))
                                 .foregroundColor(.primary)
+                            if let filterResultCount {
+                                TrackFilterResultBadge(count: filterResultCount)
+                            }
                             Spacer()
 
                             // Sort menu button
@@ -341,7 +344,7 @@ struct PlaylistDetailScreen: View {
                 } else {
                     Section {
                         VStack(spacing: DesignTokens.space16) {
-                            let isFilteredEmpty = filter != nil && !tracks.isEmpty
+                            let isFilteredEmpty = filter?.isEmpty == false && !tracks.isEmpty
                             Image(systemName: isFilteredEmpty ? "line.3.horizontal.decrease.circle" : "music.note")
                                 .font(.system(size: DesignTokens.font40))
                                 .foregroundColor(.secondary)
@@ -433,7 +436,7 @@ struct PlaylistDetailScreen: View {
         .task(id: sortSpec.field) {
             prepareSortContext(for: sortSpec.field)
         }
-        .trackSortPresetSupport(host: $presetHost, key: sortPresetKey, spec: sortSpec, filter: filter, onApply: applySortPreset)
+        .trackSortPresetSupport(host: $presetHost, key: sortPresetKey, spec: sortSpec, filters: filter, onApply: applySortPreset)
         .task(id: tracks.count) {
             prepareSortContext(for: sortSpec.field)
         }

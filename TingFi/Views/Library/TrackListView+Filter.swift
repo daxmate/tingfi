@@ -39,4 +39,44 @@ extension TrackListView {
             playCountsByStableId = counts
         }
     }
+
+    /// 筛选结果计数：nil = 无筛选；有筛选时含 0（0 首也要显示徽标）。
+    var filterResultCount: Int? {
+        filter?.isEmpty == false ? sortedTracks.count : nil
+    }
+
+    /// 多选筛选变化时按需准备上下文（年份 / 播放次数可同时选中）。
+    func prepareFilterContextIfNeeded() {
+        guard let filter, !filter.isEmpty else { return }
+        if filter.contains(field: .year) {
+            prepareSortContext(for: .year)
+        }
+        if filter.contains(field: .playCount) {
+            loadPlayCounts()
+        }
+    }
+}
+
+/// 列表顶部筛选计数徽标（safeAreaInset：不改 List 结构）。
+struct TrackFilterResultInset: ViewModifier {
+    let count: Int?
+
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .top, spacing: DesignTokens.space0) {
+            if let count {
+                HStack {
+                    Spacer()
+                    TrackFilterResultBadge(count: count)
+                }
+                .padding(.horizontal, DesignTokens.space16)
+                .padding(.vertical, DesignTokens.space4)
+            }
+        }
+    }
+}
+
+extension View {
+    func trackFilterResultInset(count: Int?) -> some View {
+        modifier(TrackFilterResultInset(count: count))
+    }
 }

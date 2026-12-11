@@ -293,4 +293,37 @@ struct TrackSortPresetTests {
         #expect(preset.displayDetail.contains("FLAC"))
         #expect(!preset.displayDetail.isEmpty)
     }
+
+    @Test func presetStoresMultiSelectFilterSetAndReadsLegacyToken() throws {
+        let (defaults, name) = makeDefaults()
+        defer { cleanUp(defaults, name) }
+        let key = "presets_filter_set"
+
+        let flac = try #require(TrackFilter(field: .format, value: .format("FLAC")))
+        let mp3 = try #require(TrackFilter(field: .format, value: .format("MP3")))
+        let set = TrackFilterSet([flac, mp3])
+        let saved = try #require(TrackSortPresetStore.saveCurrent(
+            name: "多选",
+            spec: TrackSortSpec(field: .title),
+            filters: set,
+            key: key,
+            defaults: defaults
+        ))
+        #expect(saved.filterSet == set)
+        #expect(saved.filter == nil) // 多值不降级成单值
+        #expect(TrackSortPresetStore.load(key: key, defaults: defaults).first?.filterSet == set)
+
+        // 旧方案存档（单值 token）无需迁移即可读成单元素集合。
+        let legacy = TrackSortPreset(
+            id: UUID(),
+            name: "旧",
+            fieldToken: "title",
+            directionToken: "ascending",
+            filterToken: "format:FLAC"
+        )
+        TrackSortPresetStore.save([legacy], key: key, defaults: defaults)
+        let legacyLoaded = try #require(TrackSortPresetStore.load(key: key, defaults: defaults).first)
+        #expect(legacyLoaded.filterSet?.filters.count == 1)
+        #expect(legacyLoaded.filter?.storageValue == "format:FLAC")
+    }
 }

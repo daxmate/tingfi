@@ -410,6 +410,7 @@
 "filter_play_count_at_least" = "%d회 이상 재생";
 "filter_empty_title" = "일치하는 곡이 없습니다";
 "filter_empty_action" = "필터 지우기";
+"filter_result_count" = "%d곡 표시";
 
 /* Queue Actions */
 "play_next" = "다음에 재생";

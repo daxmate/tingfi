@@ -289,4 +289,141 @@ struct TrackFilteringTests {
         ).map(\.stableId)
         #expect(sorted == ["b20", "a20"])
     }
+
+    // MARK: - 多选（组内 OR、组间 AND）
+
+    private func makeSet(_ filters: [TrackFilter]) -> TrackFilterSet {
+        TrackFilterSet(filters)
+    }
+
+    @Test("组内 OR：同字段多值命中任一即通过")
+    func setWithinFieldIsOR() {
+        let tracks = [
+            makeTrack("flac", path: "/tmp/a.flac"),
+            makeTrack("mp3", path: "/tmp/b.mp3"),
+            makeTrack("wav", path: "/tmp/c.wav"),
+        ]
+        let set = makeSet([
+            makeFilter(.format, .format("FLAC")),
+            makeFilter(.format, .format("MP3")),
+        ])
+        let matched = TrackFiltering.filtered(tracks, filters: set, context: TrackFilterContext())
+        #expect(stableIds(matched) == ["flac", "mp3"])
+        #expect(TrackFiltering.filtered(tracks, filters: nil, context: TrackFilterContext()).count == 3)
+        #expect(TrackFiltering.filtered(tracks, filters: TrackFilterSet(), context: TrackFilterContext()).count == 3)
+    }
+
+    @Test("组间 AND：不同字段的选区必须同时满足")
+    func setAcrossFieldsIsAND() {
+        let tracks = [
+            makeTrack("flac-2020", albumId: 1, path: "/tmp/a.flac"),
+            makeTrack("flac-1990", albumId: 2, path: "/tmp/b.flac"),
+            makeTrack("mp3-2020", albumId: 3, path: "/tmp/c.mp3"),
+            makeTrack("mp3-1990", albumId: 4, path: "/tmp/d.mp3"),
+        ]
+        let context = TrackFilterContext(albumYearsById: [1: 2021, 2: 1995, 3: 2024, 4: 1998])
+        let set = makeSet([
+            makeFilter(.format, .format("FLAC")),
+            makeFilter(.format, .format("MP3")),
+            makeFilter(.year, .decade("2020s")),
+        ])
+        let matched = TrackFiltering.filtered(tracks, filters: set, context: context)
+        #expect(stableIds(matched) == ["flac-2020", "mp3-2020"])
+    }
+
+    @Test("多选计数含 0：筛空时 count == 0（徽标显示 0 首）")
+    func filteredCountIncludesZero() {
+        let tracks = [makeTrack("a", path: "/tmp/a.flac"), makeTrack("b", path: "/tmp/b.mp3")]
+        let set = makeSet([makeFilter(.format, .format("WAV"))])
+        let filtered = TrackFiltering.filtered(tracks, filters: set, context: TrackFilterContext())
+        // 计数 0 = isEmpty（徽标按 count 渲染，0 首照常显示）。
+        #expect(filtered.isEmpty)
+    }
+
+    @Test("toggle：选中/取消/去重，同一 (field, value) 只保留一份")
+    func setToggleSemantics() {
+        let flac = makeFilter(.format, .format("FLAC"))
+        let year = makeFilter(.year, .decade("2020s"))
+        var set = TrackFilterSet()
+        set.toggle(flac)
+        set.toggle(flac)
+        #expect(set.isEmpty)
+        set.toggle(flac)
+        set.toggle(year)
+        set.toggle(makeFilter(.format, .format("flac")))
+        #expect(set.filters.count == 2)
+        #expect(set.contains(field: .format, value: .format("FLAC")))
+        #expect(set.contains(field: .year))
+        set.remove(flac)
+        #expect(!set.contains(field: .format))
+    }
+
+    @Test("多选 storageValue 往返（单元素与旧单选编码逐字一致）")
+    func setStorageRoundTrip() {
+        let single = makeSet([makeFilter(.format, .format("FLAC"))])
+        #expect(single.storageValue == "format:FLAC")
+        #expect(TrackFilterSet(storageValue: "format:FLAC") == single)
+
+        let multi = makeSet([
+            makeFilter(.format, .format("FLAC")),
+            makeFilter(.format, .format("MP3")),
+            makeFilter(.year, .decade("2020s")),
+            makeFilter(.playCount, .playCountAtLeast(10)),
+        ])
+        let raw = multi.storageValue
+        #expect(raw == "format:FLAC|format:MP3|year:2020s|playCount:>=10")
+        let parsed = TrackFilterSet(storageValue: raw)
+        #expect(parsed == multi)
+
+        // 单个坏 token 只丢弃该项，不清空其余偏好。
+        #expect(TrackFilterSet(storageValue: "format:FLAC|bogus|year:2020s")?.filters.count == 2)
+        #expect(TrackFilterSet(storageValue: "bogus") == nil)
+        #expect(TrackFilterSet(storageValue: "") == nil)
+    }
+
+    // MARK: - 偏好存档版本兼容
+
+    private func makeDefaults() -> (UserDefaults, String) {
+        let name = "TrackFilteringTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return (defaults, name)
+    }
+
+    @Test("旧单选存档 → 单元素集合，写回不丢偏好")
+    func legacySingleValueMigrates() {
+        let (defaults, name) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let key = "filterPreference_legacy"
+
+        // B17 旧存档：单值字符串。
+        defaults.set("format:FLAC", forKey: key)
+        let loaded = TrackFilterPreference.loadOptional(key: key, defaults: defaults)
+        #expect(loaded?.filters == [makeFilter(.format, .format("FLAC"))])
+
+        // 写回新结构：单元素仍与旧编码逐字一致（旧版本也能读）。
+        TrackFilterPreference.save(loaded, key: key, defaults: defaults)
+        #expect(defaults.string(forKey: key) == "format:FLAC")
+        #expect(TrackFilterPreference.loadOptional(key: key, defaults: defaults) == loaded)
+    }
+
+    @Test("多选偏好写回读回一致；空集合写空串")
+    func multiPreferenceRoundTrip() {
+        let (defaults, name) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let key = "filterPreference_multi"
+        let set = makeSet([
+            makeFilter(.format, .format("FLAC")),
+            makeFilter(.format, .format("MP3")),
+            makeFilter(.sampleRate, .sampleRate(44100)),
+        ])
+
+        TrackFilterPreference.save(set, key: key, defaults: defaults)
+        #expect(defaults.string(forKey: key) == "format:FLAC|format:MP3|sampleRate:44100")
+        #expect(TrackFilterPreference.loadOptional(key: key, defaults: defaults) == set)
+
+        TrackFilterPreference.save(nil, key: key, defaults: defaults)
+        #expect(defaults.string(forKey: key)?.isEmpty == true)
+        #expect(TrackFilterPreference.loadOptional(key: key, defaults: defaults) == nil)
+    }
 }

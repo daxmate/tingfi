@@ -375,6 +375,7 @@
 "filter_play_count_at_least" = "%d+ прослушиваний";
 "filter_empty_title" = "Нет подходящих треков";
 "filter_empty_action" = "Сбросить фильтр";
+"filter_result_count" = "Найдено треков: %d";
 
 /* Queue Actions */
 "play_next" = "Воспроизвести следующим";

@@ -410,6 +410,7 @@
 "filter_play_count_at_least" = "%d+ plays";
 "filter_empty_title" = "No matching songs";
 "filter_empty_action" = "Clear Filter";
+"filter_result_count" = "%d songs found";
 
 /* Queue Actions */
 "play_next" = "Play Next";

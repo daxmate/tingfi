@@ -375,6 +375,7 @@
 "filter_play_count_at_least" = "%d+ écoutes";
 "filter_empty_title" = "Aucun morceau correspondant";
 "filter_empty_action" = "Effacer le filtre";
+"filter_result_count" = "%d morceaux trouvés";
 
 /* Queue Actions */
 "play_next" = "Lire ensuite";

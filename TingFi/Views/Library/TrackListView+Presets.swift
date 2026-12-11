@@ -24,9 +24,9 @@ extension TrackListView {
         sortSpec = spec
         saveSortPreference()
         prepareSortContext(for: spec.field)
-        filter = preset.filter
+        filter = preset.filterSet
         saveFilterPreference()
-        if filter != nil {
+        if filter?.isEmpty == false {
             prepareFilterOptions()
         }
     }

@@ -1728,6 +1728,7 @@
 				Views/Shared/LyricKaraokeText.swift,
 				Views/Shared/LyricsDraftSheet.swift,
 				Views/Shared/LyricsSourceBadge.swift,
+				Views/Shared/TrackFilterResultBadge.swift,
 				Views/Shared/TrackSortPresetUI.swift,
 				Views/Stats/ListeningStatsHistorySection.swift,
 				Views/Stats/ListeningStatsView.swift,

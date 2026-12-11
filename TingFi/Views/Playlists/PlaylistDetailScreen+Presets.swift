@@ -23,8 +23,8 @@ extension PlaylistDetailScreen {
         sortSpec = spec
         saveSortPreference()
         prepareSortContext(for: spec.field)
-        filter = preset.filter
-        if filter != nil {
+        filter = preset.filterSet
+        if filter?.isEmpty == false {
             prepareFilterOptions()
         }
     }

@@ -6,12 +6,13 @@ import Foundation
 //
 //  iOS 曲库 / iOS 歌单 / macOS 曲库共用的「筛选」模型（2026-12-02 筛选补齐第二批）。
 //
-//  设计约束（任务包 §3.A）：
-//    - 单选：任意时刻最多一个 TrackFilter（字段 + 值），选新值替换旧值。
+//  设计约束：
+//    - 多选（2026-12-10 拍板 A）：同一字段可同时选多个值；TrackFilterSet 是筛选状态的唯一载体。
+//      判定语义 **组内 OR、组间 AND**：同字段的多个值命中任一即可；不同字段必须同时满足。
 //    - 与排序叠加：先筛选，再排序（调用方组合 TrackFiltering.filtered + TrackSorting.sorted）。
 //    - 求值纯函数、禁止查库：上下文（专辑年份 / 播放次数）由调用方批量加载后传入。
 //    - format 派生复用 TrackSorting.formatDisplay(forPath:)，不写第二份。
-//    - 偏好持久化用稳定字符串编码（storageValue），必须可往返。
+//    - 偏好持久化用稳定字符串编码（storageValue），必须可往返；单值编码与旧存档逐字兼容。
 //
 
 // MARK: - 字段
@@ -133,6 +134,68 @@ struct TrackFilter: Hashable, Sendable {
     }
 }
 
+// MARK: - 多选集合
+
+/// 多选筛选集合（筛选状态的唯一载体）。
+///
+/// 判定语义（由 TrackFiltering 统一实现）：
+///   - **组内 OR**：同一字段的多个值，命中任一即通过（如 FLAC 或 MP3）。
+///   - **组间 AND**：不同字段的条件必须全部满足（如 FLAC 且 2020s）。
+///
+/// 持久化编码：各 TrackFilter.storageValue 以 `|` 拼接（token 字母表不含 `|`）。
+/// **只有一项时编码与旧单选存档逐字相同** ⇒ 旧偏好直接读成单元素集合，不会静默清空。
+struct TrackFilterSet: Hashable, Sendable {
+    /// 选中的筛选值（保持首次选中顺序；同一 (field, value) 只保留一份）。
+    private(set) var filters: [TrackFilter]
+
+    init(_ filters: [TrackFilter] = []) {
+        var seen = Set<String>()
+        self.filters = filters.filter { seen.insert($0.storageValue).inserted }
+    }
+
+    var isEmpty: Bool { filters.isEmpty }
+
+    func contains(_ filter: TrackFilter) -> Bool {
+        filters.contains { $0.storageValue == filter.storageValue }
+    }
+
+    /// 某字段下是否选中了该值（菜单打勾用）。
+    func contains(field: TrackFilterField, value: TrackFilterValue) -> Bool {
+        filters.contains { $0.field == field && $0.value == value }
+    }
+
+    /// 某字段是否至少选中一项（字段子菜单打勾用）。
+    func contains(field: TrackFilterField) -> Bool {
+        filters.contains { $0.field == field }
+    }
+
+    /// 选中 ↔ 取消选中（菜单点击语义）。
+    mutating func toggle(_ filter: TrackFilter) {
+        if contains(filter) {
+            remove(filter)
+        } else {
+            filters.append(filter)
+        }
+    }
+
+    mutating func remove(_ filter: TrackFilter) {
+        filters.removeAll { $0.storageValue == filter.storageValue }
+    }
+
+    /// 持久化编码（单元素 == 旧单选格式）。
+    var storageValue: String {
+        filters.map(\.storageValue).joined(separator: "|")
+    }
+
+    /// 读取：空串 / 全部 token 无法识别 → nil（无筛选）；单个坏 token 只丢弃该项。
+    init?(storageValue raw: String) {
+        let tokens = raw.split(separator: "|", omittingEmptySubsequences: true)
+        let parsed = tokens.compactMap { TrackFilter(storageValue: String($0)) }
+        guard !parsed.isEmpty else { return nil }
+        self.init(parsed)
+    }
+}
+
 // MARK: - 菜单选项
 
 /// 一个可选的筛选值（菜单条目）+ 当前曲目里命中的数量。
@@ -164,31 +227,57 @@ struct TrackFilterContext: Equatable, Sendable {
 // MARK: - 持久化
 
 /// 筛选偏好读写（UserDefaults）：nil = 无筛选（写空串）。命名对齐 TrackSortPreference。
+///
+/// **版本兼容**：旧存档是单值编码（如 `format:FLAC`），读取时按多选编码解析 ⇒
+/// 单 token = 单元素集合，直接可用；写回时多选以 `|` 连接。与排序偏好各自独立 key，互不覆盖。
 enum TrackFilterPreference {
     static let macKey = "macFilterPreference"
 
-    static func loadOptional(key: String) -> TrackFilter? {
-        guard let raw = UserDefaults.standard.string(forKey: key), !raw.isEmpty else { return nil }
-        return TrackFilter(storageValue: raw)
+    static func loadOptional(key: String, defaults: UserDefaults = .standard) -> TrackFilterSet? {
+        guard let raw = defaults.string(forKey: key), !raw.isEmpty else { return nil }
+        return TrackFilterSet(storageValue: raw)
     }
 
-    static func save(_ filter: TrackFilter?, key: String) {
-        UserDefaults.standard.set(filter?.storageValue ?? "", forKey: key)
+    static func save(_ filters: TrackFilterSet?, key: String, defaults: UserDefaults = .standard) {
+        let normalized = (filters?.isEmpty ?? true) ? nil : filters
+        defaults.set(normalized?.storageValue ?? "", forKey: key)
     }
 }
 
 // MARK: - 求值
 
 enum TrackFiltering {
-    /// 纯函数：先筛选（不改顺序）。filter == nil 原样返回。
-    static func filtered(_ tracks: [Track], filter: TrackFilter?, context: TrackFilterContext) -> [Track] {
-        guard let filter else { return tracks }
-        return tracks.filter { matches($0, filter: filter, context: context) }
+    /// 纯函数：先筛选（不改顺序）。filters 为空/nil 原样返回。
+    static func filtered(_ tracks: [Track], filters: TrackFilterSet?, context: TrackFilterContext) -> [Track] {
+        guard let filters, !filters.isEmpty else { return tracks }
+        return tracks.filter { matches($0, filters: filters, context: context) }
     }
 
-    /// 纯函数求值入口：filter == nil 恒 true。
+    /// 单值便捷入口（原单选 API）：内部转单元素集合，判定只有多选一份实现。
+    static func filtered(_ tracks: [Track], filter: TrackFilter?, context: TrackFilterContext) -> [Track] {
+        guard let filter else { return tracks }
+        return filtered(tracks, filters: TrackFilterSet([filter]), context: context)
+    }
+
+    /// 多选求值入口：**组内 OR、组间 AND**；nil/空集恒 true。
+    static func matches(_ track: Track, filters: TrackFilterSet?, context: TrackFilterContext) -> Bool {
+        guard let filters, !filters.isEmpty else { return true }
+        for field in TrackFilterField.allCases {
+            let group = filters.filters.filter { $0.field == field }
+            guard !group.isEmpty else { continue }
+            guard group.contains(where: { matches(track, filter: $0, context: context) }) else { return false }
+        }
+        return true
+    }
+
+    /// 单值便捷入口（原单选 API）：内部转单元素集合。
     static func matches(_ track: Track, filter: TrackFilter?, context: TrackFilterContext) -> Bool {
         guard let filter else { return true }
+        return matches(track, filters: TrackFilterSet([filter]), context: context)
+    }
+
+    /// 单条筛选判定（字段 + 值）：只被多选入口按组调用。
+    static func matches(_ track: Track, filter: TrackFilter, context: TrackFilterContext) -> Bool {
         switch filter.value {
         case let .format(expected):
             guard filter.field == .format else { return false }

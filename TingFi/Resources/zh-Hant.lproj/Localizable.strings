@@ -586,6 +586,7 @@
 "filter_play_count_at_least" = "%d+ 次";
 "filter_empty_title" = "沒有符合條件的歌曲";
 "filter_empty_action" = "清除篩選";
+"filter_result_count" = "篩出 %d 首";
 
 /* Queue Actions */
 "play_next" = "下一首播放";

@@ -89,8 +89,10 @@ struct MacTrackListView: View {
     /// 当前排序规则（nil = 默认顺序；与 sortOrder 一起持久化/恢复）
     /// 分片可见：MacTrackListView+Filter 的计数到货重排需要读取。
     @State var sortSpec: TrackSortSpec?
-    /// 单选筛选（nil = 无筛选；持久化 macFilterPreference；先筛后排）
-    @State var filter: TrackFilter?
+    /// 多选筛选（nil = 无筛选；持久化 macFilterPreference；组内 OR、组间 AND，先筛后排）
+    @State var filter: TrackFilterSet?
+    /// 筛选结果计数（徽标用；syncDisplayedRows 时更新，0 首也显示）
+    @State var filteredTrackCount: Int = 0
     /// B18 已存排序方案（macSortPresetsV1）
     @State private var presetHost = TrackSortPresetHostState()
     /// 播放次数筛选上下文（只在需要时加载）
@@ -145,7 +147,7 @@ struct MacTrackListView: View {
             .onAppear {
                 restoreSortPreference()
                 restoreFilterPreference()
-                if filter?.field == .playCount {
+                if filter?.contains(field: .playCount) == true {
                     loadPlayCounts()
                 }
                 syncDisplayedRows(album: albumFilter)
@@ -168,7 +170,7 @@ struct MacTrackListView: View {
                     loadPlayCounts()
                 }
             }
-            .trackSortPresetSupport(host: $presetHost, key: TrackSortPresetStore.macKey, spec: sortSpec ?? TrackSortSpec(field: .manualOrder), filter: filter, onApply: applySortPreset)
+            .trackSortPresetSupport(host: $presetHost, key: TrackSortPresetStore.macKey, spec: sortSpec ?? TrackSortSpec(field: .manualOrder), filters: filter, onApply: applySortPreset)
             .onChange(of: tracks) { _, newTracks in
                 // 关键修复（2026-09-03 现场探针定位）：onChange 闭包捕获的是变化前的
                 // 旧 self，读 self.tracks 会拿到删除前的旧数组 → 用旧数据重建会把刚
@@ -233,6 +235,7 @@ struct MacTrackListView: View {
                     onChange: filterDidChange,
                     onPrepare: prepareFilterOptions
                 )
+                TrackFilterResultBadge(count: filter?.isEmpty ?? true ? nil : filteredTrackCount)
                 MacTrackSortMenu(sortOrder: $sortOrder, spec: $sortSpec, presets: presetHost.presets, onApplyPreset: applySortPreset, onSavePreset: { presetHost.present(.save) }, onManagePresets: { presetHost.present(.manage) })
             }
             viewModePicker

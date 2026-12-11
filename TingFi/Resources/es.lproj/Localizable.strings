@@ -410,6 +410,7 @@
 "filter_play_count_at_least" = "%d+ reproducciones";
 "filter_empty_title" = "No hay canciones que coincidan";
 "filter_empty_action" = "Borrar filtro";
+"filter_result_count" = "%d canciones encontradas";
 
 /* Queue Actions */
 "play_next" = "Reproducir a continuación";

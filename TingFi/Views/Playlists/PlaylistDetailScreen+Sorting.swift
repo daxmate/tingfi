@@ -23,8 +23,13 @@ extension PlaylistDetailScreen {
     /// 先筛选，再排序（manualOrder 保持筛选后的原始顺序）。
     var sortedTracks: [Track] {
         // CarPlay 连接时剔除不兼容格式（名单与判据的唯一入口 = CarPlayTrackFilter）
-        let visible = TrackFiltering.filtered(CarPlayTrackFilter.filtered(tracks), filter: filter, context: filterContext)
+        let visible = TrackFiltering.filtered(CarPlayTrackFilter.filtered(tracks), filters: filter, context: filterContext)
         return TrackSorting.sorted(visible, by: sortSpec, context: sortContext)
+    }
+
+    /// 筛选结果计数：nil = 无筛选；有筛选时含 0（0 首也要显示徽标）。
+    var filterResultCount: Int? {
+        filter?.isEmpty == false ? sortedTracks.count : nil
     }
 
     var sortContext: TrackSortContext {

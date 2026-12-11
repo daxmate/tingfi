@@ -37,8 +37,8 @@ struct TrackSortPresetHostState {
         sheet = mode
     }
 
-    mutating func saveCurrent(name: String, spec: TrackSortSpec, filter: TrackFilter?) {
-        TrackSortPresetStore.saveCurrent(name: name, spec: spec, filter: filter, key: key)
+    mutating func saveCurrent(name: String, spec: TrackSortSpec, filters: TrackFilterSet?) {
+        TrackSortPresetStore.saveCurrent(name: name, spec: spec, filters: filters, key: key)
         presets = TrackSortPresetStore.load(key: key)
     }
 
@@ -225,7 +225,7 @@ private struct TrackSortPresetSupportModifier: ViewModifier {
     @Binding var host: TrackSortPresetHostState
     let key: String
     let spec: TrackSortSpec
-    let filter: TrackFilter?
+    let filters: TrackFilterSet?
     let onApply: (TrackSortPreset) -> Void
 
     func body(content: Content) -> some View {
@@ -243,7 +243,7 @@ private struct TrackSortPresetSupportModifier: ViewModifier {
                     mode: mode,
                     presets: host.presets,
                     onSave: { name in
-                        host.saveCurrent(name: name, spec: spec, filter: filter)
+                        host.saveCurrent(name: name, spec: spec, filters: filters)
                     },
                     onRename: { id, name in
                         host.updateName(id: id, to: name)
@@ -262,14 +262,14 @@ extension View {
         host: Binding<TrackSortPresetHostState>,
         key: String,
         spec: TrackSortSpec,
-        filter: TrackFilter?,
+        filters: TrackFilterSet?,
         onApply: @escaping (TrackSortPreset) -> Void
     ) -> some View {
         modifier(TrackSortPresetSupportModifier(
             host: host,
             key: key,
             spec: spec,
-            filter: filter,
+            filters: filters,
             onApply: onApply
         ))
     }

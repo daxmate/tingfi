@@ -27,15 +27,22 @@ struct TrackSortPreset: Identifiable, Equatable, Sendable {
     var fieldToken: String
     /// 方向 token；manualOrder 无方向 = nil。
     var directionToken: String?
-    /// 筛选稳定编码（TrackFilter.storageValue）；nil = 无筛选。
+    /// 筛选稳定编码（TrackFilterSet.storageValue）；nil = 无筛选。
+    /// 旧方案里存的是单值编码 —— 与单元素集合编码逐字相同，读取无需迁移。
     var filterToken: String?
 
-    init(id: UUID = UUID(), name: String, spec: TrackSortSpec, filter: TrackFilter?) {
+    init(id: UUID = UUID(), name: String, spec: TrackSortSpec, filters: TrackFilterSet?) {
         self.id = id
         self.name = name
         fieldToken = spec.field.rawValue
         directionToken = spec.field == .manualOrder ? nil : spec.direction.rawValue
-        filterToken = filter?.storageValue
+        let normalized = (filters?.isEmpty ?? true) ? nil : filters
+        filterToken = normalized?.storageValue
+    }
+
+    /// 单值便捷构造（旧调用点 / 旧方案兼容）。
+    init(id: UUID = UUID(), name: String, spec: TrackSortSpec, filter: TrackFilter?) {
+        self.init(id: id, name: name, spec: spec, filters: filter.map { TrackFilterSet([$0]) })
     }
 
     init(id: UUID = UUID(), name: String, fieldToken: String, directionToken: String?, filterToken: String?) {
@@ -56,8 +63,14 @@ struct TrackSortPreset: Identifiable, Equatable, Sendable {
     }
 
     /// 筛选 token 不识别时降级为 nil（方案本身仍可应用排序）。
+    var filterSet: TrackFilterSet? {
+        filterToken.flatMap(TrackFilterSet.init(storageValue:))
+    }
+
+    /// 单值便捷读法：仅当选区恰好一个值时返回（旧测试 / 旧 UI 兼容）。
     var filter: TrackFilter? {
-        filterToken.flatMap(TrackFilter.init(storageValue:))
+        guard let filters = filterSet?.filters, filters.count == 1 else { return nil }
+        return filters[0]
     }
 
     /// 菜单/列表副标题：字段 · 方向（· 筛选）。
@@ -67,8 +80,8 @@ struct TrackSortPreset: Identifiable, Equatable, Sendable {
         if spec.field.supportsDirection {
             parts.append(spec.direction == .ascending ? "sort_ascending".localized : "sort_descending".localized)
         }
-        if let filter {
-            parts.append(filter.localizedSummary)
+        if let filters = filterSet {
+            parts.append(filters.filters.map(\.localizedSummary).joined(separator: " · "))
         }
         return parts.joined(separator: " · ")
     }
@@ -136,7 +149,7 @@ enum TrackSortPresetStore {
     static func saveCurrent(
         name: String,
         spec: TrackSortSpec,
-        filter: TrackFilter?,
+        filters: TrackFilterSet?,
         key: String = defaultKey,
         defaults: UserDefaults = .standard
     ) -> TrackSortPreset? {
@@ -144,18 +157,36 @@ enum TrackSortPresetStore {
         guard !normalized.isEmpty else { return nil }
         var presets = load(key: key, defaults: defaults)
         if let index = presets.firstIndex(where: { isSameName($0.name, normalized) }) {
-            let updated = TrackSortPreset(id: presets[index].id, name: normalized, spec: spec, filter: filter)
+            let updated = TrackSortPreset(id: presets[index].id, name: normalized, spec: spec, filters: filters)
             presets[index] = updated
             save(presets, key: key, defaults: defaults)
             return updated
         }
-        let preset = TrackSortPreset(name: normalized, spec: spec, filter: filter)
+        let preset = TrackSortPreset(name: normalized, spec: spec, filters: filters)
         presets.append(preset)
         if presets.count > maxPresets {
             presets.removeFirst(presets.count - maxPresets)
         }
         save(presets, key: key, defaults: defaults)
         return preset
+    }
+
+    /// 单值便捷入口（旧调用点兼容）：内部转单元素集合。
+    @discardableResult
+    static func saveCurrent(
+        name: String,
+        spec: TrackSortSpec,
+        filter: TrackFilter?,
+        key: String = defaultKey,
+        defaults: UserDefaults = .standard
+    ) -> TrackSortPreset? {
+        saveCurrent(
+            name: name,
+            spec: spec,
+            filters: filter.map { TrackFilterSet([$0]) },
+            key: key,
+            defaults: defaults
+        )
     }
 
     /// 改名；空名 / 与其他方案重名 → false（不改动）。

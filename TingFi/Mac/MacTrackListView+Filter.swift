@@ -26,7 +26,8 @@ extension MacTrackListView {
             sourceTracks = candidates
         }
         // 先筛选，再排序；专辑网格不经过这里（保持全库总览）。
-        let visibleTracks = TrackFiltering.filtered(sourceTracks, filter: filter, context: filterContext)
+        let visibleTracks = TrackFiltering.filtered(sourceTracks, filters: filter, context: filterContext)
+        filteredTrackCount = visibleTracks.count
         let sourceSort = freshSort ?? sortOrder
         let sorted = visibleTracks
             .map {
@@ -43,7 +44,7 @@ extension MacTrackListView {
         displayedRows = sorted
     }
 
-    // MARK: - 筛选（单选；先筛后排）
+    // MARK: - 筛选（多选；组内 OR、组间 AND，先筛后排）
 
     /// 播放次数排序值：stableId 为空 = 未知（nil）；有 stableId 无记录 = 已知 0。
     func playCountSortValue(for track: Track) -> Int? {
@@ -75,7 +76,7 @@ extension MacTrackListView {
     func loadPlayCounts() {
         Task {
             playCountsByStableId = await playCountsProvider.playCounts()
-            if filter?.field == .playCount || sortSpec?.field == .playCount {
+            if filter?.contains(field: .playCount) == true || sortSpec?.field == .playCount {
                 syncDisplayedRows(album: albumFilter)
             }
         }
@@ -93,14 +94,14 @@ extension MacTrackListView {
         sortSpec = spec
         sortOrder = MacTrackSortDescriptors.descriptors(for: spec)
         TrackSortPreference.save(spec, key: TrackSortPreference.macKey)
-        filter = preset.filter
+        filter = preset.filterSet
         filterDidChange()
         syncDisplayedRows(album: albumFilter)
     }
 
     func filterDidChange() {
         TrackFilterPreference.save(filter, key: TrackFilterPreference.macKey)
-        if filter?.field == .playCount {
+        if filter?.contains(field: .playCount) == true {
             loadPlayCounts()
         } else {
             syncDisplayedRows(album: albumFilter)
@@ -110,7 +111,7 @@ extension MacTrackListView {
     /// 筛选后空态（原内联 overlay；拆片时原样搬出）。
     @ViewBuilder
     var filterEmptyOverlay: some View {
-        if filter != nil, !tracks.isEmpty, displayedRows.isEmpty {
+        if filter?.isEmpty == false, !tracks.isEmpty, displayedRows.isEmpty {
             VStack(spacing: DesignTokens.space12) {
                 Image(systemName: "line.3.horizontal.decrease.circle")
                     .font(.system(size: DesignTokens.font32))

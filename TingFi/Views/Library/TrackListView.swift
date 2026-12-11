@@ -20,8 +20,8 @@ struct TrackListView: View {
     @State var sortSpec: TrackSortSpec = .init(field: .dateAdded, direction: .descending)
     /// B18 已存排序方案（按 listIdentifier 分 key；弹层状态一并由它持有）
     @State private var presetHost = TrackSortPresetHostState()
-    /// 单选筛选（nil = 无筛选；共享模型，先筛后排）。
-    @State var filter: TrackFilter?
+    /// 多选筛选（nil = 无筛选；组内 OR、组间 AND，先筛后排）。
+    @State var filter: TrackFilterSet?
     /// 播放次数筛选上下文（只在需要时加载，见 TrackPlayCountsProvider）。
     @State var playCountsByStableId: [String: Int] = [:]
     @State private var recentlyActedTracks: Set<String> = []
@@ -51,15 +51,16 @@ struct TrackListView: View {
     }
 
     // Filtering + sorting（唯一求值入口 = TrackFiltering / TrackSorting；先筛后排）
-    private var sortedTracks: [Track] {
+    /// 分片可见：TrackListView+Filter 的筛选计数需要读取。
+    var sortedTracks: [Track] {
         // CarPlay 连接时剔除不兼容格式（名单与判据的唯一入口 = CarPlayTrackFilter）
-        let visible = TrackFiltering.filtered(CarPlayTrackFilter.filtered(tracks), filter: filter, context: filterContext)
+        let visible = TrackFiltering.filtered(CarPlayTrackFilter.filtered(tracks), filters: filter, context: filterContext)
         return TrackSorting.sorted(visible, by: sortSpec, context: sortContext)
     }
 
     /// 有筛选且筛到空（底层曲库非空）= 显示筛选空态，而不是「曲库为空」。
     private var isFilteredEmpty: Bool {
-        filter != nil && !tracks.isEmpty && sortedTracks.isEmpty
+        filter?.isEmpty == false && !tracks.isEmpty && sortedTracks.isEmpty
     }
 
     private var sortContext: TrackSortContext {
@@ -196,11 +197,13 @@ struct TrackListView: View {
             locateTrackId: locateTrackId,
             onEnterBulkMode: { id in enterBulkMode(initialSelection: id) },
             isFilteredEmpty: isFilteredEmpty,
+            filterResultCount: filterResultCount,
             onClearFilter: {
                 filter = nil
                 saveFilterPreference()
             }
         )
+        .trackFilterResultInset(count: filterResultCount)
         // MARK: - TOOLBAR
         // Since PlayerEngine is not observed in this view, this Toolbar will not rebuild on every frame.
         .toolbar {
@@ -254,7 +257,7 @@ struct TrackListView: View {
                         )
                     } label: {
                         Image(
-                            systemName: filter == nil
+                            systemName: filter?.isEmpty ?? true
                                 ? "line.3.horizontal.decrease.circle"
                                 : "line.3.horizontal.decrease.circle.fill"
                         )
@@ -298,20 +301,12 @@ struct TrackListView: View {
         }
         // 筛选上下文按需加载：年份用专辑缓存；播放次数从 Provider 取（已缓存则不重复拉全表）
         .task(id: filter?.storageValue) {
-            guard let filter else { return }
-            switch filter.field {
-            case .year:
-                prepareSortContext(for: .year)
-            case .playCount:
-                loadPlayCounts()
-            default:
-                break
-            }
+            prepareFilterContextIfNeeded()
         }
         .task(id: tracks.count) {
             prepareSortContext(for: sortSpec.field)
         }
-        .trackSortPresetSupport(host: $presetHost, key: sortPresetKey, spec: sortSpec, filter: filter, onApply: applySortPreset)
+        .trackSortPresetSupport(host: $presetHost, key: sortPresetKey, spec: sortSpec, filters: filter, onApply: applySortPreset)
     }
 }
 
@@ -332,6 +327,8 @@ struct TrackListContentView: View {
     let onEnterBulkMode: (String?) -> Void
     /// 有筛选且筛到空（底层曲库非空）→ 显示筛选空态。
     var isFilteredEmpty: Bool = false
+    /// 筛选结果计数（nil = 无筛选；0 首也显示）。
+    var filterResultCount: Int?
     /// 筛选空态的「清除筛选」动作。
     var onClearFilter: () -> Void = {}
 
