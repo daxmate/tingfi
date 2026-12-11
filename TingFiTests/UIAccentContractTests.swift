@@ -523,9 +523,27 @@ struct UIAccentContractTests {
         #expect(report.violations.isEmpty, "\(report.violations)")
         #expect(settingsWhitelisted, "设置页那行应命中白名单（证明白名单匹配的是行内容而非只按文件）")
 
+        // iOS 侧合成源码（与 mac 版分开）：设置页读写走 Binding 的 get/set 两行，
+        // 与 SettingsAppearanceView 现状一致（2026-12-11 批 C 拆组件后）。
+        let iosSource = [
+            "import SwiftUI",
+            "struct V: View {",
+            "    @Environment(\\.appAccentColor) private var accentColor",
+            "    var body: some View { Text(\"a\").foregroundStyle(accentColor) }",
+            "}",
+            "struct W: View {",
+            "    var colorBinding: Binding<String> {",
+            "        Binding(",
+            "            get: { deleteSettings.accentColorName },",
+            "            set: { deleteSettings.accentColorName = $0 }",
+            "        )",
+            "    }",
+            "    var body: some View { Text(\"c\") }",
+            "}",
+        ].joined(separator: "\n")
         // 同一份合成源码换成 Views 路径 + iOS 规则：设置页读那行应走 iOS 规则白名单
         let iosReport = UIAccentContract.scan(
-            source: source,
+            source: iosSource,
             filePath: "TingFi/Views/Utility/Settings/SettingsAppearanceView.swift",
             rules: [UIAccentContract.iosDirectReadRule]
         )

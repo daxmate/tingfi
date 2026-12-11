@@ -655,6 +655,7 @@ struct AppNotificationContractTests {
             case "tingfiSettingsDidChange": matched = Notification.Name.tingfiSettingsDidChange.rawValue
             case "libraryScanCriteriaChanged": matched = Notification.Name.libraryScanCriteriaChanged.rawValue
             case "libraryImportFinished": matched = Notification.Name.libraryImportFinished.rawValue
+            case "libraryImportStarted": matched = Notification.Name.libraryImportStarted.rawValue
             case "macSyncDevicesChanged": matched = Notification.Name.macSyncDevicesChanged.rawValue
             case "lyricsDidChange": matched = Notification.Name.lyricsDidChange.rawValue
             case "tingfiLanguageDidChange": matched = Notification.Name.tingfiLanguageDidChange.rawValue
