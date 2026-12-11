@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-11T02:25:52Z",
+  "updated_at": "2026-12-11T02:27:14Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -11804,9 +11804,9 @@
     },
     "TingFiTests/DisplayScriptContractTests.swift": {
       "role": "index",
-      "sha256": "cd2ca8f5d2523830410cc445a69de2e9f1fd10747db21be82b9c469a8b75aedd",
-      "size": 32991,
-      "normalized_sha256": "cd2ca8f5d2523830410cc445a69de2e9f1fd10747db21be82b9c469a8b75aedd"
+      "sha256": "32ce63d6690bba6e890b4aff1c6168d90c32144aa86ac0b6c40605eb7588f528",
+      "size": 33639,
+      "normalized_sha256": "32ce63d6690bba6e890b4aff1c6168d90c32144aa86ac0b6c40605eb7588f528"
     },
     "TingFiTests/DisplayScriptLanguageOverrideTests.swift": {
       "role": "index",
