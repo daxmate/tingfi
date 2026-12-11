@@ -57,12 +57,14 @@ final class RadioSessionTests: XCTestCase {
     // MARK: - 硬约束
 
     func testArtistRunNeverExceedsTwoWhenCandidatesAllow() {
-        // 20 个艺人 × 4 首：标准上限下首批 30 首能凑满，不会触发放宽。
+        // 同艺人的 10 首会排在最前；后面有足够多其他艺人（90 首），
+        // 首批 30 首能在标准上限下取满，不会触发放宽到 3。
         var tracks: [RadioTrack] = []
-        for artist in 0 ..< 20 {
-            for offset in 0 ..< 4 {
-                tracks.append(track("t\(artist)-\(offset)", artist: "artist\(artist)", genre: "g\(artist % 3)"))
-            }
+        for offset in 0 ..< 10 {
+            tracks.append(track("a\(offset)", artist: "a", genre: "rock"))
+        }
+        for offset in 0 ..< 90 {
+            tracks.append(track("b\(offset)", artist: "other\(offset)", genre: "jazz"))
         }
         var session = makeSession(tracks)
         let batch = session.takeBatch(size: 30, excludingQueued: [])
