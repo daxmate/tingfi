@@ -73,7 +73,7 @@ Requirements: Xcode 16 or newer (26+ recommended) and Git; Swift packages are pi
 | 平台 | 形态 | 系统要求 |
 |------|------|----------|
 | 📱 iOS | App Store「婷听 TingFi」（iPhone / iPad，付费买断·无内购） | iOS 18.5+ |
-| 🖥️ macOS | TingFi 原生应用（仓库内 target，自行构建） | macOS 14.0+ |
+| 🖥️ macOS | TingFi 原生应用（仓库内 target，自行构建） | macOS 15.0+ |
 
 - **iOS 与 macOS 共享同一套 Core 逻辑**（数据库、播放引擎、歌词 / 跟唱、均衡器、元数据解析、本地化），两平台行为一致、同步演进。
 - 仓库：<https://github.com/daxmate/tingfi>（原 qqplayer-ios，2026-08-30 更名）

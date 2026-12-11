@@ -2,6 +2,12 @@
 
 本文件记录 TingFi 的版本变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### ⚠️ 兼容性变更
+
+- macOS 最低版本升至 15.0（为端侧歌词对齐/转写模型接入）。
+
 ## [2.9.0] - 2026-12-09
 
 ### ✨ 新功能
