@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-11T05:48:14Z",
+  "updated_at": "2026-12-11T06:01:51Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -13514,9 +13514,9 @@
     },
     "TingFiTests/SyncManualLyricsTests.swift": {
       "role": "index",
-      "sha256": "b3f7d51121edb945e419e7888dfcf02870a7247b8515633ec1dada45acbe128d",
-      "size": 19425,
-      "normalized_sha256": "b3f7d51121edb945e419e7888dfcf02870a7247b8515633ec1dada45acbe128d"
+      "sha256": "378b70e032a30d87faa4ae294cdf55deee8f655baa1a731e2fb015db85f3dc0e",
+      "size": 20947,
+      "normalized_sha256": "378b70e032a30d87faa4ae294cdf55deee8f655baa1a731e2fb015db85f3dc0e"
     },
     "TingFiTests/SyncMemoryHardeningTests.swift": {
       "role": "index",
