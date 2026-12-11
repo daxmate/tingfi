@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-11T09:39:21Z",
+  "updated_at": "2026-12-11T09:40:22Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -13538,9 +13538,9 @@
     },
     "TingFiTests/ScrapeBatchServiceCoverageTests.swift": {
       "role": "index",
-      "sha256": "d2f64770387eeb44a4a51400e95b32e88bdbcfca6e73c59339fddcee7ec42374",
-      "size": 14752,
-      "normalized_sha256": "d2f64770387eeb44a4a51400e95b32e88bdbcfca6e73c59339fddcee7ec42374"
+      "sha256": "226aa95345c11739e814a8f187cedb52a22feb61149ffb8aa35f839207b49ae2",
+      "size": 14975,
+      "normalized_sha256": "226aa95345c11739e814a8f187cedb52a22feb61149ffb8aa35f839207b49ae2"
     },
     "TingFiTests/ScrapeBatchServiceTests.swift": {
       "role": "index",
@@ -14132,9 +14132,9 @@
     },
     "TingFiTests/TrackFileRenameServiceContractTests.swift": {
       "role": "index",
-      "sha256": "ced61c9de29d2cd10f4c75af579b6c51a16467c22117744d97e0ac3210d9733a",
-      "size": 14885,
-      "normalized_sha256": "ced61c9de29d2cd10f4c75af579b6c51a16467c22117744d97e0ac3210d9733a"
+      "sha256": "c3283fc06b970294535e9eabea1dd13f99eea7a5c1e6ea27f076a839f4317ee9",
+      "size": 15065,
+      "normalized_sha256": "c3283fc06b970294535e9eabea1dd13f99eea7a5c1e6ea27f076a839f4317ee9"
     },
     "TingFiTests/TrackFilteringTests.swift": {
       "role": "index",
