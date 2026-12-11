@@ -438,6 +438,7 @@
 		9942D08DE259497BBF404A08 /* PlaybackFormatCapability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 108632D6A4964B93A85654F9 /* PlaybackFormatCapability.swift */; };
 		D4663F8C13B24BD4BCE9DA4B /* ArtworkAccentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABF7A4B21622430AAD688A80 /* ArtworkAccentTests.swift */; };
 		AE6A20E6AACA4E0784564264 /* ArtworkAccentExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F72652748BD4F29B49D1F7E /* ArtworkAccentExtractor.swift */; };
+		8291056FC2864F228BE2E696 /* ArtworkAccentExtractorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66B5A0305CD742A9B7D4E839 /* ArtworkAccentExtractorTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -931,6 +932,7 @@
 		108632D6A4964B93A85654F9 /* PlaybackFormatCapability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PlaybackFormatCapability.swift; path = "TingFi/Models/PlaybackFormatCapability.swift"; sourceTree = SOURCE_ROOT; };
 		ABF7A4B21622430AAD688A80 /* ArtworkAccentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ArtworkAccentTests.swift; sourceTree = "<group>"; };
 		5F72652748BD4F29B49D1F7E /* ArtworkAccentExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ArtworkAccentExtractor.swift; path = "TingFi/Services/ArtworkAccentExtractor.swift"; sourceTree = SOURCE_ROOT; };
+		66B5A0305CD742A9B7D4E839 /* ArtworkAccentExtractorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ArtworkAccentExtractorTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2314,6 +2316,7 @@
 				7E5C79E64CCC4BBDB72256AF /* GuideCatalogTests.swift */,
 				09ED0A555F0F43FBB3AF5A1F /* WebDAVClientTests.swift */,
 				086AE51D4708497A9EA3638E /* GuideDemoSyncComponentsTests.swift */,
+				66B5A0305CD742A9B7D4E839 /* ArtworkAccentExtractorTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -3092,6 +3095,7 @@
 				C413CEC2F362445F8736C6B5 /* GuideCatalogTests.swift in Sources */,
 				309955D94F8A449A830034D0 /* WebDAVClientTests.swift in Sources */,
 				D563104B3D334C21A05844AF /* GuideDemoSyncComponentsTests.swift in Sources */,
+				8291056FC2864F228BE2E696 /* ArtworkAccentExtractorTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

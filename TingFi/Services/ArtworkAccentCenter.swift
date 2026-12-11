@@ -27,11 +27,6 @@ import SwiftUI
     import AppKit
 #endif
 
-/// 跨线程传递 CGImage 的载体（CoreGraphics 位图本身不可变，取色只读）。
-struct SendableCGImage: @unchecked Sendable {
-    let image: CGImage
-}
-
 @MainActor
 @Observable
 final class ArtworkAccentCenter {
@@ -91,14 +86,15 @@ final class ArtworkAccentCenter {
         refreshTask?.cancel()
         refreshTask = Task { [weak self] in
             guard let self else { return }
+            // 降采样留在主线程（64×64，微秒级）；只把已 Sendable 的像素缓冲交给后台统计，
+            // 不再需要为传 CGImage 增加 @unchecked Sendable 包装（并发注解棘轮只降不升）。
             guard let image = await ArtworkManager.shared.getArtwork(for: track),
-                  let cgImage = Self.cgImage(from: image) else {
+                  let buffer = Self.pixelBuffer(from: image) else {
                 self.finish(resolved: nil, generation: generation)
                 return
             }
-            let box = SendableCGImage(image: cgImage)
             let resolved = await Task.detached(priority: .utility) {
-                ArtworkAccentExtractor.accent(from: box.image)
+                ArtworkAccentExtractor.cachedAccent(for: buffer)
             }.value
             self.finish(resolved: resolved, generation: generation)
         }
@@ -120,11 +116,12 @@ final class ArtworkAccentCenter {
         if resetTrack { loadedTrackID = nil }
     }
 
-    private static func cgImage(from image: ArtworkImage) -> CGImage? {
+    private static func pixelBuffer(from image: ArtworkImage) -> ArtworkAccentExtractor.PixelBuffer? {
         #if os(iOS)
-            return image.cgImage
+            guard let cgImage = image.cgImage else { return nil }
         #else
-            return image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+            guard let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
         #endif
+        return ArtworkAccentExtractor.downsample(cgImage)
     }
 }

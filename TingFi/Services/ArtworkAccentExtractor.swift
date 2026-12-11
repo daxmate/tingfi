@@ -16,6 +16,7 @@
 
 import CoreGraphics
 import Foundation
+import os
 
 /// 强调色候选（sRGB，分量 0...1）。
 /// 用普通数值而不是 `Color`：算法层可跨线程、可比较、可断言，颜色类型转换留给调用方。
@@ -90,10 +91,17 @@ enum ArtworkAccentExtractor {
 
     // MARK: - 对外入口（带缓存）
 
-    /// 取封面强调色：先查按封面内容哈希的 LRU（同一封面只算一次），未命中再算并写入。
-    /// 返回 nil = 主色不达标（调用方回落手动主题色）；nil 也缓存（灰白黑封面不用反复算）。
+    /// 取封面强调色（图像版）：降采样后走 `cachedAccent(for:)`。
+    /// 主线程只做降采样（64×64，微秒级），统计在调用方后台 task 里跑。
     static func accent(from image: CGImage) -> ArtworkAccentColor? {
         guard let buffer = downsample(image) else { return nil }
+        return cachedAccent(for: buffer)
+    }
+
+    /// 取像素缓冲的强调色：先查按封面内容哈希的 LRU（同一封面只算一次），未命中再算并写入。
+    /// 返回 nil = 主色不达标（调用方回落手动主题色）；nil 也缓存（灰白黑封面不用反复算）。
+    /// 线程安全（缓存内部用 `OSAllocatedUnfairLock`），可直接在后台 task 调用。
+    static func cachedAccent(for buffer: PixelBuffer) -> ArtworkAccentColor? {
         let key = cacheKey(for: buffer)
         let cache = ArtworkAccentCache.shared
         if cache.contains(key) { return cache.value(forKey: key) }
@@ -237,68 +245,68 @@ enum ArtworkAccentExtractor {
 ///
 /// `value(forKey:)` 返回 nil 既可能「没缓存」也可能「缓存了 nil（不达标）」，
 /// 调用方先 `contains(_:)` 区分（这是刻意设计：灰白黑封面也要缓存，避免反复算）。
-final class ArtworkAccentCache: @unchecked Sendable {
+final class ArtworkAccentCache: Sendable {
     static let shared = ArtworkAccentCache()
 
     /// 缓存上限（64 张封面 × 一个三元组，内存可忽略）。
     static let capacity = 64
 
-    private struct Entry {
+    /// 一条缓存记录：单独包一层是为了把「缓存了 nil」与「没有这条」区分开。
+    private struct Entry: Sendable {
         let color: ArtworkAccentColor?
     }
 
-    private let lock = NSLock()
-    private var storage: [String: Entry] = [:]
-    private var order: [String] = []
+    /// 受锁保护的全部可变状态。`OSAllocatedUnfairLock` 让类型本身真的 Sendable，
+    /// 不需要 `@unchecked Sendable`（并发注解棘轮只降不升）。
+    private struct State: Sendable {
+        var storage: [String: Entry] = [:]
+        var order: [String] = []
+    }
+
+    private let state = OSAllocatedUnfairLock(initialState: State())
 
     func contains(_ key: String) -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return storage[key] != nil
+        state.withLock { $0.storage[key] != nil }
     }
 
     func value(forKey key: String) -> ArtworkAccentColor? {
-        lock.lock()
-        defer { lock.unlock() }
-        guard let entry = storage[key] else { return nil }
-        touchLocked(key)
-        return entry.color
+        state.withLock { locked in
+            guard let entry = locked.storage[key] else { return nil }
+            Self.touch(key, in: &locked)
+            return entry.color
+        }
     }
 
     func store(_ color: ArtworkAccentColor?, forKey key: String) {
-        lock.lock()
-        defer { lock.unlock() }
-        storage[key] = Entry(color: color)
-        touchLocked(key)
-        while order.count > Self.capacity, let oldest = order.first {
-            order.removeFirst()
-            storage.removeValue(forKey: oldest)
+        state.withLock { locked in
+            locked.storage[key] = Entry(color: color)
+            Self.touch(key, in: &locked)
+            while locked.order.count > Self.capacity, let oldest = locked.order.first {
+                locked.order.removeFirst()
+                locked.storage.removeValue(forKey: oldest)
+            }
         }
     }
 
     /// 缓存条数（测试用）。
     var count: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return storage.count
+        state.withLock { $0.storage.count }
     }
 
     /// 当前 LRU 顺序（最旧 → 最新，测试用）。
     var orderedKeys: [String] {
-        lock.lock()
-        defer { lock.unlock() }
-        return order
+        state.withLock { $0.order }
     }
 
     func removeAll() {
-        lock.lock()
-        defer { lock.unlock() }
-        storage.removeAll()
-        order.removeAll()
+        state.withLock { locked in
+            locked.storage.removeAll()
+            locked.order.removeAll()
+        }
     }
 
-    private func touchLocked(_ key: String) {
-        order.removeAll { $0 == key }
-        order.append(key)
+    private static func touch(_ key: String, in state: inout State) {
+        state.order.removeAll { $0 == key }
+        state.order.append(key)
     }
 }
