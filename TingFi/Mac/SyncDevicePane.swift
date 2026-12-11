@@ -191,6 +191,12 @@ struct SyncDevicePane: View {
 
             Toggle("sync_run_allow_lan".localized, isOn: $center.allowsLANConnections)
 
+            // T14（2026-12-11）iPhone 遥控 Mac 播放：默认关；关闭时命令统一回 disabled。
+            Toggle("sync_allows_remote_playback".localized, isOn: $center.allowsRemotePlayback)
+            Text("sync_allows_remote_playback_footer".localized)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
             if !model.isListening {
                 Text("sync_run_listener_off_hint".localized)
                     .font(.caption)

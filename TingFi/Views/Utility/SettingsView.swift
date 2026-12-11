@@ -73,6 +73,14 @@ struct SettingsView: View {
                             tint: .green
                         )
                     }
+                    // T14（2026-12-11）iPhone 遥控 Mac 播放（已配对设备 + 加密会话）。
+                    NavigationLink(destination: RemotePlaybackView()) {
+                        SettingsCategoryRow(
+                            title: "remote_playback_title".localized,
+                            systemImage: "iphone.radiowaves.left.and.right",
+                            tint: .blue
+                        )
+                    }
                 } header: {
                     Text("sync_settings".localized)
                 } footer: {

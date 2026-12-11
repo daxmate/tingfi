@@ -283,6 +283,7 @@ final class SyncPeerSession: @unchecked Sendable {
             .fileMeta, .fileChunk, .fileAck, .changeLogPull, .changeLogPush,
             .manifestRequest, .manifestResponse, .syncFetchRequest, .syncFetchResult,
             .libraryPushAnnounce, .peerLibraryRequest, .peerLibraryResponse,
+            .playbackCommand, .playbackState,
         ].contains(type) else {
             throw SyncFrameError.invalidType(type.rawValue)
         }

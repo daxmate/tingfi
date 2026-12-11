@@ -468,6 +468,8 @@
 		8999B8FA6AE347B4A1C28D45 /* RecommendationLibraryMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59647759464E41FEB4128FE4 /* RecommendationLibraryMatcher.swift */; };
 		178936E226AC4FA2A43F8EF5 /* RecommendationNormalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FF5C5AE4D7F432A86066ADD /* RecommendationNormalization.swift */; };
 		5DF59E7011804EDC9CC11B10 /* CharacterMapResourceLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE6E4957471146D4B9F46D72 /* CharacterMapResourceLoader.swift */; };
+		A8BCCDF9FBB24FB6AB59BF64 /* SyncPlaybackRemoteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BF0BC6437204C2C9A8AB426 /* SyncPlaybackRemoteTests.swift */; };
+		E5D8A16A3748473389C57632 /* SyncPlaybackRemoteModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54994B0061F7405584673DF4 /* SyncPlaybackRemoteModels.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1009,6 +1011,8 @@
 		59647759464E41FEB4128FE4 /* RecommendationLibraryMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RecommendationLibraryMatcher.swift; path = "TingFi/Services/RecommendationLibraryMatcher.swift"; sourceTree = SOURCE_ROOT; };
 		2FF5C5AE4D7F432A86066ADD /* RecommendationNormalization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RecommendationNormalization.swift; path = "TingFi/Services/RecommendationNormalization.swift"; sourceTree = SOURCE_ROOT; };
 		AE6E4957471146D4B9F46D72 /* CharacterMapResourceLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CharacterMapResourceLoader.swift; path = "TingFi/Services/CharacterMapResourceLoader.swift"; sourceTree = SOURCE_ROOT; };
+		6BF0BC6437204C2C9A8AB426 /* SyncPlaybackRemoteTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncPlaybackRemoteTests.swift; sourceTree = "<group>"; };
+		54994B0061F7405584673DF4 /* SyncPlaybackRemoteModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SyncPlaybackRemoteModels.swift; path = "TingFi/Sync/SyncPlaybackRemoteModels.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1340,6 +1344,7 @@
 				Services/PlaybackQueuePlans.swift,
 				"Services/PlayerEngine+TimeABLoop.swift",
 				Services/PlayerEngineDeckServices.swift,
+				Services/PlayerEnginePlaybackRemote.swift,
 				Services/RadioController.swift,
 				Services/RadioLibrarySource.swift,
 				Services/RadioPlayerEngineDriver.swift,
@@ -1480,6 +1485,7 @@
 				Mac/SyncDataPane.swift,
 				Mac/SyncDevicePane.swift,
 				Mac/SyncHostCenter.swift,
+				Mac/SyncPlaybackRemoteWiring.swift,
 				Mac/SyncProbeRowView.swift,
 				Mac/SyncTracksPane.swift,
 				Mac/Update/MacUpdateCache.swift,
@@ -1835,6 +1841,8 @@
 				"Sync/SyncPeerSession+Frames.swift",
 				Sync/SyncPlaybackCarryPeer.swift,
 				Sync/SyncPlaybackCarryPlan.swift,
+				Sync/SyncPlaybackRemoteHost.swift,
+				Sync/SyncPlaybackRemoteModels.swift,
 				Sync/SyncProbe.swift,
 				Sync/SyncPullRetryPolicy.swift,
 				Sync/SyncQRCodec.swift,
@@ -2575,6 +2583,8 @@
 				59647759464E41FEB4128FE4 /* RecommendationLibraryMatcher.swift */,
 				2FF5C5AE4D7F432A86066ADD /* RecommendationNormalization.swift */,
 				AE6E4957471146D4B9F46D72 /* CharacterMapResourceLoader.swift */,
+				6BF0BC6437204C2C9A8AB426 /* SyncPlaybackRemoteTests.swift */,
+				54994B0061F7405584673DF4 /* SyncPlaybackRemoteModels.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3418,6 +3428,8 @@
 				8999B8FA6AE347B4A1C28D45 /* RecommendationLibraryMatcher.swift in Sources */,
 				178936E226AC4FA2A43F8EF5 /* RecommendationNormalization.swift in Sources */,
 				5DF59E7011804EDC9CC11B10 /* CharacterMapResourceLoader.swift in Sources */,
+				A8BCCDF9FBB24FB6AB59BF64 /* SyncPlaybackRemoteTests.swift in Sources */,
+				E5D8A16A3748473389C57632 /* SyncPlaybackRemoteModels.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -29,6 +29,9 @@
 //  **内容清单**：歌单列表 / 曲目列表 + 摘要；payload 为 JSON，会话层解密后经
 //  onApplicationFrame 转发，被动端由 SyncPeerLibraryResponder 应答、Mac 侧由
 //  SyncPeerLibraryClient 消费，见 SyncPeerLibraryModels.swift）。
+//  类型表（v6，T14 增量追加）：17=playback_command 18=playback_state（iPhone 遥控 Mac
+//  播放：命令与状态快照；复用既有配对 + 会话加密，payload 为 JSON，见
+//  SyncPlaybackRemoteModels.swift / SyncPlaybackRemoteHost.swift）。
 
 import Foundation
 #if canImport(Darwin)
@@ -76,6 +79,12 @@ enum SyncFrameType: UInt8, Equatable, Sendable, CaseIterable {
     /// T9（2026-09-12）对端内容清单响应：一页条目 + 曲库摘要（恒返回）。
     /// 载荷 `SyncPeerLibraryResponsePayload`（Sync/SyncPeerLibraryModels.swift）。
     case peerLibraryResponse = 16
+    /// T14（2026-12-11）iPhone → Mac 播放命令：hello/播放控制/队列/搜索。
+    /// 载荷 `SyncPlaybackCommandEnvelope`（Sync/SyncPlaybackRemoteModels.swift）。
+    case playbackCommand = 17
+    /// T14（2026-12-11）Mac → iPhone 播放状态 / 命令应答 / 明确错误。
+    /// 载荷 `SyncPlaybackStateEnvelope`（Sync/SyncPlaybackRemoteModels.swift）。
+    case playbackState = 18
 }
 
 /// 帧 flags（bit0 = encrypted，bit1 = 二进制块载荷）。

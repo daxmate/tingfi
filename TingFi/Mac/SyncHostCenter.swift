@@ -53,7 +53,7 @@ final class SyncHostCenter {
 
     /// 主机状态变化信号 —— 非视图消费者的**唯一**观察入口。
     /// 五个状态属性各自的 `didSet` 喂它（状态与信号同源，不靠人记得）。
-    private let stateChanges = PassthroughSubject<Void, Never>()
+    let stateChanges = PassthroughSubject<Void, Never>()
 
     /// 订阅即监听「连接 / 断开 / 开关 / 待批准 / 启动错误」任一变化（非视图消费者用）。
     /// 语义与迁移前的 `objectWillChange` 一致（不重放当前值）。
@@ -110,6 +110,7 @@ final class SyncHostCenter {
     /// 生命周期与 `libraryHost` 一致（attach 成功时赋值，拆除时清空）。
     @ObservationIgnored private var libraryHostSession: SyncPeerSession?
 
+    @ObservationIgnored let remotePlayback: SyncPlaybackRemoteWiring
     /// 曲库根（注入便于测试；默认 = 曲库唯一地址，见 `MacLibraryRoot`）。
     @ObservationIgnored var libraryRootProvider: () -> URL = {
         MacLibraryRoot.resolvedRootURL
@@ -130,6 +131,7 @@ final class SyncHostCenter {
         self.trustStore = trustStore
         // 缺省 true：与提升为 App 级常驻前的行为一致（装上即监听，用户可关）。
         allowsLANConnections = defaults.object(forKey: Self.allowsLANDefaultsKey) as? Bool ?? true
+        remotePlayback = SyncPlaybackRemoteWiring()
     }
 
     /// 清空启动错误（弹窗关闭后）。
@@ -210,6 +212,7 @@ final class SyncHostCenter {
     /// 停止监听并关闭全部活动会话（开关关闭 / App 退出）。
     func stop() {
         discardQRNonce()
+        remotePlayback.detachAll()
         libraryHost?.detach()
         libraryHost = nil
         libraryHostSession = nil
@@ -229,6 +232,7 @@ final class SyncHostCenter {
     private func handleSessionPhase(_ session: SyncPeerSession, phase: SyncSessionPhase) {
         switch phase {
         case .ready:
+            remotePlayback.attach(to: session)
             // 让位判定（v1 单会话接线的修正，2026-11-11）：对端重连会产生**新会话**，
             // 而半开的旧会话永远不会 closed。旧实现 `guard libraryHost == nil else { return }`
             // 直接丢掉新会话 → activeSession 仍指向死会话 → 之后每次同步都等清单 20s 超时。
@@ -286,6 +290,7 @@ final class SyncHostCenter {
             clearConnection(ifMatching: session)
             // 只拆**绑定到该会话**的接线：旧会话迟到的 closed 不得拆掉新会话的接线。
             detachLibraryHost(ifMatching: session)
+            remotePlayback.detach(session: session)
         default:
             break
         }
@@ -296,6 +301,7 @@ final class SyncHostCenter {
     /// 只 `detach()`，**不** cancel 旧会话：它多半已经半开（永远等不到 closed），
     /// 取消只会多制造一个关闭因噪声，对本次判定没有帮助（任务包 §3 A）。
     private func releaseWiringForSupersede() {
+        remotePlayback.detachAll()
         libraryHost?.detach()
         libraryHost = nil
         libraryHostSession = nil
@@ -324,6 +330,7 @@ final class SyncHostCenter {
         libraryHost = nil
         libraryHostSession = nil
     }
+
 
     /// 日志用 peer 短标识：只取前 8 位（日志不落全量 Device ID）。
     private func logPeerID(_ peerID: String?) -> String {

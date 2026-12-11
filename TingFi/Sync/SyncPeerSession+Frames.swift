@@ -314,7 +314,8 @@ extension SyncPeerSession {
             return closeEffectsLocked(.receivedBye)
         case .fileMeta, .fileChunk, .fileAck, .changeLogPull, .changeLogPush,
              .manifestRequest, .manifestResponse, .syncFetchRequest, .syncFetchResult,
-             .libraryPushAnnounce, .peerLibraryRequest, .peerLibraryResponse:
+             .libraryPushAnnounce, .peerLibraryRequest, .peerLibraryResponse,
+             .playbackCommand, .playbackState:
             // 诊断：文件帧在流动 → 刷新「传输活跃窗口」（逐帧 rx/tx 明细只在窗口内落盘）。
             if [.fileMeta, .fileChunk, .fileAck].contains(frame.type) {
                 SyncConnectDiag.touchTransferTrace()
