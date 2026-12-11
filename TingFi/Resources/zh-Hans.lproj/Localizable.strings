@@ -1816,3 +1816,12 @@
 "album_merge_tracks" = "%d 首";
 "album_merge_undo" = "撤销上一次合并";
 "album_merge_undo_done" = "已撤销合并。";
+
+/* Seed radio (T13) */
+"radio_start" = "以这首歌开始电台";
+"radio_active" = "电台";
+"radio_more_like" = "更多类似";
+"radio_more_obscure" = "更多冷门";
+"radio_mode_more_like" = "电台 · 更多类似";
+"radio_mode_more_obscure" = "电台 · 更多冷门";
+"radio_end" = "结束电台";

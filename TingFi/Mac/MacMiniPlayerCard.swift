@@ -221,6 +221,12 @@ struct MacMiniPlayerCard: View {
         .clipShape(RoundedRectangle(cornerRadius: DesignTokens.radius16, style: .continuous))
         // 菜单栏面板固定宽度（桌面浮窗为 nil，随内容自适应）
         .frame(width: placement.fixedWidth)
+        // 种子电台（T13）：菜单栏面板 / 桌面迷你窗也能以当前曲开始电台。
+        .contextMenu {
+            if let track = player.currentTrack {
+                RadioMenuContent(track: track)
+            }
+        }
         .task(id: player.currentTrack?.stableId) {
             guard let track = player.currentTrack else {
                 artistName = ""

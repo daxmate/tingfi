@@ -1812,3 +1812,12 @@
 "album_merge_tracks" = "%d pistas";
 "album_merge_undo" = "Deshacer última combinación";
 "album_merge_undo_done" = "Combinación deshecha.";
+
+/* Seed radio (T13) */
+"radio_start" = "Iniciar radio desde esta canción";
+"radio_active" = "Radio";
+"radio_more_like" = "Más como esta";
+"radio_more_obscure" = "Más desconocidas";
+"radio_mode_more_like" = "Radio · Más como esta";
+"radio_mode_more_obscure" = "Radio · Más desconocidas";
+"radio_end" = "Finalizar radio";

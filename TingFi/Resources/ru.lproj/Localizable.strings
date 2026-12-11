@@ -1807,3 +1807,12 @@
 "album_merge_tracks" = "Треков: %d";
 "album_merge_undo" = "Отменить последнее объединение";
 "album_merge_undo_done" = "Объединение отменено.";
+
+/* Seed radio (T13) */
+"radio_start" = "Начать радио с этой песни";
+"radio_active" = "Радио";
+"radio_more_like" = "Больше похожего";
+"radio_more_obscure" = "Больше редкого";
+"radio_mode_more_like" = "Радио · Больше похожего";
+"radio_mode_more_obscure" = "Радио · Больше редкого";
+"radio_end" = "Остановить радио";

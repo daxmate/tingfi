@@ -320,6 +320,8 @@ struct TingFiMacApp: App {
             .environment(MacUpdateController.shared)
             // MAS 批 2B：曲库根授权状态（门视图 + 设置页读同一份）。
             .environment(MacLibraryRootAccess.shared)
+            // 种子电台（T13）：曲目右键 / 播放页工具排 / 菜单栏面板读电台会话态。
+            .environment(RadioRuntime.controller)
             .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
                 deleteSettings = DeleteSettings.load()
             }
@@ -395,6 +397,8 @@ struct TingFiMacApp: App {
             .environment(SyncWiringFactsStore.shared)
             .environment(MacLyricsResendFactsStore.shared)
             .environment(MacUpdateController.shared)
+            // 种子电台（T13）：设置场景独立，显式装配（与主窗同一实例）。
+            .environment(RadioRuntime.controller)
         }
         // 菜单栏常驻控件（D1 2026-12-08；2026-12-09 改为桌面迷你播放器同款卡片）：
         // 封面 + 标题/歌手 + 进度滑杆 + 上一/播放暂停/下一，固定宽 320，无桌面歌词按钮。
@@ -408,6 +412,8 @@ struct TingFiMacApp: App {
                     .environment(PlayerEngine.shared)
                     .environment(DesktopWindowsManager.shared)
                     .environment(AppServices.live)
+                    // 菜单栏面板与主窗共用同一电台会话（独立场景不继承）。
+                    .environment(RadioRuntime.controller)
                     .environment(\.locale, AppLanguage.locale(forStoredCode: appLanguageRaw))
             }
         } label: {

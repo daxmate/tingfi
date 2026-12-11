@@ -2144,3 +2144,12 @@
 "album_merge_tracks" = "%d 首";
 "album_merge_undo" = "復原上一次合併";
 "album_merge_undo_done" = "已復原合併。";
+
+/* Seed radio (T13) */
+"radio_start" = "以這首歌開始電台";
+"radio_active" = "電台";
+"radio_more_like" = "更多類似";
+"radio_more_obscure" = "更多冷門";
+"radio_mode_more_like" = "電台 · 更多類似";
+"radio_mode_more_obscure" = "電台 · 更多冷門";
+"radio_end" = "結束電台";

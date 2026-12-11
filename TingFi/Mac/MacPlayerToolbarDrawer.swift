@@ -141,6 +141,10 @@ struct MacPlayerToolbarDrawer: View {
             queueButton
             Spacer(minLength: spacing)
             karaokeButton
+            if canUseTrackControls, player.currentTrack != nil {
+                Spacer(minLength: spacing)
+                radioMenu
+            }
             if showABLoopControls {
                 Spacer(minLength: spacing)
                 abLoopButton
@@ -189,6 +193,21 @@ struct MacPlayerToolbarDrawer: View {
         .foregroundColor(karaoke.isKaraokeOn ? appAccentColor : .secondary)
         .disabled(!canUseTrackControls)
         .help("karaoke_mode_help".localized)
+    }
+
+    /// 播放页「…」菜单（T13）：菜单内容唯一实现在 RadioMenuContent。
+    private var radioMenu: some View {
+        Menu {
+            if let track = player.currentTrack {
+                RadioMenuContent(track: track)
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .font(.system(size: DesignTokens.font16))
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .help("radio_active".localized)
     }
 
     // MARK: 睡眠定时

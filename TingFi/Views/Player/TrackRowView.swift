@@ -91,6 +91,9 @@ struct TrackRowView: View, @MainActor Equatable {
                 .padding(.leading, DesignTokens.space8)
             } else {
                 Menu {
+                    // 种子电台（T13）：菜单内容唯一实现在 RadioMenuContent。
+                    RadioMenuContent(track: track)
+                    Divider()
                     if let onEnterBulkMode = onEnterBulkMode {
                         Button(action: { onEnterBulkMode() }) {
                             Label(Localized.select, systemImage: "checkmark.circle")
@@ -168,6 +171,10 @@ struct TrackRowView: View, @MainActor Equatable {
         .frame(height: TrackRowLabelLayout.rowHeight)
         .padding(.horizontal, TrackRowLabelLayout.horizontalPadding)
         .trackRowHighlight(accent: accentColor)
+        // 长按 / 右键菜单（T13）：与行内「…」菜单共用 RadioMenuContent。
+        .contextMenu {
+            RadioMenuContent(track: track)
+        }
         .sheet(isPresented: $showPlaylistDialog) {
             PlaylistSelectionView(track: track)
                 .accentColor(accentColor)

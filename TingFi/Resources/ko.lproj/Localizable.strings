@@ -1812,3 +1812,12 @@
 "album_merge_tracks" = "%d곡";
 "album_merge_undo" = "마지막 병합 되돌리기";
 "album_merge_undo_done" = "병합을 되돌렸습니다.";
+
+/* Seed radio (T13) */
+"radio_start" = "이 곡으로 라디오 시작";
+"radio_active" = "라디오";
+"radio_more_like" = "비슷한 곡 더";
+"radio_more_obscure" = "덜 알려진 곡 더";
+"radio_mode_more_like" = "라디오 · 비슷한 곡 더";
+"radio_mode_more_obscure" = "라디오 · 덜 알려진 곡 더";
+"radio_end" = "라디오 종료";

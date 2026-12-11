@@ -213,6 +213,9 @@ struct SearchSongRowView: View {
                     Label(Localized.addToQueue, systemImage: "text.append")
                 }
 
+                // 种子电台（T13）：菜单内容唯一实现在 RadioMenuContent。
+                RadioMenuContent(track: track)
+
                 Button(action: {
                     showPlaylistDialog = true
                 }) {

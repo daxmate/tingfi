@@ -272,6 +272,9 @@ final class DesktopWindowsManager {
                     // 否则点迷你按钮即 EXC_BREAKPOINT（运行时致命错，编译与单测都发现不了）。
                     // 装配写法与主窗/Settings 场景根一致（`TingFiMacApp.swift`）。
                     .environment(AppServices.live)
+                    // 种子电台（T13）：迷你窗的曲目右键菜单读电台会话态；
+                    // 手工 hosting 不继承场景环境 ⇒ 在此显式注入（与主窗同一实例）。
+                    .environment(RadioRuntime.controller)
             }
         case .lyric:
             // 桌面歌词主行逐字高亮读 `@Environment(\.appAccentColor)`（填充色与播放页同一强调色）：

@@ -1812,3 +1812,12 @@
 "album_merge_tracks" = "%d tracks";
 "album_merge_undo" = "Undo Last Merge";
 "album_merge_undo_done" = "Merge undone.";
+
+/* Seed radio (T13) */
+"radio_start" = "Start Radio from This Song";
+"radio_active" = "Radio";
+"radio_more_like" = "More Like This";
+"radio_more_obscure" = "More Obscure";
+"radio_mode_more_like" = "Radio · More like this";
+"radio_mode_more_obscure" = "Radio · More obscure";
+"radio_end" = "End Radio";

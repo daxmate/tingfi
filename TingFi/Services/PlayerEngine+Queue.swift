@@ -336,6 +336,29 @@ extension PlayerEngine {
         (queueSeam ?? self).savePlayerState()
     }
 
+    /// 替换整个播放队列，但**不重新载入 / 不 seek / 不切歌**（T13 电台结束恢复快照用）。
+    ///
+    /// 与 `playTrack` 的区别：playTrack 会载入新曲并起播；本方法只改队列与下标，
+    /// 正在播的曲目保持原样（电台结束口径：不自动跳曲，播到哪算哪）。
+    /// 当前曲若不在新队列里，必须由调用方先并回（见 RadioRestorePlan），
+    /// 否则 normalizeIndexAndTrack 会把 currentTrack 指到队列首项而音频仍是旧曲。
+    func replaceQueuePreservingCurrent(_ tracks: [Track], preferredIndex: Int? = nil) {
+        guard !tracks.isEmpty else { return }
+        playbackQueue = tracks
+        originalQueue = tracks.map(\.stableId)
+        if let currentId = currentTrack?.stableId,
+           let index = tracks.firstIndex(where: { $0.stableId == currentId }) {
+            currentIndex = index
+        } else if let preferredIndex, tracks.indices.contains(preferredIndex) {
+            currentIndex = preferredIndex
+        } else {
+            currentIndex = 0
+        }
+        normalizeIndexAndTrack()
+        (queueSeam ?? self).invalidatePreloadedNextAfterQueueChange()
+        (queueSeam ?? self).savePlayerState()
+    }
+
     /// 停止播放并清空整个播放队列（唯一入口，2026-10-12；删除队列中「仅剩的当前项」收尾用）。
     /// 存在理由：当前播放项被 `QueueReorderMath.validRemovalIndices` 明确排除（保持旧语义），
     /// 故队列只剩这一首时 `removeQueueItem(stableId:)` 是无操作，视图侧**没有第二入口**。

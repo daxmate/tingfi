@@ -1812,3 +1812,12 @@
 "album_merge_tracks" = "%d 曲";
 "album_merge_undo" = "直前の統合を元に戻す";
 "album_merge_undo_done" = "統合を元に戻しました。";
+
+/* Seed radio (T13) */
+"radio_start" = "この曲からラジオを開始";
+"radio_active" = "ラジオ";
+"radio_more_like" = "似た曲を多く";
+"radio_more_obscure" = "マイナーな曲を多く";
+"radio_mode_more_like" = "ラジオ · 似た曲を多く";
+"radio_mode_more_obscure" = "ラジオ · マイナーな曲を多く";
+"radio_end" = "ラジオを終了";

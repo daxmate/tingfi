@@ -41,6 +41,22 @@ extension PlayerView {
                     showPlaylistDialog = true
                 }
             )
+            HStack(spacing: DesignTokens.space8) {
+                RadioBadge()
+                Spacer(minLength: DesignTokens.space0)
+                // 播放页「…」菜单（T13）：与曲目菜单共用 RadioMenuContent。
+                Menu {
+                    RadioMenuContent(track: track)
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .menuOrder(.fixed)
+                .accessibilityLabel("radio_active".localized)
+            }
             // 不可淡化/不可无缝格式明示（T6）：判定唯一入口 PlaybackFormatCapability
             FormatCapabilityNote(pathExtension: (track.path as NSString).pathExtension)
         }

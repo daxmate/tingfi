@@ -453,6 +453,13 @@
 		27E4282832E340BB87B24DC8 /* MacWidgetContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B4731FB053544FEBE7A0182 /* MacWidgetContractTests.swift */; };
 		136CCAEEAC8F40CA83D7B2BB /* MacWidgetSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E9701EB820E46549D0E043E /* MacWidgetSnapshotTests.swift */; };
 		EFB5A58DC21145F69EB3C0B5 /* MacWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30BCC102B1664B06BC49F9BA /* MacWidgetSnapshot.swift */; };
+		580C71BC1790462F8D3D652D /* RadioMenuContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAF2AE59D76C4B83BD3C03A2 /* RadioMenuContractTests.swift */; };
+		68837A4188E5442CB841BF56 /* RadioSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C4EEECCE004384BEDB59BB /* RadioSessionTests.swift */; };
+		536293064B7F4539BCD35BFD /* RadioSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8623C72640E47F69FF5B151 /* RadioSession.swift */; };
+		649135C2B9084364950CDFA8 /* RadioControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA9E62B61AF04932A6497525 /* RadioControllerTests.swift */; };
+		7E4A1B0182C0459CB4A59690 /* RadioController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDD54DA8B6B24EF485CD46E8 /* RadioController.swift */; };
+		C003AC4AB8CA4B7C8CD0B302 /* RadioDeterminismTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66A91A6BEB1340ACB89A0F20 /* RadioDeterminismTests.swift */; };
+		0CC5303726264D979091407B /* RecommendationSeededRandom.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37EC314E12234FC482898623 /* RecommendationSeededRandom.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -979,6 +986,13 @@
 		6B4731FB053544FEBE7A0182 /* MacWidgetContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacWidgetContractTests.swift; sourceTree = "<group>"; };
 		3E9701EB820E46549D0E043E /* MacWidgetSnapshotTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacWidgetSnapshotTests.swift; sourceTree = "<group>"; };
 		30BCC102B1664B06BC49F9BA /* MacWidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacWidgetSnapshot.swift; path = "TingFi/Mac/Widget/MacWidgetSnapshot.swift"; sourceTree = SOURCE_ROOT; };
+		FAF2AE59D76C4B83BD3C03A2 /* RadioMenuContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RadioMenuContractTests.swift; sourceTree = "<group>"; };
+		A0C4EEECCE004384BEDB59BB /* RadioSessionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RadioSessionTests.swift; sourceTree = "<group>"; };
+		A8623C72640E47F69FF5B151 /* RadioSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RadioSession.swift; path = "TingFi/Services/RadioSession.swift"; sourceTree = SOURCE_ROOT; };
+		DA9E62B61AF04932A6497525 /* RadioControllerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RadioControllerTests.swift; sourceTree = "<group>"; };
+		CDD54DA8B6B24EF485CD46E8 /* RadioController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RadioController.swift; path = "TingFi/Services/RadioController.swift"; sourceTree = SOURCE_ROOT; };
+		66A91A6BEB1340ACB89A0F20 /* RadioDeterminismTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RadioDeterminismTests.swift; sourceTree = "<group>"; };
+		37EC314E12234FC482898623 /* RecommendationSeededRandom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RecommendationSeededRandom.swift; path = "TingFi/Services/RecommendationSeededRandom.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1301,6 +1315,11 @@
 				Services/PlaybackQueuePlans.swift,
 				"Services/PlayerEngine+TimeABLoop.swift",
 				Services/PlayerEngineDeckServices.swift,
+				Services/RadioController.swift,
+				Services/RadioLibrarySource.swift,
+				Services/RadioPlayerEngineDriver.swift,
+				Services/RadioSession.swift,
+				Services/RecommendationSeededRandom.swift,
 				Services/SFBEngineServices.swift,
 				Services/SFBGaplessPlans.swift,
 				Services/WebDAV/WebDAVClient.swift,
@@ -1809,6 +1828,7 @@
 				Views/Shared/LyricKaraokeText.swift,
 				Views/Shared/LyricsDraftSheet.swift,
 				Views/Shared/LyricsSourceBadge.swift,
+				Views/Shared/RadioMenuContent.swift,
 				Views/Shared/TrackFilterResultBadge.swift,
 				Views/Shared/TrackSortPresetUI.swift,
 				Views/Stats/ListeningStatsHistorySection.swift,
@@ -2515,6 +2535,13 @@
 				6B4731FB053544FEBE7A0182 /* MacWidgetContractTests.swift */,
 				3E9701EB820E46549D0E043E /* MacWidgetSnapshotTests.swift */,
 				30BCC102B1664B06BC49F9BA /* MacWidgetSnapshot.swift */,
+				FAF2AE59D76C4B83BD3C03A2 /* RadioMenuContractTests.swift */,
+				A0C4EEECCE004384BEDB59BB /* RadioSessionTests.swift */,
+				A8623C72640E47F69FF5B151 /* RadioSession.swift */,
+				DA9E62B61AF04932A6497525 /* RadioControllerTests.swift */,
+				CDD54DA8B6B24EF485CD46E8 /* RadioController.swift */,
+				66A91A6BEB1340ACB89A0F20 /* RadioDeterminismTests.swift */,
+				37EC314E12234FC482898623 /* RecommendationSeededRandom.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3343,6 +3370,13 @@
 				27E4282832E340BB87B24DC8 /* MacWidgetContractTests.swift in Sources */,
 				136CCAEEAC8F40CA83D7B2BB /* MacWidgetSnapshotTests.swift in Sources */,
 				EFB5A58DC21145F69EB3C0B5 /* MacWidgetSnapshot.swift in Sources */,
+				580C71BC1790462F8D3D652D /* RadioMenuContractTests.swift in Sources */,
+				68837A4188E5442CB841BF56 /* RadioSessionTests.swift in Sources */,
+				536293064B7F4539BCD35BFD /* RadioSession.swift in Sources */,
+				649135C2B9084364950CDFA8 /* RadioControllerTests.swift in Sources */,
+				7E4A1B0182C0459CB4A59690 /* RadioController.swift in Sources */,
+				C003AC4AB8CA4B7C8CD0B302 /* RadioDeterminismTests.swift in Sources */,
+				0CC5303726264D979091407B /* RecommendationSeededRandom.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -106,6 +106,9 @@ struct MacTrackContextMenuContent: View {
             }
         }
 
+        // 种子电台（T13）：菜单内容唯一实现在 RadioMenuContent（与 iOS 共用）。
+        RadioMenuContent(track: track)
+
         Divider()
 
         let isFavorite = model.favoriteIds.contains(track.stableId)
