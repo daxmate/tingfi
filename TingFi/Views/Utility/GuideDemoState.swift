@@ -224,7 +224,7 @@ final class GuideDemoState {
             // 歌词页单击没有独立动作 ⇒ 双击可以立即判定，不需要给单击加延迟
             if isDoubleTap() { toggleKaraoke() }
         case .karaoke:
-            // 跟唱层几何（DemoKaraokeMetrics）仍是沙盒坐标，按原口径传原始点
+            // 跟唱层命中表全是真机 pt：入口换算在 tapKaraoke 里做一次
             tapKaraoke(at: point)
         case .search:
             break
@@ -284,50 +284,51 @@ final class GuideDemoState {
     // MARK: - 跟唱交互
 
     private func tapKaraoke(at point: CGPoint) {
-        let layout = DemoKaraokeMetrics.rects(
-            width: DemoPhoneMetrics.width,
-            height: DemoPhoneMetrics.height,
-            optionCount: DemoKaraokeMetrics.speedOptions(excluding: karaokeSpeed).count
-        )
+        // 画布 200×434 → 真机 pt（393×852）只在入口换算一次；下面的命中表全是真机 pt
+        let canvasPoint = DemoPhoneMetrics.canvasPoint(point)
+        let abLoop = abStart.map { ABLoopState(a: $0, b: abEnd) }
+        let layout = DemoKaraokeChrome.barMetrics(speed: karaokeSpeed, abLoop: abLoop)
 
         if speedMenuOpen {
-            if let index = layout.speedOptions.firstIndex(where: { $0.contains(point) }) {
+            let options = DemoKaraokeChrome.speedOptionRects(speed: karaokeSpeed)
+            if let index = options.firstIndex(where: { $0.contains(canvasPoint) }) {
                 selectSpeed(at: index)
             }
             withAnimation(.easeOut(duration: 0.12)) { speedMenuOpen = false }
             return
         }
 
-        if layout.play.contains(point) {
+        if layout.play.contains(canvasPoint) {
             toggleKaraokePlayback()
             return
         }
-        if layout.prev.contains(point) {
+        if layout.prev.contains(canvasPoint) {
             stepKaraokeLine(-1)
             return
         }
-        if layout.next.contains(point) {
+        if layout.next.contains(canvasPoint) {
             stepKaraokeLine(1)
             return
         }
-        if layout.speed.contains(point) {
+        if layout.speed.contains(canvasPoint) {
+            guard !DemoKaraokeMetrics.speedOptions(excluding: karaokeSpeed).isEmpty else { return }
             withAnimation(.easeOut(duration: 0.12)) { speedMenuOpen = true }
             return
         }
-        if layout.loop.contains(point) {
+        if layout.loop.contains(canvasPoint) {
             singleLineLoop.toggle()
             return
         }
-        if layout.ab.contains(point) {
+        if layout.ab.contains(canvasPoint) {
             toggleABLoop()
             return
         }
-        if layout.align.contains(point) {
+        if layout.align.contains(canvasPoint) {
             // 真实 App 里这里跑时间轴对齐；演示只给「准备中」提示，不跑真实对齐
             showNotice("lyrics.align.entry.preparing".localized)
             return
         }
-        if let index = layout.lyricIndex(at: point) {
+        if let index = DemoKaraokeChrome.lyricIndex(at: canvasPoint) {
             selectKaraokeLine(index)
             return
         }
@@ -376,8 +377,9 @@ final class GuideDemoState {
             karaokeNotice = nil
         } else {
             abStart = karaokeLine
+            // 等选终点提示由 KaraokeBarContent 按 abLoop.b == nil 自己出（单一口径）
             abEnd = nil
-            showNotice("karaoke_ab_end_hint".localized)
+            karaokeNotice = nil
         }
     }
 

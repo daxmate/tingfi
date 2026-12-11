@@ -4,14 +4,16 @@
 //
 // target: ios-only（帮助详情页 iOS 跟唱演示；Mac 设置页不含帮助目录）
 //
-//  跟唱层 1:1 复刻真实 KaraokeControlBar：三键行（上一句 / 播放暂停 / 下一句）
-//  + 胶囊行（倍速 / 单句循环 / AB / 歌词对齐），几何全部 ×0.51 缩到 200×434 沙盒。
-//  控制条没有底板、没有文字标签（真实 App 也没有）；胶囊各自带 ultraThinMaterial。
-//  几何集中在 DemoKaraokeMetrics.rects：视图画的和点按命中共用同一份，不会错位。
-//  演示与真实播放零耦合：不读 PlayerEngine / KaraokeController 的运行态（只借倍速档位常量）。
+//  跟唱层不再是手绘复刻：歌词行用真机 LyricsLineRow（逐字 / AB 端点小圆点 / 跟唱等大字号），
+//  控制条用真机 KaraokeBarContent（三键行 + 四胶囊行），整页按 393×852 画布排版后整体缩放
+//  （DemoPhoneCanvas）。演示只喂快照（行号 / 进度 / 倍速 / 循环 / AB），不驱动 KaraokeController。
+//  命中几何集中在 DemoKaraokeChrome（真机 pt）：与画布内真组件同一份 KaraokeBarLayout 派生，
+//  外壳入口先 DemoPhoneMetrics.canvasPoint 换算一次；画布整体 allowsHitTesting(false)。
 //
 
 import SwiftUI
+
+// MARK: - 渲染快照
 
 /// 跟唱层渲染快照：沙盒读 GuideDemoState，自动分镜按相位现算，两者共用同一套绘制
 struct DemoKaraokeSnapshot {
@@ -27,7 +29,6 @@ struct DemoKaraokeSnapshot {
     var plain: Double
     var notice: String?
     var speedMenuOpen: Bool
-    var pressed: DemoKaraokeKey?
 
     init(
         line: Int = 0,
@@ -40,8 +41,7 @@ struct DemoKaraokeSnapshot {
         visible: Double = 1,
         plain: Double = 0,
         notice: String? = nil,
-        speedMenuOpen: Bool = false,
-        pressed: DemoKaraokeKey? = nil
+        speedMenuOpen: Bool = false
     ) {
         self.line = line
         self.playing = playing
@@ -54,46 +54,267 @@ struct DemoKaraokeSnapshot {
         self.plain = plain
         self.notice = notice
         self.speedMenuOpen = speedMenuOpen
-        self.pressed = pressed
+    }
+
+    /// AB 区间（两个端点都在才成立）
+    var abLoop: ABLoopState? {
+        guard let start = abStart else { return nil }
+        return ABLoopState(a: start, b: abEnd)
     }
 }
 
-/// 跟唱条上的键（按下反馈 / 命中判定共用）
-enum DemoKaraokeKey: Hashable {
-    case prev
-    case play
-    case next
-    case speed
-    case loop
-    case ab
-    case align
+// MARK: - 演示数据
+
+enum DemoKaraokeLyrics {
+    /// 每句逐字点亮的时长（秒）
+    static let lineDuration: TimeInterval = 3.0
+
+    /// 把 demo 歌词行做成带逐字时间的 LyricsLine（逐字时间按字数均分；显示与高亮与真机同一套）
+    static func lines(_ texts: [String]) -> [LyricsLine] {
+        texts.enumerated().map { index, text in
+            let count = max(LyricAlignmentTextNormalizer.meaningfulOffsets(in: text).count, 1)
+            let step = lineDuration / Double(count)
+            let timings = (0 ..< count).map { position in
+                LyricCharTiming(
+                    start: Double(position) * step,
+                    end: Double(position + 1) * step
+                )
+            }
+            return LyricsLine(
+                timestamp: Double(index) * lineDuration,
+                text: text,
+                translation: nil,
+                roman: nil,
+                charTimings: timings
+            )
+        }
+    }
 }
 
-/// 跟唱层几何（200×434，缩放 ×0.51）
-struct DemoKaraokeLayout {
-    let bar: CGRect
-    let prev: CGRect
-    let play: CGRect
-    let next: CGRect
-    let speed: CGRect
-    let loop: CGRect
-    let ab: CGRect
-    let align: CGRect
-    let speedMenu: CGRect
-    let speedOptions: [CGRect]
-    let notice: CGRect
-    let lyricRects: [CGRect]
+// MARK: - 几何（真机 pt）
 
-    func lyricIndex(at point: CGPoint) -> Int? {
-        lyricRects.firstIndex { $0.contains(point) }
+/// 跟唱层命中几何：全部由 KaraokeBarLayout 与 393×852 画布派生，与画布内真组件同源。
+@MainActor
+enum DemoKaraokeChrome {
+    /// 单行歌词的占位高度（跟唱行高 ≈ 22pt 行高 27 + 上下各 18）
+    static let lyricRowHeight: CGFloat = 63
+    /// 歌词行数（与 DemoSong 的五句一致）
+    static let lyricRowCount = 5
+    /// 歌词块中心（占画布高度比例）
+    static let lyricCenterFraction: CGFloat = 0.46
+    /// 歌词页压暗层透明度（与搬家前的跟唱层一致）
+    static let pageScrimOpacity: Double = 0.38
+    /// 倍速菜单单行高度
+    static let speedOptionHeight: CGFloat = 24
+    /// 倍速菜单宽度
+    static let speedMenuWidth: CGFloat = 62
+    /// 菜单与胶囊的间距
+    static let speedMenuGap: CGFloat = 8
+
+    /// 五行歌词的命中带（自上而下）
+    static var lyricRows: [CGRect] {
+        let total = lyricRowHeight * CGFloat(lyricRowCount)
+        let top = DemoPhoneMetrics.canvasHeight * lyricCenterFraction - total / 2
+        let width = DemoPhoneMetrics.canvasWidth - DesignTokens.space32 * 2
+        return (0 ..< lyricRowCount).map { index in
+            CGRect(
+                x: (DemoPhoneMetrics.canvasWidth - width) / 2,
+                y: top + lyricRowHeight * CGFloat(index),
+                width: width,
+                height: lyricRowHeight
+            )
+        }
     }
 
+    static func lyricIndex(at point: CGPoint) -> Int? {
+        lyricRows.firstIndex { $0.contains(point) }
+    }
+
+    /// 控制条命中几何（真机 pt）
+    static func barMetrics(speed: Double, abLoop: ABLoopState?) -> KaraokeBarMetrics {
+        KaraokeBarLayout.metrics(
+            containerWidth: DemoPhoneMetrics.canvasWidth,
+            containerHeight: DemoPhoneMetrics.canvasHeight,
+            bottomInset: DemoPhoneMetrics.homeIndicator,
+            speed: speed,
+            isWaitingABEnd: abLoop.map { $0.b == nil } ?? false
+        )
+    }
+
+    /// 倍速菜单各行（真机 pt）：菜单贴在倍速胶囊上方
+    static func speedOptionRects(speed: Double) -> [CGRect] {
+        let options = DemoKaraokeMetrics.speedOptions(excluding: speed)
+        guard !options.isEmpty else { return [] }
+        let pill = barMetrics(speed: speed, abLoop: nil).speed
+        let height = speedOptionHeight * CGFloat(options.count)
+        let menu = CGRect(
+            x: pill.midX - speedMenuWidth / 2,
+            y: pill.minY - speedMenuGap - height,
+            width: speedMenuWidth,
+            height: height
+        )
+        return (0 ..< options.count).map { index in
+            CGRect(
+                x: menu.minX,
+                y: menu.minY + speedOptionHeight * CGFloat(index),
+                width: menu.width,
+                height: speedOptionHeight
+            )
+        }
+    }
+
+    /// 倍速菜单整体矩形（真机 pt）
+    static func speedMenuRect(speed: Double) -> CGRect? {
+        let rects = speedOptionRects(speed: speed)
+        guard let first = rects.first, let last = rects.last else { return nil }
+        return first.union(last)
+    }
 }
+
+// MARK: - 跟唱层
+
+/// 全屏歌词 + 跟唱控制条（一个快照渲染到底，自动分镜与可交互沙盒共用）。
+/// 歌词与控制条都是真机组件；演示只决定「哪一行高亮 / 逐字进度 / 控制条升起多少」。
+struct DemoKaraokeLayer: View {
+    let snapshot: DemoKaraokeSnapshot
+    let accentColor: Color
+    /// 歌词行（与 DemoSong.lyricLines 同一份）
+    let lyrics: [String]
+    /// false = 只画控制条（「进入跟唱」分镜复用歌词页本身，保证与起点逐像素一致）
+    var showsLyrics = true
+
+    private var displayLines: [LyricsLine] {
+        DemoKaraokeLyrics.lines(lyrics)
+    }
+
+    private var abRange: ClosedRange<Int>? {
+        guard let loop = snapshot.abLoop, let end = loop.b else { return nil }
+        return min(loop.a, end) ... max(loop.a, end)
+    }
+
+    private var charTime: TimeInterval {
+        snapshot.progress * DemoKaraokeLyrics.lineDuration
+    }
+
+    var body: some View {
+        DemoPhoneCanvas {
+            ZStack(alignment: .bottom) {
+                // 撑满画布：只画控制条时（进入跟唱分镜）也要贴在底部
+                Color.clear
+                if showsLyrics {
+                    page
+                }
+                bar
+                if showsLyrics, snapshot.speedMenuOpen {
+                    speedMenu
+                }
+            }
+        }
+        // 真组件绝不能被真点：点按仍按坐标判定（外壳 DragGesture → GuideDemoState）
+        .allowsHitTesting(false)
+        .dynamicTypeSize(.large)
+        // 真机 LyricsView 默认开封面毛玻璃：演示用「已模糊的封面（宿主铺）+ 深色雾面」同款观感
+        .environment(\.colorScheme, .dark)
+        .environment(\.appAccentColor, accentColor)
+    }
+
+    // MARK: 歌词页
+
+    private var page: some View {
+        ZStack {
+            // 与真机 LyricsView（封面毛玻璃·深色）同款：模糊封面已由宿主铺底，这里只加雾面与压暗
+            Rectangle().fill(.ultraThinMaterial)
+            Color.black.opacity(DemoKaraokeChrome.pageScrimOpacity)
+            lyricsLayer
+        }
+    }
+
+    private var lyricsLayer: some View {
+        ZStack {
+            LyricsLinesDisplay(
+                lines: displayLines,
+                activeIndex: snapshot.line,
+                karaokeOn: true,
+                time: charTime,
+                abLoop: snapshot.abLoop,
+                emphasisRange: abRange
+            )
+            .opacity(1 - snapshot.plain)
+
+            // 退出跟唱：同一份行渲染切回普通歌词色（不另写第二套字体）
+            LyricsLinesDisplay(
+                lines: displayLines,
+                activeIndex: snapshot.line,
+                karaokeOn: false,
+                time: charTime,
+                abLoop: nil
+            )
+            .opacity(snapshot.plain)
+        }
+        .frame(
+            width: DemoPhoneMetrics.canvasWidth,
+            height: DemoKaraokeChrome.lyricRowHeight * CGFloat(DemoKaraokeChrome.lyricRowCount)
+        )
+        .position(
+            x: DemoPhoneMetrics.canvasWidth / 2,
+            y: DemoPhoneMetrics.canvasHeight * DemoKaraokeChrome.lyricCenterFraction
+        )
+    }
+
+    // MARK: 控制条
+
+    private var metrics: KaraokeBarMetrics {
+        DemoKaraokeChrome.barMetrics(speed: snapshot.speed, abLoop: snapshot.abLoop)
+    }
+
+    private var bar: some View {
+        KaraokeBarContent(
+            playing: snapshot.playing,
+            speed: snapshot.speed,
+            isSingleLineLoop: snapshot.loop,
+            abLoop: snapshot.abLoop,
+            entryNotice: nil,
+            noticeText: snapshot.notice,
+            hasAlignedLyrics: false,
+            canAlign: false
+        )
+        .padding(.bottom, DemoPhoneMetrics.homeIndicator + KaraokeBarLayout.barBottomPadding)
+        .opacity(min(1, snapshot.visible * 1.25))
+        .offset(y: CGFloat(1 - snapshot.visible) * (metrics.bar.height + DesignTokens.space16))
+    }
+
+    // MARK: 倍速菜单（演示自绘；真机是系统 Menu）
+
+    @ViewBuilder private var speedMenu: some View {
+        let options = DemoKaraokeMetrics.speedOptions(excluding: snapshot.speed)
+        let rects = DemoKaraokeChrome.speedOptionRects(speed: snapshot.speed)
+        ZStack {
+            if let menu = DemoKaraokeChrome.speedMenuRect(speed: snapshot.speed) {
+                RoundedRectangle(cornerRadius: DesignTokens.radius10)
+                    .fill(.ultraThinMaterial)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: DesignTokens.radius10)
+                            .strokeBorder(.white.opacity(0.12), lineWidth: 1)
+                    }
+                    .frame(width: menu.width, height: menu.height)
+                    .position(x: menu.midX, y: menu.midY)
+            }
+            ForEach(Array(options.enumerated()), id: \.offset) { item in
+                if rects.indices.contains(item.offset) {
+                    Text(String(format: "%.1fx", item.element))
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(.primary.opacity(0.9))
+                        .frame(width: rects[item.offset].width, height: rects[item.offset].height)
+                        .position(x: rects[item.offset].midX, y: rects[item.offset].midY)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - 倍速档位
 
 enum DemoKaraokeMetrics {
-    /// 五行歌词的纵向位置（占沙盒高度比例）：全屏歌词中部、控制条之上
-    static let lineFractions: [CGFloat] = [0.30, 0.39, 0.48, 0.57, 0.66]
-
     /// 倍速档位：读真实 KaraokeController.speedLevels；读不到时镜像常用四档。
     /// KaraokeController 是 @MainActor，读它的静态档位也必须留在主线程。
     @MainActor
@@ -102,340 +323,5 @@ enum DemoKaraokeMetrics {
             ? [0.75, 1.0, 1.25, 1.5]
             : KaraokeController.speedLevels
         return levels.filter { $0 != current }
-    }
-
-    static func rects(width: CGFloat, height: CGFloat, optionCount: Int) -> DemoKaraokeLayout {
-        let s = DemoPhoneMetrics.s
-        let barWidth = width - s(32)
-        let barBottom = height - s(16)
-        let pillHeight = s(32)
-        let rowGap = s(10)
-        let bigButton = s(54)
-        let smallButton = s(42)
-        let barHeight = pillHeight + rowGap + bigButton
-        let bar = CGRect(x: (width - barWidth) / 2, y: barBottom - barHeight, width: barWidth, height: barHeight)
-
-        let buttonCenterY = barBottom - bigButton / 2
-        let prevCenterX = width / 2 - s(72)
-        let nextCenterX = width / 2 + s(72)
-        let prev = CGRect(
-            x: prevCenterX - smallButton / 2,
-            y: buttonCenterY - smallButton / 2,
-            width: smallButton,
-            height: smallButton
-        )
-        let play = CGRect(
-            x: width / 2 - bigButton / 2,
-            y: buttonCenterY - bigButton / 2,
-            width: bigButton,
-            height: bigButton
-        )
-        let next = CGRect(
-            x: nextCenterX - smallButton / 2,
-            y: buttonCenterY - smallButton / 2,
-            width: smallButton,
-            height: smallButton
-        )
-
-        let pillWidths: [CGFloat] = [s(58), s(45), s(50), s(45)]
-        let pillSpacing = s(10)
-        let totalWidth = pillWidths.reduce(0, +) + pillSpacing * 3
-        var pillX = width / 2 - totalWidth / 2
-        let pillY = bar.minY
-        var pillRects: [CGRect] = []
-        for pillWidth in pillWidths {
-            pillRects.append(CGRect(x: pillX, y: pillY, width: pillWidth, height: pillHeight))
-            pillX += pillWidth + pillSpacing
-        }
-
-        let optionHeight = s(20)
-        let menuWidth = s(62)
-        let menuHeight = optionHeight * CGFloat(max(optionCount, 1))
-        let menu = CGRect(
-            x: pillRects[0].midX - menuWidth / 2,
-            y: pillRects[0].minY - s(6) - menuHeight,
-            width: menuWidth,
-            height: menuHeight
-        )
-        let speedOptions = (0 ..< max(optionCount, 0)).map { index in
-            CGRect(
-                x: menu.minX,
-                y: menu.minY + optionHeight * CGFloat(index),
-                width: menu.width,
-                height: optionHeight
-            )
-        }
-
-        let notice = CGRect(
-            x: width / 2 - s(90),
-            y: bar.minY - s(24),
-            width: s(180),
-            height: s(18)
-        )
-
-        let lyricWidth = width * 0.84
-        let lyricHeight = s(26)
-        let lyricRects = lineFractions.map { fraction in
-            CGRect(
-                x: (width - lyricWidth) / 2,
-                y: height * fraction - lyricHeight / 2,
-                width: lyricWidth,
-                height: lyricHeight
-            )
-        }
-
-        return DemoKaraokeLayout(
-            bar: bar,
-            prev: prev,
-            play: play,
-            next: next,
-            speed: pillRects[0],
-            loop: pillRects[1],
-            ab: pillRects[2],
-            align: pillRects[3],
-            speedMenu: menu,
-            speedOptions: speedOptions,
-            notice: notice,
-            lyricRects: lyricRects
-        )
-    }
-}
-
-// MARK: - 跟唱层
-
-/// 全屏歌词 + 跟唱控制条（一个快照渲染到底，自动分镜与可交互沙盒共用）
-struct DemoKaraokeLayer: View {
-    let snapshot: DemoKaraokeSnapshot
-    let accentColor: Color
-    /// 歌词行（与 DemoSong.lyricLines 同一份；行数与 DemoKaraokeMetrics.lineFractions 对齐）
-    let lyrics: [String]
-    var showsHeader = true
-    /// false = 只画控制条（「进入跟唱」分镜要复用歌词页本身，保证与起点逐像素一致）
-    var showsLyrics = true
-
-    var body: some View {
-        GeometryReader { proxy in
-            let width = proxy.size.width
-            let height = proxy.size.height
-            let layout = DemoKaraokeMetrics.rects(
-                width: width,
-                height: height,
-                optionCount: DemoKaraokeMetrics.speedOptions(excluding: snapshot.speed).count
-            )
-            ZStack {
-                if showsLyrics {
-                    Color.black.opacity(0.38)
-
-                    if showsHeader {
-                        Text("正在播放")
-                            .font(.system(size: DesignTokens.font9, weight: .medium))
-                            .kerning(1.8)
-                            .foregroundStyle(.white.opacity(0.34))
-                            .position(x: width / 2, y: height * 0.13)
-                    }
-
-                    rangeBand(layout: layout)
-
-                    ForEach(Array(lyrics.enumerated()), id: \.offset) { item in
-                        if layout.lyricRects.indices.contains(item.offset) {
-                            lyricRow(index: item.offset, text: item.element, rect: layout.lyricRects[item.offset])
-                        }
-                    }
-                }
-
-                bar(layout: layout)
-                    .opacity(min(1, snapshot.visible * 1.25))
-                    .offset(y: CGFloat(1 - snapshot.visible) * (layout.bar.height + DemoPhoneMetrics.s(16)))
-
-                if let notice = snapshot.notice {
-                    Text(notice)
-                        .font(.system(size: DemoPhoneMetrics.s(11), weight: .medium))
-                        .foregroundStyle(accentColor)
-                        .padding(.horizontal, DemoPhoneMetrics.s(12))
-                        .padding(.vertical, DemoPhoneMetrics.s(4))
-                        .background(Capsule().fill(.ultraThinMaterial))
-                        .position(x: layout.notice.midX, y: layout.notice.midY)
-                        .transition(.opacity)
-                }
-
-                if snapshot.speedMenuOpen {
-                    speedMenu(layout: layout)
-                }
-            }
-            .frame(width: width, height: height)
-        }
-        .background {
-            if showsLyrics {
-                Rectangle().fill(.ultraThinMaterial)
-            }
-        }
-    }
-
-    // MARK: AB 区间
-
-    private var abRange: ClosedRange<Int>? {
-        guard let start = snapshot.abStart, let end = snapshot.abEnd else { return nil }
-        return min(start, end) ... max(start, end)
-    }
-
-    @ViewBuilder
-    private func rangeBand(layout: DemoKaraokeLayout) -> some View {
-        if let range = abRange, layout.lyricRects.indices.contains(range.upperBound) {
-            let top = layout.lyricRects[range.lowerBound].minY - DemoPhoneMetrics.s(2)
-            let bottom = layout.lyricRects[range.upperBound].maxY + DemoPhoneMetrics.s(2)
-            RoundedRectangle(cornerRadius: DesignTokens.radius12)
-                .fill(accentColor.opacity(0.16))
-                .frame(width: layout.lyricRects[0].width, height: bottom - top)
-                .position(x: layout.lyricRects[0].midX, y: (top + bottom) / 2)
-        }
-    }
-
-    // MARK: 歌词行
-
-    private func lyricRow(index: Int, text: String, rect: CGRect) -> some View {
-        let active = index == snapshot.line
-        let characters = Array(text)
-        let lit = snapshot.progress * Double(characters.count)
-        return HStack(spacing: DesignTokens.space0) {
-            ForEach(Array(characters.enumerated()), id: \.offset) { item in
-                Text(String(item.element))
-                    .font(
-                        .system(
-                            size: active ? DesignTokens.font16 : DesignTokens.font13,
-                            weight: active ? .semibold : .regular
-                        )
-                    )
-                    .foregroundStyle(color(line: index, charIndex: item.offset, lit: lit))
-            }
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .frame(width: rect.width, height: rect.height)
-        .position(x: rect.midX, y: rect.midY)
-    }
-
-    private func color(line: Int, charIndex: Int, lit: Double) -> Color {
-        if let range = abRange, range.contains(line) {
-            return accentColor.opacity(0.9)
-        }
-        guard line == snapshot.line else { return .white.opacity(0.34) }
-        if snapshot.plain > 0 {
-            // 退出跟唱：逐字色退回普通歌词色（照真实「歌词停住、颜色恢复」）
-            return .white.opacity(0.30 + 0.32 * snapshot.plain)
-        }
-        return .white.opacity(Double(charIndex) + 0.5 < lit ? 0.96 : 0.30)
-    }
-
-    // MARK: 控制条
-
-    private func bar(layout: DemoKaraokeLayout) -> some View {
-        ZStack {
-            roundButton(
-                icon: "chevron.up",
-                rect: layout.prev,
-                fontSize: DemoPhoneMetrics.s(17),
-                tint: .white.opacity(0.85),
-                pressed: snapshot.pressed == .prev
-            )
-            roundButton(
-                icon: snapshot.playing ? "pause.fill" : "play.fill",
-                rect: layout.play,
-                fontSize: DemoPhoneMetrics.s(22),
-                tint: accentColor,
-                pressed: snapshot.pressed == .play
-            )
-            roundButton(
-                icon: "chevron.down",
-                rect: layout.next,
-                fontSize: DemoPhoneMetrics.s(17),
-                tint: .white.opacity(0.85),
-                pressed: snapshot.pressed == .next
-            )
-
-            pill(
-                rect: layout.speed,
-                highlighted: snapshot.speed != 1.0,
-                pressed: snapshot.pressed == .speed
-            ) {
-                Text(String(format: "%.1f×", snapshot.speed))
-            }
-            pill(rect: layout.loop, highlighted: snapshot.loop, pressed: snapshot.pressed == .loop) {
-                Image(systemName: "repeat")
-            }
-            pill(rect: layout.ab, highlighted: snapshot.abStart != nil, pressed: snapshot.pressed == .ab) {
-                Text(snapshot.abStart == nil ? "AB" : (snapshot.abEnd == nil ? "AB…" : "AB"))
-            }
-            pill(rect: layout.align, highlighted: false, dimmed: true, pressed: snapshot.pressed == .align) {
-                Image(systemName: "waveform.badge.magnifyingglass")
-            }
-        }
-    }
-
-    private func roundButton(
-        icon: String,
-        rect: CGRect,
-        fontSize: CGFloat,
-        tint: Color,
-        pressed: Bool
-    ) -> some View {
-        Image(systemName: icon)
-            .font(.system(size: fontSize, weight: .semibold))
-            .foregroundStyle(tint)
-            .frame(width: rect.width, height: rect.height)
-            .background(Circle().fill(.ultraThinMaterial))
-            .overlay {
-                Circle()
-                    .strokeBorder(
-                        pressed ? accentColor.opacity(0.7) : .white.opacity(0.10),
-                        lineWidth: pressed ? 1.5 : 1
-                    )
-            }
-            .position(x: rect.midX, y: rect.midY)
-    }
-
-    private func pill<Content: View>(
-        rect: CGRect,
-        highlighted: Bool,
-        dimmed: Bool = false,
-        pressed: Bool = false,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        content()
-            .font(.system(size: DemoPhoneMetrics.s(13), weight: .semibold))
-            .foregroundStyle(highlighted ? accentColor : (dimmed ? Color.white.opacity(0.3) : Color.white.opacity(0.85)))
-            .frame(width: rect.width, height: rect.height)
-            .background(Capsule().fill(.ultraThinMaterial))
-            .overlay(Capsule().fill(highlighted ? accentColor.opacity(0.16) : Color.clear))
-            .overlay(
-                Capsule().strokeBorder(
-                    highlighted ? accentColor.opacity(0.7) : (pressed ? accentColor.opacity(0.5) : .white.opacity(0.1)),
-                    lineWidth: 1
-                )
-            )
-            .position(x: rect.midX, y: rect.midY)
-    }
-
-    // MARK: 倍速菜单
-
-    private func speedMenu(layout: DemoKaraokeLayout) -> some View {
-        let options = DemoKaraokeMetrics.speedOptions(excluding: snapshot.speed)
-        return VStack(spacing: DesignTokens.space0) {
-            ForEach(Array(options.enumerated()), id: \.offset) { item in
-                Text(String(format: "%.1f×", item.element))
-                    .font(.system(size: DemoPhoneMetrics.s(12), weight: .medium))
-                    .foregroundStyle(.white.opacity(0.9))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
-        .frame(width: layout.speedMenu.width, height: layout.speedMenu.height)
-        .background(
-            .ultraThinMaterial,
-            in: RoundedRectangle(cornerRadius: DesignTokens.radius10)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: DesignTokens.radius10)
-                .strokeBorder(.white.opacity(0.12), lineWidth: 1)
-        }
-        .position(x: layout.speedMenu.midX, y: layout.speedMenu.midY)
     }
 }

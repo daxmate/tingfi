@@ -146,6 +146,7 @@ extension LyricsView {
         centerProbe.rowHeight = frame.height
     }
 
+    /// 一行的视觉全部在 LyricsLineRow（真机与演示共用）；这里只加 id / 居中探针 / 点按。
     private func lyricLineView(
         line: LyricsLine,
         isActive: Bool,
@@ -156,78 +157,18 @@ extension LyricsView {
         // 阅读态（用户拍板 2026-10-12）：普通模式用户手动滚动后，整页关距离分级「灰度」+ 正常字号，
         // 直到回中（isFollowing 恢复 true）。跟唱模式不受影响（reading 恒 false）。
         let reading = !karaoke.isKaraokeOn && !isFollowing
-        let lineFont = fontForLine(isActive: isActive, distance: distance, reading: reading)
-        return VStack(spacing: DesignTokens.space4) {
-            // 逐字高亮（D）：只给 active 行且该行有逐字时间时启用；其余行走普通 Text。
-            // 跟唱 / 普通模式同一路径（不按 karaoke.isKaraokeOn 分叉）；字号 / 字重 / 行高不变，
-            // 只有原文填充色按时间推进。罗马音 / 译文保持整行渲染，不逐字。
-            Group {
-                if isActive, let timings = line.charTimings, !timings.isEmpty {
-                    LyricKaraokeText(
-                        text: line.displayText,
-                        timings: timings,
-                        time: lyricTime,
-                        font: lineFont,
-                        baseColor: accentColor.opacity(LyricKaraokeText.unfilledOpacity),
-                        accentColor: accentColor
-                    )
-                } else {
-                    Text(line.displayText)
-                        .foregroundColor(lineColor(distance: distance, isActive: isActive, reading: reading))
-                }
-            }
-            .font(lineFont)
-            .fontWeight(isActive ? .bold : .semibold)
-            .lineLimit(3)
-            .fixedSize(horizontal: false, vertical: true)
-            .multilineTextAlignment(.center)
-            .shadow(
-                color: isActive ? accentColor.opacity(0.5) : .clear,
-                radius: isActive ? 20 : 0,
-                x: 0,
-                y: 0
-            )
-
-            // 罗马音（网易云 romalrc；仅日语等有数据的曲目非空）—— 原文下、译文上，比译文小一档
-            if settings.lyricShowRoman, let roman = line.displayRoman, !roman.isEmpty {
-                Text(roman)
-                    .font(.system(size: romanFontSize(isActive: isActive, distance: distance, reading: reading), weight: .regular))
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .foregroundColor(romanColor(distance: distance, isActive: isActive, reading: reading))
-                    .multilineTextAlignment(.center)
-            }
-
-            if let translation = line.displayTranslation, !translation.isEmpty {
-                Text(translation)
-                    .font(.system(size: translationFontSize(isActive: isActive, distance: distance, reading: reading), weight: .regular))
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .foregroundColor(translationColor(distance: distance, isActive: isActive, reading: reading))
-                    .multilineTextAlignment(.center)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, DesignTokens.space32)
-        // 垂直 padding 在动画修饰符**内层** → 随切句动画逐帧插值（视觉要求：行高平滑变化）。
-        // 居中不靠冻结布局，而靠「滚动时机 + 落定后重锚」（见 updateActiveLineAndScroll）。
-        .padding(.vertical, LyricsCenterMetrics.verticalPadding(
-            emphasis: isActive ? 1.0 : 0.66,
-            karaoke: karaoke.isKaraokeOn
-        ))
-        .id(index)
-        // 阅读态 scaleEffect 1.0（用户定）：关距离分级的同时不再缩放。
-        .scaleEffect(karaoke.isKaraokeOn || reading ? 1.0 : (isActive ? 1.02 : (distance <= 1 ? 0.97 : 0.94)), anchor: .center)
-        .opacity(lineOpacity(distance: distance, isActive: isActive, reading: reading))
-        .animation(
-            .interpolatingSpring(
-                mass: 0.5,
-                stiffness: 200,
-                damping: 20,
-                initialVelocity: 0
-            ),
-            value: isActive
+        return LyricsLineRow(
+            line: line,
+            isActive: isActive,
+            distance: distance,
+            karaokeOn: karaoke.isKaraokeOn,
+            reading: reading,
+            time: lyricTime,
+            showRoman: settings.lyricShowRoman,
+            abLoop: karaoke.abLoop,
+            index: index
         )
+        .id(index)
         .background(
             GeometryReader { rowProxy in
                 Color.clear
@@ -259,99 +200,6 @@ extension LyricsView {
                 karaoke.seekToLyricLine(index)
             }
         }
-        // 加分项：AB 激活时端点行加 accentColor 小圆点（桌面 AB 区间高亮的 iOS 简化）
-        .overlay(alignment: .trailing) {
-            if let ab = karaoke.abLoop, karaoke.isKaraokeOn,
-               index == ab.a || index == ab.b {
-                Circle()
-                    .fill(accentColor)
-                    .frame(width: 7, height: 7)
-                    .padding(.trailing, DesignTokens.space24)
-            }
-        }
-    }
-
-    private func translationFontSize(isActive: Bool, distance: Int, reading: Bool) -> CGFloat {
-        if karaoke.isKaraokeOn {
-            return isActive ? 16 : 14 // 跟唱：全部可见，当前句翻译略大
-        }
-        if reading {
-            return 14 // 阅读态：正常大小 = 高亮行下一行那档（14）
-        }
-        if isActive {
-            return 16
-        } else if distance <= 1 {
-            return 14
-        } else {
-            return 13
-        }
-    }
-
-    private func translationColor(distance: Int, isActive: Bool, reading: Bool) -> Color {
-        if karaoke.isKaraokeOn {
-            return isActive ? accentColor.opacity(0.95) : .secondary.opacity(0.7)
-        }
-        if reading {
-            return .secondary // 阅读态：译文全亮，不再叠加 opacity（关灰度）
-        }
-        if isActive {
-            return accentColor.opacity(0.95)
-        } else if distance <= 1 {
-            return .secondary.opacity(0.85)
-        } else if distance <= 2 {
-            return .secondary.opacity(0.5)
-        } else {
-            return .secondary.opacity(0.25)
-        }
-    }
-
-    /// 罗马音字号：复用译文那套阶梯（同一实现），整体小一档
-    private func romanFontSize(isActive: Bool, distance: Int, reading: Bool) -> CGFloat {
-        max(11, translationFontSize(isActive: isActive, distance: distance, reading: reading) - 2)
-    }
-
-    /// 罗马音颜色：复用译文那套颜色，再淡一档（阅读态同样全亮，不再叠加 opacity）
-    private func romanColor(distance: Int, isActive: Bool, reading: Bool) -> Color {
-        if reading { return .secondary }
-        return translationColor(distance: distance, isActive: isActive, reading: false).opacity(0.85)
-    }
-
-    private func fontForLine(isActive: Bool, distance: Int, reading: Bool) -> Font {
-        if karaoke.isKaraokeOn {
-            // 跟唱：整屏歌词等大可见（当前句略大加粗），不聚焦淡出
-            return .system(size: isActive ? DesignTokens.font22 : DesignTokens.font19, weight: isActive ? .bold : .regular)
-        }
-        if reading {
-            // 阅读态：正常大小 = 高亮行下一行那档（主行 19），当前行加粗保留
-            return .system(size: DesignTokens.font19, weight: isActive ? .bold : .semibold)
-        }
-        if isActive {
-            return .system(size: DesignTokens.font26, weight: .bold)
-        } else if distance <= 1 {
-            return .system(size: DesignTokens.font19, weight: .semibold)
-        } else {
-            return .system(size: DesignTokens.font16, weight: .medium)
-        }
-    }
-
-    /// 距离分级的唯一实现：`LyricsLineEmphasis`（数值表见该文件，**不许在本文件再写 if 链**）。
-    private func emphasis(distance: Int, isActive: Bool, reading: Bool) -> LyricsLineEmphasis.Style {
-        LyricsLineEmphasis.evaluate(
-            distance: distance,
-            isActive: isActive,
-            isReading: reading,
-            karaokeOn: karaoke.isKaraokeOn
-        )
-    }
-
-    private func lineColor(distance: Int, isActive: Bool, reading: Bool) -> Color {
-        let style = emphasis(distance: distance, isActive: isActive, reading: reading)
-        // 当前句用设置中的主题色；其余正文色按档位淡出
-        return style.role == .accent ? accentColor : .primary.opacity(style.opacity)
-    }
-
-    private func lineOpacity(distance: Int, isActive: Bool, reading: Bool) -> Double {
-        emphasis(distance: distance, isActive: isActive, reading: reading).rowOpacity
     }
 
     // MARK: - Plain Lyrics

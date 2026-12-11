@@ -292,162 +292,125 @@ enum DemoPlayerChrome {
 
 // MARK: - 全屏歌词页
 
-/// 全屏歌词：标题 + 三行，中间一行逐字点亮。
-/// progress 1 = 整行白；0 = 除首字外全灰（跟唱刚起步）；plain 把逐字色退回普通歌词色（退出跟唱）。
+/// 全屏歌词：393×852 画布 + 真机歌词行（LyricsLinesDisplay），中间行逐字点亮。
+/// progress 1 = 整行点亮；plain 把逐字色退回普通歌词色（退出跟唱）。
+/// 与真机 LyricsView 的区别只在「不滚动、不自动跟随、无手势」——算法全留在真机壳。
 struct DemoPhoneLyrics: View {
     let song: DemoSong
     var progress: Double = 1
     var plain: Double = 0
-    var whole: Set<Int> = []
-    var showsHeader = true
 
-    private let lineYs: [CGFloat] = [0.38, 0.48, 0.58]
+    private var displayLines: [LyricsLine] {
+        DemoKaraokeLyrics.lines(song.lyricLines)
+    }
 
     var body: some View {
-        GeometryReader { proxy in
-            let w = proxy.size.width
-            let h = proxy.size.height
+        DemoPhoneCanvas {
             ZStack {
-                Color.black.opacity(0.38)
-                if showsHeader {
-                    Text("正在播放")
-                        .font(.system(size: DesignTokens.font9, weight: .medium))
-                        .kerning(1.8)
-                        .foregroundStyle(.white.opacity(0.34))
-                        .position(x: w / 2, y: h * 0.13)
-                }
-                ForEach(0 ..< 3, id: \.self) { row in
-                    lyricRow(text: song.lyrics[[0, 2, 3][row]], row: row, width: w)
-                        .position(x: w / 2, y: h * lineYs[row])
-                }
-            }
-            .frame(width: w, height: h)
-        }
-        .background(.ultraThinMaterial)
-    }
+                // 与真机 LyricsView（封面毛玻璃·深色）同款：模糊封面已由宿主铺底
+                Rectangle().fill(.ultraThinMaterial)
+                Color.black.opacity(DemoKaraokeChrome.pageScrimOpacity)
 
-    private func lyricRow(text: String, row: Int, width: CGFloat) -> some View {
-        let characters = Array(text)
-        let lit = progress * Double(characters.count)
-        let active = row == 1
-        return HStack(spacing: DesignTokens.space0) {
-            ForEach(Array(characters.enumerated()), id: \.offset) { item in
-                Text(String(item.element))
-                    .font(
-                        .system(
-                            size: active ? DesignTokens.font16 : DesignTokens.font13,
-                            weight: active ? .semibold : .regular
-                        )
+                ZStack {
+                    LyricsLinesDisplay(
+                        lines: displayLines,
+                        activeIndex: 2,
+                        time: progress * DemoKaraokeLyrics.lineDuration
                     )
-                    .foregroundStyle(
-                        .white.opacity(color(row: row, index: item.offset, lit: lit, whole: whole.contains(row)))
+                    .opacity(1 - plain)
+
+                    LyricsLinesDisplay(
+                        lines: displayLines,
+                        activeIndex: 2,
+                        karaokeOn: false,
+                        time: progress * DemoKaraokeLyrics.lineDuration
                     )
+                    .opacity(plain)
+                }
+                .frame(
+                    width: DemoPhoneMetrics.canvasWidth,
+                    height: DemoKaraokeChrome.lyricRowHeight * CGFloat(DemoKaraokeChrome.lyricRowCount)
+                )
+                .position(
+                    x: DemoPhoneMetrics.canvasWidth / 2,
+                    y: DemoPhoneMetrics.canvasHeight * 0.48
+                )
             }
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-        .frame(width: width * 0.84)
-    }
-
-    private func color(row: Int, index: Int, lit: Double, whole: Bool) -> Double {
-        if whole { return 0.96 }
-        guard row == 1 else { return 0.34 }
-        if plain > 0 { return 0.62 * plain + 0.30 * (1 - plain) }
-        return Double(index) + 0.5 < lit ? 0.96 : 0.30
+        // 真组件绝不能被真点：点按仍按坐标判定（外壳 DragGesture → GuideDemoState）
+        .allowsHitTesting(false)
+        .dynamicTypeSize(.large)
+        .environment(\.colorScheme, .dark)
     }
 }
 
 // MARK: - 歌词搜索页
 
-/// 搜索页：搜索框（放大镜 + 逐字输入）+ 三条结果（第二条主题色选中）
+/// 搜索页：真机 LyricsSearchContent（标题栏 / 双输入框 / 结果行），只喂 demo 候选。
+/// typed 驱动输入框逐字出现；appear 逐条放出行数（与真机结果列表同一份行渲染）。
 struct DemoPhoneSearch: View {
     let song: DemoSong
     let typed: Int
     let appear: Double
     let accentColor: Color
 
+    private var query: String {
+        String(song.lyrics[2].prefix(typed))
+    }
+
+    private var candidates: [LyricsSearchCandidate] {
+        let songs = DemoSong.all
+        let start = songs.firstIndex { $0.id == song.id } ?? 0
+        return (0 ..< 3).map { offset in
+            let candidate = songs[(start + 1 + offset) % songs.count]
+            return LyricsSearchCandidate(
+                source: offset == 1 ? .netease : .lrclib,
+                title: candidate.title,
+                artist: candidate.artist,
+                duration: nil,
+                text: candidate.lyricLines.joined(separator: "\n"),
+                tlyric: offset == 1 ? "" : nil
+            )
+        }
+    }
+
+    private var visibleCount: Int {
+        min(candidates.count, max(0, Int(appear * 3.4)))
+    }
+
     var body: some View {
-        GeometryReader { proxy in
-            let w = proxy.size.width
-            let h = proxy.size.height
-            let songs = DemoSong.all
-            let start = songs.firstIndex { $0.id == song.id } ?? 0
-            let rows = (0 ..< 3).map { songs[(start + 1 + $0) % songs.count] }
-            let word = Array(song.lyrics[2].prefix(3))
+        DemoPhoneCanvas {
             ZStack(alignment: .top) {
-                field(width: w, word: word)
-                VStack(spacing: DesignTokens.space6) {
-                    ForEach(Array(rows.enumerated()), id: \.offset) { item in
-                        row(song: item.element, selected: item.offset == 1, width: w)
-                            .opacity(rowOpacity(index: item.offset))
-                    }
-                }
-                .position(x: w / 2, y: h * 0.64)
-            }
-            .frame(width: w, height: h)
-            .background(.ultraThinMaterial)
-            .background(Color.black.opacity(0.42))
-        }
-    }
+                // 真机搜索页与歌词页同底：封面毛玻璃（模糊封面由宿主铺）+ 雾面压暗
+                Rectangle().fill(.ultraThinMaterial)
+                Color.black.opacity(DemoKaraokeChrome.pageScrimOpacity)
 
-    private func rowOpacity(index: Int) -> Double {
-        let local = appear * 3 - Double(index)
-        return min(1, max(0, local))
-    }
-
-    private func field(width: CGFloat, word: [Character]) -> some View {
-        HStack(spacing: DesignTokens.space8) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: DesignTokens.font12, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.65))
-            Text(String(word.prefix(typed)))
-                .font(.system(size: DesignTokens.font13))
-                .foregroundStyle(.white.opacity(0.86))
-            Rectangle()
-                .fill(accentColor)
-                .frame(width: 1.5, height: 15)
-                .opacity(typed > 0 ? 1 : 0.6)
-            Spacer(minLength: DesignTokens.space0)
-        }
-        .padding(.horizontal, DesignTokens.space12)
-        .frame(width: width * 0.86, height: 34)
-        .background(.white.opacity(0.10), in: RoundedRectangle(cornerRadius: DesignTokens.radius12))
-        .overlay {
-            RoundedRectangle(cornerRadius: DesignTokens.radius12)
-                .strokeBorder(.white.opacity(0.10), lineWidth: 1)
-        }
-        .position(x: width / 2, y: 52)
-    }
-
-    private func row(song: DemoSong, selected: Bool, width: CGFloat) -> some View {
-        HStack(spacing: DesignTokens.space8) {
-            DemoCoverArt(song: song, showsCaption: false)
-                .frame(width: 28, height: 28)
-                .clipShape(RoundedRectangle(cornerRadius: DesignTokens.radius6))
-            VStack(alignment: .leading, spacing: DesignTokens.space2) {
-                Text("\(song.title) · \(song.artist)")
-                    .font(.system(size: DesignTokens.font12, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.86))
-                Text(song.lyrics[1])
-                    .font(.system(size: DesignTokens.font9))
-                    .foregroundStyle(.white.opacity(0.34))
-            }
-            .lineLimit(1)
-            Spacer(minLength: DesignTokens.space0)
-        }
-        .padding(.horizontal, DesignTokens.space8)
-        .frame(width: width * 0.86, height: 40)
-        .background(
-            .white.opacity(selected ? 0.14 : 0.06),
-            in: RoundedRectangle(cornerRadius: DesignTokens.radius10)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: DesignTokens.radius10)
-                .strokeBorder(
-                    selected ? accentColor.opacity(0.7) : .white.opacity(0.06),
-                    lineWidth: 1
+                LyricsSearchContent(
+                    trackTitle: song.title,
+                    searchTitle: .constant(query),
+                    searchArtist: .constant(song.artist),
+                    searching: false,
+                    searched: appear > 0,
+                    searchError: "",
+                    results: Array(candidates.prefix(visibleCount)),
+                    applyingIndex: nil,
+                    manualActive: false,
+                    manualIsGenerated: false,
+                    highlightedIndex: appear > 0.5 ? 1 : nil,
+                    onClose: {},
+                    onSearch: {},
+                    onCreateLyrics: nil,
+                    onApply: { _, _ in }
                 )
+                .padding(.top, DemoPhoneMetrics.safeAreaTop)
+                .padding(.bottom, DemoPhoneMetrics.homeIndicator)
+            }
         }
+        // 真组件绝不能被真点：点按仍按坐标判定（外壳 DragGesture → GuideDemoState）
+        .allowsHitTesting(false)
+        .dynamicTypeSize(.large)
+        .environment(\.colorScheme, .dark)
+        .environment(\.appAccentColor, accentColor)
     }
 }
 

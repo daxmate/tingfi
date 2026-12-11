@@ -53,29 +53,24 @@ struct LyricsSearchView: View {
 
     var body: some View {
         ZStack {
-            VStack(spacing: DesignTokens.space0) {
-                header
-                searchBar
-                    .padding(.horizontal, DesignTokens.space20)
-                    .padding(.top, DesignTokens.space8)
-
-                if manualActive {
-                    manualStatusRow
-                        .padding(.horizontal, DesignTokens.space20)
-                        .padding(.top, DesignTokens.space12)
-                }
-
-                if !searchError.isEmpty {
-                    Text(searchError)
-                        .font(.footnote)
-                        .foregroundColor(.red)
-                        .padding(.horizontal, DesignTokens.space20)
-                        .padding(.top, DesignTokens.space10)
-                }
-
-                content
-                    .padding(.top, DesignTokens.space12)
-            }
+            // 版式全在 LyricsSearchContent（真机与帮助页演示共用）；这里只持有搜索状态与网络动作。
+            LyricsSearchContent(
+                trackTitle: track.displayTitle,
+                searchTitle: $searchTitle,
+                searchArtist: $searchArtist,
+                searching: searching,
+                searched: searched,
+                searchError: searchError,
+                results: results,
+                applyingIndex: applyingIndex,
+                manualActive: manualActive,
+                manualIsGenerated: manualIsGenerated,
+                onClose: onClose,
+                onSearch: doSearch,
+                onCreateLyrics: onCreateLyrics,
+                onApply: { candidate, index in apply(candidate, at: index) },
+                onRestoreAuto: restoreAuto
+            )
         }
         // 封面毛玻璃底：走「背景修饰器」接法（不能包 ZStack，否则整页被撑宽，见 f21a109）。
         // 原「不透明底色 + 媒体库光晕」整体作为装饰底节点原地保留：玻璃生效时由容器隐藏，
@@ -157,219 +152,16 @@ struct LyricsSearchView: View {
         )
     }
 
-    // MARK: - Header
-
-    private var header: some View {
-        HStack(spacing: DesignTokens.space12) {
-            Button(action: onClose) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: DesignTokens.font17, weight: .semibold))
-                    .foregroundColor(accentColor)
-                    .frame(width: 32, height: 32)
-            }
-            .buttonStyle(PlainButtonStyle())
-            .accessibilityLabel("lyrics_search_close".localized)
-
-            VStack(alignment: .leading, spacing: DesignTokens.space2) {
-                Text("lyrics_search_title".localized)
-                    .font(.headline)
-                    .foregroundColor(.primary)
-                Text(track.displayTitle)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-            }
-
-            Spacer()
-
-            if searching {
-                ProgressView()
-                    .scaleEffect(0.8)
-            }
-        }
-        .padding(.horizontal, DesignTokens.space20)
-        .padding(.top, DesignTokens.space8)
-    }
-
-    // MARK: - Search Bar
-
-    private var searchBar: some View {
-        VStack(spacing: DesignTokens.space10) {
-            HStack(spacing: DesignTokens.space10) {
-                TextField("lyrics_search_song_title".localized, text: $searchTitle)
-                    .textFieldStyle(.plain)
-                    .font(.subheadline)
-                    .padding(.horizontal, DesignTokens.space12)
-                    .padding(.vertical, DesignTokens.space8)
-                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: DesignTokens.radius10))
-                    .submitLabel(.search)
-                    .onSubmit { doSearch() }
-
-                TextField("lyrics_search_artist".localized, text: $searchArtist)
-                    .textFieldStyle(.plain)
-                    .font(.subheadline)
-                    .padding(.horizontal, DesignTokens.space12)
-                    .padding(.vertical, DesignTokens.space8)
-                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: DesignTokens.radius10))
-                    .submitLabel(.search)
-                    .onSubmit { doSearch() }
-
-                // 搜索 / 自制歌词做成一对按钮组：同尺寸、同圆角、间距 8pt；
-                // 与歌手输入框之间仍保持外层 10pt。
-                HStack(spacing: DesignTokens.space8) {
-                    Button(action: doSearch) {
-                        Image(systemName: "magnifyingglass")
-                            .font(.system(size: DesignTokens.font15, weight: .semibold))
-                            .foregroundColor(.white)
-                            .frame(width: 34, height: 34)
-                            .background(accentColor, in: RoundedRectangle(cornerRadius: DesignTokens.radius10))
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                    .disabled(searching)
-                    .opacity(searching ? 0.5 : 1)
-                    .accessibilityLabel("lyrics_search_button".localized)
-
-                    if let onCreateLyrics {
-                        LyricsSearchCreateEntryButton(action: onCreateLyrics)
-                    }
-                }
-            }
-        }
-    }
-
-    // MARK: - Manual Status
-
-    private var manualStatusRow: some View {
-        HStack(spacing: DesignTokens.space10) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: DesignTokens.font14))
-                .foregroundColor(accentColor)
-
-            Text(
-                manualIsGenerated
-                    ? "lyrics.generate.sourceLabel".localized
-                    : "lyrics_search_manual_active".localized
-            )
-            .font(.footnote)
-            .foregroundColor(.secondary)
-
-            Spacer()
-
-            Button {
-                Task {
-                    await services.lyricsManager.clearManualLyrics(for: track)
-                    manualActive = false
-                    onApply(nil) // 恢复自动：外层重新加载
-                }
-            } label: {
-                Text("lyrics_search_restore_auto".localized)
-                    .font(.footnote.weight(.medium))
-                    .foregroundColor(accentColor)
-            }
-            .buttonStyle(PlainButtonStyle())
-        }
-        .padding(.horizontal, DesignTokens.space12)
-        .padding(.vertical, DesignTokens.space10)
-        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: DesignTokens.radius12))
-    }
-
-    // MARK: - Content
-
-    @ViewBuilder
-    private var content: some View {
-        if searching && results.isEmpty {
-            VStack(spacing: DesignTokens.space12) {
-                Spacer()
-                ProgressView()
-                Text("lyrics_search_searching".localized)
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                Spacer()
-            }
-        } else if searched && results.isEmpty {
-            VStack(spacing: DesignTokens.space12) {
-                Spacer()
-                Image(systemName: "text.badge.xmark")
-                    .font(.system(size: DesignTokens.font36))
-                    .foregroundColor(.secondary)
-                Text("lyrics_search_no_results".localized)
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                Spacer()
-            }
-        } else {
-            resultList
-        }
-    }
-
-    private var resultList: some View {
-        ScrollView(showsIndicators: false) {
-            LazyVStack(spacing: DesignTokens.space10) {
-                ForEach(Array(results.enumerated()), id: \.element.id) { index, candidate in
-                    resultRow(candidate, at: index)
-                }
-            }
-            .padding(.horizontal, DesignTokens.space20)
-            .padding(.bottom, DesignTokens.space24)
-        }
-    }
-
-    private func resultRow(_ candidate: LyricsSearchCandidate, at index: Int) -> some View {
-        Button {
-            apply(candidate, at: index)
-        } label: {
-            HStack(spacing: DesignTokens.space12) {
-                // 来源标签
-                LyricsSourceBadge(source: candidate.source)
-
-                VStack(alignment: .leading, spacing: DesignTokens.space4) {
-                    // 候选行是渲染出来的歌曲文本（转字形只影响显示；id/source 等取歌词用字段不动）
-                    Text(DisplayScriptNormalizer.display(candidate.title))
-                        .font(.subheadline.weight(.medium))
-                        .foregroundColor(.primary)
-                        .lineLimit(1)
-                    if !candidate.artist.isEmpty {
-                        Text(DisplayScriptNormalizer.display(candidate.artist))
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                            .lineLimit(1)
-                    }
-                }
-
-                Spacer()
-
-                if candidate.tlyric != nil {
-                    Text("lyrics_search_translation_badge".localized)
-                        .font(.caption2.weight(.bold))
-                        .foregroundColor(accentColor)
-                        .padding(.horizontal, DesignTokens.space6)
-                        .padding(.vertical, DesignTokens.space4)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: DesignTokens.radius6)
-                                .stroke(accentColor.opacity(0.6), lineWidth: 1)
-                        )
-                        .accessibilityLabel("lyrics_search_has_translation".localized)
-                }
-
-                if applyingIndex == index {
-                    ProgressView()
-                        .scaleEffect(0.8)
-                } else {
-                    Image(systemName: "chevron.right")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-            }
-            .padding(.horizontal, DesignTokens.space12)
-            .padding(.vertical, DesignTokens.space12)
-            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: DesignTokens.radius12))
-        }
-        .buttonStyle(PlainButtonStyle())
-        .disabled(applyingIndex != nil)
-        .opacity(applyingIndex != nil && applyingIndex != index ? 0.6 : 1)
-    }
-
     // MARK: - Actions
+
+    /// 恢复自动歌词：清掉手动指定并通知外层重新加载（原来内联在状态行按钮里）。
+    private func restoreAuto() {
+        Task {
+            await services.lyricsManager.clearManualLyrics(for: track)
+            manualActive = false
+            onApply(nil) // 恢复自动：外层重新加载
+        }
+    }
 
     private func doSearch() {
         let title = searchTitle.trimmingCharacters(in: .whitespaces)

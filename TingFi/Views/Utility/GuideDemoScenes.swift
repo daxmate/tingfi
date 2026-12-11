@@ -221,7 +221,6 @@ struct GuideDemoIntroScene: View {
                 snapshot: snapshot,
                 accentColor: accentColor,
                 lyrics: lyrics,
-                showsHeader: false,
                 showsLyrics: false
             )
             DemoFinger(tap: tap)
@@ -247,11 +246,7 @@ struct GuideDemoIntroScene: View {
         let tapLoop = pulse(t, at: 0.34, halfWidth: 0.06)
         let tapAB = pulse(t, at: 0.54, halfWidth: 0.06)
         let tapB = pulse(t, at: 0.74, halfWidth: 0.06)
-        let layout = DemoKaraokeMetrics.rects(
-            width: DemoPhoneMetrics.width,
-            height: DemoPhoneMetrics.height,
-            optionCount: DemoKaraokeMetrics.speedOptions(excluding: 1.0).count
-        )
+        let layout = DemoKaraokeChrome.barMetrics(speed: 1.0, abLoop: nil)
         return ZStack {
             DemoPhoneBackdrop(song: song)
             DemoKaraokeLayer(snapshot: snapshot, accentColor: accentColor, lyrics: lyrics)
@@ -262,17 +257,23 @@ struct GuideDemoIntroScene: View {
         }
     }
 
-    /// 多步演示的手指位置：按当前激活的那一步落在对应控件上
-    private func fingerPoint(layout: DemoKaraokeLayout, tapB: Double, tapLoop: Double, tapAB: Double) -> CGPoint {
-        if tapB > 0, layout.lyricRects.indices.contains(3) {
-            return CGPoint(x: layout.lyricRects[3].midX, y: layout.lyricRects[3].midY)
+    /// 多步演示的手指位置：按当前激活的那一步落在对应控件上（命中几何是真机 pt → 过 s() 缩回沙盒）
+    private func fingerPoint(layout: KaraokeBarMetrics, tapB: Double, tapLoop: Double, tapAB: Double) -> CGPoint {
+        let lyricRows = DemoKaraokeChrome.lyricRows
+        if tapB > 0, lyricRows.indices.contains(3) {
+            return canvasCenter(lyricRows[3])
         }
-        if tapAB > 0 { return CGPoint(x: layout.ab.midX, y: layout.ab.midY) }
-        if tapLoop > 0 { return CGPoint(x: layout.loop.midX, y: layout.loop.midY) }
-        if layout.lyricRects.indices.contains(1) {
-            return CGPoint(x: layout.lyricRects[1].midX, y: layout.lyricRects[1].midY)
+        if tapAB > 0 { return canvasCenter(layout.ab) }
+        if tapLoop > 0 { return canvasCenter(layout.loop) }
+        if lyricRows.indices.contains(1) {
+            return canvasCenter(lyricRows[1])
         }
         return CGPoint(x: DemoPhoneMetrics.width / 2, y: DemoPhoneMetrics.height / 2)
+    }
+
+    /// 真机 pt 矩形中心 → 沙盒坐标
+    private func canvasCenter(_ rect: CGRect) -> CGPoint {
+        CGPoint(x: DemoPhoneMetrics.s(rect.midX), y: DemoPhoneMetrics.s(rect.midY))
     }
 
     // MARK: 跟唱·退出
