@@ -1143,6 +1143,10 @@
 "sync_lyrics_pending_resend" = "%d paroles alignées en attente d’envoi";
 "sync_lyrics_pending_resend_hint" = "L’envoi de ces paroles n’a pas été confirmé. La prochaine connexion réessaiera automatiquement.";
 "sync_lyrics_kept_local" = "Paroles conservées sur cet appareil";
+"sync_manual_lyrics_installed" = "%d paroles personnalisées reçues";
+"sync_manual_lyrics_discarded" = "%d paroles personnalisées supprimées";
+"sync_manual_lyrics_discarded_hint" = "Les morceaux correspondants ne sont pas encore sur cet appareil (ou le fichier dépasse la limite de 512 Ko) ; ces paroles ont été supprimées. La prochaine synchronisation les renverra une fois les morceaux présents.";
+"sync_manual_lyrics_kept_local" = "Paroles personnalisées conservées sur cet appareil";
 
 // INV-22 另一半（2026-09-16）：歌单自定义封面读取失败的披露文案
 "sync_cover_section" = "Pochettes de playlist";

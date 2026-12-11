@@ -1145,6 +1145,10 @@
 "sync_lyrics_pending_resend" = "%d letras alineadas esperando para enviarse";
 "sync_lyrics_pending_resend_hint" = "No se confirmó la entrega de estas letras en esta ronda. La próxima conexión lo reintentará automáticamente.";
 "sync_lyrics_kept_local" = "Letras conservadas de este dispositivo";
+"sync_manual_lyrics_installed" = "%d letras personalizadas recibidas";
+"sync_manual_lyrics_discarded" = "Se descartaron %d letras personalizadas";
+"sync_manual_lyrics_discarded_hint" = "Las canciones correspondientes aún no están en este dispositivo (o el archivo supera el límite de 512 KB), así que se descartaron estas letras. La próxima sincronización las enviará de nuevo cuando lleguen las canciones.";
+"sync_manual_lyrics_kept_local" = "Letras personalizadas conservadas de este dispositivo";
 
 // INV-22 另一半（2026-09-16）：歌单自定义封面读取失败的披露文案
 "sync_cover_section" = "Portadas de listas";

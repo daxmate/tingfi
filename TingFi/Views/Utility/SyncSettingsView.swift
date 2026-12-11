@@ -224,7 +224,12 @@ struct SyncSettingsView: View {
             lyricsRows: SyncEntityOutcomeDisclosure.lyricsRows(
                 discarded: passiveSync.summary.discardedLyrics.count,
                 pendingResend: 0,
-                keptLocal: passiveSync.summary.keptLocalLyrics.count
+                keptLocal: passiveSync.summary.keptLocalLyrics.count,
+                manual: SyncManualLyricsTally(
+                    installed: passiveSync.summary.manualLyricsInstalled.count,
+                    discarded: passiveSync.summary.manualLyricsDiscarded.count,
+                    keptLocal: passiveSync.summary.manualLyricsKeptLocal.count
+                )
             ),
             coverRows: SyncEntityOutcomeDisclosure.coverRows(unavailable: coverFailures.count),
             onReconnect: { passiveSync.reconnectNow() }

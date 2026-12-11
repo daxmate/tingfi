@@ -247,6 +247,21 @@ enum LibraryRoot {
         )
     }
 
+    /// 自制歌词的**同步投影目录**（T4，2026-12-11）：放「信封」文件
+    /// （`{歌曲 content_hash}.json` = 原始歌词字节 + 更新时间 + 摘要），由
+    /// `SyncManualLyricsOutbox` 维护、只读给同步层。
+    ///
+    /// 为什么单独一个目录（而不是直接上线 `{stableId}.json`）：线上文件名必须用歌曲
+    /// `content_hash`（INV-21），而本端文件名是 stableId；同时冲突规则需要更新时间，
+    /// 只能放进字节里。目录是**派生缓存**（可随时重建，手工删掉不丢数据）。
+    /// · iOS = `.qqplayer/lyrics/manual-sync`；macOS = `<App Support>/TingFiMac/lyrics-manual-sync`
+    static func manualLyricsSyncDirectoryURL(fileManager: FileManager = .default) -> URL? {
+        scopedURL(
+            hidden: [hiddenLyricsDirectoryName, "manual-sync"],
+            macOS: ["lyrics-manual-sync"], fileManager: fileManager
+        )
+    }
+
     /// 对齐歌词目录（iOS = `.qqplayer/lyrics/aligned`；macOS = `<App Support>/TingFiMac/lyrics-aligned`）。
     static func alignedLyricsDirectoryURL(fileManager: FileManager = .default) -> URL? {
         scopedURL(

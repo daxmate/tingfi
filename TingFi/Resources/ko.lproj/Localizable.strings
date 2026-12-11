@@ -1145,6 +1145,10 @@
 "sync_lyrics_pending_resend" = "전송 대기 중인 정렬된 가사 %d개";
 "sync_lyrics_pending_resend_hint" = "이번에는 이 가사의 전달이 확인되지 않았습니다. 다음 연결에서 자동으로 다시 시도합니다.";
 "sync_lyrics_kept_local" = "이 기기의 가사 유지";
+"sync_manual_lyrics_installed" = "직접 작성한 가사 %d개 수신";
+"sync_manual_lyrics_discarded" = "직접 작성한 가사 %d개 버림";
+"sync_manual_lyrics_discarded_hint" = "일치하는 곡이 아직 이 기기에 없거나 파일이 512KB 제한을 초과하여 해당 가사를 버렸습니다. 곡이 준비되면 다음 동기화에서 자동으로 다시 전송됩니다.";
+"sync_manual_lyrics_kept_local" = "이 기기의 직접 작성한 가사 유지";
 
 // INV-22 另一半（2026-09-16）：歌单自定义封面读取失败的披露文案
 "sync_cover_section" = "재생목록 커버";

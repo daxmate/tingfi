@@ -303,6 +303,56 @@ enum SyncEntityRegistry {
             ]
         ),
         SyncEntityRegistryEntry(
+            l0ID: "F3",
+            entity: nil,
+            title: "自制歌词（用户手写内容）",
+            syncMode: .synced,
+            channel: .fileFrames,
+            localTruth: SyncEntityLocalTruth(
+                table: nil,
+                rowKeyShape: "@manual-lyrics/{歌曲 content_hash}.json（命名空间键 = 歌曲身份，INV-21）",
+                carrierNote: "ManualLyricsStore（{stableId}.json，mtime = 更新时间）；@manual-lyrics 目录是它的派生投影"
+            ),
+            referencesTrack: true,
+            writesOutbox: false,
+            reconcilesLocalTruth: false,
+            repairsDanglingReferences: false,
+            assemblyPoints: [
+                SyncEntityAssemblyPoint(
+                    platform: SyncEntityRegistry.platformMac,
+                    frame: 4,
+                    detail: "发起端：SyncLibraryPushController 经 descriptor.manualLyricsFileURL 取投影信封（缺则现建）→ 文件帧 4/5/6",
+                    assertion: SyncEntityAssemblyAssertion(
+                        id: "mac-manual-lyrics-push-attached",
+                        path: "TingFi/Sync/SyncLibraryPushController.swift",
+                        requiredMarkers: ["descriptor.manualLyricsFileURL("],
+                        alternativeMarkers: [],
+                        guidance: """
+                        自制歌词的**出站装配**断了：推送清单里不再解析 @manual-lyrics/ → 用户手写的歌词永远不随歌到达另一端（对齐歌词照传，只有自制歌词没过来）。
+                        请检查 SyncLibraryPushController.localURL(forWirePath:) 是否仍优先走 descriptor.manualLyricsFileURL。
+                        """
+                    ),
+                    probe: nil
+                ),
+                SyncEntityAssemblyPoint(
+                    platform: SyncEntityRegistry.platformIOS,
+                    frame: 4,
+                    detail: "被动端：SyncLibraryPassiveHost / SyncLibraryPullController 构造 SyncManualLyricsReceiver 接收（保留最新）",
+                    assertion: SyncEntityAssemblyAssertion(
+                        id: "ios-manual-lyrics-receiver-attached",
+                        path: "TingFi/Sync/SyncLibraryPassiveHost.swift",
+                        requiredMarkers: ["SyncManualLyricsReceiver("],
+                        alternativeMarkers: [],
+                        guidance: """
+                        被动端没有自制歌词接收器（INV-16 / INV-22）：对端推来的 @manual-lyrics/ 会被当普通文件丢掉或落到未映射位置 → 手机上永远看不到桌面写的歌词。
+                        请检查 SyncLibraryPassiveHost 是否构造 SyncManualLyricsReceiver（身份映射必须走 SyncLyricsContentMapping）。
+                        """
+                    ),
+                    probe: nil
+                ),
+            ]
+        ),
+        SyncEntityRegistryEntry(
             l0ID: "G",
             entity: nil,
             title: "曲库音频文件",

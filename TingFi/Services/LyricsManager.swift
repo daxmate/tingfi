@@ -58,6 +58,17 @@ actor LyricsManager {
     }
 
     private init() {
+        // 同步层装盘自制歌词（T4）→ 内存 manualOverrides 重读（磁盘事实为准）。
+        // 订阅放在这里而不是同步文件里：同步侧只发通知，不依赖 LyricsManager
+        // （否则本地 sync harness 的自动编译闭包会被拖进整条歌词链路）。
+        NotificationCenter.default.addObserver(
+            forName: .manualLyricsInstalledFromSync,
+            object: nil,
+            queue: nil
+        ) { note in
+            guard let stableId = note.object as? String else { return }
+            Task { await LyricsManager.shared.reloadManualLyricsFromDisk(forStableId: stableId) }
+        }
         Task {
             #if os(iOS)
                 await registerMemoryPressureObservers()
@@ -304,6 +315,9 @@ actor LyricsManager {
         Task {
             await saveManualLyricsToDisk(lyrics: lyrics, trackId: track.stableId)
             await clearNegativeCache(trackId: track.stableId) // 已有歌词：清除负面标记
+            // T4：**唯一保存入口**之后广播——局域网同步据此把自制歌词补推给对端
+            // （Mac 侧 `MacLyricsResendAutoRunner` 订阅；不在视图里塞推送逻辑）。
+            NotificationCenter.default.post(name: .lyricsDidChange, object: track.stableId)
         }
         AppLog.info(.general, "📝 Manual lyrics saved for: \(track.title) (\(lyrics.source.rawValue))")
     }
@@ -316,92 +330,53 @@ actor LyricsManager {
         Task {
             await removeManualLyricsFromDisk(trackId: track.stableId)
             await clearNegativeCache(trackId: track.stableId) // 恢复自动：重走全链路，不残留旧负面标记
+            // 删除不跨端传播（契约 §3.1）：这里只广播本端刷新，不同步删除。
+            NotificationCenter.default.post(name: .lyricsDidChange, object: track.stableId)
         }
         AppLog.info(.general, "📝 Manual lyrics cleared for: \(track.title)")
     }
 
-    // MARK: - 手动歌词磁盘存储（iOS 隐藏布局 `.qqplayer/lyrics/manual/{stableId}.json`）
+    // MARK: - 手动歌词磁盘存储（唯一入口 = `ManualLyricsStore`）
 
-    private func getManualLyricsDirectory() -> URL? {
-        if let override = Self.manualLyricsDirectoryOverride {
-            return override
-        }
-        // 2026-09-22 隐藏布局：手工歌词落 `Documents/.qqplayer/lyrics/manual/`（macOS 仍 `Documents/Lyrics`）。
-        guard let dir = LibraryRoot.manualLyricsDirectoryURL(fileManager: fileManager) else {
-            return nil
-        }
-        if !fileManager.fileExists(atPath: dir.path) {
-            try? fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
-        }
-        return dir
-    }
-
-    /// 旧位置（`Documents/Lyrics/`（v1）与改名前的 `Documents/lyrics-manual/`）——**只读兼容**：
-    /// 迁移器未跑到 / 搬迁失败时，用户的手工歌词不能因此看不见（写入一律落新位置）。
-    private func legacyManualLyricsDirectories() -> [URL] {
-        // 测试注入目录时不参与兼容读取（注入 = 只认注入目录，与改动前行为一致）。
-        guard Self.manualLyricsDirectoryOverride == nil else { return [] }
-        guard let documentsURL = LibraryRoot.documentsRootURL(fileManager: fileManager) else {
-            return []
-        }
-        return [
-            documentsURL.appendingPathComponent(LibraryRoot.lyricsDirectoryName, isDirectory: true),
-            documentsURL.appendingPathComponent("lyrics-manual", isDirectory: true),
-        ]
-    }
-
-    private func getManualLyricsFileURL(trackId: String) -> URL? {
-        guard let dir = getManualLyricsDirectory() else { return nil }
-        return dir.appendingPathComponent("\(trackId).json")
-    }
-
-    private func getLegacyManualLyricsFileURLs(trackId: String) -> [URL] {
-        legacyManualLyricsDirectories().map { $0.appendingPathComponent("\(trackId).json") }
-    }
+    /// 自制歌词磁盘入口（目录 / 文件名 / 兼容读取规则全在 `ManualLyricsStore`；
+    /// 同步层读写同一批文件时也走它——本文件不再自己拼路径）。
+    private let manualLyricsStore = ManualLyricsStore()
 
     private func saveManualLyricsToDisk(lyrics: Lyrics, trackId: String) async {
-        guard let fileURL = getManualLyricsFileURL(trackId: trackId) else {
-            AppLog.error(.general, "❌ Failed to get manual lyrics file URL")
-            return
-        }
         do {
             let data = try encoder.encode(lyrics)
-            try data.write(to: fileURL, options: .atomic)
+            try manualLyricsStore.write(data, forStableId: trackId)
         } catch {
             AppLog.error(.general, "❌ Failed to save manual lyrics to disk: \(error)")
         }
     }
 
     private func removeManualLyricsFromDisk(trackId: String) async {
-        // 新旧两个位置都删：旧位置的残留不能让「清除手工歌词」变成表面成功。
-        if let fileURL = getManualLyricsFileURL(trackId: trackId) {
-            try? fileManager.removeItem(at: fileURL)
-        }
-        for legacyURL in getLegacyManualLyricsFileURLs(trackId: trackId)
-            where fileManager.fileExists(atPath: legacyURL.path) {
-            try? fileManager.removeItem(at: legacyURL)
-        }
+        // 新旧两个位置都删（Store 内）：旧位置的残留不能让「清除手工歌词」变成表面成功。
+        try? manualLyricsStore.delete(forStableId: trackId)
     }
 
     private func loadManualOverridesFromDisk() async {
-        // 新位置（`.qqplayer/lyrics/manual/`）优先；旧位置（`Documents/Lyrics/`、`Documents/lyrics-manual/`）
-        // 兜底，且不覆盖新位置里已读到的同 id（新位置是权威）。
-        let directories = [getManualLyricsDirectory()].compactMap { $0 } + legacyManualLyricsDirectories()
-        for dir in directories {
-            guard let files = try? fileManager.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else {
+        // 新位置优先、旧位置兜底（顺序由 Store 保证：同一 stableId 新位置权威）。
+        for entry in manualLyricsStore.entries() where manualOverrides[entry.stableId] == nil {
+            guard let data = try? Data(contentsOf: entry.fileURL),
+                  let lyrics = try? decoder.decode(Lyrics.self, from: data) else {
                 continue
             }
-            for fileURL in files where fileURL.pathExtension == "json" {
-                let trackId = fileURL.deletingPathExtension().lastPathComponent
-                guard manualOverrides[trackId] == nil,
-                      let data = try? Data(contentsOf: fileURL),
-                      let lyrics = try? decoder.decode(Lyrics.self, from: data) else {
-                    continue
-                }
-                manualOverrides[trackId] = lyrics
-                cacheLyrics(lyrics, for: trackId)
-            }
+            manualOverrides[entry.stableId] = lyrics
+            cacheLyrics(lyrics, for: entry.stableId)
         }
+    }
+
+    /// 同步通道安装自制歌词之后的**内存刷新唯一入口**：重读磁盘 → 刷新手动覆盖与缓存 →
+    /// 作废文本不一致的 aligned 产物（与 `setManualLyrics` 同一优先级口径）。
+    /// 磁盘没有 / 解不开 = 直接返回（磁盘由同步层负责，这里不改真值）。
+    func reloadManualLyricsFromDisk(forStableId stableId: String) async {
+        guard let data = try? manualLyricsStore.readData(forStableId: stableId),
+              let lyrics = try? decoder.decode(Lyrics.self, from: data) else { return }
+        manualOverrides[stableId] = lyrics
+        cacheLyrics(lyrics, for: stableId)
+        invalidateStaleAlignedLyrics(for: lyrics, stableId: stableId)
     }
 
     // MARK: - Aligned Lyrics（时间轴自动对齐结果）

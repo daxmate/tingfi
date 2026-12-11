@@ -443,6 +443,7 @@
 		2607F9218DB04650A70C1E0B /* LyricKaraokeProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16A757C6206D412FB2B4A76B /* LyricKaraokeProgress.swift */; };
 		54FEA2AA8DAE45FEA764841E /* LyricsModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61F646D28ECC45A6AE056610 /* LyricsModels.swift */; };
 		C4152DF8C151459E93B8FF6C /* LyricLineOffsetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E999A6C5EF4F497886ECA01C /* LyricLineOffsetTests.swift */; };
+		11214349EC1A4EAD88FB7CC4 /* SyncManualLyricsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBE5DEDCDEC34D06B7D8994E /* SyncManualLyricsTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -941,6 +942,7 @@
 		16A757C6206D412FB2B4A76B /* LyricKaraokeProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LyricKaraokeProgress.swift; path = "TingFi/Services/LyricKaraokeProgress.swift"; sourceTree = SOURCE_ROOT; };
 		61F646D28ECC45A6AE056610 /* LyricsModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LyricsModels.swift; path = "TingFi/Services/LyricsModels.swift"; sourceTree = SOURCE_ROOT; };
 		E999A6C5EF4F497886ECA01C /* LyricLineOffsetTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricLineOffsetTests.swift; sourceTree = "<group>"; };
+		CBE5DEDCDEC34D06B7D8994E /* SyncManualLyricsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncManualLyricsTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1243,6 +1245,7 @@
 				Services/LyricsGeneration/LyricGenerationSplitter.swift,
 				Services/LyricsGeneration/LyricsDraftBuilder.swift,
 				Services/LyricsGeneration/LyricsDraftController.swift,
+				Services/ManualLyricsStore.swift,
 				Services/MemoryReliefPolicy.swift,
 				Services/PlaybackQueuePlans.swift,
 				"Services/PlayerEngine+TimeABLoop.swift",
@@ -1252,6 +1255,9 @@
 				Services/WebDAV/WebDAVClient.swift,
 				Services/WebDAV/WebDAVModels.swift,
 				Services/WebDAV/WebDAVPath.swift,
+				Sync/SyncManualLyrics.swift,
+				Sync/SyncManualLyricsOutbox.swift,
+				Sync/SyncManualLyricsReceiver.swift,
 				Views/EQShared/EQCurveGraph.swift,
 				Views/EQShared/EQEditorSections.swift,
 				"Services/EQ/EQManager+BandStore.swift",
@@ -2327,6 +2333,7 @@
 				086AE51D4708497A9EA3638E /* GuideDemoSyncComponentsTests.swift */,
 				66B5A0305CD742A9B7D4E839 /* ArtworkAccentExtractorTests.swift */,
 				E999A6C5EF4F497886ECA01C /* LyricLineOffsetTests.swift */,
+				CBE5DEDCDEC34D06B7D8994E /* SyncManualLyricsTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -3110,6 +3117,7 @@
 				D563104B3D334C21A05844AF /* GuideDemoSyncComponentsTests.swift in Sources */,
 				8291056FC2864F228BE2E696 /* ArtworkAccentExtractorTests.swift in Sources */,
 				C4152DF8C151459E93B8FF6C /* LyricLineOffsetTests.swift in Sources */,
+				11214349EC1A4EAD88FB7CC4 /* SyncManualLyricsTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

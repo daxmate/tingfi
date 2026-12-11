@@ -437,8 +437,10 @@ final class SyncLibraryPushController: @unchecked Sendable {
 
     /// 传输身份：歌词 = 所属歌曲 content_hash；歌曲 = 条目 content_hash（缺失回落到文件 SHA-256）。
     private func transferFileID(for entry: ManifestEntry, sha256: String) -> String {
-        if SyncLyricsNamespace.isLyricsPath(entry.relativePath),
-           let songHash = SyncLyricsNamespace.songContentHash(fromWirePath: entry.relativePath) {
+        // 歌词（aligned / 自制）：传输身份 = 所属歌曲 content_hash（wire 名也一样），
+        // 不随歌词字节变化——对端按请求路径认领，不靠这个 id 判内容。
+        if let songHash = SyncLyricsNamespace.songContentHash(fromWirePath: entry.relativePath)
+            ?? SyncManualLyricsNamespace.songContentHash(fromWirePath: entry.relativePath) {
             return songHash
         }
         if let hash = entry.contentHash, !hash.isEmpty { return hash }
@@ -448,6 +450,10 @@ final class SyncLibraryPushController: @unchecked Sendable {
     /// wire 相对路径 → 本端待发送文件 URL（歌词命名空间归歌词根；其余归曲库根）。
     private func localURL(forWirePath wirePath: String) -> URL? {
         guard let normalized = SyncManifestGenerator.normalizeRelativePath(wirePath) else { return nil }
+        if SyncManualLyricsNamespace.isManualLyricsPath(normalized) {
+            // 自制歌词：投影文件（缺则现建）——已含 wire 名与字节，不需要再拼文件名。
+            return descriptor.manualLyricsFileURL(normalized)
+        }
         if SyncLyricsNamespace.isLyricsPath(normalized) {
             guard let lyricsRoot = descriptor.lyricsRoot,
                   let fileName = descriptor.lyricsFileName(normalized)

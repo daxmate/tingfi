@@ -55,6 +55,12 @@ struct SyncUIReportSummary: Equatable, Sendable {
     var lyricsDiscarded: [String] = []
     /// F2：拉取方向收到但本端已有对齐结果 → 保留本端（只补不覆盖，未覆盖）
     var lyricsKeptLocal: [String] = []
+    /// F3：拉取方向收到并安装的自制歌词（升序）
+    var manualLyricsInstalled: [String] = []
+    /// F3：拉取方向收到但丢弃的自制歌词（本端无此歌 / 超限；升序）
+    var manualLyricsDiscarded: [String] = []
+    /// F3：拉取方向收到但保留本端的自制歌词（本端更新 / 同时刻；升序）
+    var manualLyricsKeptLocal: [String] = []
 
     /// 实际传输文件数。
     var transferredCount: Int { pushedCount + pulledCount }
@@ -99,7 +105,10 @@ struct SyncUIReportSummary: Equatable, Sendable {
             isLibraryWide: report.isLibraryWide,
             abortReason: report.pushAbortReason ?? report.pullAbortReason,
             lyricsDiscarded: report.lyricsDiscarded,
-            lyricsKeptLocal: report.lyricsKeptLocal
+            lyricsKeptLocal: report.lyricsKeptLocal,
+            manualLyricsInstalled: report.manualLyricsInstalled,
+            manualLyricsDiscarded: report.manualLyricsDiscarded,
+            manualLyricsKeptLocal: report.manualLyricsKeptLocal
         )
     }
 }

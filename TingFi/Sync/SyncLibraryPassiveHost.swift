@@ -51,6 +51,12 @@ struct SyncLibraryPassiveSummary: Equatable, Sendable {
     var discardedLyrics: [String] = []
     /// 本端**已有**对齐歌词、按 F2「只补不覆盖」保留本端的 wire 路径（审计/上屏用）
     var keptLocalLyrics: [String] = []
+    /// 自制歌词（F3）：已接收安装的 wire 路径（上屏用）
+    var manualLyricsInstalled: [String] = []
+    /// 自制歌词（F3）：丢弃（本端无此歌 / 超限）的 wire 路径（上屏用）
+    var manualLyricsDiscarded: [String] = []
+    /// 自制歌词（F3）：本端更新 / 同时刻 → 保留本端的 wire 路径（上屏用）
+    var manualLyricsKeptLocal: [String] = []
     /// 未声明过的传输名（不落位；审计用）
     var undeclaredTransfers: [String] = []
 
@@ -76,6 +82,7 @@ final class SyncLibraryPassiveHost: @unchecked Sendable {
     private let configuration: SyncLibraryPassiveConfiguration
     private let fileManager: FileManager
     private let lyricsStore: AlignedLyricsStore
+    private let manualLyricsStore: ManualLyricsStore
     private let lyricsMapping: SyncLyricsContentMapping
     /// 歌单成员表 provider（T7b）：应答 `.playlists` manifest 时按需求值
     /// （同一张表也决定了 Mac 侧「按歌单下载」能从本端拿回哪些文件）。
@@ -84,6 +91,8 @@ final class SyncLibraryPassiveHost: @unchecked Sendable {
     private let peerLibraryProvider: @Sendable () -> SyncPeerLibraryCatalog
     /// 歌词接收编排：**每批声明重建**（暂存/收尾语义按批界定，与主动流程单轮等价）
     private var lyricsReceiver: SyncLyricsReceiver
+    /// 自制歌词接收编排（F3）：同口径按批重建
+    private var manualLyricsReceiver: SyncManualLyricsReceiver
     private let lock = NSLock()
 
     private var receiver: SyncFileReceiver?
@@ -136,6 +145,7 @@ final class SyncLibraryPassiveHost: @unchecked Sendable {
         database: DatabaseManager = .shared,
         fileManager: FileManager = .default,
         lyricsStore: AlignedLyricsStore = .shared,
+        manualLyricsStore: ManualLyricsStore = .shared,
         lyricsMapping: SyncLyricsContentMapping? = nil,
         membersProvider: (@Sendable () -> SyncCollectionMembers)? = nil,
         peerLibraryProvider: (@Sendable () -> SyncPeerLibraryCatalog)? = nil
@@ -158,9 +168,15 @@ final class SyncLibraryPassiveHost: @unchecked Sendable {
             database: database,
             libraryRoot: libraryRoot
         )
+        self.manualLyricsStore = manualLyricsStore
         self.lyricsReceiver = SyncLyricsReceiver(
             lyricsStore: lyricsStore,
             lyricsMapping: mapping,
+            fileManager: fileManager
+        )
+        self.manualLyricsReceiver = SyncManualLyricsReceiver(
+            store: manualLyricsStore,
+            mapping: mapping,
             fileManager: fileManager
         )
         let descriptor = SyncLocalLibraryDescriptor.live(
@@ -169,6 +185,7 @@ final class SyncLibraryPassiveHost: @unchecked Sendable {
             database: database,
             fileManager: fileManager,
             lyricsStore: lyricsStore,
+            manualLyricsStore: manualLyricsStore,
             lyricsMapping: mapping,
             members: members
         )
@@ -308,14 +325,21 @@ final class SyncLibraryPassiveHost: @unchecked Sendable {
         summaryValue.announcedEntries = announce.entries.count
         summaryValue.batchCompleted = false
         let previousReceiver = lyricsReceiver
+        let previousManualReceiver = manualLyricsReceiver
         lyricsReceiver = SyncLyricsReceiver(
             lyricsStore: lyricsStore,
             lyricsMapping: lyricsMapping,
             fileManager: fileManager
         )
+        manualLyricsReceiver = SyncManualLyricsReceiver(
+            store: manualLyricsStore,
+            mapping: lyricsMapping,
+            fileManager: fileManager
+        )
         lock.unlock()
         // 上一批没收尾完的暂存临时文件不再需要（本批歌词重新声明）
         previousReceiver.cancel()
+        previousManualReceiver.cancel()
 
         if announce.isEmpty {
             finishBatch()
@@ -390,7 +414,9 @@ final class SyncLibraryPassiveHost: @unchecked Sendable {
             return
         }
 
-        if SyncLyricsNamespace.isLyricsPath(relativePath) {
+        if SyncManualLyricsNamespace.isManualLyricsPath(relativePath) {
+            applyManualLyrics(manualLyricsReceiver.receive(tempURL: file.url, wirePath: relativePath))
+        } else if SyncLyricsNamespace.isLyricsPath(relativePath) {
             applyLyrics(lyricsReceiver.receive(tempURL: file.url, wirePath: relativePath))
         } else {
             land(fileAt: file.url, relativePath: relativePath)
@@ -438,6 +464,33 @@ final class SyncLibraryPassiveHost: @unchecked Sendable {
         summaryValue.landed.append(relativePath)
         lock.unlock()
         onFileLanded?(relativePath)
+    }
+
+    /// 自制歌词安装结论 → 账目（F3；三类事实与 aligned 分开计数）。
+    private func applyManualLyrics(_ outcome: SyncManualLyricsReceiver.Outcome) {
+        switch outcome {
+        case let .installed(wirePath):
+            lock.lock()
+            summaryValue.manualLyricsInstalled.append(wirePath)
+            lock.unlock()
+            onFileLanded?(wirePath)
+        case .pending:
+            break // 本端歌曲还没入库：本批收尾时再试一次映射
+        case let .discarded(wirePath):
+            lock.lock()
+            summaryValue.manualLyricsDiscarded.append(wirePath)
+            lock.unlock()
+        case let .keptLocal(wirePath):
+            lock.lock()
+            summaryValue.manualLyricsKeptLocal.append(wirePath)
+            lock.unlock()
+        case let .failed(wirePath):
+            lock.lock()
+            summaryValue.failed.append(
+                SyncPushFailure(relativePath: wirePath, reason: SyncPushFailureReason.landFailed, detail: nil)
+            )
+            lock.unlock()
+        }
     }
 
     /// 歌词安装结论 → 账目（`SyncLyricsReceiver` 与主动流程共用同一实现）。
@@ -520,6 +573,9 @@ final class SyncLibraryPassiveHost: @unchecked Sendable {
         lock.unlock()
         for outcome in lyricsReceiver.flushPending() {
             applyLyrics(outcome)
+        }
+        for outcome in manualLyricsReceiver.flushPending() {
+            applyManualLyrics(outcome)
         }
         lock.lock()
         summaryValue.batchCompleted = true

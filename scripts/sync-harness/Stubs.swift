@@ -253,6 +253,14 @@ enum SmartPlaylistKind: String, CaseIterable, Identifiable {
 // 为什么是桩：AppLanguage.apply（语言热切换广播）被自动补入编译集，而通知名是
 // Notification.Name 的 extension 静态成员——闭包解析器只认顶层声明，找不到提供者。
 // harness 不覆盖语言切换路径，这里只需同名同值；契约测试仍以生产常量为准。
+// MARK: - LyricsManager（生产定义在 Services/LyricsManager.swift，harness 黑名单）
+//
+// 只补同步侧用到的那个测试缝；真实 actor 的歌词链路（网络 / SQLite / 标签解析）
+// harness 不覆盖，也不该覆盖。
+actor LyricsManager {
+    nonisolated(unsafe) static var manualLyricsDirectoryOverride: URL?
+}
+
 extension Notification.Name {
     static let tingfiLanguageDidChange = Notification.Name("TingFiLanguageDidChange")
 }
@@ -266,4 +274,6 @@ extension Notification.Name {
     static let libraryNeedsRefresh = Notification.Name("LibraryNeedsRefresh")
     static let playlistsChanged = Notification.Name("PlaylistsChanged")
     static let favoritesChanged = Notification.Name("FavoritesChanged")
+    static let lyricsDidChange = Notification.Name("LyricsDidChange")
+    static let manualLyricsInstalledFromSync = Notification.Name("ManualLyricsInstalledFromSync")
 }

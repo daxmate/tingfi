@@ -100,13 +100,14 @@ enum SyncManifestReconciler {
     /// 收录条件：`contentHash` **非空**（nil / 空串 = 尚未指纹，不得参与判定）——
     /// 未指纹条目若入索引，两个不同文件都会被判成「同内容」⇒ 文件永不传输（静默丢数据）。
     ///
-    /// 歌词条目**不入索引/不参与判定**：歌词的线上身份是**所属歌曲**指纹（wire 路径
-    /// `@lyrics/{歌曲 content_hash}.json`），条目自身的 `contentHash` 是歌词文件字节哈希；
+    /// 歌词条目**不入索引/不参与判定**（aligned `@lyrics/` 与自制 `@manual-lyrics/` 都排除）：
+    /// 歌词的线上身份是**所属歌曲**指纹（wire 路径 `{命名空间}/{歌曲 content_hash}.json`），
+    /// 条目自身的 `contentHash` 是歌词文件字节哈希；
     /// 两份不同歌曲的歌词文件字节可以完全相同（例如都没有对齐结果），跨路径按字节判同曲
     /// 会漏传歌词（F2「只补不覆盖」按 wire 路径判有无）⇒ 歌词链路行为保持逐字不变。
     static func contentHashIndex(_ entries: [ManifestEntry]) -> Set<String> {
         Set(entries.compactMap { entry -> String? in
-            guard !SyncLyricsNamespace.isLyricsPath(entry.relativePath) else { return nil }
+            guard !SyncLyricsNamespace.isAnyLyricsPath(entry.relativePath) else { return nil }
             guard let hash = entry.contentHash, !hash.isEmpty else { return nil }
             return hash
         })
@@ -116,7 +117,7 @@ enum SyncManifestReconciler {
     /// - 判据：条目 `contentHash` 非空、且命中 `otherContentHashes`（= `contentHashIndex` 产出）。
     /// - 未指纹（nil / 空串）、或歌词条目 → `false`（保守 = 退回既有按路径判定）。
     static func contentAlreadyHeld(entry: ManifestEntry, otherContentHashes: Set<String>) -> Bool {
-        guard !SyncLyricsNamespace.isLyricsPath(entry.relativePath) else { return false }
+        guard !SyncLyricsNamespace.isAnyLyricsPath(entry.relativePath) else { return false }
         guard let hash = entry.contentHash, !hash.isEmpty else { return false }
         return otherContentHashes.contains(hash)
     }

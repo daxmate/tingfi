@@ -277,6 +277,13 @@ enum SyncEntityOutcomeDisclosure {
     static let lyricsPendingResendHintKey = "sync_lyrics_pending_resend_hint"
     static let lyricsKeptLocalLabelKey = "sync_lyrics_kept_local"
 
+    // F3（2026-12-11）自制歌词：**用户手写内容**，冲突规则与 F2 不同（保留最新），
+    // 故单独三行（已接收 / 丢弃 / 保留本端），不与对齐歌词的数字混算。
+    static let manualLyricsInstalledLabelKey = "sync_manual_lyrics_installed"
+    static let manualLyricsDiscardedLabelKey = "sync_manual_lyrics_discarded"
+    static let manualLyricsDiscardedHintKey = "sync_manual_lyrics_discarded_hint"
+    static let manualLyricsKeptLocalLabelKey = "sync_manual_lyrics_kept_local"
+
     /// 文件层（歌词）需要五语齐全的 key（契约测试遍历它；新增 key 即红）。
     static let lyricsKeys: [String] = [
         lyricsSectionTitleKey,
@@ -285,6 +292,10 @@ enum SyncEntityOutcomeDisclosure {
         lyricsPendingResendLabelKey,
         lyricsPendingResendHintKey,
         lyricsKeptLocalLabelKey,
+        manualLyricsInstalledLabelKey,
+        manualLyricsDiscardedLabelKey,
+        manualLyricsDiscardedHintKey,
+        manualLyricsKeptLocalLabelKey,
     ]
 
     /// 区标题 key（「歌单自定义封面」）。
@@ -433,13 +444,22 @@ enum SyncEntityOutcomeDisclosure {
         return line
     }
 
-    /// 歌词账目 → 披露行（**只出计数 > 0 的行**；顺序 = 丢弃 → 待补 → 保留本端）。
+    /// 歌词账目 → 披露行（**只出计数 > 0 的行**）。
     ///
-    /// 三个数字的口径（都来自账目，界面层不得补算）：
+    /// 顺序 = 对齐歌词（丢弃 → 待补 → 保留本端）→ 自制歌词（已接收 → 丢弃 → 保留本端）。
+    ///
+    /// 数字口径（都来自账目，界面层不得补算）：
     /// - `discarded`：收到但本端还没有对应歌曲 → 已丢弃（下一轮自动补发）
     /// - `pendingResend`：本轮没确认送达的补发条目（下次机会重试）
     /// - `keptLocal`：本端已有对齐结果 → 按 F2「只补不覆盖」保留本端（正常计数行，非缺口）
-    static func lyricsRows(discarded: Int, pendingResend: Int, keptLocal: Int) -> [FileRow] {
+    /// - `manual`：F3 自制歌词的三类事实（冲突 = 保留最新；「丢弃」含本端无此歌与超限
+    ///   两种，都不静默）。打包成一个入参，避免行工厂参数无限膨胀。
+    static func lyricsRows(
+        discarded: Int,
+        pendingResend: Int,
+        keptLocal: Int,
+        manual: SyncManualLyricsTally
+    ) -> [FileRow] {
         var rows: [FileRow] = []
         if discarded > 0 {
             rows.append(FileRow(
@@ -463,6 +483,30 @@ enum SyncEntityOutcomeDisclosure {
                 hintKey: nil,
                 isGap: false,
                 count: keptLocal
+            ))
+        }
+        if manual.installed > 0 {
+            rows.append(FileRow(
+                labelKey: manualLyricsInstalledLabelKey,
+                hintKey: nil,
+                isGap: false,
+                count: manual.installed
+            ))
+        }
+        if manual.discarded > 0 {
+            rows.append(FileRow(
+                labelKey: manualLyricsDiscardedLabelKey,
+                hintKey: manualLyricsDiscardedHintKey,
+                isGap: true,
+                count: manual.discarded
+            ))
+        }
+        if manual.keptLocal > 0 {
+            rows.append(FileRow(
+                labelKey: manualLyricsKeptLocalLabelKey,
+                hintKey: nil,
+                isGap: false,
+                count: manual.keptLocal
             ))
         }
         return rows

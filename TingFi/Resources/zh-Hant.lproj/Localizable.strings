@@ -1462,6 +1462,10 @@
 "sync_lyrics_pending_resend" = "%d 條對齊歌詞待補送";
 "sync_lyrics_pending_resend_hint" = "本輪沒有確認送達的歌詞，下次連線會自動重試。";
 "sync_lyrics_kept_local" = "保留本機對齊歌詞";
+"sync_manual_lyrics_installed" = "已接收 %d 條自製歌詞";
+"sync_manual_lyrics_discarded" = "丟棄 %d 條自製歌詞";
+"sync_manual_lyrics_discarded_hint" = "這些自製歌詞對應的歌曲本機還沒有（或檔案超過 512 KB 上限），已丟棄；歌曲到位後下一輪同步會自動補上。";
+"sync_manual_lyrics_kept_local" = "保留本機自製歌詞";
 
 // INV-22 另一半（2026-09-16）：歌单自定义封面读取失败的披露文案
 "sync_cover_section" = "歌單自訂封面";

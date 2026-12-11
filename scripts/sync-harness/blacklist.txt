@@ -61,6 +61,11 @@ TingFi/Sync/SyncDataSyncCoordinator.swift
 # SyncDataSyncCoordinator.swift（上面已排除）⇒ 本文件也编不进命令行。
 TingFi/Sync/SyncEntityOutcomeDisclosure.swift
 
+# LyricsManager：整个歌词链路（网络 / SQLite / 音视频标签 / UIKit），harness 编不动。
+# T4 起 ManualLyricsStore 读它一个测试缝（manualLyricsDirectoryOverride），
+# 由此把整条链路拖进编译闭包 → 按「确实编不进」排除，Stubs.swift 提供同形静态成员。
+TingFi/Services/LyricsManager.swift
+
 # PeerFileStateStore：覆盖确认台账存储层（批 2），走 DatabaseManager.read / write
 # + db.execute(sql:arguments:) + Row.fetchAll + db.changesCount（真 GRDB）。
 # 行模型 PeerFileStateRow 不在本文件（零 GRDB 的 PeerFileStateRow.swift，能编进去）；

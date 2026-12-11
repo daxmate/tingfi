@@ -278,8 +278,8 @@ enum SyncPlaybackCarryPlanner {
         var seenHashes: Set<String> = []
 
         for path in paths {
-            // ① 歌词条目不承载播放数据（播放数据以歌曲为单位）
-            if SyncLyricsNamespace.isLyricsPath(path) {
+            // ① 歌词条目（aligned / 自制）不承载播放数据（播放数据以歌曲为单位）
+            if SyncLyricsNamespace.isAnyLyricsPath(path) {
                 plan.lyricsPathsIgnored.append(path)
                 continue
             }

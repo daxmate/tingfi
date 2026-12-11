@@ -182,6 +182,13 @@ enum SyncLyricsNamespace {
     /// 扩展名（与本地库文件形态一致）。
     static let fileExtension = "json"
 
+    /// 是否属于**任一类**歌词 wire 路径（aligned `@lyrics/` 或自制 `@manual-lyrics/`）。
+    /// 只用于「这条路径要交给歌词链路处理」的分发与「不参与跨路径内容身份判定」的排除；
+    /// 两类歌词各自的冲突/对账语义仍只认自己的命名空间（`isLyricsPath` 保持 aligned 专用）。
+    static func isAnyLyricsPath(_ relativePath: String) -> Bool {
+        isLyricsPath(relativePath) || SyncManualLyricsNamespace.isManualLyricsPath(relativePath)
+    }
+
     /// 是否属于歌词命名空间（先规范化，`./@lyrics/...` 也算）。
     static func isLyricsPath(_ relativePath: String) -> Bool {
         guard let normalized = SyncManifestGenerator.normalizeRelativePath(relativePath) else { return false }

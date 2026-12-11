@@ -41,6 +41,9 @@ extension SyncCollectionSyncCoordinator {
             snapshot.reportedPulled = summary.reportedCompleted.sorted()
             snapshot.lyricsDiscarded = summary.orphanLyricsSkipped.sorted()
             snapshot.lyricsKeptLocal = summary.keptLocalLyrics.sorted()
+            snapshot.manualLyricsInstalled = summary.manualLyricsInstalled.sorted()
+            snapshot.manualLyricsDiscarded = summary.manualLyricsDiscarded.sorted()
+            snapshot.manualLyricsKeptLocal = summary.manualLyricsKeptLocal.sorted()
         }
         return snapshot
     }

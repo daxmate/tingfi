@@ -284,6 +284,12 @@ struct SyncCollectionSyncReport: Equatable, Sendable {
     var lyricsDiscarded: [String] = []
     /// 拉取方向收到、本端**已有**对齐结果 → 保留本端（F2「只补不覆盖」，未覆盖）
     var lyricsKeptLocal: [String] = []
+    /// 拉取方向收到并安装的自制歌词（F3；升序）
+    var manualLyricsInstalled: [String] = []
+    /// 拉取方向收到但丢弃的自制歌词（F3：本端无此歌 / 超限；升序）
+    var manualLyricsDiscarded: [String] = []
+    /// 拉取方向收到但保留本端的自制歌词（F3：本端更新 / 同时刻；升序）
+    var manualLyricsKeptLocal: [String] = []
     /// 拉取阶段中止原因（nil = 未中止）
     var pullAbortReason: String?
     /// 对端回报送达的相对路径（`sync_fetch_result.completed`；升序；诊断/携带定范围用）

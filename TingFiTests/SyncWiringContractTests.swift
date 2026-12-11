@@ -1726,9 +1726,10 @@ struct SyncEntityRegistryContractTests {
             violations.isEmpty,
             "注册表登记自相矛盾：\n\(violations.joined(separator: "\n"))"
         )
-        #expect(SyncEntityRegistry.entries.count == 9, "登记条目数变了（应为 9：A–E + F1/F2 + G/H）")
+        // 2026-12-11（T4 批 2C）：新增 F3 自制歌词（与 F2 对齐歌词同走文件帧、冲突语义不同）。
+        #expect(SyncEntityRegistry.entries.count == 10, "登记条目数变了（应为 10：A–E + F1/F2/F3 + G/H）")
         let ids = SyncEntityRegistry.entries.map(\.l0ID)
-        #expect(ids == ["A", "B", "C", "D", "E", "F1", "F2", "G", "H"], "登记顺序/编号变了：\(ids)")
+        #expect(ids == ["A", "B", "C", "D", "E", "F1", "F2", "F3", "G", "H"], "登记顺序/编号变了：\(ids)")
     }
 
     @Test("实体注册表：装配申报自洽（探针必须有平台、不得积压、断言 id 唯一）")

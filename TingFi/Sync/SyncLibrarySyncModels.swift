@@ -126,10 +126,13 @@ enum SyncFetchCodec {
 struct SyncFetchRoots: Equatable, Sendable {
     var libraryRoot: URL
     var lyricsRoot: URL?
+    /// 自制歌词投影根（`@manual-lyrics/` 的文件来源；nil = 本端不服务该命名空间）
+    var manualLyricsRoot: URL?
 
-    init(libraryRoot: URL, lyricsRoot: URL? = nil) {
+    init(libraryRoot: URL, lyricsRoot: URL? = nil, manualLyricsRoot: URL? = nil) {
         self.libraryRoot = libraryRoot
         self.lyricsRoot = lyricsRoot
+        self.manualLyricsRoot = manualLyricsRoot
     }
 
     /// 只有曲库根（歌词同步关闭；`@lyrics/` 请求一律 notFound）。
@@ -137,9 +140,10 @@ struct SyncFetchRoots: Equatable, Sendable {
         SyncFetchRoots(libraryRoot: root, lyricsRoot: nil)
     }
 
-    /// 该相对路径归属的根：歌词命名空间 → lyricsRoot（未配置 = nil）；其余 → libraryRoot。
+    /// 该相对路径归属的根：歌词命名空间 → 对应歌词根（未配置 = nil）；其余 → libraryRoot。
     /// 判定只看**规范化后**的路径前缀，`./@lyrics/x.json` 也算歌词路径。
     func root(forRelativePath relativePath: String) -> URL? {
+        if SyncManualLyricsNamespace.isManualLyricsPath(relativePath) { return manualLyricsRoot }
         guard SyncLyricsNamespace.isLyricsPath(relativePath) else { return libraryRoot }
         return lyricsRoot
     }

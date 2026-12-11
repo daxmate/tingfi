@@ -80,7 +80,7 @@ struct SyncFileOverwriteConflict: Equatable, Sendable {
 ///
 /// 顺序 = `toPush` 的输入顺序（升序），结果内不重排、不去重到别的次序。
 struct SyncFileOverwriteDecision: Equatable, Sendable {
-    /// 放行的相对路径（可推）。含两类**不经判据**的条目：`@lyrics/*`（§6.3 另走）与
+    /// 放行的相对路径（可推）。含两类**不经判据**的条目：歌词命名空间（`@lyrics/*` / `@manual-lyrics/*`，另走）与
     /// 对端缺路径（新建，无覆盖风险）——见文件头 A2。
     var allowed: [String] = []
     /// 判为冲突的相对路径 + 原因码（本轮跳过、记入「待确认覆盖」，等用户确认）。
@@ -126,8 +126,9 @@ enum SyncFileOverwriteJudge {
         for path in toPush {
             guard seen.insert(path).inserted else { continue } // 去重（保序）
 
-            // 排除 `@lyrics/*`：歌词走 §6.3「只补不覆盖」，判据不落到覆盖门上 ⇒ 原样放行。
-            if SyncLyricsNamespace.isLyricsPath(path) {
+            // 排除歌词命名空间（`@lyrics/*` 与 `@manual-lyrics/*`）：歌词冲突各有自己的契约规则
+            // （F2 只补不覆盖 / F3 保留最新），判据不落到覆盖门上 ⇒ 原样放行。
+            if SyncLyricsNamespace.isAnyLyricsPath(path) {
                 decision.allowed.append(path)
                 continue
             }

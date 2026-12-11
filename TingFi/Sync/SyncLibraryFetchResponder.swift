@@ -58,6 +58,9 @@ final class SyncLibraryFetchResponder: @unchecked Sendable {
     /// wire 歌词路径（`@lyrics/{歌曲 content_hash}.json`）→ 本端库文件名（`{stableId}.json`）。
     /// `nil` = 本端不服务歌词命名空间（语义明确，非静默失效）。
     private let lyricsFileNameProvider: (@Sendable (String) -> String?)?
+    /// wire 自制歌词路径（`@manual-lyrics/{歌曲 content_hash}.json`）→ 本端投影文件名
+    /// （`{content_hash}.json`；缺则**现建投影**）。`nil` = 不服务该命名空间。
+    private let manualLyricsFileNameProvider: (@Sendable (String) -> String?)?
     private let lock = NSLock()
 
     /// 「无 DB 指纹来源」的**显式 seam**（单根初始化 + 测试/harness 用）：
@@ -115,13 +118,15 @@ final class SyncLibraryFetchResponder: @unchecked Sendable {
         roots: SyncFetchRoots,
         fileManager: FileManager = .default,
         contentHashProvider: @escaping @Sendable (String) -> String?,
-        lyricsFileNameProvider: (@Sendable (String) -> String?)? = nil
+        lyricsFileNameProvider: (@Sendable (String) -> String?)? = nil,
+        manualLyricsFileNameProvider: (@Sendable (String) -> String?)? = nil
     ) {
         self.session = session
         self.roots = roots
         self.fileManager = fileManager
         self.contentHashProvider = contentHashProvider
         self.lyricsFileNameProvider = lyricsFileNameProvider
+        self.manualLyricsFileNameProvider = manualLyricsFileNameProvider
         attachment = SyncSessionAttachment(
             session: session,
             owner: self,
@@ -160,6 +165,7 @@ final class SyncLibraryFetchResponder: @unchecked Sendable {
         relativePaths: [String],
         roots: SyncFetchRoots,
         lyricsFileNameProvider: (@Sendable (String) -> String?)? = nil,
+        manualLyricsFileNameProvider: (@Sendable (String) -> String?)? = nil,
         fileManager: FileManager = .default
     ) -> Plan {
         var plan = Plan()
@@ -176,12 +182,35 @@ final class SyncLibraryFetchResponder: @unchecked Sendable {
 
         for raw in relativePaths {
             let normalized = SyncManifestGenerator.normalizeRelativePath(raw)
-            let isLyrics = SyncLyricsNamespace.isLyricsPath(raw)
+            let isManualLyrics = SyncManualLyricsNamespace.isManualLyricsPath(raw)
+            let isLyrics = !isManualLyrics && SyncLyricsNamespace.isLyricsPath(raw)
 
             // ① 选根 + 定「根内相对路径」
             let root: URL
             let pathWithinRoot: String
-            if isLyrics {
+            if isManualLyrics {
+                // 自制歌词：wire 路径 → 投影文件名（提供方负责「缺则现建」）；
+                // 未配置根 / 映射不到 / 超限 → notFound（本端确实没有可发的字节）。
+                guard let normalized,
+                      SyncManualLyricsNamespace.songContentHash(fromWirePath: normalized) != nil
+                else {
+                    reject(raw, SyncFetchFailureReason.invalidPath)
+                    continue
+                }
+                guard let manualRoot = roots.manualLyricsRoot else {
+                    reject(raw, SyncFetchFailureReason.notFound)
+                    continue
+                }
+                guard let fileName = manualLyricsFileNameProvider?(normalized),
+                      let relativeName = SyncManifestGenerator.normalizeRelativePath(fileName),
+                      !relativeName.contains("/")
+                else {
+                    reject(raw, SyncFetchFailureReason.notFound)
+                    continue
+                }
+                root = manualRoot
+                pathWithinRoot = relativeName
+            } else if isLyrics {
                 guard let normalized, SyncLyricsNamespace.songContentHash(fromWirePath: normalized) != nil else {
                     reject(raw, SyncFetchFailureReason.invalidPath)
                     continue
@@ -271,6 +300,7 @@ final class SyncLibraryFetchResponder: @unchecked Sendable {
             relativePaths: request.relativePaths,
             roots: roots,
             lyricsFileNameProvider: lyricsFileNameProvider,
+            manualLyricsFileNameProvider: manualLyricsFileNameProvider,
             fileManager: fileManager
         )
 
@@ -318,7 +348,8 @@ final class SyncLibraryFetchResponder: @unchecked Sendable {
     /// 歌词文件不在曲库根的 content_hash 表里（那是音频路径→指纹），直接现算。
     private func push(_ file: RequestedFile) {
         let fileID: String?
-        if SyncLyricsNamespace.isLyricsPath(file.relativePath) {
+        if SyncLyricsNamespace.isAnyLyricsPath(file.relativePath) {
+            // 歌词（aligned / 自制）：不在曲库指纹表里，fileID 现算文件 SHA-256。
             fileID = try? SyncFileChecksum.sha256Hex(ofFile: file.url)
         } else if let provided = contentHashProvider(file.relativePath), !provided.isEmpty {
             fileID = provided
@@ -334,7 +365,7 @@ final class SyncLibraryFetchResponder: @unchecked Sendable {
             // 歌词文件：线上名用 wire 路径末段（`{歌曲 content_hash}.json`）而非盘上名
             // （`{本端 stableId}.json`）——两端对同一首歌看到同一个名字，接收侧才能把
             // 收到的东西对回自己请求过的条目；两端均对 name 做单段校验。
-            let transferName = SyncLyricsNamespace.isLyricsPath(file.relativePath)
+            let transferName = SyncLyricsNamespace.isAnyLyricsPath(file.relativePath)
                 ? (file.relativePath as NSString).lastPathComponent
                 : file.url.lastPathComponent
             try ensureSender().send(

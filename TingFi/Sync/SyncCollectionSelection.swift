@@ -326,6 +326,18 @@ enum SyncCollectionExpander {
             let isDownload = direction == .download
             var builder = Builder()
             for path in paths {
+                // 显式**自制歌词**路径（F3）：直接作为歌词条目纳入——本端有没有这件事
+                // 由 push/pull 两侧与各自 manifest 取交集即可，不在这里猜。
+                if SyncManualLyricsNamespace.isManualLyricsPath(path) {
+                    builder.insert(
+                        SyncCollectionExpectation(
+                            relativePath: path,
+                            contentHash: SyncManualLyricsNamespace.songContentHash(fromWirePath: path),
+                            isLyrics: true
+                        )
+                    )
+                    continue
+                }
                 // 显式歌词路径：直接作为歌词条目纳入（不经歌曲映射）
                 if SyncLyricsNamespace.isLyricsPath(path) {
                     if facts.hasLyrics(atWirePath: path) {
@@ -437,13 +449,13 @@ enum SyncCollectionExpander {
         /// 路径仍要拉（指纹以对端清单为准），不能按上传口径记 unresolved，也不得伪造指纹。
         mutating func insertPathOnly(path: String) {
             guard let normalized = SyncManifestGenerator.normalizeRelativePath(path) else { return }
-            let isLyrics = SyncLyricsNamespace.isLyricsPath(normalized)
+            let isLyrics = SyncLyricsNamespace.isAnyLyricsPath(normalized)
+            let songHash = SyncLyricsNamespace.songContentHash(fromWirePath: normalized)
+                ?? SyncManualLyricsNamespace.songContentHash(fromWirePath: normalized)
             insert(
                 SyncCollectionExpectation(
                     relativePath: normalized,
-                    contentHash: isLyrics
-                        ? SyncLyricsNamespace.songContentHash(fromWirePath: normalized)
-                        : nil,
+                    contentHash: isLyrics ? songHash : nil,
                     isLyrics: isLyrics
                 )
             )

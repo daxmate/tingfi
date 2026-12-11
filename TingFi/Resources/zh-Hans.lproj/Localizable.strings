@@ -1149,6 +1149,10 @@
 "sync_lyrics_pending_resend" = "%d 条对齐歌词待补发";
 "sync_lyrics_pending_resend_hint" = "本轮没有确认送达的歌词，下次连接会自动重试。";
 "sync_lyrics_kept_local" = "保留本端对齐歌词";
+"sync_manual_lyrics_installed" = "已接收 %d 条自制歌词";
+"sync_manual_lyrics_discarded" = "丢弃 %d 条自制歌词";
+"sync_manual_lyrics_discarded_hint" = "这些自制歌词对应的歌曲本机还没有（或文件超过 512 KB 上限），已丢弃；歌曲到位后下一轮同步会自动补上。";
+"sync_manual_lyrics_kept_local" = "保留本端自制歌词";
 
 // INV-22 另一半（2026-09-16）：歌单自定义封面读取失败的披露文案
 "sync_cover_section" = "歌单自定义封面";

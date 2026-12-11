@@ -61,11 +61,18 @@ struct SyncLibraryPullSummary: Equatable, Sendable {
     var skippedAlreadyPresent: [String] = []
     /// 本端**已有**对齐歌词、按 F2「只补不覆盖」保留本端的 wire 路径（升序；审计/上屏用）
     var keptLocalLyrics: [String] = []
+    /// 自制歌词（F3）：已接收安装的 wire 路径（升序）
+    var manualLyricsInstalled: [String] = []
+    /// 自制歌词（F3）：丢弃（本端无此歌 / 超限）的 wire 路径（升序）
+    var manualLyricsDiscarded: [String] = []
+    /// 自制歌词（F3）：本端更新 / 同时刻 → 保留本端的 wire 路径（升序）
+    var manualLyricsKeptLocal: [String] = []
 
     /// 本次是否动了本端歌词库（诊断用）。
     var touchedLyrics: Bool {
-        (completed + failed.map(\.relativePath) + orphanLyricsSkipped + keptLocalLyrics)
-            .contains { SyncLyricsNamespace.isLyricsPath($0) }
+        (completed + failed.map(\.relativePath) + orphanLyricsSkipped + keptLocalLyrics
+            + manualLyricsInstalled + manualLyricsDiscarded + manualLyricsKeptLocal)
+            .contains { SyncLyricsNamespace.isAnyLyricsPath($0) }
     }}
 
 /// 状态迁移合法性（纯逻辑，可单测）。
@@ -174,6 +181,8 @@ final class SyncLibraryPullController: @unchecked Sendable {
     private let sink: SyncLibrarySyncSink
     private let configuration: SyncLibraryPullConfiguration
     private let lyricsStore: AlignedLyricsStore
+    /// 自制歌词磁盘入口（F3；aligned 与 manual 各一个 Store，语义不混）
+    private let manualLyricsStore: ManualLyricsStore
     private let lyricsMapping: SyncLyricsContentMapping
     private let fileManager: FileManager
     private let lock = NSLock()
@@ -183,6 +192,8 @@ final class SyncLibraryPullController: @unchecked Sendable {
     private var priorAppHandler: (@Sendable (SyncFrame) -> Void)?
     /// 歌词接收安装编排（与被动端/旧主流程共用同一实现）
     private var lyricsReceiver: SyncLyricsReceiver
+    /// 自制歌词接收安装编排（F3：保留最新；与 aligned 共用身份映射入口）
+    private var manualLyricsReceiver: SyncManualLyricsReceiver
 
     // 锁保护状态
     private var stateValue: SyncLibraryPullState = .idle
@@ -203,6 +214,7 @@ final class SyncLibraryPullController: @unchecked Sendable {
         sink: SyncLibrarySyncSink = LibraryIndexerSyncSink(),
         configuration: SyncLibraryPullConfiguration = SyncLibraryPullConfiguration(),
         lyricsStore: AlignedLyricsStore = .shared,
+        manualLyricsStore: ManualLyricsStore = .shared,
         lyricsMapping: SyncLyricsContentMapping,
         fileManager: FileManager = .default
     ) {
@@ -212,11 +224,17 @@ final class SyncLibraryPullController: @unchecked Sendable {
         self.configuration = configuration
         self.fileManager = fileManager
         self.lyricsStore = lyricsStore
+        self.manualLyricsStore = manualLyricsStore
         let mapping = lyricsMapping
         self.lyricsMapping = mapping
         self.lyricsReceiver = SyncLyricsReceiver(
             lyricsStore: lyricsStore,
             lyricsMapping: mapping,
+            fileManager: fileManager
+        )
+        self.manualLyricsReceiver = SyncManualLyricsReceiver(
+            store: manualLyricsStore,
+            mapping: mapping,
             fileManager: fileManager
         )
     }
@@ -277,6 +295,11 @@ final class SyncLibraryPullController: @unchecked Sendable {
             lyricsMapping: lyricsMapping,
             fileManager: fileManager
         )
+        manualLyricsReceiver = SyncManualLyricsReceiver(
+            store: manualLyricsStore,
+            mapping: lyricsMapping,
+            fileManager: fileManager
+        )
         transition(to: .requestingManifest)
         do {
             try peer.requestManifest(collection: configuration.collection)
@@ -290,6 +313,7 @@ final class SyncLibraryPullController: @unchecked Sendable {
     func cancel() {
         receiver?.cancel()
         lyricsReceiver.cancel()
+        manualLyricsReceiver.cancel()
         transition(to: .failed("cancelled"))
     }
 
@@ -372,6 +396,10 @@ final class SyncLibraryPullController: @unchecked Sendable {
         case let .received(file):
             guard let relativePath = claimReceived(file) else {
                 return // 未请求过的文件（身份/名字都对不上）：不落位（留在落地目录）
+            }
+            if SyncManualLyricsNamespace.isManualLyricsPath(relativePath) {
+                apply(manualOutcome: manualLyricsReceiver.receive(tempURL: file.url, wirePath: relativePath))
+                return
             }
             if SyncLyricsNamespace.isLyricsPath(relativePath) {
                 apply(lyricsOutcome: lyricsReceiver.receive(tempURL: file.url, wirePath: relativePath))
@@ -495,6 +523,9 @@ final class SyncLibraryPullController: @unchecked Sendable {
         for outcome in lyricsReceiver.flushPending() {
             apply(lyricsOutcome: outcome)
         }
+        for outcome in manualLyricsReceiver.flushPending() {
+            apply(manualOutcome: outcome)
+        }
         transition(to: .done(summaryValue))
     }
 
@@ -518,6 +549,33 @@ final class SyncLibraryPullController: @unchecked Sendable {
             // F2「只补不覆盖」：本端已有 → 保留本端，对端字节未落库（记账，不静默）
             lock.lock()
             summaryValue.keptLocalLyrics.append(wirePath)
+            lock.unlock()
+        case let .failed(wirePath):
+            lock.lock()
+            summaryValue.failed.append(
+                SyncFileFetchFailure(relativePath: wirePath, reason: SyncFetchFailureReason.sendFailed)
+            )
+            lock.unlock()
+        }
+    }
+
+    /// 自制歌词安装结论 → 账目（F3；与 aligned 的三类事实**分开计数**，面板各占一行）。
+    private func apply(manualOutcome: SyncManualLyricsReceiver.Outcome) {
+        switch manualOutcome {
+        case let .installed(wirePath):
+            lock.lock()
+            summaryValue.manualLyricsInstalled.append(wirePath)
+            lock.unlock()
+            onFileApplied?(wirePath)
+        case .pending:
+            break // 本端歌曲还没入库：本轮收尾时再试一次映射
+        case let .discarded(wirePath):
+            lock.lock()
+            summaryValue.manualLyricsDiscarded.append(wirePath)
+            lock.unlock()
+        case let .keptLocal(wirePath):
+            lock.lock()
+            summaryValue.manualLyricsKeptLocal.append(wirePath)
             lock.unlock()
         case let .failed(wirePath):
             lock.lock()

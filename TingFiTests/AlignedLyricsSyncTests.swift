@@ -546,11 +546,17 @@ struct AlignedLyricsSyncTests {
     func lyricsDisclosureRows() {
         #expect(
             SyncEntityOutcomeDisclosure
-                .lyricsRows(discarded: 0, pendingResend: 0, keptLocal: 0)
+                .lyricsRows(
+                    discarded: 0, pendingResend: 0, keptLocal: 0,
+                    manual: SyncManualLyricsTally()
+                )
                 .isEmpty,
             "全 0 = 空表（不做恒零噪音表）"
         )
-        let rows = SyncEntityOutcomeDisclosure.lyricsRows(discarded: 2, pendingResend: 1, keptLocal: 3)
+        let rows = SyncEntityOutcomeDisclosure.lyricsRows(
+            discarded: 2, pendingResend: 1, keptLocal: 3,
+            manual: SyncManualLyricsTally()
+        )
         #expect(rows.map(\.labelKey) == [
             SyncEntityOutcomeDisclosure.lyricsDiscardedLabelKey,
             SyncEntityOutcomeDisclosure.lyricsPendingResendLabelKey,

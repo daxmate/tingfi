@@ -258,6 +258,27 @@
   - 上屏：iOS「设置 → 同步 → 接收同步」区一行（>0 橙）+ **歌单详情页就地提示**（用户看到封面没了的地方）。
   - 守护：`TingFiTests/PlaylistCoverLoadTests.swift`（解析四态 / 登记去重与清除 / 投影只出 >0）。
 
+### INV-21a / INV-22a　自制歌词（F3）在 INV-21 / INV-22 上的落点（2026-12-11）
+
+- **INV-21a（身份键 = 歌曲 `content_hash`）落点**：
+  - 命名空间构造/解析唯一入口 `SyncManualLyricsNamespace`（`TingFi/Sync/SyncManualLyrics.swift`）：
+    `@manual-lyrics/{歌曲 content_hash}.json`；hash 形态校验**复用** `SyncLyricsNamespace.isValidContentHash`
+    （不另写字符集）。
+  - 本端名 → 线上名：`SyncManualLyricsOutbox`（`{stableId}.json` → `{content_hash}.json` 信封投影，
+    身份走 `SyncLyricsContentMapping.contentHashForStableId`）；**wire 路径里不出现 stableId**。
+  - 线上名 → 本端名：`SyncManualLyricsReceiver`（`stableIdForContentHash` → `ManualLyricsStore`）。
+  - 守护：`SyncManualLyricsTests` → `namespaceIsSeparateAndStrict`、`identityMappingUsesSongContentHash`
+    （两侧 stableId 不同仍落到同一首歌；断言 wire 路径不含本端 stableId）。
+- **INV-22a（不写孤儿 + 计数披露）落点**：
+  - 接收侧 `SyncManualLyricsReceiver`：本端无此歌 → 会话内暂存，收尾仍映射不到 = `.discarded`
+    （不落盘、不留临时文件）；信封超限 → 立即 `.discarded`；摘要不符 → `.failed`（进失败清单）。
+  - 发送侧 `SyncManualLyricsOutbox`：没有 `content_hash` / 歌已不在 / 超限的不生成投影，并清掉旧投影
+    （不留「一直推旧版本」的孤儿）。
+  - 披露：`manualLyricsInstalled / manualLyricsDiscarded / manualLyricsKeptLocal` →
+    `SyncEntityOutcomeDisclosure.lyricsRows`（五语）→ Mac 面板 + iOS 设置页（`>0 才显示`）。
+  - 守护：`unknownSongIsDiscardedWithoutOrphanFile`、`oversizeIsRejectedNotSilentlyDropped`、
+    `digestMismatchIsRejected`、`outboxPrunesOrphansAndIsIdempotent`、`disclosureRowsExposeManualCounts`。
+
 ### INV-23　歌单自定义封面**不是**可跨端直接引用的值（`custom_cover_image_path` 是设备本地相对路径）
 
 - **现有守护：✅ 已收（2026-09-15，H 封面防回归守护包）**。去向已定为契约 §2 H 的**「不承诺跨端」**：

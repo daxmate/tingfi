@@ -1145,6 +1145,10 @@
 "sync_lyrics_pending_resend" = "%d aligned lyrics waiting to be sent";
 "sync_lyrics_pending_resend_hint" = "These lyrics weren't confirmed as delivered this round. The next connection retries automatically.";
 "sync_lyrics_kept_local" = "Lyrics kept from this device";
+"sync_manual_lyrics_installed" = "%d manual lyrics received";
+"sync_manual_lyrics_discarded" = "%d manual lyrics dropped";
+"sync_manual_lyrics_discarded_hint" = "The matching songs aren't on this device yet (or the file exceeds the 512 KB limit), so these lyrics were dropped. The next sync sends them again once the songs arrive.";
+"sync_manual_lyrics_kept_local" = "Manual lyrics kept from this device";
 
 // INV-22 另一半（2026-09-16）：歌单自定义封面读取失败的披露文案
 "sync_cover_section" = "Playlist covers";

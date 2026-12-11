@@ -12,6 +12,8 @@ Documents/qqplayer-player-state.json                       # 旧版运行时导�
 Services/AppCoordinator{,+ImportExport,+iCloud,Models}.swift  # 文档里的花括号简写示例，不是单个文件
 $TMPDIR/qqp-sync-harness-build/closure-cache.json        # shell 变量展开后的临时缓存路径
 @lyrics/{content_hash}.json                               # 同步载荷里的虚拟命名空间模板，不是仓库文件
+@manual-lyrics/{content_hash}.json                        # 同步载荷里的虚拟命名空间模板（F3 自制歌词），不是仓库文件
+lyrics/manual-sync/{content_hash}.json                    # 运行时投影目录里的文件命名模板（{content_hash} 为占位符）
 daxmate-site/scripts/gen_update_manifest.py               # 官网仓库（daxmate-site）的脚本，不在本仓
 downloads/latest.json                                     # 官网发布产物路径（站点仓库）
 public/downloads/latest.json                              # 官网发布产物路径（站点仓库）

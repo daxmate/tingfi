@@ -405,7 +405,12 @@ extension MacSyncRunSection {
             let lyricsRows = SyncEntityOutcomeDisclosure.lyricsRows(
                 discarded: report.lyricsDiscarded.count,
                 pendingResend: resend?.pendingResend.count ?? 0,
-                keptLocal: report.lyricsKeptLocal.count
+                keptLocal: report.lyricsKeptLocal.count,
+                manual: SyncManualLyricsTally(
+                    installed: report.manualLyricsInstalled.count,
+                    discarded: report.manualLyricsDiscarded.count,
+                    keptLocal: report.manualLyricsKeptLocal.count
+                )
             )
             if resend != nil || !lyricsRows.isEmpty {
                 VStack(alignment: .leading, spacing: DesignTokens.space6) {

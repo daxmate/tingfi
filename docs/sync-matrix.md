@@ -19,6 +19,7 @@
 | D playlistItem | `playlist_item` 表 | ✅ `case playlistItem = "playlist_item"` |
 | E playbackPosition | `UserDefaults` PlayerState（**非 DB 行**） | ✅ `case playbackPosition = "playback_position"` |
 | F aligned 歌词 | `Documents/lyrics-manual/{stableId}.json` | ❌ 不在枚举（走**文件帧**） |
+| F3 自制歌词（2026-12-11 新增） | `{stableId}.json`（`ManualLyricsStore`）+ `lyrics/manual-sync/{content_hash}.json`（派生投影） | ❌ 不在枚举（走**文件帧**） |
 | G 曲库音频文件 | 曲库根文件系统 | ❌ 不在枚举（走**文件帧**） |
 | H 歌单自定义封面 | `custom_cover_image_path`（搭 C 的 payload） | ❌ 不在枚举（**没有独立通道**） |
 
@@ -37,6 +38,7 @@
 | D playlistItem | ✓ | ✓ | ✓ | ✓ | ✓ | ✓(按实体) | ✓ | ✓(帧8/9) |
 | E playbackPosition | ✓ | ✓ | ✓ | — | — | ✓ | ✓ | ✓(帧8/9) |
 | F aligned 歌词 | — | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | △ |
+| F3 自制歌词 | — | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | G 曲库文件 | — | ✓ | ✓ | ✓ | △ | ✓ | ✓ | △ |
 | H 封面 | — | — | ✓ | — | — | ✓ | ✓ | ✗ |
 
@@ -133,6 +135,19 @@
 | ⑧ | △ | 无「歌词接收器已装配」的静态断言（`SyncWiringContractTests` 不含）；只有 `SyncLibraryPassiveTests.swift:355` 行为用例。**F2 的「只补不覆盖」同样只有行为用例**（`receiverKeepsLocalLyrics`），无静态断言 |
 >
 > **冲突语义（2026-10-16 复核）**：F 仍为「只补不覆盖」（与本轮修订一致，无变化）；本轮新增的「待确认覆盖」只作用于 G —— judge 显式排除 `@lyrics/*`（契约 `docs/sync-contract.md` §2 F2 / G；设计 `docs/lan-sync-design.md` §6.1）。
+
+### F3. 自制歌词（不在枚举，2026-12-11）
+
+| 列 | 结论 | 证据 |
+| --- | --- | --- |
+| ① | — 不适用 | 走**文件帧**（manifest 10/11 + 声明 14 + 停等 4/5/6）；**不新增帧** |
+| ② | 有 | `SyncManualLyricsNamespace`（`@manual-lyrics/{歌曲 content_hash}.json`）；身份入口 `SyncLyricsContentMapping`（生产 = `SyncContentHashResolver`） |
+| ③ | 有 | `SyncManualLyricsReceiver`（installed / keptLocal / pending / discarded / failed）+ `ManualLyricsStore.install`（mtime = 载荷更新时间） |
+| ④ | 有 | 会话内暂存 + 收尾重试（`flushPending`）；仍映射不到 → 丢弃计数；下一次连接从对端 manifest 重新拉到（自愈） |
+| ⑤ | 有 | 补发计划 `SyncLyricsResendPlanner`：自制条目**内容不同也推**（F3 保留最新）；aligned 保持「只补不覆盖」；触发 = 连接就绪 + 保存/接收后 `.lyricsDidChange` 立即一轮 |
+| ⑥ | 有 | 唯一投影 `SyncEntityOutcomeDisclosure.lyricsRows`（`manualInstalled / manualDiscarded / manualKeptLocal`，五语 `sync_manual_lyrics_*`）：Mac 同步面板 + iOS「设置 → 同步 → 接收同步」 |
+| ⑦ | 有 | `TingFiTests/SyncManualLyricsTests.swift`（命名空间 / 身份映射 / 冲突 / 同时间戳 / 超限 / 摘要 / 投影清理 / 补发分流 / 披露） |
+| ⑧ | ✓ | 注册表 F3 两条装配断言：`mac-manual-lyrics-push-attached`（`SyncLibraryPushController`）+ `ios-manual-lyrics-receiver-attached`（`SyncLibraryPassiveHost`） |
 
 ### G. 曲库音频文件（不在枚举）
 

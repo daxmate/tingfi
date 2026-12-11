@@ -77,9 +77,11 @@ struct SyncLocalLibraryDescriptor {
     var rootName: String
     /// aligned 歌词根（nil = 本端不服务歌词命名空间）
     var lyricsRoot: URL?
+    /// 自制歌词投影根（nil = 本端不服务自制歌词命名空间 / 无投影目录）
+    var manualLyricsRoot: URL?
     /// 扫描本端曲库 → manifest 生成输入（注入：两端同口径走 SyncLocalLibraryScanner）
     var sourceFiles: () -> [SyncManifestSourceFile]
-    /// aligned 歌词命名空间条目（未过滤；无歌词同步 = 空）
+    /// 歌词命名空间条目（未过滤；aligned + 自制歌词投影，无歌词同步 = 空）
     var lyricsEntries: () -> [ManifestEntry]
     /// 曲库内相对路径 → content_hash（发送 fileID 用）。**必传**（无缺省）：它的内容
     /// 指纹事实源是唯一身份入口（`.live` 注入 `SyncIdentityResolving`），给了缺省
@@ -89,6 +91,10 @@ struct SyncLocalLibraryDescriptor {
     /// wire 歌词路径（`@lyrics/{歌曲 content_hash}.json`）→ 本端库文件名（`{stableId}.json`）。
     /// **必传**（同上）：它由身份入口的 content_hash → stableId 方向推得。
     var lyricsFileName: (String) -> String?
+    /// wire 自制歌词路径（`@manual-lyrics/{歌曲 content_hash}.json`）→ 本端可发送的信封文件 URL
+    /// （缺则现建；`nil` = 没有该歌 / 超限 / 未接线）。**必传风格与 `lyricsFileName` 一致**：
+    /// 缺省 `{ _ in nil }` 是显式写出来的「不服务」，不是静默失效。
+    var manualLyricsFileURL: (String) -> URL?
     /// 歌单标识 → 成员 stableId 集合（T7b）：应答 `.playlists` manifest 时按需求值。
     /// 缺省空表 = 「歌单过滤不出内容」（接 DB 的装配方负责注入真实表，见
     /// `DatabaseSyncCollectionFacts.liveMembersProvider(database:)`）。
@@ -98,8 +104,10 @@ struct SyncLocalLibraryDescriptor {
         libraryRoot: URL,
         rootName: String,
         lyricsRoot: URL? = nil,
+        manualLyricsRoot: URL? = nil,
         sourceFiles: @escaping () -> [SyncManifestSourceFile],
         lyricsEntries: @escaping () -> [ManifestEntry] = { [] },
+        manualLyricsFileURL: @escaping (String) -> URL? = { _ in nil },
         contentHash: @escaping (String) -> String?,
         lyricsFileName: @escaping (String) -> String?,
         members: (() -> SyncCollectionMembers)? = nil
@@ -107,6 +115,8 @@ struct SyncLocalLibraryDescriptor {
         self.libraryRoot = libraryRoot
         self.rootName = rootName
         self.lyricsRoot = lyricsRoot
+        self.manualLyricsRoot = manualLyricsRoot
+        self.manualLyricsFileURL = manualLyricsFileURL
         self.sourceFiles = sourceFiles
         self.lyricsEntries = lyricsEntries
         self.contentHash = contentHash
@@ -129,14 +139,17 @@ extension SyncLocalLibraryDescriptor {
         database: DatabaseManager = .shared,
         fileManager: FileManager = .default,
         lyricsStore: AlignedLyricsStore = .shared,
+        manualLyricsStore: ManualLyricsStore = .shared,
         lyricsMapping: SyncLyricsContentMapping? = nil,
         members: (() -> SyncCollectionMembers)? = nil
     ) -> SyncLocalLibraryDescriptor {
         let mapping = lyricsMapping ?? SyncLyricsContentMapping.live(database: database, libraryRoot: libraryRoot)
+        let manualOutbox = SyncManualLyricsOutbox(store: manualLyricsStore, mapping: mapping)
         return SyncLocalLibraryDescriptor(
             libraryRoot: libraryRoot,
             rootName: rootName ?? libraryRoot.lastPathComponent,
             lyricsRoot: lyricsStore.directory,
+            manualLyricsRoot: manualOutbox.directory,
             sourceFiles: { [libraryRoot] in
                 SyncLocalLibraryScanner.sourceFiles(
                     in: libraryRoot,
@@ -145,7 +158,14 @@ extension SyncLocalLibraryDescriptor {
                 )
             },
             lyricsEntries: {
+                // 两类歌词共用一条内容通道，但语义分开（F2 只补不覆盖 / F3 保留最新）：
+                // 这里只负责「本端有哪些歌词条目」，分流在计划与接收两侧按命名空间做。
                 SyncAlignedLyricsManifest.entries(store: lyricsStore, mapping: mapping)
+                    + SyncManualLyricsManifest.entries(outbox: manualOutbox)
+            },
+            manualLyricsFileURL: { wirePath in
+                // 投影文件缺则现建（纯命中时零写）；身份映射在 Outbox 内部走唯一入口。
+                manualOutbox.fileURL(forWirePath: wirePath)
             },
             contentHash: { [libraryRoot] relativePath in
                 let url = libraryRoot.appendingPathComponent(relativePath)
@@ -221,13 +241,21 @@ final class SyncLocalLibraryProvider: @unchecked Sendable {
 
         let responder = SyncLibraryFetchResponder(
             session: session,
-            roots: SyncFetchRoots(libraryRoot: descriptor.libraryRoot, lyricsRoot: descriptor.lyricsRoot),
+            roots: SyncFetchRoots(
+                libraryRoot: descriptor.libraryRoot,
+                lyricsRoot: descriptor.lyricsRoot,
+                manualLyricsRoot: descriptor.manualLyricsRoot
+            ),
             fileManager: fileManager,
             contentHashProvider: { [weak self] relativePath in
                 self?.descriptor.contentHash(relativePath)
             },
             lyricsFileNameProvider: { [weak self] wirePath in
                 self?.descriptor.lyricsFileName(wirePath)
+            },
+            manualLyricsFileNameProvider: { [weak self] wirePath in
+                // 提供方负责「缺则现建」→ 返回投影文件名（根内单段名，由应答端复检）。
+                self?.descriptor.manualLyricsFileURL(wirePath)?.lastPathComponent
             }
         )
         responder.onResultSent = { [weak self] result in self?.onFetchResult?(result) }

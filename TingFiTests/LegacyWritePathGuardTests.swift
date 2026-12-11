@@ -207,7 +207,9 @@ struct LegacyWritePathGuardTests {
         "lyrics-manual": [
             "TingFi/Services/LibraryLayoutMigrationPlan.swift",
             "TingFi/Services/LibraryLayoutMigrationV2Plan.swift",
-            "TingFi/Services/LyricsManager.swift",
+            // 2026-12-11（T4）：自制歌词磁盘入口从 LyricsManager 抽成 ManualLyricsStore，
+            // 旧位置只读兼容随之下沉到该文件。
+            "TingFi/Services/ManualLyricsStore.swift",
         ],
         "lyrics-cache": [
             "TingFi/Services/AlignedLyricsStore.swift",
@@ -236,7 +238,7 @@ struct LegacyWritePathGuardTests {
         "TingFi/Services/InterruptionDiagnostics.swift": "LibraryRoot.logsDirectoryURL",
         "TingFi/Services/ArtworkManager.swift": "LibraryRoot.artworkDirectoryURL",
         "TingFi/Services/AlignedLyricsStore.swift": "LibraryRoot.alignedLyricsDirectoryURL",
-        "TingFi/Services/LyricsManager.swift": "LibraryRoot.manualLyricsDirectoryURL",
+        "TingFi/Services/ManualLyricsStore.swift": "LibraryRoot.manualLyricsDirectoryURL",
         "TingFi/Services/LyricsSearch.swift": "LibraryRoot.lyricsCacheTracksDirectoryURL",
         "TingFi/Services/StateManager.swift": "LibraryRoot.playlistsDirectoryURL",
     ]

@@ -1145,6 +1145,10 @@
 "sync_lyrics_pending_resend" = "送信待ちの整列済み歌詞 %d件";
 "sync_lyrics_pending_resend_hint" = "これらの歌詞は今回の配信が確認されませんでした。次回の接続で自動的に再試行します。";
 "sync_lyrics_kept_local" = "このデバイスの歌詞を保持";
+"sync_manual_lyrics_installed" = "自作歌詞 %d件を受信";
+"sync_manual_lyrics_discarded" = "自作歌詞 %d件を破棄";
+"sync_manual_lyrics_discarded_hint" = "対応する曲がまだこのデバイスにない（またはファイルが 512 KB の上限を超えている）ため、これらの歌詞は破棄されました。曲が揃えば次回の同期で自動的に再送されます。";
+"sync_manual_lyrics_kept_local" = "このデバイスの自作歌詞を保持";
 
 // INV-22 另一半（2026-09-16）：歌单自定义封面读取失败的披露文案
 "sync_cover_section" = "プレイリストのカバー";

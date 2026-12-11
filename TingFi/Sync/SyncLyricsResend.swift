@@ -73,20 +73,37 @@ enum SyncLyricsResendPlanner {
         let remoteLyrics = lyricsEntries(remoteEntries)
         let localPaths = Set(localLyrics.map(\.relativePath))
         let remotePaths = Set(remoteLyrics.map(\.relativePath))
+        let remoteByPath = Dictionary(remoteLyrics.map { ($0.relativePath, $0) }) { first, _ in first }
         // 对端持有的**歌曲**内容指纹（音频条目的 contentHash 就是歌曲指纹；歌词条目的
-        // contentHash 是歌词文件自身的哈希，故必须排除歌词命名空间）。
+        // contentHash 是歌词文件自身的哈希，故必须排除两类歌词命名空间）。
         let remoteSongHashes = Set(
             remoteEntries
-                .filter { !SyncLyricsNamespace.isLyricsPath($0.relativePath) }
+                .filter { !SyncLyricsNamespace.isAnyLyricsPath($0.relativePath) }
                 .compactMap(\.contentHash)
                 .filter { !$0.isEmpty }
         )
 
         var toPush: [ManifestEntry] = []
-        for entry in localLyrics where !remotePaths.contains(entry.relativePath) {
-            guard let songHash = SyncLyricsNamespace.songContentHash(fromWirePath: entry.relativePath),
-                  remoteSongHashes.contains(songHash)
+        for entry in localLyrics {
+            // 同一首歌两端的 wire 路径相同（命名空间 + 歌曲 content_hash）；
+            // 取不到歌曲身份 = 不可能对账，直接跳过。
+            guard let songHash = SyncLyricsNamespace.songContentHash(fromWirePath: entry.relativePath)
+                ?? SyncManualLyricsNamespace.songContentHash(fromWirePath: entry.relativePath)
             else { continue }
+            if let remote = remoteByPath[entry.relativePath] {
+                // 同路径两侧都有：
+                // · aligned（F2）= **只补不覆盖** → 谁也别动（内容不同也不传）；
+                // · 自制（F3）= **保留最新** → 内容不同就推过去，由接收侧按时间戳决定装不装
+                //   （本端更旧时对端会 .keptLocal，下一轮它会把它的推回来 → 收敛）。
+                guard SyncManualLyricsNamespace.isManualLyricsPath(entry.relativePath),
+                      !SyncManifestReconciler.contentMatches(local: entry, remote: remote),
+                      remoteSongHashes.contains(songHash)
+                else { continue }
+                toPush.append(entry)
+                continue
+            }
+            // 对端没有该路径：只在「歌已经在对端」时推（否则会被判 orphan 丢弃，制造噪音）。
+            guard remoteSongHashes.contains(songHash) else { continue }
             toPush.append(entry)
         }
 
@@ -96,9 +113,9 @@ enum SyncLyricsResendPlanner {
         )
     }
 
-    /// 只取歌词命名空间条目（曲库音频永不进补发通道）。
+    /// 只取歌词命名空间条目（aligned `@lyrics/` + 自制 `@manual-lyrics/`；曲库音频永不进补发通道）。
     static func lyricsEntries(_ entries: [ManifestEntry]) -> [ManifestEntry] {
-        entries.filter { SyncLyricsNamespace.isLyricsPath($0.relativePath) }
+        entries.filter { SyncLyricsNamespace.isAnyLyricsPath($0.relativePath) }
     }
 }
 

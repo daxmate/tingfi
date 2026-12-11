@@ -78,8 +78,25 @@ final class MacLyricsResendAutoRunner {
     private var pendingSession: SyncPeerSession?
     private var pendingLibraryRoot: URL?
     private var terminalStateCancellable: AnyCancellable?
+    // 歌词变化广播（T4）：订阅令牌**不存**——本类是进程级单例（static shared），
+    // 生命周期 = App；deinit 是 nonisolated，碰 @MainActor 状态会直接编译失败。
 
-    private init() {}
+    private init() {
+        // T4（2026-12-11）：唯一保存入口（`LyricsManager.setManualLyrics`）广播
+        // `.lyricsDidChange` → 已在连接中则马上跑一轮补发。订阅在这里而不是视图里：
+        // 面板没打开时也要补推（与「连接就绪自动跑一轮」同一纪律）。
+        // 一轮未完时再来的广播会被 `requestRun` 的「跑着就跳过」挡掉——本轮对账本来就会
+        // 重新算清单，无需并发两轮。
+        _ = NotificationCenter.default.addObserver(
+            forName: .lyricsDidChange,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.requestRun(reason: "歌词变化（保存/接收）")
+            }
+        }
+    }
 
     /// 会话就绪：自动跑一轮补发（一次连接一次；前置门未开则等终态补跑）。
     func sessionDidBecomeReady(_ session: SyncPeerSession, libraryRoot: URL) {
@@ -88,14 +105,29 @@ final class MacLyricsResendAutoRunner {
         startIfPossible()
     }
 
+    /// 歌词变化（保存 / 接收安装）→ 若已在连接中且当前没有在跑，**立刻**补一轮。
+    ///
+    /// 与「一次连接自动一次」的关系：自动轮是保证「不点也会补」；本入口是保证
+    /// 「刚保存的歌词不用等重连」。两者共用同一个控制器与前置门，不新建第二套调度。
+    func requestRun(reason: String) {
+        guard pendingSession != nil, pendingLibraryRoot != nil, controller == nil else { return }
+        AppLog.info(.sync, "ℹ️ MacLyricsResendAutoRunner: 收到触发（\(reason)）→ 尝试补跑一轮歌词同步")
+        startIfPossible(forced: true)
+    }
+
     /// 真跑一轮（幂等：已跑过 / 无待跑会话 / 会话不再 ready → 什么都不做）。
-    private func startIfPossible() {
+    /// - Parameter forced: true = 由「歌词变化」触发（跳过「一次连接一次」的标记检查，
+    ///   但仍受「当前没有在跑」约束）。
+    private func startIfPossible(forced: Bool = false) {
         guard let session = pendingSession, let libraryRoot = pendingLibraryRoot, session.isReady else { return }
-        guard SyncLyricsResendAutoRunDecision.shouldStart(
-            isConnected: true,
-            hasSession: true,
-            didAutoRunForCurrentConnection: didAutoRunForCurrentConnection
-        ) else { return }
+        guard controller == nil else { return }
+        if !forced {
+            guard SyncLyricsResendAutoRunDecision.shouldStart(
+                isConnected: true,
+                hasSession: true,
+                didAutoRunForCurrentConnection: didAutoRunForCurrentConnection
+            ) else { return }
+        }
         guard IndexingGate.isReadyForChangeLogSync(LibraryIndexer.shared) else {
             AppLog.warn(.ui, "⏸️ MacLyricsResendAutoRunner: 曲库索引未到终态，等终态后补跑歌词补发")
             observeIndexingTerminalState()

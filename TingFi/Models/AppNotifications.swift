@@ -91,6 +91,12 @@ extension Notification.Name {
     /// 正在显示的歌词页收到后重取 getLyrics，立即换新。
     static let lyricsDidChange = Notification.Name("LyricsDidChange")
 
+    /// 同步层**装盘**了一首自制歌词（T4，F3）：object = stableId（String）。
+    /// 与 `lyricsDidChange` 分工不同：那条是「内容变了，UI 重算」，这条是「磁盘被同步层
+    /// 改了，内存里的 manualOverrides 必须重读」。由 `LyricsManager` 自己订阅
+    /// （同步侧不引用 LyricsManager，避免把整条歌词链路拖进本地 sync harness 的编译闭包）。
+    static let manualLyricsInstalledFromSync = Notification.Name("ManualLyricsInstalledFromSync")
+
     /// 歌词逐行偏移变了（±0.1s / ±0.5s / 归零）：object = stableId（String，空串 = 全量清空）。
     /// 订阅方只重算「行数组 / 行判定」，**不重取歌词**（与 .lyricsDidChange 分工不同）。
     static let lyricLineOffsetDidChange = Notification.Name("LyricLineOffsetDidChange")
