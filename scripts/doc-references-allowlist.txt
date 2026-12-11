@@ -19,3 +19,4 @@ downloads/latest.json                                     # 官网发布产物�
 public/downloads/latest.json                              # 官网发布产物路径（站点仓库）
 resolve/main/config.json                                  # Hugging Face 仓库 URL 的路径后缀，不是本仓文件
 tingfi/docs/ui-design-tokens.md                           # web 端仓库的对应文档（本仓为 docs/ui-design-tokens.md）
+audio/meta.json                                           # T5 forced-aligner spike 脚本在 /tmp/t5-spike 里的产物，不是仓库文件
