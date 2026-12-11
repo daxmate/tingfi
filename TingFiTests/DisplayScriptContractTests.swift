@@ -58,8 +58,11 @@ enum DisplayScriptContract {
         WhitelistEntry(fileSuffix: "TingFi/Views/Player/LyricsSearchView.swift", lineSnippet: "_searchTitle = State(initialValue: track.title)", reason: "搜索框初值 = 发给网易云/lrclib 的查询串（转字形会降低命中率），不是显示值"),
         WhitelistEntry(fileSuffix: "TingFi/Mac/MacLyricsSearchView.swift", lineSnippet: "_searchTitle = State(initialValue: track.title)", reason: "同上：macOS 歌词搜索的查询串初值"),
         // 判空守卫：候选行的空判断，随后同一字段才经 display(...) 渲染
-        WhitelistEntry(fileSuffix: "TingFi/Views/Player/LyricsSearchView.swift", lineSnippet: "if !candidate.artist.isEmpty", reason: "候选行判空守卫（下一行才 display 渲染），不是显示值"),
+        WhitelistEntry(fileSuffix: "TingFi/Views/Player/LyricsSearchContent.swift", lineSnippet: "if !candidate.artist.isEmpty", reason: "候选行判空守卫（下一行才 display 渲染），不是显示值；2026-12-11 行渲染搬到 LyricsSearchContent 后条目跟着搬"),
         WhitelistEntry(fileSuffix: "TingFi/Mac/MacLyricsSearchView.swift", lineSnippet: "if !candidate.artist.isEmpty", reason: "同上：macOS 候选行判空守卫"),
+        // 演示数据：帮助页搜索演示构造候选快照喂给真机 LyricsSearchContent，渲染时由组件内 display 统一转字形
+        WhitelistEntry(fileSuffix: "TingFi/Views/Utility/GuideDemoPlayer.swift", lineSnippet: "title: candidate.title,", reason: "演示候选快照的构造入参（数据源；显示在 LyricsSearchContent 内统一走 display），不是显示值"),
+        WhitelistEntry(fileSuffix: "TingFi/Views/Utility/GuideDemoPlayer.swift", lineSnippet: "artist: candidate.artist,", reason: "同上：演示候选快照的构造入参"),
         // 表单值 / 落库值：标签编辑器里这些字符串会原样写回 DB，不能按显示字形改
         WhitelistEntry(fileSuffix: "TingFi/Mac/MacTagEditorView+Scrape.swift", lineSnippet: "formTitle = candidate.title", reason: "标签编辑器表单值（随后写回 DB，不能转字形）"),
         WhitelistEntry(fileSuffix: "TingFi/Mac/MacTagEditorView+Scrape.swift", lineSnippet: "formArtist = candidate.artist", reason: "标签编辑器表单值（随后写回 DB，不能转字形）"),
