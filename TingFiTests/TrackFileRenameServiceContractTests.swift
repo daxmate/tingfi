@@ -107,6 +107,8 @@ private enum TrackFileRenameContract {
         "TingFi/Services/TrackDeletionService.swift",
         "TingFi/Services/TrackFileRenameService.swift",
         "TingFi/Services/TrackIdentityMigration.swift",
+        // 缓存目录内 .part → final 原子改名：非用户曲库文件、不经标签重写、不改 content_hash
+        "TingFi/Services/WebDAV/WebDAVCacheStore.swift",
         "TingFi/Sync/SyncFileReceiver+StateMachine.swift",
         "TingFi/Sync/SyncLibraryPassiveHost.swift",
         "TingFi/Sync/SyncLibraryPullController.swift",

@@ -15,21 +15,24 @@
 //
 
 import Foundation
+import os
 import Testing
 
 @testable import TingFi
 
 // MARK: - 夹具
 
-private actor BatchResultRecorder {
-    private var items: [ScrapeBatchResult] = []
+/// 进度回调是 `@MainActor @Sendable`，用锁保护的同步收集器：写入顺序 = 到达顺序。
+/// 不要用 actor + 游离 Task 收集——到达时机不确定，顺序断言会 flake。
+private final class BatchResultRecorder: Sendable {
+    private let items = OSAllocatedUnfairLock<[ScrapeBatchResult]>(initialState: [])
 
     func append(_ result: ScrapeBatchResult) {
-        items.append(result)
+        items.withLock { $0.append(result) }
     }
 
     func all() -> [ScrapeBatchResult] {
-        items
+        items.withLock { $0 }
     }
 }
 
@@ -185,7 +188,7 @@ struct ScrapeBatchFileOutcomeTests {
             paths: [missing, unsupported, noCandidate],
             libraryMode: false,
             batchEnabled: true,
-            progress: { result in Task { await recorder.append(result) } },
+            progress: { result in recorder.append(result) },
             search: BatchFixture.constant([]),
             settings: BatchFixture.defaultSettings,
             sleep: BatchFixture.immediateSleep
@@ -199,9 +202,8 @@ struct ScrapeBatchFileOutcomeTests {
             ScrapeBatchService.SkipReason.unsupportedFormat,
             ScrapeBatchService.SkipReason.noCandidates,
         ])
-        // 进度回调与结果同序（MainActor 派发是异步 Task，等一拍再取）
-        try await Task.sleep(nanoseconds: 100_000_000)
-        let reported = await recorder.all()
+        // 进度回调与结果同序（同步写入，runBatch 返回时已全部到达）
+        let reported = recorder.all()
         #expect(reported.map(\.path) == results.map(\.path))
     }
 
