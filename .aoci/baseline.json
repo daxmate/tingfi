@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-11T00:41:45Z",
+  "updated_at": "2026-12-11T00:49:14Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -59,9 +59,9 @@
     },
     "CHANGELOG.md": {
       "role": "index",
-      "sha256": "0a09a24b6ac99d0b09d3cc4ffa6e8e990c395936fd7b3cf2b8ebe19413843c5c",
-      "size": 46458,
-      "normalized_sha256": "0a09a24b6ac99d0b09d3cc4ffa6e8e990c395936fd7b3cf2b8ebe19413843c5c"
+      "sha256": "3789e4b109736fa515d3e2e3e5e6e269db0d0a919e9de3a79318a8b27784fe2a",
+      "size": 46585,
+      "normalized_sha256": "3789e4b109736fa515d3e2e3e5e6e269db0d0a919e9de3a79318a8b27784fe2a"
     },
     "LICENSE": {
       "role": "index",
@@ -5930,9 +5930,9 @@
     },
     "README.md": {
       "role": "index",
-      "sha256": "4b084515ae230482522e61f7f77a61ae3dd9295aa47b1d23cec281bcaf923fae",
+      "sha256": "941d682ee4443d82c1a4b0763b7867b26708a7374388aadcc90dee5391c3c764",
       "size": 43629,
-      "normalized_sha256": "4b084515ae230482522e61f7f77a61ae3dd9295aa47b1d23cec281bcaf923fae"
+      "normalized_sha256": "941d682ee4443d82c1a4b0763b7867b26708a7374388aadcc90dee5391c3c764"
     },
     "Share/Base.lproj/MainInterface.storyboard": {
       "role": "index",
@@ -5990,9 +5990,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "4137a645712db92a9decd758d22f593293f0452f090ce44eee79aa46bea1a0b9",
+      "sha256": "7c893d2f8f0c2ed6c9195103323c5745c130ca834c2ea979e4692b764195dfdf",
       "size": 301132,
-      "normalized_sha256": "4137a645712db92a9decd758d22f593293f0452f090ce44eee79aa46bea1a0b9"
+      "normalized_sha256": "7c893d2f8f0c2ed6c9195103323c5745c130ca834c2ea979e4692b764195dfdf"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -13550,9 +13550,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "9c2c46db9dcc07f017d5acdaea92422b8e0702478c77a87658f73c34ef016139",
-      "size": 696903,
-      "normalized_sha256": "9c2c46db9dcc07f017d5acdaea92422b8e0702478c77a87658f73c34ef016139"
+      "sha256": "3058aa8ac966d206315a231912cdbb7023bd87bef7b0210218620c63bf75012c",
+      "size": 697134,
+      "normalized_sha256": "3058aa8ac966d206315a231912cdbb7023bd87bef7b0210218620c63bf75012c"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -13628,9 +13628,9 @@
     },
     "docs/mac-update.md": {
       "role": "index",
-      "sha256": "b33a0b814f19a2b77fca27cfca081409d6d6105b50a5b9bf411f638ca026189f",
+      "sha256": "54ec8816a2af89b9f044d8307f49a4677a58108344dfaf57facefe91cad857ed",
       "size": 11548,
-      "normalized_sha256": "b33a0b814f19a2b77fca27cfca081409d6d6105b50a5b9bf411f638ca026189f"
+      "normalized_sha256": "54ec8816a2af89b9f044d8307f49a4677a58108344dfaf57facefe91cad857ed"
     },
     "docs/preflight.md": {
       "role": "index",
