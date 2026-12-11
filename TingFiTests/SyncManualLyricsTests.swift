@@ -45,7 +45,15 @@ struct SyncManualLyricsTests {
             isInstrumental: false,
             source: .lrclib
         )
-        return try JSONEncoder().encode(lyrics)
+        // **必须确定性编码**：本套件多处用「落盘字节 == 新编码字节」判等（验证安装逐字节保真），
+        // 而 JSONEncoder 的对象键序在进程早期并不稳定 —— 同一个值两次编码可得不同字节
+        // （实测：Debug 下前几次调用会换序，settle 后稳定）。seed 与断言是两次独立编码，
+        // 一旦键序不同就假红（2026-12-11 CI：conflictKeepsNewestAndTiesGoLocal 两轮均红，
+        // 但落盘内容与 mtime 经取证均正确）。.sortedKeys 与生产
+        // `SyncManualLyricsPayload.encode` 同口径，不放宽任何断言。
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try encoder.encode(lyrics)
     }
 
     /// 测试 seam：内存查表（生产只允许 `SyncLyricsContentMapping(identity:)`）。
@@ -86,6 +94,20 @@ struct SyncManualLyricsTests {
         let url = directory.appendingPathComponent("incoming-\(UUID().uuidString).json")
         try envelope.write(to: url)
         return url
+    }
+
+    // MARK: - 0. 夹具确定性
+
+    /// 守护：夹具必须确定性编码（键序固定）。
+    /// 否则「落盘字节 == 新编码字节」这类断言会随机假红（2026-12-11 事故）。
+    @Test("夹具：歌词字节确定性编码（键序固定）")
+    func lyricsFixtureEncodingIsDeterministic() throws {
+        let bytes = try lyricsBytes("确定性")
+        let text = try #require(String(bytes: bytes, encoding: .utf8))
+        let keyOrder = ["isInstrumental", "plainLyrics", "source", "syncedLyrics"]
+        let positions = keyOrder.compactMap { text.range(of: "\"\($0)\":")?.lowerBound }
+        #expect(positions.count == keyOrder.count, "四个键都必须出现")
+        #expect(positions == positions.sorted(), "键序必须按 .sortedKeys 升序")
     }
 
     // MARK: - 1. 命名空间
