@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-11T08:35:37Z",
+  "updated_at": "2026-12-11T08:58:15Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -14120,9 +14120,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "a3e25813fbbcfd099d7483b6840b8227e9b4db44e3c69c1de712fd5daff4dc20",
-      "size": 746714,
-      "normalized_sha256": "a3e25813fbbcfd099d7483b6840b8227e9b4db44e3c69c1de712fd5daff4dc20"
+      "sha256": "ae102aab1754e13d0f287c4164ae55598045e17e9ac5f73403f796e323e87765",
+      "size": 747177,
+      "normalized_sha256": "ae102aab1754e13d0f287c4164ae55598045e17e9ac5f73403f796e323e87765"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -14171,6 +14171,12 @@
       "sha256": "de29053de2f51779475d07858b9cdcc567c3880977b8b9f6e469005d0f6af0e0",
       "size": 31639,
       "normalized_sha256": "de29053de2f51779475d07858b9cdcc567c3880977b8b9f6e469005d0f6af0e0"
+    },
+    "docs/forced-aligner-spike-2026-12-11.md": {
+      "role": "index",
+      "sha256": "959d6a8ce15ca85bb1232b6f30823a35fc917a55a83d4ec94cd78ff3a1081c8d",
+      "size": 11601,
+      "normalized_sha256": "959d6a8ce15ca85bb1232b6f30823a35fc917a55a83d4ec94cd78ff3a1081c8d"
     },
     "docs/lan-sync-design.md": {
       "role": "index",
