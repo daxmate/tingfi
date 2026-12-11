@@ -163,7 +163,10 @@ actor WebDAVDownloader {
         }
     ) throws {
         baseURL = try WebDAVPath.normalizeBaseURL(config.baseURL.absoluteString)
-        authorizationHeader = "Basic " + Data("\(config.username):\(password)".utf8).base64EncodedString()
+        authorizationHeader = WebDAVClient.basicAuthorizationHeader(
+            username: config.username,
+            password: password
+        )
         self.session = session
         self.cache = cache
         self.gate = gate

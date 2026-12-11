@@ -41,8 +41,13 @@ actor WebDAVClient {
     ///   - session: 注入的会话（测试用 URLProtocol mock；默认真实网络）
     init(config: WebDAVConfig, password: String, session: URLSession = .shared) throws {
         baseURL = try WebDAVPath.normalizeBaseURL(config.baseURL.absoluteString)
-        authorizationHeader = "Basic " + Data("\(config.username):\(password)".utf8).base64EncodedString()
+        authorizationHeader = Self.basicAuthorizationHeader(username: config.username, password: password)
         self.session = session
+    }
+
+    /// Basic 认证头的**唯一实现**（列表 / 下载共用；别处不得再拼一次）。
+    nonisolated static func basicAuthorizationHeader(username: String, password: String) -> String {
+        "Basic " + Data("\(username):\(password)".utf8).base64EncodedString()
     }
 
     // MARK: - 公开能力
