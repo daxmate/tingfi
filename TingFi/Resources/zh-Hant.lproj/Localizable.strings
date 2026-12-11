@@ -1826,6 +1826,7 @@
 "crossfade_enabled_description" = "目前曲目結尾與下一首平滑銜接。預設關閉，僅對格式與取樣率一致的 native 播放生效。";
 "crossfade_duration" = "淡化時長";
 "crossfade_duration_seconds" = "%d 秒";
+"open_file_importing" = "正在匯入…";
 /* Local notifications (B11) */
 "settings_category_notifications" = "通知";
 "notif_category" = "通知";

@@ -105,8 +105,9 @@ struct MacLibraryView: View {
     @State var libraryLoadTask: Task<Void, Never>?
     /// 文件拖入导入（web 版拖拽对齐，B 组）：拖拽悬停高亮 + 完成后 toast
     @State private var isDropTargeted = false
-    @State private var importToast: String?
-    @State private var importToastTask: Task<Void, Never>?
+    /// 分片：跨文件可见（Toast 呈现已搬 MacLibraryView+ImportToast）
+    @State var importToast: String?
+    @State var importToastTask: Task<Void, Never>?
 
     // Search state (sidebar search field + grouped results)
     /// 分片：跨文件可见（原 private）
@@ -441,6 +442,10 @@ struct MacLibraryView: View {
                 importToastLabel(importToast)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name.libraryImportStarted)) { _ in
+            // 打开文件导入开始（T7）：常驻提示，等完成通知替换
+            handleLibraryImportStarted()
+        }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name.libraryImportFinished)) { note in
             // 导入完成 toast（web 版 toast 对齐；歌单行 drop 复用同一通知）。
             // 抽成方法：body 表达式已到类型检查上限（加玻璃背景后报 timeout），行为不变。
@@ -470,42 +475,6 @@ struct MacLibraryView: View {
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: DesignTokens.radius8))
             }
             .allowsHitTesting(false)
-    }
-
-    private func importToastLabel(_ message: String) -> some View {
-        Text(message)
-            .font(.callout)
-            .padding(.horizontal, DesignTokens.space12)
-            .padding(.vertical, DesignTokens.space8)
-            .background(.regularMaterial, in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.gray.opacity(0.3), lineWidth: 1))
-            .padding(.bottom, DesignTokens.space40)
-            .frame(maxHeight: .infinity, alignment: .bottom)
-            .allowsHitTesting(false)
-            .transition(.opacity)
-    }
-
-    /// 曲库导入完成通知 → toast（原 body 内联实现，行为逐行不变）
-    private func handleLibraryImportFinished(_ note: Notification) {
-        let count: Int = (note.userInfo?["count"] as? Int) ?? 0
-        let skipped: Int = (note.userInfo?["skipped"] as? Int) ?? 0
-        // 审计 D2：跳过数以前写而不读（用户只看到「已导入 0 首」）→ 上屏
-        if count > 0, skipped > 0 {
-            showImportToast(Localized.dragImportPartial(imported: count, skipped: skipped))
-        } else {
-            showImportToast(Localized.dragImportSuccess(count: count))
-        }
-    }
-
-    /// 分片：跨文件可见（原 private）
-    func showImportToast(_ message: String) {
-        importToastTask?.cancel()
-        withAnimation { importToast = message }
-        importToastTask = Task {
-            try? await Task.sleep(nanoseconds: 3_000_000_000)
-            guard !Task.isCancelled else { return }
-            withAnimation { importToast = nil }
-        }
     }
 
 }

@@ -27,6 +27,16 @@
     SUAutomaticallyUpdate    false = 发现新版本先提示，不静默安装
   更新入口与控制器见 TingFi/Mac/Update/SparkleUpdater.swift；旧的 2.3.0 自研更新器
   代码保留但入口已停用，真机验证通过后移除。
+
+  文件关联（T7，2026-12-11）：
+    CFBundleDocumentTypes  + UTImportedTypeDeclarations 只放本文件 = **只作用于 macOS**。
+    iOS 的 TingFi/Info.plist 不声明任何文档类型（文件由分享扩展/文件 App 进入，
+    不走「打开方式」）。扩展名白名单与 LibraryAudioFormats.allSupported 对齐
+    （mp3/m4a/aac/flac/wav/ogg/opus/ape/dsf/dff）。
+    系统不认识的容器（ape/dsf/dff）在这里导入类型声明，与 Share/Info.plist 同一批
+    UTTypeIdentifier；ogg/opus 用系统已知的 org.xiph.ogg-audio，不重复声明。
+    入口：MacAppDelegate.application(_:open:) 与主窗 .onOpenURL →
+    TingFi/Mac/MacOpenFileCoordinator.swift（已在库直接播，不在库先导入再播）。
 -->
 <plist version="1.0">
 <dict>
@@ -42,5 +52,98 @@
 	<true/>
 	<key>SUAutomaticallyUpdate</key>
 	<false/>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>TingFi Audio File</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.mp3</string>
+				<string>com.apple.m4a-audio</string>
+				<string>public.aac-audio</string>
+				<string>org.xiph.flac</string>
+				<string>com.microsoft.waveform-audio</string>
+				<string>org.xiph.ogg-audio</string>
+				<string>public.monkeys-audio</string>
+				<string>com.sony.dsf</string>
+				<string>com.sony.dff</string>
+			</array>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>mp3</string>
+				<string>m4a</string>
+				<string>aac</string>
+				<string>flac</string>
+				<string>wav</string>
+				<string>ogg</string>
+				<string>oga</string>
+				<string>opus</string>
+				<string>ape</string>
+				<string>dsf</string>
+				<string>dff</string>
+				<string>dsdiff</string>
+			</array>
+		</dict>
+	</array>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.sony.dsf</string>
+			<key>UTTypeDescription</key>
+			<string>DSD Stream File</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.audio</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>dsf</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.sony.dff</string>
+			<key>UTTypeDescription</key>
+			<string>DSDIFF Audio</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.audio</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>dff</string>
+					<string>dsdiff</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>public.monkeys-audio</string>
+			<key>UTTypeDescription</key>
+			<string>Monkey's Audio</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.audio</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>ape</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 </dict>
 </plist>

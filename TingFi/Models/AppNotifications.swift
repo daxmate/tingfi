@@ -79,6 +79,10 @@ extension Notification.Name {
     /// MacLibraryView 监听后弹瞬时提示（对齐 web 版 toast 语义）。
     static let libraryImportFinished = Notification.Name("LibraryImportFinished")
 
+    /// 打开文件（T7 文件关联）即将导入：userInfo["count"] = 待导入数。
+    /// 与 `libraryImportFinished` 成对：导入期先弹「正在导入…」，完成后再弹结果。
+    static let libraryImportStarted = Notification.Name("LibraryImportStarted")
+
     /// 同步中心设备列表变化（审计 M4）：SyncHostCenter 的单槽回调不再直接捕获 View 值，
     /// 改为转发这个热点通知，由视图侧（.onReceive）自己重载。
     static let macSyncDevicesChanged = Notification.Name("MacSyncDevicesChanged")

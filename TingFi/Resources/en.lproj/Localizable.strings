@@ -1509,6 +1509,7 @@
 "crossfade_enabled_description" = "Blends the end of the current track into the next. Off by default; works only for native playback with matching format and sample rate.";
 "crossfade_duration" = "Crossfade Duration";
 "crossfade_duration_seconds" = "%d s";
+"open_file_importing" = "Importing…";
 
 /* Local notifications (B11) */
 "settings_category_notifications" = "Notifications";

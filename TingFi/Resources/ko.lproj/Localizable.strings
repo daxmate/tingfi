@@ -1509,6 +1509,7 @@
 "crossfade_enabled_description" = "현재 곡의 끝부분을 다음 곡과 자연스럽게 이어 줍니다. 기본값은 꺼짐이며, 형식과 샘플레이트가 같은 네이티브 재생에서만 동작합니다.";
 "crossfade_duration" = "크로스페이드 길이";
 "crossfade_duration_seconds" = "%d초";
+"open_file_importing" = "가져오는 중…";
 
 /* Local notifications (B11) */
 "settings_category_notifications" = "알림";

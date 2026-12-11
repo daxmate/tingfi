@@ -72,6 +72,13 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
+    /// 文件关联（T7）：双击音频 / 右键「打开方式 TingFi」/ 拖到 Dock 图标。
+    /// 与主窗 `.onOpenURL` 共用 `MacOpenFileCoordinator`（去重由它负责）；
+    /// 这里只收 file URL，`tingfi://` scheme 不受影响。
+    func application(_ application: NSApplication, open urls: [URL]) {
+        MacOpenFileCoordinator.open(urls: urls)
+    }
+
     /// 启动时的主窗兜底：此刻视图侧探针可能还没登记（主窗内容树异步装配）
     /// → 走与运行期**同一个解析入口**（登记 → identifier → canBecomeMain 兜底，兜底会打日志）。
     /// 迷你窗 / 歌词窗 / 桌面浮窗都是 `NSPanel`，天然排除。
@@ -315,6 +322,11 @@ struct TingFiMacApp: App {
             .environment(MacLibraryRootAccess.shared)
             .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
                 deleteSettings = DeleteSettings.load()
+            }
+            // 文件关联（T7）：SwiftUI 侧兜底入口（系统把 file URL 投到场景时）。
+            // 非文件 URL 由协调器忽略，不改变 tingfi:// 行为。
+            .onOpenURL { url in
+                MacOpenFileCoordinator.open(urls: [url])
             }
             // 改名 TingFi 后的一次性迁移辅助：主窗出现后异步检查旧版 QQPlayer.app，
             // 同版本只提示一次（见 MacLegacyAppCleanup.swift），不阻塞启动关键路径。

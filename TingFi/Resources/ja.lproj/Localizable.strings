@@ -1509,6 +1509,7 @@
 "crossfade_enabled_description" = "現在の曲の終わりを次の曲へ滑らかにつなぎます。既定ではオフ。形式とサンプルレートが一致するネイティブ再生でのみ有効です。";
 "crossfade_duration" = "クロスフェードの長さ";
 "crossfade_duration_seconds" = "%d 秒";
+"open_file_importing" = "インポート中…";
 
 /* Local notifications (B11) */
 "settings_category_notifications" = "通知";

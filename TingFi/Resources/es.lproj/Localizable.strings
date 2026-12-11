@@ -1509,6 +1509,7 @@
 "crossfade_enabled_description" = "Mezcla el final de la pista actual con la siguiente. Desactivado por defecto; solo funciona con reproducción nativa y el mismo formato y frecuencia de muestreo.";
 "crossfade_duration" = "Duración del fundido";
 "crossfade_duration_seconds" = "%d s";
+"open_file_importing" = "Importando…";
 
 /* Local notifications (B11) */
 "settings_category_notifications" = "Notificaciones";

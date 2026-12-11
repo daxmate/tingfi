@@ -1507,6 +1507,7 @@
 "crossfade_enabled_description" = "Enchaîne la fin du morceau actuel avec le suivant. Désactivé par défaut ; fonctionne uniquement en lecture native avec un format et une fréquence d’échantillonnage identiques.";
 "crossfade_duration" = "Durée du fondu";
 "crossfade_duration_seconds" = "%d s";
+"open_file_importing" = "Importation…";
 
 /* Local notifications (B11) */
 "settings_category_notifications" = "Notifications";

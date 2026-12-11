@@ -432,6 +432,8 @@
 		C413CEC2F362445F8736C6B5 /* GuideCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5C79E64CCC4BBDB72256AF /* GuideCatalogTests.swift */; };
 		309955D94F8A449A830034D0 /* WebDAVClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09ED0A555F0F43FBB3AF5A1F /* WebDAVClientTests.swift */; };
 		D563104B3D334C21A05844AF /* GuideDemoSyncComponentsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 086AE51D4708497A9EA3638E /* GuideDemoSyncComponentsTests.swift */; };
+		402DE45EE5B64310AC4D30F3 /* MacOpenFileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0954DB41B64443D9A900E34 /* MacOpenFileTests.swift */; };
+		314AD743920743988BAF5B1A /* MacOpenFilePlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70123CD69A6946F79D6089D2 /* MacOpenFilePlanner.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -919,6 +921,8 @@
 		7E5C79E64CCC4BBDB72256AF /* GuideCatalogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GuideCatalogTests.swift; sourceTree = "<group>"; };
 		09ED0A555F0F43FBB3AF5A1F /* WebDAVClientTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WebDAVClientTests.swift; sourceTree = "<group>"; };
 		086AE51D4708497A9EA3638E /* GuideDemoSyncComponentsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GuideDemoSyncComponentsTests.swift; sourceTree = "<group>"; };
+		F0954DB41B64443D9A900E34 /* MacOpenFileTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacOpenFileTests.swift; sourceTree = "<group>"; };
+		70123CD69A6946F79D6089D2 /* MacOpenFilePlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacOpenFilePlanner.swift; path = "TingFi/Mac/MacOpenFilePlanner.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -957,6 +961,7 @@
 				Mac/MacLibrarySettingsView.swift,
 				"Mac/MacLibraryView+Content.swift",
 				"Mac/MacLibraryView+Data.swift",
+				"Mac/MacLibraryView+ImportToast.swift",
 				"Mac/MacLibraryView+Layout.swift",
 				"Mac/MacLibraryView+Sidebar.swift",
 				"Mac/MacLibraryView+SyncPanel.swift",
@@ -983,6 +988,8 @@
 				Mac/MacOnlineSearchView.swift,
 				Mac/MacNotificationSettingsView.swift,
 				Mac/MacOnlineSettingsView.swift,
+				Mac/MacOpenFileCoordinator.swift,
+				Mac/MacOpenFilePlanner.swift,
 				Mac/MacPairApprovalCardView.swift,
 				Mac/MacPlayerBar.swift,
 				Mac/MacPlayerMetrics.swift,
@@ -1140,6 +1147,7 @@
 				Helpers/EnvironmentLoader.swift,
 				Helpers/LocalizationHelper.swift,
 				"Helpers/Localized+Crossfade.swift",
+				"Helpers/Localized+FormatCapability.swift",
 				"Helpers/Localized+Notifications.swift",
 				"Helpers/Localized+SkipSilence.swift",
 				"Helpers/Localized+SampleRate.swift",
@@ -1170,11 +1178,14 @@
 				Mac/MacKeyboardShortcuts.swift,
 				Mac/MacLegacyAppCleanup.swift,
 				Mac/MacLibraryBackupActions.swift,
+				"Mac/MacLibraryView+ImportToast.swift",
 				Mac/MacM3UActions.swift,
 				Mac/MacMemoryRelief.swift,
 				Mac/MacMemoryReliefProbe.swift,
 				Mac/MacMenuBarNowPlayingView.swift,
 				Mac/MacMiniPlayerCard.swift,
+				Mac/MacOpenFileCoordinator.swift,
+				Mac/MacOpenFilePlanner.swift,
 				Mac/MacPlayerToolbarDrawer.swift,
 				Mac/MacPlayerToolbarDrawerModel.swift,
 				Mac/MacSidebarSelectionStyle.swift,
@@ -2354,6 +2365,8 @@
 				4ADF4D9DDDDF4A43836CDCCB /* MacPlayerToolbarDrawerTests.swift */,
 				86F0B2FF73C441EB85F53669 /* MacPlayerToolbarDrawerModel.swift */,
 				FFEEFE07A7D649EBA0332511 /* MacPlayerContentWidthTests.swift */,
+				F0954DB41B64443D9A900E34 /* MacOpenFileTests.swift */,
+				70123CD69A6946F79D6089D2 /* MacOpenFilePlanner.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3132,6 +3145,8 @@
 				27DA2A7D585249059B533814 /* MacPlayerToolbarDrawerTests.swift in Sources */,
 				DBB249ADC6A04D8E8B710EC6 /* MacPlayerToolbarDrawerModel.swift in Sources */,
 				E5E080F0631343E5915922CC /* MacPlayerContentWidthTests.swift in Sources */,
+				402DE45EE5B64310AC4D30F3 /* MacOpenFileTests.swift in Sources */,
+				314AD743920743988BAF5B1A /* MacOpenFilePlanner.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
