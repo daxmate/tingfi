@@ -353,7 +353,11 @@ final class CarPlayPlayerPageController {
         guard isVisible else { return }
         let engine = PlayerEngine.shared
         let track = engine.currentTrack
-        let lines = lyrics?.syncedLyrics ?? []
+        // 逐行偏移（T3）：行判定用平移后的行；行数不变，文本不变
+        let lines = LyricLineOffsetStore.shared.adjustedLines(
+            lyrics?.syncedLyrics ?? [],
+            trackKey: track?.stableId
+        )
         // 位置走 nowPlayingElapsedTime（后台/锁屏可用的实时位置唯一入口），
         // 不读后台会冻结的 progress.playbackTime。
         // 延迟补偿：减掉「听到的比引擎时钟晚」的那一段（按当前输出路由取，见 LyricOffsetStore）；

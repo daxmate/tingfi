@@ -4,12 +4,19 @@ import SwiftUI
 /// 独立 struct 观察 progress，避免整个 PlayerView 每秒重绘四次。
 struct LyricMiniSection: View {
     @Environment(PlayerEngine.self) private var playerEngine
+    /// 歌词逐行偏移（默认值在非视图文件；见 LyricLineOffsetStore）。
+    @Environment(\.lyricLineOffsetStore) private var lineOffsetStore
     let lyrics: Lyrics?
     let isLoading: Bool
 
+    /// 逐行偏移应用后的行（T3：与全屏歌词页同一条时间轴）
+    private var syncedLines: [LyricsLine] {
+        lineOffsetStore.adjustedLines(lyrics?.syncedLyrics ?? [], trackKey: playerEngine.currentTrack?.stableId)
+    }
+
     /// 当前句 index（syncedLyrics 中）；还没到第一句时返回 0
     private var activeIndex: Int? {
-        LyricTiming.activeLineIndex(time: playerEngine.progress.playbackTime, in: lyrics?.syncedLyrics ?? []) ?? 0
+        LyricTiming.activeLineIndex(time: playerEngine.progress.playbackTime, in: syncedLines) ?? 0
     }
 
     private func line(_ index: Int, in lines: [LyricsLine]) -> LyricsLine? {
@@ -25,7 +32,7 @@ struct LyricMiniSection: View {
 
     /// 版式在 PlayerMiniLyricsContent（真机与帮助页演示共用）；这里只求当前句后换参数。
     var body: some View {
-        let lines = lyrics?.syncedLyrics ?? []
+        let lines = syncedLines
         let idx = activeIndex ?? 0
         PlayerMiniLyricsContent(
             previous: line(idx - 1, in: lines)?.displayText,
@@ -57,6 +64,7 @@ struct LiveLyricsSheet: View {
             lyrics: lyrics,
             currentTime: playerEngine.progress.playbackTime,
             isLoading: isLoading,
+            trackKey: playerEngine.currentTrack?.stableId,
             onClose: onClose,
             onCreateLyrics: {
                 guard let track = playerEngine.currentTrack else { return }

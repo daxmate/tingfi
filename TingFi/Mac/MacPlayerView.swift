@@ -56,6 +56,8 @@ final class MacIdlePlaceholderStore {
 struct MacPlayerView: View {
     /// 分片：跨文件可见（原 private）
     @Environment(AppCoordinator.self) var appCoordinator
+    /// 歌词逐行偏移（默认值在非视图文件；见 LyricLineOffsetStore）。
+    @Environment(\.lyricLineOffsetStore) private var lineOffsetStore
     /// App 强调色（macOS 上 Color.accentColor 跟随系统而非 App tint，统一读环境值）
     /// 分片：跨文件可见（原 private）
     @Environment(\.appAccentColor) var appAccentColor
@@ -213,6 +215,7 @@ struct MacPlayerView: View {
                 MacLyricsView(
                     lyrics: lyrics,
                     currentTime: playbackTime,
+                    trackKey: track?.stableId,
                     isStaticDisplay: isIdlePlaceholder,
                     isLoading: lyricsLoading,
                     isFullscreen: isLyricsFullscreen,
@@ -259,7 +262,7 @@ struct MacPlayerView: View {
                 onApply: { newLyrics in
                     // 应用搜索结果：更新歌词显示 + 跟唱行注入（nil = 恢复自动）
                     lyrics = newLyrics
-                    karaoke.setLyrics(newLyrics?.syncedLyrics ?? [])
+                    karaoke.setLyrics(karaokeLines(newLyrics))
                 },
                 onCreateLyrics: {
                     pendingDraftTrack = track
@@ -293,6 +296,13 @@ struct MacPlayerView: View {
         .animation(.easeInOut(duration: 0.25), value: isLyricsFullscreen)
         // 歌词时间轴对齐进度 / 结果 sheet（主窗口唯一宿主：曲库右键菜单与歌词栏菜单共用）
         .lyricAlignmentSheet(controller: LyricAlignmentActions.controller)
+        // 行偏移变化（歌词面板右键菜单写入）：跟唱行重注入（不重取歌词）
+        .onReceive(NotificationCenter.default.publisher(for: .lyricLineOffsetDidChange)) { note in
+            guard let changed = note.object as? String else { return }
+            guard changed.isEmpty || changed == track?.stableId else { return }
+            guard !isIdlePlaceholder else { return }
+            karaoke.setLyrics(karaokeLines(lyrics))
+        }
         .onReceive(NotificationCenter.default.publisher(for: .lyricsDidChange)) { note in
             // 对齐 / 恢复原时间轴后：正在放的这首歌立刻重取（task(id:) 不重载）
             guard let stableId = note.object as? String,
@@ -344,7 +354,7 @@ struct MacPlayerView: View {
             lyrics = await services.lyricsManager.getLyrics(for: track)
             // 跟唱：歌词行注入（句末自动停/单句循环/AB/上一句下一句依赖；对齐 iOS PlayerView:829）
             // 空闲占位不注入：静态歌词不得被 karaoke tick 驱动（无高亮、不滚动）。
-            karaoke.setLyrics(isIdlePlaceholder ? [] : (lyrics?.syncedLyrics ?? []))
+            karaoke.setLyrics(isIdlePlaceholder ? [] : karaokeLines(lyrics))
             lyricsLoading = false
         }
         // 占位态点播放：stableId 不变 → 上面的 task(id:) 不会重跑，跟唱行要在这里补注入；
@@ -353,7 +363,7 @@ struct MacPlayerView: View {
             if isPlaceholder {
                 karaoke.setLyrics([])
             } else {
-                karaoke.setLyrics(lyrics?.syncedLyrics ?? [])
+                karaoke.setLyrics(karaokeLines(lyrics))
             }
         }
         // 首次解析可能早于曲库就绪（DB/索引），收到刷新通知再解析一次；
@@ -403,13 +413,19 @@ struct MacPlayerView: View {
         LyricAlignmentActions.revertAlignment(for: track)
     }
 
+    /// 跟唱行注入的唯一取数口：先套逐行偏移（T3），再交给 KaraokeController。
+    /// （歌词面板、控制条、句末判定共用同一条时间轴。）
+    private func karaokeLines(_ lyrics: Lyrics?) -> [LyricsLine] {
+        lineOffsetStore.adjustedLines(lyrics?.syncedLyrics ?? [], trackKey: track?.stableId)
+    }
+
     /// 重取当前曲目歌词（对齐 / 恢复后由 .lyricsDidChange 触发）。
     private func reloadLyrics() {
         guard let track else { return }
         Task {
             let updated = await services.lyricsManager.getLyrics(for: track)
             lyrics = updated
-            karaoke.setLyrics(updated?.syncedLyrics ?? [])
+            karaoke.setLyrics(karaokeLines(updated))
         }
     }
 

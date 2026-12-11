@@ -16,6 +16,8 @@ struct LyricsView: View {
     let lyrics: Lyrics?
     let currentTime: TimeInterval
     let isLoading: Bool
+    /// 当前曲目键（stableId；nil = 无曲目 → 不应用逐行偏移）。
+    let trackKey: String?
     let onClose: () -> Void
     /// 自制歌词入口（nil = 不显示）：closure 注入，叶子视图不新增服务依赖。
     var onCreateLyrics: (() -> Void)?
@@ -50,6 +52,10 @@ struct LyricsView: View {
     @Environment(KaraokeController.self) var karaoke
     /// 歌词延迟补偿（按输出路由存；组合根注入，视图层不碰 .shared）。
     @Environment(LyricOffsetStore.self) private var lyricOffsetStore
+    /// 歌词逐行偏移（默认值在非视图文件；见 LyricLineOffsetStore）。
+    @Environment(\.lyricLineOffsetStore) var lineOffsetStore
+    /// 行偏移变更计数：只用来强制 body 重算（暂停时 currentTime 不动）。
+    @State var lineOffsetRevision = 0
 
     /// 歌词轴时间：音频时间 − 生效偏移（**本页唯一一次减法**）。
     /// 行级高亮、逐字填充、自动滚动都用它；`currentTime` 本身保持播放器音频轴不变。
@@ -58,6 +64,19 @@ struct LyricsView: View {
             currentTime: currentTime,
             offset: lyricOffsetStore.effectiveOffset
         )
+    }
+
+    /// 按逐行偏移平移后的同步歌词（本页唯一取数入口；逐字 / 行判定 / 跟唱共用）。
+    var adjustedSyncedLyrics: [LyricsLine] {
+        _ = lineOffsetRevision // 读一次：行偏移变化时强制重算
+        return lineOffsetStore.adjustedLines(lyrics?.syncedLyrics ?? [], trackKey: trackKey)
+    }
+
+    /// 通知里的曲目键是否属于本页（空串 = 全量清空，一律刷新）。
+    private func matchesOffsetTrack(_ changed: String?) -> Bool {
+        guard let trackKey else { return false }
+        guard let changed else { return true }
+        return changed.isEmpty || changed == trackKey
     }
 
     var body: some View {
@@ -69,7 +88,7 @@ struct LyricsView: View {
                     if lyrics.isInstrumental {
                         instrumentalView
                     } else if !lyrics.syncedLyrics.isEmpty {
-                        syncedLyricsView(lyrics.syncedLyrics)
+                        syncedLyricsView(adjustedSyncedLyrics)
                     } else if !lyrics.plainLyrics.isEmpty {
                         plainLyricsView(DisplayScriptNormalizer.display(lyrics.plainLyrics))
                     } else {
@@ -108,6 +127,8 @@ struct LyricsView: View {
             // 跟唱控制器在内部用「音频时间 − lyricOffset」做跳句/句末判定，
             // 这里把同一生效偏移注入（只注入数值，本页不再参与它的减法）。
             karaoke.lyricOffset = lyricOffsetStore.effectiveOffset
+            // 跟唱行注入用平移后的行（逐字 / 句末判定同一条时间轴）
+            karaoke.setLyrics(adjustedSyncedLyrics)
             // 首次进入全屏歌词页：触发手势提示气泡（之后永不再现）
             withAnimation(.easeOut(duration: 0.3)) {
                 showHint = HintCoordinator.showIfNeeded(.fullLyricsPage)
@@ -115,6 +136,12 @@ struct LyricsView: View {
         }
         .onChange(of: lyricOffsetStore.effectiveOffset) { _, offset in
             karaoke.lyricOffset = offset
+        }
+        // 行偏移变化（本页长按菜单写入）：重算并重新注入跟唱行
+        .onReceive(NotificationCenter.default.publisher(for: .lyricLineOffsetDidChange)) { note in
+            guard matchesOffsetTrack(note.object as? String) else { return }
+            lineOffsetRevision += 1
+            karaoke.setLyrics(adjustedSyncedLyrics)
         }
         .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
             settings = DeleteSettings.load()
@@ -192,6 +219,7 @@ struct LyricsView: View {
         ),
         currentTime: 6.0,
         isLoading: false,
+        trackKey: nil,
         onClose: {}
     )
     .environment(KaraokeController.shared)

@@ -54,6 +54,7 @@ enum AppNotificationContract {
         ("LibraryImportStarted", "libraryImportStarted"),
         ("MacSyncDevicesChanged", "macSyncDevicesChanged"),
         ("LyricsDidChange", "lyricsDidChange"),
+        ("LyricLineOffsetDidChange", "lyricLineOffsetDidChange"),
         ("TingFiLanguageDidChange", "tingfiLanguageDidChange"),
     ]
 

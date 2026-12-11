@@ -21,6 +21,8 @@ struct MacLyricsView: View {
     @Environment(\.macWindowGlassActive) var windowGlassActive
     let lyrics: Lyrics?
     let currentTime: TimeInterval
+    /// 当前曲目键（stableId；nil = 无曲目 / 空闲占位 → 不应用逐行偏移）。
+    let trackKey: String?
     /// 静态展示（空闲态「上次播放」）：只铺歌词，不做逐行高亮 / 自动滚动 / karaoke 驱动。
     var isStaticDisplay = false
     let isLoading: Bool
@@ -62,6 +64,10 @@ struct MacLyricsView: View {
     @State var showRoman = true
     /// 分片：跨文件可见（原 private）
     @State var lyricOffset: Double = 0
+    /// 歌词逐行偏移（默认值在非视图文件；见 LyricLineOffsetStore）。
+    @Environment(\.lyricLineOffsetStore) var lineOffsetStore
+    /// 行偏移变更计数：暂停时 currentTime 不动，靠它强制重算。
+    @State var lineOffsetRevision = 0
 
     /// 「手动滚动 → 暂停自动跟随」状态（用户拍板 2026-10-12）：普通模式用户手动滚动面板后置
     /// false（画面不再被自动拉回），点「回到当前行」/ 点任意歌词行 / 切歌 / 切换跟唱 → 恢复 true。
@@ -95,6 +101,15 @@ struct MacLyricsView: View {
     /// 分片：跨文件可见（原 private）
     var fontScale: CGFloat { CGFloat(fontSize / 15.0) }
 
+    /// 按逐行偏移平移后的同步歌词（本面板唯一取数入口；行判定 / 逐字共用）。
+    /// 静态展示（空闲占位）不套行偏移：本就没有「当前曲目」在放。
+    var adjustedSyncedLyrics: [LyricsLine] {
+        _ = lineOffsetRevision
+        let lines = lyrics?.syncedLyrics ?? []
+        guard !isStaticDisplay else { return lines }
+        return lineOffsetStore.adjustedLines(lines, trackKey: trackKey)
+    }
+
     /// 切句过渡动画：行强调与滚屏共用同一条曲线。
     /// 改前是两条响应不同的 spring（行 ≈0.31s / 滚屏 ≈0.48s）→ 文字先变完、屏才开始滚，
     /// 观感是二次突变；统一成一条 0.55s / 阻尼 0.92 的柔和曲线（2026-09-13 用户反馈）。
@@ -127,6 +142,12 @@ struct MacLyricsView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
             applyLyricSettings()
+        }
+        // 行偏移变化（本面板右键菜单写入）：强制重算行数组（跟唱行注入由 MacPlayerView 负责）
+        .onReceive(NotificationCenter.default.publisher(for: .lyricLineOffsetDidChange)) { note in
+            guard let changed = note.object as? String, let trackKey else { return }
+            guard changed.isEmpty || changed == trackKey else { return }
+            lineOffsetRevision += 1
         }
         // 进 / 出跟唱 → 歌词区焦点（用户 2026-10-10；只在进入这一刻发生一次）
         .onChange(of: karaoke.isKaraokeOn) { _, isOn in
@@ -296,7 +317,7 @@ struct MacLyricsView: View {
             if lyrics.isInstrumental {
                 emptyState(.instrumental)
             } else if !lyrics.syncedLyrics.isEmpty {
-                syncedView(lyrics.syncedLyrics)
+                syncedView(adjustedSyncedLyrics)
             } else if !lyrics.plainLyrics.isEmpty {
                 // 无时间轴歌词同样是「渲染出来的歌词文本」→ 按 UI 语言归一字形
                 plainView(DisplayScriptNormalizer.display(lyrics.plainLyrics))

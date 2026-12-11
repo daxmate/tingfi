@@ -442,6 +442,7 @@
 		89AC034F4B8A48C9A2BB18BE /* MacDesktopLyricKaraokeContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A336DE8644864F22A5AE1C82 /* MacDesktopLyricKaraokeContractTests.swift */; };
 		2607F9218DB04650A70C1E0B /* LyricKaraokeProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16A757C6206D412FB2B4A76B /* LyricKaraokeProgress.swift */; };
 		54FEA2AA8DAE45FEA764841E /* LyricsModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61F646D28ECC45A6AE056610 /* LyricsModels.swift */; };
+		C4152DF8C151459E93B8FF6C /* LyricLineOffsetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E999A6C5EF4F497886ECA01C /* LyricLineOffsetTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -939,6 +940,7 @@
 		A336DE8644864F22A5AE1C82 /* MacDesktopLyricKaraokeContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacDesktopLyricKaraokeContractTests.swift; sourceTree = "<group>"; };
 		16A757C6206D412FB2B4A76B /* LyricKaraokeProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LyricKaraokeProgress.swift; path = "TingFi/Services/LyricKaraokeProgress.swift"; sourceTree = SOURCE_ROOT; };
 		61F646D28ECC45A6AE056610 /* LyricsModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LyricsModels.swift; path = "TingFi/Services/LyricsModels.swift"; sourceTree = SOURCE_ROOT; };
+		E999A6C5EF4F497886ECA01C /* LyricLineOffsetTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricLineOffsetTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1534,6 +1536,7 @@
 				Services/LibraryScanGate.swift,
 				Services/LocalDeviceName.swift,
 				Services/LogRotation.swift,
+				Services/LyricLineOffsetStore.swift,
 				Services/LyricsManager.swift,
 				Services/LyricsModels.swift,
 				Services/LyricsParsing.swift,
@@ -2323,6 +2326,7 @@
 				09ED0A555F0F43FBB3AF5A1F /* WebDAVClientTests.swift */,
 				086AE51D4708497A9EA3638E /* GuideDemoSyncComponentsTests.swift */,
 				66B5A0305CD742A9B7D4E839 /* ArtworkAccentExtractorTests.swift */,
+				E999A6C5EF4F497886ECA01C /* LyricLineOffsetTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -3105,6 +3109,7 @@
 				309955D94F8A449A830034D0 /* WebDAVClientTests.swift in Sources */,
 				D563104B3D334C21A05844AF /* GuideDemoSyncComponentsTests.swift in Sources */,
 				8291056FC2864F228BE2E696 /* ArtworkAccentExtractorTests.swift in Sources */,
+				C4152DF8C151459E93B8FF6C /* LyricLineOffsetTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -91,6 +91,10 @@ extension Notification.Name {
     /// 正在显示的歌词页收到后重取 getLyrics，立即换新。
     static let lyricsDidChange = Notification.Name("LyricsDidChange")
 
+    /// 歌词逐行偏移变了（±0.1s / ±0.5s / 归零）：object = stableId（String，空串 = 全量清空）。
+    /// 订阅方只重算「行数组 / 行判定」，**不重取歌词**（与 .lyricsDidChange 分工不同）。
+    static let lyricLineOffsetDidChange = Notification.Name("LyricLineOffsetDidChange")
+
     /// App 内界面语言变了（设置 → 外观 → 语言热切换）：object = nil。
     /// 显示字形方向随之改变，订阅方重推已发布的锁屏 / 控制中心文案即可；
     /// 视图树本身由 @AppStorage(AppLanguage.storageKey) + .id(...) 重建，不靠这条通知。

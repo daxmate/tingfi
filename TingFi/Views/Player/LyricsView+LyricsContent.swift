@@ -200,6 +200,38 @@ extension LyricsView {
                 karaoke.seekToLyricLine(index)
             }
         }
+        // 长按 = 该行逐行微调（±0.1s / ±0.5s / 归零；T3）
+        .contextMenu {
+            lineOffsetMenu(for: index)
+        }
+    }
+
+    // MARK: - 逐行微调菜单（T3）
+
+    /// 长按菜单：显示该行当前偏移并提供四档微调 + 归零。
+    /// 无曲目键（无当前曲 / 预览）时不提供任何项（菜单不出现）。
+    @ViewBuilder
+    func lineOffsetMenu(for index: Int) -> some View {
+        if let trackKey,
+           let lines = lyrics?.syncedLyrics,
+           lines.indices.contains(index) {
+            let key = lineOffsetStore.lineKeys(for: lines)[index]
+            let current = lineOffsetStore.offset(trackKey: trackKey, line: key)
+            Text("lyrics_offset".localized + " " + LyricLineOffsetResolution.formatted(current))
+            Divider()
+            Button("−0.5s") { applyLineOffset(-0.5, trackKey: trackKey, line: key) }
+            Button("−0.1s") { applyLineOffset(-0.1, trackKey: trackKey, line: key) }
+            Button("+0.1s") { applyLineOffset(0.1, trackKey: trackKey, line: key) }
+            Button("+0.5s") { applyLineOffset(0.5, trackKey: trackKey, line: key) }
+            Button("lyrics_offset_reset".localized) {
+                lineOffsetStore.setOffset(0, trackKey: trackKey, line: key)
+            }
+        }
+    }
+
+    /// 写一行偏移（nudge = 在当前值上加减；存储层已做 0.1s 量化与 ±5s 夹紧）。
+    private func applyLineOffset(_ delta: TimeInterval, trackKey: String, line: LyricLineOffsetKey) {
+        lineOffsetStore.nudge(delta, trackKey: trackKey, line: line)
     }
 
     // MARK: - Plain Lyrics
