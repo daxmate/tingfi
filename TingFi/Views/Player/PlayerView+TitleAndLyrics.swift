@@ -22,24 +22,28 @@ extension PlayerView {
     /// 分片：跨文件可见（原 private）。
     /// 版式在 PlayerTitleBlock（真机与帮助页演示共用）；这里只把标题/歌手元数据与动作换成参数。
     func titleAndArtistSection(track: Track) -> some View {
-        PlayerTitleBlock(
-            title: track.displayTitle,
-            artist: trackArtist.map { trackArtistDisplayName ?? ArtistNameNormalizer.displayName($0.name) },
-            isFavorite: isCurrentTrackFavorite,
-            isAligned: hasAlignedLyrics,
-            canAlign: isLyricAlignmentAvailable,
-            onTitleTap: titleNavigationAction(for: track),
-            onArtistTap: artistNavigationAction,
-            onLike: {
-                toggleFavorite()
-            },
-            onAlign: {
-                openLyricAlignment()
-            },
-            onAdd: {
-                showPlaylistDialog = true
-            }
-        )
+        VStack(alignment: .leading, spacing: DesignTokens.space4) {
+            PlayerTitleBlock(
+                title: track.displayTitle,
+                artist: trackArtist.map { trackArtistDisplayName ?? ArtistNameNormalizer.displayName($0.name) },
+                isFavorite: isCurrentTrackFavorite,
+                isAligned: hasAlignedLyrics,
+                canAlign: isLyricAlignmentAvailable,
+                onTitleTap: titleNavigationAction(for: track),
+                onArtistTap: artistNavigationAction,
+                onLike: {
+                    toggleFavorite()
+                },
+                onAlign: {
+                    openLyricAlignment()
+                },
+                onAdd: {
+                    showPlaylistDialog = true
+                }
+            )
+            // 不可淡化/不可无缝格式明示（T6）：判定唯一入口 PlaybackFormatCapability
+            FormatCapabilityNote(pathExtension: (track.path as NSString).pathExtension)
+        }
     }
 
     /// 标题点按：有专辑元数据才跳专辑（无元数据时标题是纯文本，与真机一致）

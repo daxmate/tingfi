@@ -91,6 +91,11 @@ struct SettingsAudioView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
 
+                // 不可淡化格式明示（T6）：引擎不改，只把不支持说清楚，别让用户以为上面开关无效。
+                Text(Localized.crossfadeUnsupportedFormats)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+
                 if deleteSettings.crossfadeEnabled {
                     Picker(Localized.crossfadeDuration, selection: $deleteSettings.crossfadeSeconds) {
                         ForEach(CrossfadePolicy.durationOptions, id: \.self) { seconds in

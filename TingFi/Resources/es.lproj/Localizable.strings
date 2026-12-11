@@ -1510,6 +1510,10 @@
 "crossfade_duration" = "Duración del fundido";
 "crossfade_duration_seconds" = "%d s";
 "open_file_importing" = "Importando…";
+"crossfade_unsupported_formats" = "OGG, Opus, APE y DSD (dsf/dff) no admiten fundido cruzado";
+"format_limited_crossfade" = "Este formato no admite fundido cruzado";
+"format_limited_gapless" = "Este formato no admite reproducción sin pausas";
+"format_limited_both" = "Este formato no admite fundido cruzado ni reproducción sin pausas";
 
 /* Local notifications (B11) */
 "settings_category_notifications" = "Notificaciones";

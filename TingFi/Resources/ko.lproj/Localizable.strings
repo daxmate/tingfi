@@ -1510,6 +1510,10 @@
 "crossfade_duration" = "크로스페이드 길이";
 "crossfade_duration_seconds" = "%d초";
 "open_file_importing" = "가져오는 중…";
+"crossfade_unsupported_formats" = "OGG, Opus, APE, DSD(dsf/dff) 형식은 크로스페이드를 지원하지 않습니다";
+"format_limited_crossfade" = "이 형식은 크로스페이드를 지원하지 않습니다";
+"format_limited_gapless" = "이 형식은 갭리스 재생을 지원하지 않습니다";
+"format_limited_both" = "이 형식은 크로스페이드와 갭리스 재생을 지원하지 않습니다";
 
 /* Local notifications (B11) */
 "settings_category_notifications" = "알림";

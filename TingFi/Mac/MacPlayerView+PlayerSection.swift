@@ -69,6 +69,10 @@ extension MacPlayerView {
                     .font(.body)
                     .foregroundColor(.secondary)
                     .lineLimit(1)
+                // 不可淡化格式明示（T6）；macOS 上 SFB 同格式相邻曲目仍可无缝，故只提淡化
+                if let displayTrack {
+                    FormatCapabilityNote(pathExtension: (displayTrack.path as NSString).pathExtension)
+                }
                 if isIdlePlaceholder {
                     // 只做标注，不改播放态：进度条仍停在 0:00，播放键点了才真正加载音频
                     Text("last_played_badge".localized)

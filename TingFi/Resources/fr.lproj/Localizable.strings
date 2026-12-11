@@ -1508,6 +1508,10 @@
 "crossfade_duration" = "Durée du fondu";
 "crossfade_duration_seconds" = "%d s";
 "open_file_importing" = "Importation…";
+"crossfade_unsupported_formats" = "Les formats OGG, Opus, APE et DSD (dsf/dff) ne prennent pas en charge le fondu enchaîné";
+"format_limited_crossfade" = "Ce format ne prend pas en charge le fondu enchaîné";
+"format_limited_gapless" = "Ce format ne prend pas en charge la lecture sans coupure";
+"format_limited_both" = "Ce format ne prend pas en charge le fondu enchaîné ni la lecture sans coupure";
 
 /* Local notifications (B11) */
 "settings_category_notifications" = "Notifications";

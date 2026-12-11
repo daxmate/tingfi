@@ -237,6 +237,11 @@ private struct MacPlaybackSettingsView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
 
+                // 不可淡化格式明示（T6）：与 iOS 设置页同一文案、同一判定入口。
+                Text(Localized.crossfadeUnsupportedFormats)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+
                 if deleteSettings.crossfadeEnabled {
                     Picker(Localized.crossfadeDuration, selection: $deleteSettings.crossfadeSeconds) {
                         ForEach(CrossfadePolicy.durationOptions, id: \.self) { seconds in

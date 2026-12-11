@@ -433,7 +433,9 @@
 		309955D94F8A449A830034D0 /* WebDAVClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09ED0A555F0F43FBB3AF5A1F /* WebDAVClientTests.swift */; };
 		D563104B3D334C21A05844AF /* GuideDemoSyncComponentsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 086AE51D4708497A9EA3638E /* GuideDemoSyncComponentsTests.swift */; };
 		402DE45EE5B64310AC4D30F3 /* MacOpenFileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0954DB41B64443D9A900E34 /* MacOpenFileTests.swift */; };
+		4787BE073F8B4D48B369D29C /* PlaybackFormatCapabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAA55F3B53B74DD2B22B87E9 /* PlaybackFormatCapabilityTests.swift */; };
 		314AD743920743988BAF5B1A /* MacOpenFilePlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70123CD69A6946F79D6089D2 /* MacOpenFilePlanner.swift */; };
+		9942D08DE259497BBF404A08 /* PlaybackFormatCapability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 108632D6A4964B93A85654F9 /* PlaybackFormatCapability.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -922,7 +924,9 @@
 		09ED0A555F0F43FBB3AF5A1F /* WebDAVClientTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WebDAVClientTests.swift; sourceTree = "<group>"; };
 		086AE51D4708497A9EA3638E /* GuideDemoSyncComponentsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GuideDemoSyncComponentsTests.swift; sourceTree = "<group>"; };
 		F0954DB41B64443D9A900E34 /* MacOpenFileTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacOpenFileTests.swift; sourceTree = "<group>"; };
+		CAA55F3B53B74DD2B22B87E9 /* PlaybackFormatCapabilityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackFormatCapabilityTests.swift; sourceTree = "<group>"; };
 		70123CD69A6946F79D6089D2 /* MacOpenFilePlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacOpenFilePlanner.swift; path = "TingFi/Mac/MacOpenFilePlanner.swift"; sourceTree = SOURCE_ROOT; };
+		108632D6A4964B93A85654F9 /* PlaybackFormatCapability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PlaybackFormatCapability.swift; path = "TingFi/Models/PlaybackFormatCapability.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1196,6 +1200,7 @@
 				Mac/MacWindowVisibility.swift,
 				"Mac/PlayerEngine+MacPlaybackHealth.swift",
 				Mac/Update/SparkleUpdater.swift,
+				Models/PlaybackFormatCapability.swift,
 				Models/TimeABLoop.swift,
 				Models/TrackFiltering.swift,
 				Models/TrackSortPreset.swift,
@@ -1718,6 +1723,7 @@
 				Views/Player/KaraokeControlBar.swift,
 				Views/Player/LyricAlignmentProgressSheet.swift,
 				Views/Player/PlayerGestureLogic.swift,
+				Views/Shared/FormatCapabilityNote.swift,
 				Views/Shared/LyricKaraokeText.swift,
 				Views/Shared/LyricsDraftSheet.swift,
 				Views/Shared/LyricsSourceBadge.swift,
@@ -2366,7 +2372,9 @@
 				86F0B2FF73C441EB85F53669 /* MacPlayerToolbarDrawerModel.swift */,
 				FFEEFE07A7D649EBA0332511 /* MacPlayerContentWidthTests.swift */,
 				F0954DB41B64443D9A900E34 /* MacOpenFileTests.swift */,
+				CAA55F3B53B74DD2B22B87E9 /* PlaybackFormatCapabilityTests.swift */,
 				70123CD69A6946F79D6089D2 /* MacOpenFilePlanner.swift */,
+				108632D6A4964B93A85654F9 /* PlaybackFormatCapability.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3146,7 +3154,9 @@
 				DBB249ADC6A04D8E8B710EC6 /* MacPlayerToolbarDrawerModel.swift in Sources */,
 				E5E080F0631343E5915922CC /* MacPlayerContentWidthTests.swift in Sources */,
 				402DE45EE5B64310AC4D30F3 /* MacOpenFileTests.swift in Sources */,
+				4787BE073F8B4D48B369D29C /* PlaybackFormatCapabilityTests.swift in Sources */,
 				314AD743920743988BAF5B1A /* MacOpenFilePlanner.swift in Sources */,
+				9942D08DE259497BBF404A08 /* PlaybackFormatCapability.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -1514,6 +1514,10 @@
 "crossfade_duration" = "淡化时长";
 "crossfade_duration_seconds" = "%d 秒";
 "open_file_importing" = "正在导入…";
+"crossfade_unsupported_formats" = "OGG、Opus、APE、DSD（dsf/dff）不支持交叉淡化";
+"format_limited_crossfade" = "该格式不支持交叉淡化";
+"format_limited_gapless" = "该格式不支持无缝播放";
+"format_limited_both" = "该格式不支持交叉淡化与无缝播放";
 
 /* Local notifications (B11) */
 "settings_category_notifications" = "通知";

@@ -1510,6 +1510,10 @@
 "crossfade_duration" = "Crossfade Duration";
 "crossfade_duration_seconds" = "%d s";
 "open_file_importing" = "Importing…";
+"crossfade_unsupported_formats" = "OGG, Opus, APE and DSD (dsf/dff) don't support crossfade";
+"format_limited_crossfade" = "This format doesn't support crossfade";
+"format_limited_gapless" = "This format doesn't support gapless playback";
+"format_limited_both" = "This format doesn't support crossfade or gapless playback";
 
 /* Local notifications (B11) */
 "settings_category_notifications" = "Notifications";

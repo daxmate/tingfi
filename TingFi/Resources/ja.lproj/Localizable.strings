@@ -1510,6 +1510,10 @@
 "crossfade_duration" = "クロスフェードの長さ";
 "crossfade_duration_seconds" = "%d 秒";
 "open_file_importing" = "インポート中…";
+"crossfade_unsupported_formats" = "OGG・Opus・APE・DSD（dsf/dff）はクロスフェードに対応していません";
+"format_limited_crossfade" = "この形式はクロスフェードに対応していません";
+"format_limited_gapless" = "この形式はギャップレス再生に対応していません";
+"format_limited_both" = "この形式はクロスフェードとギャップレス再生に対応していません";
 
 /* Local notifications (B11) */
 "settings_category_notifications" = "通知";

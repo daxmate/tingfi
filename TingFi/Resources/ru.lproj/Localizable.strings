@@ -1505,6 +1505,10 @@
 "crossfade_duration" = "Длительность кроссфейда";
 "crossfade_duration_seconds" = "%d с";
 "open_file_importing" = "Импорт…";
+"crossfade_unsupported_formats" = "Форматы OGG, Opus, APE и DSD (dsf/dff) не поддерживают кроссфейд";
+"format_limited_crossfade" = "Этот формат не поддерживает кроссфейд";
+"format_limited_gapless" = "Этот формат не поддерживает воспроизведение без пауз";
+"format_limited_both" = "Этот формат не поддерживает кроссфейд и воспроизведение без пауз";
 
 /* Local notifications (B11) */
 "settings_category_notifications" = "Уведомления";
