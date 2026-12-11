@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-11T04:15:44Z",
+  "updated_at": "2026-12-11T04:21:55Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -13772,9 +13772,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "1839791752c8928b1f66c624869958c92d2d6579e46bd220cbf0fe5f027cfa35",
-      "size": 722018,
-      "normalized_sha256": "1839791752c8928b1f66c624869958c92d2d6579e46bd220cbf0fe5f027cfa35"
+      "sha256": "ab823fda97eaa1fd8f9667fb72f316b02a94dc50671dd257a2794faee528ad0b",
+      "size": 722325,
+      "normalized_sha256": "ab823fda97eaa1fd8f9667fb72f316b02a94dc50671dd257a2794faee528ad0b"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -14114,9 +14114,9 @@
     },
     "scripts/mac-chrome-harness/ChromeFixture.swift": {
       "role": "index",
-      "sha256": "5899d3906f24b165dcfc3551b6b7555c92f1abcb1f72838e1db7ef09a679c07d",
-      "size": 18229,
-      "normalized_sha256": "5899d3906f24b165dcfc3551b6b7555c92f1abcb1f72838e1db7ef09a679c07d"
+      "sha256": "f60a396be570dea3a95fc09ad8c2e608f741a0d138876dc5313596debcddb473",
+      "size": 18986,
+      "normalized_sha256": "f60a396be570dea3a95fc09ad8c2e608f741a0d138876dc5313596debcddb473"
     },
     "scripts/mac-chrome-harness/HarnessSupport.swift": {
       "role": "index",
@@ -14132,9 +14132,9 @@
     },
     "scripts/mac-chrome-harness/main.swift": {
       "role": "index",
-      "sha256": "c660032ad4ad3688c67b9dac044cb9379f29b8225561ff022c193ee86ea5c701",
-      "size": 36582,
-      "normalized_sha256": "c660032ad4ad3688c67b9dac044cb9379f29b8225561ff022c193ee86ea5c701"
+      "sha256": "49861563cd09042eae5382d6cbd7f6392ae4d9c61844fe72d182b2e77d2be973",
+      "size": 36784,
+      "normalized_sha256": "49861563cd09042eae5382d6cbd7f6392ae4d9c61844fe72d182b2e77d2be973"
     },
     "scripts/mac-column-width-harness/ColumnWidthStubs.swift": {
       "role": "index",

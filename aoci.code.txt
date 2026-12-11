@@ -1438,10 +1438,10 @@ InfoPlist.strings[FL5T]: F:ko Info.plist 权限提示（相机/本地网络）�
 Localizable.strings[FL6L]: F:主 App 韩语界面文案表：设置/曲库/播放/同步/引导等全部用户可见文案，约 1554 键；本批新增「跟随封面取色」标题与说明 | R:code:TingFi/Helpers/LocalizationHelper.swift, code:TingFiTests/MacSettingsSearchContractTests.swift | A:- | S:8 个 lproj 的 key 集合必须完全相等（全表对账契约），新增键漏补任一语即红；键按功能分组不按字母序，新键追加在文件尾部
 
 ===/<repository>/scripts/mac-chrome-harness/===
-ChromeFixture.swift[TQ6L]: F:macOS chrome harness 夹具与判据（真窗口结构、视图树工具、玻璃开态不变量），同时被 swiftc CLI harness 与 TingFiMacTests 编译 | R:code:scripts/mac-chrome-harness/HarnessSupport.swift,code:TingFiMacTests/MacWindowChromeTests.swift | A:ChromeFixture | S:两条通道只共用这一份夹具，禁止各留一份；不参与 App target；绝不复制生产实现
+ChromeFixture.swift[TQ6L]: F:macOS chrome harness 夹具与判据（真窗口结构、视图树工具、玻璃开态不变量）；show() 先 hideHarnessWindowFromScreen（alpha=0）再 orderFront：窗口上屏但不可见，防闪白窗；同份夹具被 CLI harness 与测试编译 | R:code:scripts/mac-chrome-harness/HarnessSupport.swift,code:TingFiMacTests/MacWindowChromeTests.swift | A:ChromeFixture | S:两条通道只共用这一份夹具，禁止各留一份；不参与 App target；绝不复制生产实现；不上屏靠 alpha=0 + 关阴影，禁止改成不 orderFront（会退化 scrollerStyle/glass 系统解析）
 HarnessSupport.swift[TQ5S]: F:chrome harness 的 CLI 专用断言簿记：check/section、失败明细与汇总打印（夹具已拆到 ChromeFixture.swift 供 XCTest 共用） | R:code:scripts/mac-chrome-harness/ChromeFixture.swift | A:check,section,summary | S:只留 CLI 簿记，测试侧用 XCTest 断言；不参与 App target；夹具不得在本文件复活（会与 XCTest 分叉）
 Stubs.swift[TQ2T]: F:harness 的最小桩（ArtworkImage / ArtworkBlurBackground / AppLog 同形桩，AppLog 含 info 与 warn），只为让生产文件独立编译，不参与任何断言 | R:- | A:- | S:桩要与生产签名一致；改签名即编译失败（fail-closed）；warn 供分隔线探针编入测试包
-main.swift[TQ7L]: F:窗口 chrome harness 主程序（swiftc 直编生产源码）：玻璃开/关、10 轮翻转、冷启动残留、工具栏几何与按钮分区，以及背板剥离/ mask 决策/滚动条强制 overlay 的接管与还原 | R:code:scripts/mac-chrome-harness/ChromeFixture.swift | A:- | S:断言已由 TingFiMacTests 承接，本文件保留作回归对照（删除须用户批准）；夹具与测试共用同一份；不启模拟器、不截图；harness 入口用 MainActor.assumeIsolated 包裹
+main.swift[TQ7L]: F:窗口 chrome harness 主程序（swiftc 直编生产源码）：玻璃开/关、10 轮翻转、冷启动残留、工具栏几何与按钮分区、背板剥离/mask 决策/滚动条 overlay 接管与还原；5 个自建 NSWindow 统一 alpha=0 后 orderFront，不上屏 | R:code:scripts/mac-chrome-harness/ChromeFixture.swift | A:- | S:断言已由 TingFiMacTests 承接，本文件保留作回归对照（删除须用户批准）；夹具与测试共用同一份；不启模拟器、不截图；入口用 MainActor.assumeIsolated 包裹；新增窗口必须同走 hideHarnessWindowFromScreen
 
 ===/<repository>/scripts/mac-column-width-harness/===
 ColumnWidthStubs.swift[TQ6T]: F:列宽 harness 最小桩：MacHostScrollView.enclosing 返回 nil（持久化断言不碰滚动容器） | R:- | A:- | S:桩与生产签名不一致即 swiftc 编译失败（fail-closed）；不参与 App target；改名自查名前与 mac-chrome-harness/Stubs.swift 同名冲突
