@@ -350,10 +350,16 @@ struct TrackFilteringTests {
         #expect(set.isEmpty)
         set.toggle(flac)
         set.toggle(year)
-        set.toggle(makeFilter(.format, .format("flac")))
         #expect(set.filters.count == 2)
-        #expect(set.contains(field: .format, value: .format("FLAC")))
+        // format 归一成大写 ⇒ 小写同一值再 toggle = 取消，不会变成第二份
+        set.toggle(makeFilter(.format, .format("flac")))
+        #expect(set.filters.count == 1)
+        #expect(!set.contains(field: .format))
         #expect(set.contains(field: .year))
+        // 构造去重：同一 (field, value) 重复传入只保留一份
+        #expect(TrackFilterSet([flac, flac, year]).filters.count == 2)
+        set.toggle(flac)
+        #expect(set.filters.count == 2)
         set.remove(flac)
         #expect(!set.contains(field: .format))
     }

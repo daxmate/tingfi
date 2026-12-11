@@ -293,7 +293,9 @@ enum TrackSortPresetStore {
 
         let id = (item["id"] as? String).flatMap(UUID.init(uuidString:)) ?? UUID()
         // 筛选 token 无效 = 该方案降级为「无筛选」，不丢整条方案。
-        let filterToken = (item["filter"] as? String).flatMap { TrackFilter(storageValue: $0)?.storageValue }
+        // 多选：既有方案是单值编码（与单元素集合编码逐字相同），读法统一走集合；
+        // 用单个 TrackFilter 解析会把 `format:FLAC|format:MP3` 判成无效而丢掉整个筛选。
+        let filterToken = (item["filter"] as? String).flatMap { TrackFilterSet(storageValue: $0)?.storageValue }
         return TrackSortPreset(
             id: id,
             name: name,
