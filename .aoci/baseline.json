@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-11T03:05:18Z",
+  "updated_at": "2026-12-11T03:15:37Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -11420,15 +11420,15 @@
     },
     "TingFiMacTests/MacGlassBackdropTests.swift": {
       "role": "index",
-      "sha256": "ea2e6b1210e6289c3071134f4e137dcb5eb829b4f25214661e55da8998eb2ae1",
-      "size": 11770,
-      "normalized_sha256": "ea2e6b1210e6289c3071134f4e137dcb5eb829b4f25214661e55da8998eb2ae1"
+      "sha256": "51c188fcc85460af3f64298f204ebd8b18a4b11b5ce037fa7fab97b67cfc2680",
+      "size": 11862,
+      "normalized_sha256": "51c188fcc85460af3f64298f204ebd8b18a4b11b5ce037fa7fab97b67cfc2680"
     },
     "TingFiMacTests/MacGlassScrollerStyleTests.swift": {
       "role": "index",
-      "sha256": "3db3cc857b6113390e6b7d7b03591f63bfe7329c52ffafff571ab7f40c446e04",
-      "size": 9024,
-      "normalized_sha256": "3db3cc857b6113390e6b7d7b03591f63bfe7329c52ffafff571ab7f40c446e04"
+      "sha256": "a1c7a3a103cc53b2b7e46676e93e5569582026ac0f4c09f7cfb1b617d35f47ac",
+      "size": 9116,
+      "normalized_sha256": "a1c7a3a103cc53b2b7e46676e93e5569582026ac0f4c09f7cfb1b617d35f47ac"
     },
     "TingFiMacTests/MacID3v2ReaderTests.swift": {
       "role": "index",
@@ -11474,9 +11474,9 @@
     },
     "TingFiMacTests/MacSplitDividerHairlineTests.swift": {
       "role": "index",
-      "sha256": "febe21f0b199ffdb4cc72e02b1421945a3299109d4b5ba7beddbb365bf0d2b77",
-      "size": 10637,
-      "normalized_sha256": "febe21f0b199ffdb4cc72e02b1421945a3299109d4b5ba7beddbb365bf0d2b77"
+      "sha256": "7ddd1a0f34570951c2ae7c1a239b5a603081d61692b93a523f7ebfac39d1e861",
+      "size": 10939,
+      "normalized_sha256": "7ddd1a0f34570951c2ae7c1a239b5a603081d61692b93a523f7ebfac39d1e861"
     },
     "TingFiMacTests/MacSyncContentModelLogicTests.swift": {
       "role": "index",
@@ -11492,9 +11492,9 @@
     },
     "TingFiMacTests/MacTestSupport.swift": {
       "role": "index",
-      "sha256": "aa718a49121c8df869dcfb21191ae5639c4939403b76be1c800b2ead1568535a",
-      "size": 1964,
-      "normalized_sha256": "aa718a49121c8df869dcfb21191ae5639c4939403b76be1c800b2ead1568535a"
+      "sha256": "0ccfa1f6326e53c8bc047bdb4180e3d2eca996c430a6c6f21f09087ae84381d1",
+      "size": 2932,
+      "normalized_sha256": "0ccfa1f6326e53c8bc047bdb4180e3d2eca996c430a6c6f21f09087ae84381d1"
     },
     "TingFiMacTests/MacTrackColumnWidthTests.swift": {
       "role": "index",
@@ -11516,21 +11516,21 @@
     },
     "TingFiMacTests/MacWindowChromeTests.swift": {
       "role": "index",
-      "sha256": "18e0c115ed3fdeec95e35d6c0c5339ca809958b707b1cb77ee5ba27547c3320e",
-      "size": 6013,
-      "normalized_sha256": "18e0c115ed3fdeec95e35d6c0c5339ca809958b707b1cb77ee5ba27547c3320e"
+      "sha256": "5187d3cd8efce32fda2091db2e8c8363c016dd4858f52b6c00d4d897269f9874",
+      "size": 6342,
+      "normalized_sha256": "5187d3cd8efce32fda2091db2e8c8363c016dd4858f52b6c00d4d897269f9874"
     },
     "TingFiMacTests/MacWindowFrameAnchorTests.swift": {
       "role": "index",
-      "sha256": "2176e01061270b96b2f74ada08403fa2ba17c98a2c7a50408b7cc79352e8afe8",
-      "size": 5182,
-      "normalized_sha256": "2176e01061270b96b2f74ada08403fa2ba17c98a2c7a50408b7cc79352e8afe8"
+      "sha256": "bc619149044faebe902b87aeb7157016a1c06d909cea74ad444d88876b12dd86",
+      "size": 5228,
+      "normalized_sha256": "bc619149044faebe902b87aeb7157016a1c06d909cea74ad444d88876b12dd86"
     },
     "TingFiMacTests/MacWindowRestorationPolicyTests.swift": {
       "role": "index",
-      "sha256": "b360d5c029b03d54326dcf2ddaf234bf26fba3898b652269116e319bd03e8b32",
-      "size": 4101,
-      "normalized_sha256": "b360d5c029b03d54326dcf2ddaf234bf26fba3898b652269116e319bd03e8b32"
+      "sha256": "a4d09be9e7a1efeabddd61c3f6904a6597730b1360375eab90b3dc87fa5783e9",
+      "size": 4192,
+      "normalized_sha256": "a4d09be9e7a1efeabddd61c3f6904a6597730b1360375eab90b3dc87fa5783e9"
     },
     "TingFiMacTests/PlaybackFormatCapabilityTests.swift": {
       "role": "index",
@@ -13748,9 +13748,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "b1d1ec512c663beb64950a090d4aa7d0d3c22551e91078a9c0b1aaf09ef063d0",
-      "size": 719767,
-      "normalized_sha256": "b1d1ec512c663beb64950a090d4aa7d0d3c22551e91078a9c0b1aaf09ef063d0"
+      "sha256": "e7f89340a958b0d7f2f3ff44cd4837474a3adb1c3149a3c43b74b036a7b76fcd",
+      "size": 720086,
+      "normalized_sha256": "e7f89340a958b0d7f2f3ff44cd4837474a3adb1c3149a3c43b74b036a7b76fcd"
     },
     "aoci.meta.txt": {
       "role": "index",
