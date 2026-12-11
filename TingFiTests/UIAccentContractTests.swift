@@ -68,15 +68,17 @@ enum UIAccentContract {
         name: "iOS 视图读环境值 appAccentColor，不得直读 settings.accentColorName",
         pattern: #"accentColorName"#,
         whitelist: [
+            // 2026-12-11 演示画布改造：配色网格搬进 AppearanceSectionContent（真机/演示共用），
+            // 设置页只把唯一字段的 Binding 交下去 —— 读/写仍只在设置页这一处。
             WhitelistEntry(
                 fileSuffix: "TingFi/Views/Utility/Settings/SettingsAppearanceView.swift",
-                lineSnippet: "deleteSettings.accentColorName == preset.key",
-                reason: "设置页配色选择器：读当前 token 做选中态（设置页本身要读写这个字段）"
+                lineSnippet: "get: { deleteSettings.accentColorName }",
+                reason: "设置页配色绑定：读当前 token 做选中态（设置页本身要读写这个字段）"
             ),
             WhitelistEntry(
                 fileSuffix: "TingFi/Views/Utility/Settings/SettingsAppearanceView.swift",
-                lineSnippet: "deleteSettings.accentColorName = preset.key",
-                reason: "设置页配色选择器：写新 token（iOS 侧唯一写点）"
+                lineSnippet: "set: { deleteSettings.accentColorName = $0 }",
+                reason: "设置页配色绑定：写新 token（iOS 侧唯一写点）"
             ),
         ]
     )

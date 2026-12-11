@@ -32,7 +32,7 @@ struct SettingsAppearanceView: View {
                 minimalistIcons: $deleteSettings.minimalistIcons,
                 forceDark: $deleteSettings.forceDarkMode,
                 playerGlass: $playerGlassBackground,
-                accentKey: $deleteSettings.accentColorName,
+                accentKey: accentKeyBinding,
                 onChanged: { deleteSettings.save() },
                 onAccentSelected: { _ in deleteSettings.save() }
             )
@@ -47,6 +47,15 @@ struct SettingsAppearanceView: View {
         // 真透明导航栏（与库页面同款：背景让路给封面玻璃）
         .toolbarBackground(.clear, for: .navigationBar)
         .toolbarBackground(.clear, for: .automatic)
+    }
+
+    /// 配色绑定：读当前 token 做选中态、写唯一配色字段（iOS 侧唯一读写点）。
+    /// 分段组件只接 Binding，不自己读设置（AppearanceSectionContent 真机/演示共用）。
+    private var accentKeyBinding: Binding<String> {
+        Binding(
+            get: { deleteSettings.accentColorName },
+            set: { deleteSettings.accentColorName = $0 }
+        )
     }
 
     /// 语言选择绑定：写持久化（含 AppleLanguages），AppStorage 触发本页重绘。

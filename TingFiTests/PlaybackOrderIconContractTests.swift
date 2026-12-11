@@ -95,11 +95,13 @@ enum PlaybackOrderIconContract {
     static let allRules = [secondMappingSwitchRule, retiredSequentialGlyphRule, mappingLiteralRule]
 
     /// 三个消费点（形状断言：每端都必须接上唯一入口，而不是自己画一份）
-    /// - iOS 播放页：`CollapsiblePlayerControls.playOrderIcon`
+    /// - iOS 播放页：`PlayerToolRow`（`TingFi/Views/Player/PlayerControlComponents.swift`）——
+    ///   2026-12-11 演示画布改造把播放顺序键版式抽成真机/演示共用组件，图标在那里读唯一入口；
+    ///   页面 `CollapsiblePlayerControls` 只接引擎动作（下方另有断言：页面必须调用 PlayerToolRow）。
     /// - CarPlay 页头：`CarPlay+PlayerPage` 取图标
     /// - Mac 播放条：`MacPlayerView.playOrderIcon`
     static let consumptionPoints = [
-        "TingFi/Views/Player/CollapsiblePlayerControls.swift",
+        "TingFi/Views/Player/PlayerControlComponents.swift",
         "TingFi/CarPlay+PlayerPage.swift",
         "TingFi/Mac/MacPlayerView.swift",
     ]
@@ -338,6 +340,10 @@ struct PlaybackOrderIconContractTests {
             let lines = Self.linesContaining(#"\.systemImageName"#, in: [url])
             #expect(!lines.isEmpty, "\(point) 没有引用 .systemImageName（播放顺序图标必须走唯一入口）：\(lines)")
         }
+        // 消费点搬进共用组件后，iOS 播放页仍必须由该组件承载（页面不能自己另画一套）
+        let iosPage = Self.repoRoot.appendingPathComponent("TingFi/Views/Player/CollapsiblePlayerControls.swift")
+        let pageCalls = Self.linesContaining(#"PlayerToolRow\("#, in: [iosPage])
+        #expect(!pageCalls.isEmpty, "iOS 播放页没调用 PlayerToolRow（播放顺序键版式必须走共用组件）：\(pageCalls)")
     }
 
     @Test("四态图标都由唯一入口给出（四态齐全且互不相同）")

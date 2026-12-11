@@ -71,6 +71,9 @@ struct DemoToast: Equatable {
 @Observable
 final class GuideDemoFlow {
     let kind: GuideDemoKind
+    /// 设置族演示的画布命中表：视图登记真组件 frame、外壳按同一坐标判定。
+    /// 每份流程各持一份（按参数下发，视图层不直连单例）。
+    let settingsHits = GuideDemoSettingsHitMap()
 
     // 协议字段
     var step = 0

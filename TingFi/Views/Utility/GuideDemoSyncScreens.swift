@@ -10,7 +10,7 @@
 //    · 扫码提示行                                   ← SyncScanHintSection（真机同一份）
 //    · 确认卡 / 结果页 / 等待批准                     ← SyncPairConfirmCardView / SyncPairOutcomeView
 //                                                    / SyncConnectProgressView
-//  演示只提供 demo 数据（纯模型构造，不注入 IOSPassiveSyncCenter / AppServices）。
+//  演示只提供 demo 数据（纯模型构造，不建同步中心、不引 App 级服务容器）。
 //  相机画面无法复用：黑色取景框 + 真机提示行（用户 2026-12-10 拍板接受）。
 //  点按仍由外壳 DragGesture → GuideDemoFlow 按坐标判定（画布整体 allowsHitTesting(false)），
 //  几何一律真机 pt，唯一来源 = GuideDemoSyncMetrics.swift。

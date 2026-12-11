@@ -348,7 +348,7 @@ struct GuideDemoEQPage: View {
                         accentColor: accentColor,
                         onSelect: { _ in }
                     )
-                    .guideDemoHitZone(.eqPresetGrid)
+                    .guideDemoHitZone(.eqPresetGrid, in: flow.settingsHits)
                     .background(
                         RoundedRectangle(cornerRadius: GuideDemoSettingsLayout.groupCorner, style: .continuous)
                             .fill(Color(.secondarySystemGroupedBackground))

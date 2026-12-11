@@ -44,7 +44,7 @@ extension GuideDemoFlow {
                 eqEnabled.toggle()
                 return
             }
-            if let index = GuideDemoSettingsHit.eqChipIndex(at: point) {
+            if let index = GuideDemoSettingsHit.eqChipIndex(at: point, in: settingsHits) {
                 if isCustomChip(index) {
                     go(to: 4)
                 } else {
@@ -56,7 +56,7 @@ extension GuideDemoFlow {
                 eqEnabled.toggle()
                 return
             }
-            if let index = GuideDemoSettingsHit.eqChipIndex(at: point), isCustomChip(index) {
+            if let index = GuideDemoSettingsHit.eqChipIndex(at: point, in: settingsHits), isCustomChip(index) {
                 go(to: 4)
             }
         case 4:

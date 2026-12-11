@@ -105,9 +105,9 @@ enum GuideDemoSettingsCanvasSpace {
 }
 
 /// 命中区登记表：视图把真组件在画布坐标系里的实际 frame 记进来，外壳按同一坐标判定。
+/// 实例由 GuideDemoFlow 持有并按参数下发（视图层不直连单例，见 ViewSharedSingletonContractTests）。
 @MainActor
 final class GuideDemoSettingsHitMap {
-    static let shared = GuideDemoSettingsHitMap()
     private var frames: [GuideDemoSettingsHitSlot: CGRect] = [:]
 
     func frame(_ slot: GuideDemoSettingsHitSlot) -> CGRect? {
@@ -121,18 +121,19 @@ final class GuideDemoSettingsHitMap {
 
 extension View {
     /// 把视图在画布坐标系里的 frame 登记成命中区（绘制与命中同源）。
-    func guideDemoHitZone(_ slot: GuideDemoSettingsHitSlot) -> some View {
+    /// map 来自 GuideDemoFlow（每份演示状态各一份命中表，不共用全局单例）。
+    func guideDemoHitZone(_ slot: GuideDemoSettingsHitSlot, in map: GuideDemoSettingsHitMap) -> some View {
         background(
             GeometryReader { proxy in
                 Color.clear
                     .onAppear {
-                        GuideDemoSettingsHitMap.shared.update(
+                        map.update(
                             slot,
                             frame: proxy.frame(in: .named(GuideDemoSettingsCanvasSpace.name))
                         )
                     }
                     .onChange(of: proxy.frame(in: .named(GuideDemoSettingsCanvasSpace.name))) { _, frame in
-                        GuideDemoSettingsHitMap.shared.update(slot, frame: frame)
+                        map.update(slot, frame: frame)
                     }
             }
         )
@@ -159,8 +160,8 @@ extension GuideDemoSettingsHit {
     }
 
     /// 命中的预设 chip 序号（0…7；7 = 自定义）
-    static func eqChipIndex(at point: CGPoint) -> Int? {
-        guard let grid = GuideDemoSettingsHitMap.shared.frame(.eqPresetGrid) else { return nil }
+    static func eqChipIndex(at point: CGPoint, in map: GuideDemoSettingsHitMap) -> Int? {
+        guard let grid = map.frame(.eqPresetGrid) else { return nil }
         let count = EQPresetChipGrid.builtinPresets.count
         return (0 ..< count).first { eqChipRect($0, grid: grid).contains(point) }
     }
