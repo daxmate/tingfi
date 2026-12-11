@@ -90,6 +90,22 @@ struct SettingsView: View {
                 }
                 .glassClearRowBackground()
 
+                // T1 网络曲库（WebDAV 只读浏览 + 下载缓存；2026-12-11）
+                Section {
+                    NavigationLink(destination: WebDAVSettingsView()) {
+                        SettingsCategoryRow(
+                            title: WebDAVStrings.title,
+                            systemImage: "externaldrive.connected.to.line.below",
+                            tint: .cyan
+                        )
+                    }
+                } footer: {
+                    Text(WebDAVStrings.settingsFooter)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                .glassClearRowBackground()
+
                 // B11 本地通知：四类事件开关（默认全关，进子页再开）
                 Section {
                     NavigationLink(destination: SettingsNotificationsView()) {

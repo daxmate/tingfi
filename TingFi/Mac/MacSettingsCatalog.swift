@@ -40,6 +40,7 @@ enum MacSettingsCatalog {
         case desktopWindows
         case library
         case download
+        case networkLibrary
         case scraping
         case shortcuts
         case sync
@@ -58,6 +59,7 @@ enum MacSettingsCatalog {
             case .desktopWindows: return "settings_category_desktop_lyric"
             case .library: return "settings_category_library"
             case .download: return "settings_category_download"
+            case .networkLibrary: return "settings_category_network_library"
             case .scraping: return "settings_category_scraping"
             case .shortcuts: return "settings_category_shortcuts"
             case .sync: return "settings_category_sync"
@@ -78,6 +80,7 @@ enum MacSettingsCatalog {
             case .desktopWindows: return "macwindow"
             case .library: return "music.note.list"
             case .download: return "arrow.down.circle"
+            case .networkLibrary: return "externaldrive.connected.to.line.below"
             case .scraping: return "tag"
             case .shortcuts: return "keyboard"
             case .sync: return "arrow.triangle.2.circlepath"
@@ -96,6 +99,7 @@ enum MacSettingsCatalog {
             case .desktopWindows: return ["桌面歌词", "迷你窗", "迷你模式", "浮窗", "desktop lyric", "mini"]
             case .library: return ["曲库", "音乐库", "媒体库", "library"]
             case .download: return ["下载", "下载设置", "download"]
+            case .networkLibrary: return ["网络曲库", "远程", "WebDAV", "NAS", "服务器", "network library", "remote"]
             case .scraping: return ["刮削", "补全", "标签", "scraping", "scrape", "tag"]
             case .shortcuts: return ["快捷键", "热键", "键位", "shortcut", "hotkey"]
             case .sync: return ["同步", "局域网同步", "配对", "sync", "pair"]
@@ -304,6 +308,13 @@ enum MacSettingsCatalog {
         category: .download,
         titleKey: "settings_download_max_speed",
         aliases: ["限速", "下载限速", "速度", "带宽", "speed", "max speed"]
+    )
+
+    static let networkLibraryServers = Item(
+        id: "settings.networkLibrary.servers",
+        category: .networkLibrary,
+        titleKey: "webdav_servers_section",
+        aliases: ["网络曲库", "WebDAV", "服务器", "NAS", "远程", "server", "remote"]
     )
 
     static let scrapingRenameTemplate = Item(
@@ -537,6 +548,7 @@ enum MacSettingsCatalog {
         downloadQuarkQuality,
         downloadEngine,
         downloadMaxSpeed,
+        networkLibraryServers,
         scrapingRenameTemplate,
         scrapingSourceOrder,
         scrapingAutoAfterDownload,

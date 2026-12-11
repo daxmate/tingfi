@@ -1,0 +1,210 @@
+//
+//  WebDAVLibraryView.swift
+//  TingFi
+//
+//  网络曲库 T1 一期 · 远程浏览页（双端最小可用，2026-12-11）。
+//
+//  - 列目录（目录 / 音频文件；服务端已按名称排序），上行 + 刷新。
+//  - 点音频 = 下载到本地缓存后交给既有播放入口；队列 = 当前目录音频列表。
+//  - 下载中显示进度 + 取消；失败按 401 / 404 / 超时 / 空间不足分类提示。
+//  - 只读：没有任何写回服务器的操作。
+//
+
+import SwiftUI
+
+struct WebDAVLibraryView: View {
+    @Environment(PlayerEngine.self) private var playerEngine
+    @State private var model: WebDAVBrowserModel
+
+    init(
+        server: WebDAVServer,
+        settings: WebDAVSettings,
+        cache: WebDAVCacheStore
+    ) {
+        _model = State(
+            initialValue: WebDAVBrowserModel(
+                server: server,
+                settings: settings,
+                cache: cache
+            )
+        )
+    }
+
+    var body: some View {
+        List {
+            Section {
+                breadcrumb
+            }
+
+            if let errorKey = model.errorKey {
+                Section {
+                    HStack(alignment: .top, spacing: DesignTokens.space8) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundColor(.orange)
+                        Text(WebDAVStrings.message(for: errorKey))
+                            .font(.callout)
+                        Spacer()
+                        Button(WebDAVStrings.cancel) { model.clearError() }
+                            .buttonStyle(.plain)
+                            .font(.caption)
+                    }
+                }
+            }
+
+            Section {
+                if model.entries.isEmpty, !model.isLoading {
+                    Text(WebDAVStrings.emptyFolder)
+                        .foregroundColor(.secondary)
+                        .font(.callout)
+                }
+                ForEach(model.entries) { entry in
+                    row(for: entry)
+                }
+            }
+        }
+        .webDAVListStyle()
+        .navigationTitle(model.displayPath)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    Task { await model.reload() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .disabled(model.isLoading)
+            }
+        }
+        .overlay {
+            if model.isLoading, model.entries.isEmpty {
+                ProgressView()
+            }
+        }
+        .task { await model.connectAndLoad() }
+        .onDisappear { model.cancelPlayback() }
+        #if os(macOS)
+            .frame(minWidth: 560, minHeight: 420)
+        #endif
+    }
+
+    // MARK: - 面包屑
+
+    private var breadcrumb: some View {
+        HStack(spacing: DesignTokens.space8) {
+            Button {
+                Task { await model.goUp() }
+            } label: {
+                Label(WebDAVStrings.up, systemImage: "chevron.up")
+            }
+            .buttonStyle(.plain)
+            .disabled(!model.canGoUp)
+
+            Text(model.displayPath)
+                .font(.callout)
+                .foregroundColor(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+
+            Spacer()
+        }
+    }
+
+    // MARK: - 行
+
+    @ViewBuilder
+    private func row(for entry: WebDAVEntry) -> some View {
+        let state = model.rowState(for: entry)
+        if entry.isDirectory {
+            Button {
+                Task { await model.open(entry) }
+            } label: {
+                HStack(spacing: DesignTokens.space12) {
+                    Image(systemName: "folder.fill")
+                        .foregroundColor(.blue)
+                        .font(.system(size: DesignTokens.font20))
+                        .frame(width: DesignTokens.space24)
+                    Text(entry.displayName)
+                        .lineLimit(1)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else if WebDAVPath.isPlayableAudio(name: entry.displayName, isDirectory: false) {
+            Button {
+                model.play(entry, engine: playerEngine)
+            } label: {
+                audioRow(entry: entry, state: state)
+            }
+            .buttonStyle(.plain)
+        } else {
+            HStack(spacing: DesignTokens.space12) {
+                Image(systemName: "doc")
+                    .foregroundColor(.secondary)
+                    .font(.system(size: DesignTokens.font20))
+                    .frame(width: DesignTokens.space24)
+                Text(entry.displayName)
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+                Spacer()
+            }
+        }
+    }
+
+    private func audioRow(entry: WebDAVEntry, state: WebDAVBrowserModel.RowState?) -> some View {
+        VStack(alignment: .leading, spacing: DesignTokens.space4) {
+            HStack(spacing: DesignTokens.space12) {
+                Image(systemName: "music.note")
+                    .foregroundColor(.accentColor)
+                    .font(.system(size: DesignTokens.font20))
+                    .frame(width: DesignTokens.space24)
+                Text(entry.displayName)
+                    .lineLimit(1)
+                Spacer()
+                if let size = entry.contentLength, size > 0 {
+                    Text(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+
+            if let state {
+                if state.isDownloading {
+                    HStack(spacing: DesignTokens.space8) {
+                        ProgressView(
+                            value: Double(state.downloadedBytes),
+                            total: Double(max(state.totalBytes ?? state.downloadedBytes, 1))
+                        )
+                        .controlSize(.small)
+                        Button(WebDAVStrings.cancelDownload) {
+                            model.cancelPlayback()
+                        }
+                        .buttonStyle(.plain)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    }
+                    .padding(.leading, DesignTokens.space32)
+                } else if let errorKey = state.errorKey {
+                    Text(WebDAVStrings.message(for: errorKey))
+                        .font(.caption)
+                        .foregroundColor(.red)
+                        .padding(.leading, DesignTokens.space32)
+                }
+            }
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func webDAVListStyle() -> some View {
+        #if os(iOS)
+            self.listStyle(.insetGrouped)
+        #else
+            self
+        #endif
+    }
+}

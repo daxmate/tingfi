@@ -470,6 +470,16 @@
 		5DF59E7011804EDC9CC11B10 /* CharacterMapResourceLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE6E4957471146D4B9F46D72 /* CharacterMapResourceLoader.swift */; };
 		A8BCCDF9FBB24FB6AB59BF64 /* SyncPlaybackRemoteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BF0BC6437204C2C9A8AB426 /* SyncPlaybackRemoteTests.swift */; };
 		E5D8A16A3748473389C57632 /* SyncPlaybackRemoteModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54994B0061F7405584673DF4 /* SyncPlaybackRemoteModels.swift */; };
+		0BDD5F54D7EA451084CD2B79 /* WebDAVDownloadCacheTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91518550507C4F158FC00915 /* WebDAVDownloadCacheTests.swift */; };
+		2EA7382903F44FC488C235A8 /* WebDAVModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF19CA55A1F64AE99B794114 /* WebDAVModels.swift */; };
+		9D4D1CE1F4E04046BDCF5565 /* WebDAVPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7B2544326374EA8B890E75E /* WebDAVPath.swift */; };
+		11DBCDDD3F2C4DB0B91F7762 /* WebDAVClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA751EDB296C4083B0F3248B /* WebDAVClient.swift */; };
+		F7F01305D08142B689FBA1CA /* WebDAVCacheStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D34A5C8E11584A7BBE8CAB07 /* WebDAVCacheStore.swift */; };
+		9FB1F322E4B248629ECA4004 /* WebDAVSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02595B8A25F048F5B57C9014 /* WebDAVSettings.swift */; };
+		6609F419D8244196A3F709DF /* WebDAVDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE2E0F9AD77842129A2E4C18 /* WebDAVDownloader.swift */; };
+		CD2C404853AD4A948328B252 /* DeviceID.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00D48830CF334DAAA73EACDF /* DeviceID.swift */; };
+		E60524E26F1A455EB121DC72 /* SyncIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A59AB8FD732418597CA832F /* SyncIdentity.swift */; };
+		818F0EF6B062425DB6147984 /* LibraryAudioFormats.swift in Sources */ = {isa = PBXBuildFile; fileRef = B327E4F91CA24E16AFA1B969 /* LibraryAudioFormats.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1013,6 +1023,16 @@
 		AE6E4957471146D4B9F46D72 /* CharacterMapResourceLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CharacterMapResourceLoader.swift; path = "TingFi/Services/CharacterMapResourceLoader.swift"; sourceTree = SOURCE_ROOT; };
 		6BF0BC6437204C2C9A8AB426 /* SyncPlaybackRemoteTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncPlaybackRemoteTests.swift; sourceTree = "<group>"; };
 		54994B0061F7405584673DF4 /* SyncPlaybackRemoteModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SyncPlaybackRemoteModels.swift; path = "TingFi/Sync/SyncPlaybackRemoteModels.swift"; sourceTree = SOURCE_ROOT; };
+		91518550507C4F158FC00915 /* WebDAVDownloadCacheTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WebDAVDownloadCacheTests.swift; sourceTree = "<group>"; };
+		BF19CA55A1F64AE99B794114 /* WebDAVModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WebDAVModels.swift; path = "TingFi/Services/WebDAV/WebDAVModels.swift"; sourceTree = SOURCE_ROOT; };
+		D7B2544326374EA8B890E75E /* WebDAVPath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WebDAVPath.swift; path = "TingFi/Services/WebDAV/WebDAVPath.swift"; sourceTree = SOURCE_ROOT; };
+		FA751EDB296C4083B0F3248B /* WebDAVClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WebDAVClient.swift; path = "TingFi/Services/WebDAV/WebDAVClient.swift"; sourceTree = SOURCE_ROOT; };
+		D34A5C8E11584A7BBE8CAB07 /* WebDAVCacheStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WebDAVCacheStore.swift; path = "TingFi/Services/WebDAV/WebDAVCacheStore.swift"; sourceTree = SOURCE_ROOT; };
+		02595B8A25F048F5B57C9014 /* WebDAVSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WebDAVSettings.swift; path = "TingFi/Services/WebDAV/WebDAVSettings.swift"; sourceTree = SOURCE_ROOT; };
+		AE2E0F9AD77842129A2E4C18 /* WebDAVDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WebDAVDownloader.swift; path = "TingFi/Services/WebDAV/WebDAVDownloader.swift"; sourceTree = SOURCE_ROOT; };
+		00D48830CF334DAAA73EACDF /* DeviceID.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DeviceID.swift; path = "TingFi/Sync/DeviceID.swift"; sourceTree = SOURCE_ROOT; };
+		4A59AB8FD732418597CA832F /* SyncIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SyncIdentity.swift; path = "TingFi/Sync/SyncIdentity.swift"; sourceTree = SOURCE_ROOT; };
+		B327E4F91CA24E16AFA1B969 /* LibraryAudioFormats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LibraryAudioFormats.swift; path = "TingFi/Models/LibraryAudioFormats.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1168,6 +1188,7 @@
 				Mac/MacWindowFrameAnchor.swift,
 				Mac/MacWindowGlass.swift,
 				Mac/MacWindowGlassChrome.swift,
+				Mac/MacWebDAVSettingsView.swift,
 				Mac/MacWindowVisibility.swift,
 				Mac/SyncDataPane.swift,
 				Mac/SyncDevicePane.swift,
@@ -1301,6 +1322,7 @@
 				Mac/MacTrackFilterMenu.swift,
 				"Mac/MacTrackListView+Filter.swift",
 				Mac/MacTrackTableRow.swift,
+				Mac/MacWebDAVSettingsView.swift,
 				Mac/MacWindowVisibility.swift,
 				"Mac/PlayerEngine+MacPlaybackHealth.swift",
 				Mac/Update/SparkleUpdater.swift,
@@ -1353,9 +1375,13 @@
 				Services/RecommendationSeededRandom.swift,
 				Services/SFBEngineServices.swift,
 				Services/SFBGaplessPlans.swift,
+				Services/WebDAV/WebDAVBrowserModel.swift,
+				Services/WebDAV/WebDAVCacheStore.swift,
 				Services/WebDAV/WebDAVClient.swift,
+				Services/WebDAV/WebDAVDownloader.swift,
 				Services/WebDAV/WebDAVModels.swift,
 				Services/WebDAV/WebDAVPath.swift,
+				Services/WebDAV/WebDAVSettings.swift,
 				Sync/SyncManualLyrics.swift,
 				Sync/SyncManualLyricsOutbox.swift,
 				Sync/SyncManualLyricsReceiver.swift,
@@ -1363,6 +1389,9 @@
 				Views/EQShared/EQEditorSections.swift,
 				"Services/EQ/EQManager+BandStore.swift",
 				Views/EQShared/EQSettingsComponents.swift,
+				Views/OnlineLibrary/WebDAVLibraryView.swift,
+				Views/OnlineLibrary/WebDAVServerEditorView.swift,
+				Views/OnlineLibrary/WebDAVStrings.swift,
 				Services/EQ/GraphicEQEditorModel.swift,
 				Services/EQ/ManualEQEditorModel.swift,
 				Services/LibraryBackupBuilder.swift,
@@ -1510,6 +1539,7 @@
 				"Models/DisplayText+Models.swift",
 				Models/NotificationSettings.swift,
 				Models/PlayerGlassSetting.swift,
+				Models/LibraryAudioFormats.swift,
 				Models/SettingsModels.swift,
 				Models/SmartPlaylistRule.swift,
 				Models/SFBTrack.swift,
@@ -2526,6 +2556,15 @@
 				B2A100000000000000001049 /* DatabaseModels.swift */,
 				B2A100000000000000001051 /* SyncUIDirectionContent.swift */,
 				B2A100000000000000001053 /* SyncPeerLibraryModels.swift */,
+				BF19CA55A1F64AE99B794114 /* WebDAVModels.swift */,
+				D7B2544326374EA8B890E75E /* WebDAVPath.swift */,
+				FA751EDB296C4083B0F3248B /* WebDAVClient.swift */,
+				D34A5C8E11584A7BBE8CAB07 /* WebDAVCacheStore.swift */,
+				02595B8A25F048F5B57C9014 /* WebDAVSettings.swift */,
+				AE2E0F9AD77842129A2E4C18 /* WebDAVDownloader.swift */,
+				00D48830CF334DAAA73EACDF /* DeviceID.swift */,
+				4A59AB8FD732418597CA832F /* SyncIdentity.swift */,
+				B327E4F91CA24E16AFA1B969 /* LibraryAudioFormats.swift */,
 				B2A100000000000000002001 /* DSFMetadataLocator.swift */,
 				B2A100000000000000002002 /* ID3ArtworkExtractor.swift */,
 				B2A100000000000000002003 /* ID3LyricsExtractor.swift */,
@@ -2586,6 +2625,7 @@
 				AE6E4957471146D4B9F46D72 /* CharacterMapResourceLoader.swift */,
 				6BF0BC6437204C2C9A8AB426 /* SyncPlaybackRemoteTests.swift */,
 				54994B0061F7405584673DF4 /* SyncPlaybackRemoteModels.swift */,
+				91518550507C4F158FC00915 /* WebDAVDownloadCacheTests.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3431,6 +3471,16 @@
 				5DF59E7011804EDC9CC11B10 /* CharacterMapResourceLoader.swift in Sources */,
 				A8BCCDF9FBB24FB6AB59BF64 /* SyncPlaybackRemoteTests.swift in Sources */,
 				E5D8A16A3748473389C57632 /* SyncPlaybackRemoteModels.swift in Sources */,
+				2EA7382903F44FC488C235A8 /* WebDAVModels.swift in Sources */,
+				9D4D1CE1F4E04046BDCF5565 /* WebDAVPath.swift in Sources */,
+				11DBCDDD3F2C4DB0B91F7762 /* WebDAVClient.swift in Sources */,
+				F7F01305D08142B689FBA1CA /* WebDAVCacheStore.swift in Sources */,
+				9FB1F322E4B248629ECA4004 /* WebDAVSettings.swift in Sources */,
+				6609F419D8244196A3F709DF /* WebDAVDownloader.swift in Sources */,
+				CD2C404853AD4A948328B252 /* DeviceID.swift in Sources */,
+				E60524E26F1A455EB121DC72 /* SyncIdentity.swift in Sources */,
+				818F0EF6B062425DB6147984 /* LibraryAudioFormats.swift in Sources */,
+				0BDD5F54D7EA451084CD2B79 /* WebDAVDownloadCacheTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

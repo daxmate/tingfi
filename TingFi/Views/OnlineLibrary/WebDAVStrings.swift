@@ -1,0 +1,68 @@
+//
+//  WebDAVStrings.swift
+//  TingFi
+//
+//  网络曲库 T1 一期 · 文案入口（2026-12-11）。
+//
+//  为什么集中：WebDAV 设置页 / 浏览器 / 错误分类共用同一批 key；散在视图里
+//  容易漏 8 语言同步（契约测试会扫 key 集合）。这里只做 `key -> .localized` 转发，
+//  不复制文案、不做条件分支。
+//
+
+import Foundation
+
+enum WebDAVStrings {
+    // 设置页
+    static var title: String { "webdav_title".localized }
+    static var settingsFooter: String { "webdav_settings_footer".localized }
+    static var serversSection: String { "webdav_servers_section".localized }
+    static var serversEmpty: String { "webdav_servers_empty".localized }
+    static var addServer: String { "webdav_add_server".localized }
+    static var editServer: String { "webdav_edit_server".localized }
+    static var serverName: String { "webdav_server_name".localized }
+    static var serverURL: String { "webdav_server_url".localized }
+    static var username: String { "webdav_username".localized }
+    static var password: String { "webdav_password".localized }
+    static var passwordHint: String { "webdav_password_hint".localized }
+    static var allowInsecureHTTP: String { "webdav_allow_insecure_http".localized }
+    static var allowInsecureHTTPFooter: String { "webdav_allow_insecure_http_footer".localized }
+    static var testConnection: String { "webdav_test_connection".localized }
+    static var testing: String { "webdav_testing".localized }
+    static var testSuccess: String { "webdav_test_success".localized }
+    static var testFailed: String { "webdav_test_failed".localized }
+
+    // 缓存
+    static var cacheSection: String { "webdav_cache_section".localized }
+    static var cacheLimit: String { "webdav_cache_limit".localized }
+    static var offlineRetain: String { "webdav_offline_retain".localized }
+    static var offlineRetainFooter: String { "webdav_offline_retain_footer".localized }
+    static var cacheUsage: String { "webdav_cache_usage".localized }
+    static var clearCache: String { "webdav_clear_cache".localized }
+    static var clearCacheConfirm: String { "webdav_clear_cache_confirm".localized }
+    static var clearCacheDone: String { "webdav_cache_cleared".localized }
+
+    // 浏览器
+    static var browse: String { "webdav_browse".localized }
+    static var browserTitle: String { "webdav_browser_title".localized }
+    static var up: String { "webdav_up".localized }
+    static var reload: String { "webdav_reload".localized }
+    static var emptyFolder: String { "webdav_empty_folder".localized }
+    static var downloading: String { "webdav_downloading".localized }
+    static var cancelDownload: String { "webdav_cancel_download".localized }
+    static var deleteServerConfirm: String { "webdav_delete_server_confirm".localized }
+
+    // 通用
+    static var save: String { "webdav_save".localized }
+    static var cancel: String { "webdav_cancel".localized }
+    static var delete: String { "webdav_delete".localized }
+    static var edit: String { "webdav_edit".localized }
+
+    // 校验 / 错误
+    static var errorEmptyName: String { "webdav_error_empty_name".localized }
+    static var errorInvalidURL: String { "webdav_error_invalid_url".localized }
+    static var errorInsecureHTTP: String { "webdav_error_insecure_http".localized }
+
+    static func message(for key: String) -> String {
+        key.localized
+    }
+}
