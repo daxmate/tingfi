@@ -14,6 +14,7 @@
 //  只遥控：本端不播放、不写库；本机正在播放时的互斥提示在视图层处理。
 //
 
+// target: ios-only
 #if os(iOS)
     import Foundation
     import Network

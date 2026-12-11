@@ -9,6 +9,7 @@
 //  （暂停本机）或保留本机播放（遥控控件暂时禁用）。
 //
 
+// target: ios-only
 #if os(iOS)
     import SwiftUI
 
@@ -163,7 +164,7 @@
                     HStack(spacing: DesignTokens.space12) {
                         artworkView(track)
                         VStack(alignment: .leading, spacing: DesignTokens.space4) {
-                            Text(track.title)
+                            Text(DisplayScriptNormalizer.display(track.title))
                                 .font(.headline)
                                 .lineLimit(2)
                             if let artist = track.artist, !artist.isEmpty {
@@ -173,7 +174,7 @@
                                     .lineLimit(1)
                             }
                             if let album = track.album, !album.isEmpty {
-                                Text(album)
+                                Text(DisplayScriptNormalizer.display(album))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                     .lineLimit(1)
@@ -294,7 +295,7 @@
                                         .foregroundStyle(.tint)
                                 }
                                 VStack(alignment: .leading, spacing: DesignTokens.space2) {
-                                    Text(track.title)
+                                    Text(DisplayScriptNormalizer.display(track.title))
                                         .foregroundStyle(.primary)
                                         .lineLimit(1)
                                     if let artist = track.artist, !artist.isEmpty {
@@ -353,7 +354,7 @@
                         } label: {
                             HStack(spacing: DesignTokens.space10) {
                                 VStack(alignment: .leading, spacing: DesignTokens.space2) {
-                                    Text(track.title)
+                                    Text(DisplayScriptNormalizer.display(track.title))
                                         .foregroundStyle(.primary)
                                         .lineLimit(1)
                                     if let artist = track.artist, !artist.isEmpty {
