@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-11T03:15:37Z",
+  "updated_at": "2026-12-11T03:24:20Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -5990,9 +5990,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "b44bbdea47af4f0f1cdbee0efd171428695a3b7309be2335c7629337167c9038",
-      "size": 305561,
-      "normalized_sha256": "b44bbdea47af4f0f1cdbee0efd171428695a3b7309be2335c7629337167c9038"
+      "sha256": "b4b30d0a3ad8ede0ffb8b267693d184f0fe47678e31bdbbd88d652e2c07dc6f7",
+      "size": 306113,
+      "normalized_sha256": "b4b30d0a3ad8ede0ffb8b267693d184f0fe47678e31bdbbd88d652e2c07dc6f7"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -7826,15 +7826,15 @@
     },
     "TingFi/Services/ArtworkAccentCenter.swift": {
       "role": "index",
-      "sha256": "86d53c313e1dfcd6c7f636e6a7019b94d9af7d0f11fe5c8ea10c9bf099ffca65",
-      "size": 5399,
-      "normalized_sha256": "86d53c313e1dfcd6c7f636e6a7019b94d9af7d0f11fe5c8ea10c9bf099ffca65"
+      "sha256": "f0eeb263723d7518bdceee731e87d9a505a3d3886e1b1b56b5d8cd1486a55a85",
+      "size": 5574,
+      "normalized_sha256": "f0eeb263723d7518bdceee731e87d9a505a3d3886e1b1b56b5d8cd1486a55a85"
     },
     "TingFi/Services/ArtworkAccentExtractor.swift": {
       "role": "index",
-      "sha256": "025dbe9bf7d4121b3dff4a1f19e79c173d645d63cb3cc15477e72e475a87f8d6",
-      "size": 12845,
-      "normalized_sha256": "025dbe9bf7d4121b3dff4a1f19e79c173d645d63cb3cc15477e72e475a87f8d6"
+      "sha256": "b7c5ac4eb0ff9bfad02485e13a595cff316ad2c0545702deef4190b54891a9c8",
+      "size": 13666,
+      "normalized_sha256": "b7c5ac4eb0ff9bfad02485e13a595cff316ad2c0545702deef4190b54891a9c8"
     },
     "TingFi/Services/ArtworkBlurCache.swift": {
       "role": "index",
@@ -11634,6 +11634,12 @@
       "size": 19500,
       "normalized_sha256": "2d51bc0d3a506dfb011cffe3be059d173eb7d2e253177fa60fb9c90fe45ec91f"
     },
+    "TingFiTests/ArtworkAccentExtractorTests.swift": {
+      "role": "index",
+      "sha256": "99ae00f6e8db9fd257729fdad8079edc15f3c58c12be28aea1d772d58fb8eeb0",
+      "size": 11840,
+      "normalized_sha256": "99ae00f6e8db9fd257729fdad8079edc15f3c58c12be28aea1d772d58fb8eeb0"
+    },
     "TingFiTests/ArtworkCacheCostTests.swift": {
       "role": "index",
       "sha256": "563726f9fce50d6671d24bf303fc0b238348ae5982d6e353ef241234a87afb80",
@@ -13748,9 +13754,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "e7f89340a958b0d7f2f3ff44cd4837474a3adb1c3149a3c43b74b036a7b76fcd",
-      "size": 720086,
-      "normalized_sha256": "e7f89340a958b0d7f2f3ff44cd4837474a3adb1c3149a3c43b74b036a7b76fcd"
+      "sha256": "0e24e0f1bfb37008b776d3d30397d4d71ed1dc9422c9e148c8f95bc899f754c5",
+      "size": 720583,
+      "normalized_sha256": "0e24e0f1bfb37008b776d3d30397d4d71ed1dc9422c9e148c8f95bc899f754c5"
     },
     "aoci.meta.txt": {
       "role": "index",
