@@ -131,6 +131,7 @@ final class MacGlassBackdropTests: XCTestCase {
             backing: .buffered,
             defer: false
         )
+        MacTestSupport.hideFromScreen(window)
         let root = NSView(frame: NSRect(x: 0, y: 0, width: 480, height: 320))
         window.contentView = root
 
@@ -207,6 +208,7 @@ final class MacGlassBackdropTests: XCTestCase {
             backing: .buffered,
             defer: false
         )
+        MacTestSupport.hideFromScreen(window)
         let root = NSView(frame: NSRect(x: 0, y: 0, width: 480, height: 320))
         window.contentView = root
 

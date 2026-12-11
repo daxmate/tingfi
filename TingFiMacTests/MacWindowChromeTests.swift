@@ -32,6 +32,7 @@ final class MacWindowChromeTests: XCTestCase {
 
     func testGlassOnInvariants() {
         let fixture = ChromeFixture()
+        MacTestSupport.hideFromScreen(fixture.window)
         fixture.show()
         fixture.setGlassActive(true)
         fixture.recordGlassOnButtonFrames()
@@ -49,6 +50,7 @@ final class MacWindowChromeTests: XCTestCase {
 
     func testGlassOffRestoresChrome() {
         let fixture = ChromeFixture()
+        MacTestSupport.hideFromScreen(fixture.window)
         fixture.show()
         fixture.setGlassActive(true)
         fixture.recordGlassOnButtonFrames()
@@ -84,6 +86,7 @@ final class MacWindowChromeTests: XCTestCase {
 
     func testTenFlipsKeepInvariants() {
         let fixture = ChromeFixture()
+        MacTestSupport.hideFromScreen(fixture.window)
         fixture.show()
 
         var flipViolations: [(Int, String, String)] = []
@@ -118,6 +121,7 @@ final class MacWindowChromeTests: XCTestCase {
 
     func testWindowChromeAfterGlassOff() {
         let fixture = ChromeFixture()
+        MacTestSupport.hideFromScreen(fixture.window)
         fixture.show()
         fixture.setGlassActive(true)
         fixture.setGlassActive(false)
@@ -133,6 +137,7 @@ final class MacWindowChromeTests: XCTestCase {
 
     func testColdStart() {
         let coldStart = ChromeFixture()
+        MacTestSupport.hideFromScreen(coldStart.window)
         coldStart.show()
         coldStart.applier.apply(active: true)
         pump(0.4)
@@ -152,6 +157,7 @@ final class MacWindowChromeTests: XCTestCase {
 
         // item 后到：apply 时工具栏里还没有侧栏切换 item，生产必须靠 +0.3s 重试把它同步过来。
         let lateToggle = ChromeFixture()
+        MacTestSupport.hideFromScreen(lateToggle.window)
         lateToggle.show()
         lateToggle.removeSidebarToggleItem()
         lateToggle.applier.apply(active: true)

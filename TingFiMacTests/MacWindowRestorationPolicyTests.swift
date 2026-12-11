@@ -86,6 +86,7 @@ final class MacWindowRestorationPolicyTests: XCTestCase {
             backing: .buffered,
             defer: false
         )
+        MacTestSupport.hideFromScreen(window)
         XCTAssertTrue(window.isRestorable, "前提：带标题栏窗口默认可恢复")
 
         let first = MacWindowRestorationApplicator.apply(to: window, isMainWindow: true)
@@ -105,6 +106,7 @@ final class MacWindowRestorationPolicyTests: XCTestCase {
             backing: .buffered,
             defer: false
         )
+        MacTestSupport.hideFromScreen(panel)
         XCTAssertFalse(panel.isRestorable, "前提：无边框面板默认不可恢复")
 
         let changed = MacWindowRestorationApplicator.apply(to: panel, isMainWindow: false)

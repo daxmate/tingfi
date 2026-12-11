@@ -55,10 +55,14 @@ final class MacSplitDividerHairlineTests: XCTestCase {
             backing: .buffered,
             defer: false
         )
+        MacTestSupport.hideFromScreen(window)
         window.contentViewController = controller
         window.orderFront(nil)
         window.layoutIfNeeded()
         pump(0.1)
+        // 每个用例都会造一个新夹具窗口；不显式收掉会泄漏，跑测期间多个 900×900
+        // 窗口同时「在屏」（alpha=0 看不见，但仍是 window server 资源）。
+        addTeardownBlock { window.orderOut(nil) }
 
         let splitView = controller.splitView
         let arranged = Set(splitView.arrangedSubviews.map(ObjectIdentifier.init))

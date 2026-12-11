@@ -87,6 +87,7 @@ final class MacWindowFrameAnchorTests: XCTestCase {
             backing: .buffered,
             defer: false
         )
+        MacTestSupport.hideFromScreen(window)
         window.setFrame(NSRect(x: 200, y: 200, width: 800, height: 600), display: false)
         window.orderFrontRegardless()
         pump(0.2)

@@ -30,6 +30,7 @@ final class MacGlassScrollerStyleTests: XCTestCase {
             backing: .buffered,
             defer: false
         )
+        MacTestSupport.hideFromScreen(window)
         let scrollView = NSScrollView(frame: NSRect(x: 0, y: 0, width: 360, height: 240))
         scrollView.hasVerticalScroller = true
         scrollView.hasHorizontalScroller = includeHorizontal
@@ -146,6 +147,7 @@ final class MacGlassScrollerStyleTests: XCTestCase {
             backing: .buffered,
             defer: false
         )
+        MacTestSupport.hideFromScreen(window)
         let container = NSView(frame: NSRect(x: 0, y: 0, width: 360, height: 240))
         let scrollView = NSScrollView(frame: NSRect(x: 0, y: 0, width: 360, height: 240))
         scrollView.hasVerticalScroller = true
