@@ -45,6 +45,26 @@ enum DemoPhoneMetrics {
     /// 真实 App 的 pt → 沙盒 pt
     static func s(_ real: CGFloat) -> CGFloat { real * scale }
 
+    /// 沙盒（200×434）坐标 → 真机 pt（393×852）：x / y 各自除以 canvasScale。
+    ///
+    /// 口径（画布批 0 立）：**所有命中表一律用真机 pt 表达**；外壳手势入口
+    /// （GuideDemoView / GuideDemoFlowView 拿到 value.startLocation 的地方）
+    /// 统一在这里换算一次，之后一律按真机坐标判定，不再出现缩放后的 200 宽坐标。
+    /// 本批只新增工具、不接线；后续批次迁移各段命中表时改用这里（见 §0.3 / §15 批 0）。
+    static func canvasPoint(_ point: CGPoint) -> CGPoint {
+        CGPoint(x: point.x / canvasScale, y: point.y / canvasScale)
+    }
+
+    /// 沙盒（200×434）矩形 → 真机 pt（393×852），口径同 canvasPoint，便于对照命中表。
+    static func canvasRect(_ rect: CGRect) -> CGRect {
+        CGRect(
+            x: rect.minX / canvasScale,
+            y: rect.minY / canvasScale,
+            width: rect.width / canvasScale,
+            height: rect.height / canvasScale
+        )
+    }
+
     static let corner: CGFloat = DesignTokens.radius24
     static let cardCorner: CGFloat = DesignTokens.radius20
     static let cardInset: CGFloat = 5

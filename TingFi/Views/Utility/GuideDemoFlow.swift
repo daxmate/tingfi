@@ -10,6 +10,8 @@
 //  用户一碰永久交权（不再自动播）。Reduce Motion 直接落起点。
 //  页面推入由 push（0…1）驱动：旧页左移 0.3 倍、新页整幅从右侧滑入，不用 NavigationStack。
 //  外壳 / 尺寸 / 点按几何见 GuideDemoChrome 与各屏幕族的 Metrics（绘制与点按同一份常量）。
+//  按目标页族分片：GuideDemoFlow+Library / +Settings / +Sync 放各族的点按判定与进入步骤副作用；
+//  页面渲染在 GuideDemoLibraryScreens / SettingsScreens / SyncScreens。本文件只管步骤机与分派。
 //
 
 import SwiftUI
@@ -216,17 +218,6 @@ final class GuideDemoFlow {
 
     // MARK: 点按
 
-    /// 拖拽改值：只有「自定义 10 段」的 1 kHz 滑杆可拖（真实编辑器也是拖动实时生效）
-    func dragChanged(at start: CGPoint, to point: CGPoint) {
-        guard hasInteracted, kind == .eqSettings, step == 4, pushFrom == nil else { return }
-        let row = GuideDemoSettingsMetrics.eqGainSliderRow
-        guard row.contains(start) else { return }
-        let ratio = min(1, max(0, (point.x - row.minX) / row.width))
-        let range = GuideDemoSettingsMetrics.eqGainRange
-        let raw = range.lowerBound + Double(ratio) * (range.upperBound - range.lowerBound)
-        eqGain1k = (raw * 2).rounded() / 2
-    }
-
     func tap(at point: CGPoint) {
         if suppressTap {
             suppressTap = false
@@ -249,113 +240,9 @@ final class GuideDemoFlow {
         case .appearance:
             tapAppearance(at: point)
         case .importFiles:
-            switch step {
-            case 0:
-                if GuideDemoSettingsMetrics.importButton.contains(point) { go(to: 1) }
-            case 1:
-                // 处理完：点一下即看结果 toast（自动演示会自己走到这一步）
-                go(to: 2)
-            default:
-                break
-            }
+            tapImportFiles(at: point)
         default:
             break
-        }
-    }
-
-    private func tapSmartLibrary(at point: CGPoint) {
-        switch step {
-        case 0:
-            if GuideDemoLibraryMetrics.homeRow(2).contains(point) { go(to: 1) }
-        case 1:
-            if let index = GuideDemoLibraryMetrics.smartCardIndex(at: point) {
-                smartSelection = index
-                go(to: 2)
-            }
-        default:
-            break
-        }
-    }
-
-    private func tapSyncPairing(at point: CGPoint) {
-        switch step {
-        case 0:
-            if GuideDemoSettingsRootMetrics.row(2).contains(point) { go(to: 1) }
-        case 1:
-            if GuideDemoSyncMetrics.addHostRow.contains(point) { go(to: 2) }
-        case 2:
-            if GuideDemoSyncMetrics.addHostOption(0).contains(point) { go(to: 3) }
-        case 3:
-            // 扫到了
-            go(to: 4)
-        case 4:
-            if GuideDemoSyncMetrics.confirmButton.contains(point) { go(to: 5) }
-        case 5:
-            // Mac 批准了
-            go(to: 6)
-        default:
-            break
-        }
-    }
-
-    private func tapSyncResult(at point: CGPoint) {
-        switch step {
-        case 0:
-            // 点「数据」区任何位置（导航栏以下）即滚过去
-            if point.y > GuideDemoUI.navHeight { go(to: 1) }
-        case 1, 2, 3:
-            if let index = GuideDemoSyncMetrics.dataRowIndex(at: point, scroll: syncScroll) {
-                expandedGap = index == expandedGap ? nil : index
-            }
-        default:
-            break
-        }
-    }
-
-    private func tapEQ(at point: CGPoint) {
-        switch step {
-        case 0:
-            if GuideDemoSettingsRootMetrics.row(1).contains(point) { go(to: 1) }
-        case 1:
-            if GuideDemoSettingsMetrics.eqEntryRow.contains(point) { go(to: 2) }
-        case 2:
-            if GuideDemoSettingsMetrics.eqToggleRow.contains(point) {
-                eqEnabled.toggle()
-                return
-            }
-            if let index = GuideDemoSettingsMetrics.eqChipIndex(at: point) {
-                if index == GuideDemoSettingsMetrics.eqCustomChip {
-                    go(to: 4)
-                } else {
-                    eqPreset = GuideDemoSettingsMetrics.eqPresets[index].key
-                    go(to: 3)
-                }
-            }
-        case 3:
-            if GuideDemoSettingsMetrics.eqToggleRow.contains(point) {
-                eqEnabled.toggle()
-                return
-            }
-            if GuideDemoSettingsMetrics.eqChipIndex(at: point) == GuideDemoSettingsMetrics.eqCustomChip {
-                go(to: 4)
-            }
-        case 4:
-            if GuideDemoSettingsMetrics.eqSheetDone.contains(point) { back() }
-        default:
-            break
-        }
-    }
-
-    private func tapAppearance(at point: CGPoint) {
-        switch step {
-        case 0:
-            if GuideDemoSettingsRootMetrics.row(0).contains(point) { go(to: 1) }
-        default:
-            if GuideDemoSettingsMetrics.darkToggleRow.contains(point) {
-                dark.toggle()
-                let target = dark ? 2 : 3
-                if step != target { go(to: target) }
-            }
         }
     }
 
@@ -364,43 +251,13 @@ final class GuideDemoFlow {
     private func applyEffects(_ target: Int) {
         switch kind {
         case .syncResult:
-            if target == 1 {
-                expandedGap = nil
-                animateScroll(to: GuideDemoSyncMetrics.scrolledOffset)
-                animateCounts()
-            } else if target == 3 {
-                expandedGap = 4
-            }
+            applySyncEffects(target)
         case .eqSettings:
-            switch target {
-            case 2:
-                eqEnabled = false
-                eqPreset = nil
-                eqGain1k = 0
-            case 3:
-                eqEnabled = true
-                if eqPreset == nil { eqPreset = "rock" }
-            case 4:
-                eqEnabled = true
-                eqPreset = "custom"
-                animateGain(to: 6)
-            default:
-                break
-            }
+            applyEQEffects(target)
         case .appearance:
-            dark = target == 2
+            applyAppearanceEffects(target)
         case .importFiles:
-            processing = target >= 1
-            if target == 2 {
-                showToast(
-                    DemoToast(
-                        text: "import_result_added_one".localized,
-                        icon: "plus.circle.fill",
-                        isSuccess: true
-                    ),
-                    duration: 1.2
-                )
-            }
+            applyLibraryEffects(target)
         default:
             break
         }
@@ -408,7 +265,8 @@ final class GuideDemoFlow {
 
     // MARK: 数值动画（Text 内容 / Path 不参与 SwiftUI 插值，这里按帧推进）
 
-    private func animateCounts() {
+    /// 分片：跨文件可见（原 private；同步分片引用）
+    func animateCounts() {
         countsTask?.cancel()
         counts = [0, 0, 0, 0]
         let targets = [12, 3, 8, 0]
@@ -423,7 +281,8 @@ final class GuideDemoFlow {
         }
     }
 
-    private func animateScroll(to target: CGFloat) {
+    /// 分片：跨文件可见（原 private；同步分片引用）
+    func animateScroll(to target: CGFloat) {
         scrollTask?.cancel()
         syncScroll = 0
         let frameCount = 14
@@ -436,7 +295,8 @@ final class GuideDemoFlow {
         }
     }
 
-    private func animateGain(to target: Double) {
+    /// 分片：跨文件可见（原 private；设置分片引用）
+    func animateGain(to target: Double) {
         gainTask?.cancel()
         eqGain1k = 0
         let frameCount = 16
@@ -449,7 +309,8 @@ final class GuideDemoFlow {
         }
     }
 
-    private func showToast(_ value: DemoToast, duration: Double) {
+    /// 分片：跨文件可见（原 private；媒体库分片引用）
+    func showToast(_ value: DemoToast, duration: Double) {
         toastTask?.cancel()
         withAnimation(.easeOut(duration: 0.2)) { toast = value }
         toastTask = Task { [weak self] in
