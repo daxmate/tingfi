@@ -17,6 +17,18 @@ func fmt(_ value: CGFloat) -> String {
     String(format: "%.1f", Double(value))
 }
 
+/// 夹具窗口**不得上屏**：跑 CLI harness / 本地 preflight 时桌面不应出现白色矩形。
+///
+/// 与 TingFiMacTests/MacTestSupport.hideFromScreen 同一套做法：夹具要的是真实窗口行为
+/// （scrollerStyle 系统解析、工具栏/侧栏玻璃层级、真实 setFrame 生效都要求窗口真挂在
+/// window server 上），所以不取消 orderFront，而是把 alpha 置 0 —— 窗口仍在屏上、布局与
+/// 坐标完全真实，只是**完全透明**，用户看不到；`isVisible` 仍为 true，断言不受影响。
+func hideHarnessWindowFromScreen(_ window: NSWindow) {
+    window.alphaValue = 0
+    window.hasShadow = false
+    window.isReleasedWhenClosed = false
+}
+
 // MARK: - 视图树工具
 
 /// 深度优先收集 root 及其全部子视图。
@@ -139,6 +151,7 @@ final class ChromeFixture {
     // MARK: 生命周期
 
     func show() {
+        hideHarnessWindowFromScreen(window)
         window.setContentSize(NSSize(width: Self.businessWindowWidth, height: Self.businessWindowHeight))
         window.makeKeyAndOrderFront(nil)
         window.layoutIfNeeded()
@@ -274,7 +287,6 @@ final class ChromeFixture {
         glassOnButtonFrames = businessButtonFrames()
     }
 }
-
 
 // MARK: - 工具栏 delegate（夹具）
 
@@ -415,4 +427,3 @@ func glassOnViolations(_ fixture: ChromeFixture) -> [(String, String)] {
 
     return problems
 }
-

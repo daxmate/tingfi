@@ -313,6 +313,7 @@ let anchorWindow = NSWindow(
     backing: .buffered,
     defer: false
 )
+hideHarnessWindowFromScreen(anchorWindow)
 anchorWindow.setFrame(NSRect(x: 200, y: 200, width: 800, height: 600), display: false)
 anchorWindow.orderFrontRegardless()
 pump(0.2)
@@ -479,6 +480,7 @@ func makeSidebarColumn(
         backing: .buffered,
         defer: false
     )
+    hideHarnessWindowFromScreen(window)
     let root = NSView(frame: NSRect(x: 0, y: 0, width: 480, height: 320))
     window.contentView = root
 
@@ -553,6 +555,7 @@ do {
         backing: .buffered,
         defer: false
     )
+    hideHarnessWindowFromScreen(window)
     let root = NSView(frame: NSRect(x: 0, y: 0, width: 480, height: 320))
     window.contentView = root
 
@@ -673,6 +676,7 @@ func makeScrollerStyleFixture(style: NSScroller.Style, includeHorizontal: Bool =
     scrollView.scrollerStyle = style
     scrollView.documentView = NSView(frame: NSRect(x: 0, y: 0, width: 360, height: 1600))
     window.contentView = scrollView
+    hideHarnessWindowFromScreen(window)
     window.orderFront(nil)
     pump(0.1)
     return ScrollerStyleFixture(window: window, scrollView: scrollView)
@@ -797,6 +801,7 @@ MainActor.assumeIsolated {
     let host = MacGlassTableBackdropStripper.BackdropView(frame: NSRect(x: 0, y: 0, width: 1, height: 1))
     container.addSubview(host)
     window.contentView = container
+    hideHarnessWindowFromScreen(window)
     window.orderFront(nil)
     pump(0.1)
 
