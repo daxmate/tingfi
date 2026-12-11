@@ -180,7 +180,7 @@ struct TingFiApp: App {
                 // 不再各存 @State；.favoritesChanged 由 store 自己订阅重读。消费方须在链条更内层。
                 .environment(FavoritesStore.shared)
                 // 种子电台（T13）：曲目菜单 / 播放页「…」读电台会话态。
-                .environment(RadioRuntime.controller)
+                .environment(RadioController.live)
                 .task {
                     DatabaseSuspensionCoordinator.shared.start()
                     await appCoordinator.initialize()

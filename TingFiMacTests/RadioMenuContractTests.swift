@@ -171,7 +171,7 @@ final class RadioMenuContractTests: XCTestCase {
         let all = try swiftSources()
         for path in roots {
             let file = try XCTUnwrap(all.first { $0.path == path }, "缺少组合根：\(path)")
-            XCTAssertTrue(file.code.contains(".environment(RadioRuntime.controller)"), "\(path) 未装配电台控制器")
+            XCTAssertTrue(file.code.contains(".environment(RadioController.live)"), "\(path) 未装配电台控制器")
         }
     }
 }

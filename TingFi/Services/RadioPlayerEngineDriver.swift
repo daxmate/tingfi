@@ -98,10 +98,14 @@ final class PlayerEngineRadioDriver: RadioPlaybackDriving {
 
 // MARK: - 组合根
 
-/// 电台的生产装配点（视图层不得直接引用；组合根注入 RadioController）。
-@MainActor
-enum RadioRuntime {
-    static let controller = RadioController(
+/// 电台的生产装配点（视图层不得直接引用；组合根注入 RadioController.live）。
+///
+/// 命名成 `RadioController.live` 而不是 `RadioController.live`：组合根装配契约按
+/// `.environment(<消费类型>.xxx)` 的字面形态校验，类型名对不上的写法会让契约漏检
+/// （视图读到未装配对象 = 运行时致命错）。
+extension RadioController {
+    @MainActor
+    static let live = RadioController(
         driver: PlayerEngineRadioDriver(),
         librarySource: RecommendationRadioLibrarySource(),
         store: RadioSessionStore(

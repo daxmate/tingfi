@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-11T07:52:06Z",
+  "updated_at": "2026-12-11T08:04:22Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -6566,9 +6566,9 @@
     },
     "TingFi/Mac/MacDesktopWindowsManager.swift": {
       "role": "index",
-      "sha256": "a16fecc95cb4a6bab2ae6d28d83505e90733996a33c7377e8f33d8558090b1b4",
-      "size": 19498,
-      "normalized_sha256": "a16fecc95cb4a6bab2ae6d28d83505e90733996a33c7377e8f33d8558090b1b4"
+      "sha256": "e50c856d46095db5816abadce0ed884d591c1535bd8a92b9e3ba0315d19e10e6",
+      "size": 19495,
+      "normalized_sha256": "e50c856d46095db5816abadce0ed884d591c1535bd8a92b9e3ba0315d19e10e6"
     },
     "TingFi/Mac/MacDesktopWindowsSettingsView.swift": {
       "role": "index",
@@ -9524,9 +9524,9 @@
     },
     "TingFi/Services/RadioPlayerEngineDriver.swift": {
       "role": "index",
-      "sha256": "5f1e5d75388dc266877913504c698ddc635ea8e24f16d6e5faf80f6e19f63930",
-      "size": 4114,
-      "normalized_sha256": "5f1e5d75388dc266877913504c698ddc635ea8e24f16d6e5faf80f6e19f63930"
+      "sha256": "497ecf7a9a010321c2449db1764bf988df6ea6f5e2799c358d4e10714ca085a0",
+      "size": 4397,
+      "normalized_sha256": "497ecf7a9a010321c2449db1764bf988df6ea6f5e2799c358d4e10714ca085a0"
     },
     "TingFi/Services/RadioSession.swift": {
       "role": "index",
@@ -10664,15 +10664,15 @@
     },
     "TingFi/TingFiApp.swift": {
       "role": "index",
-      "sha256": "a76bf73ee092aad8b7350f76e136681dee5ddc7adeb3706912f7cef0702db4a1",
-      "size": 24338,
-      "normalized_sha256": "a76bf73ee092aad8b7350f76e136681dee5ddc7adeb3706912f7cef0702db4a1"
+      "sha256": "7987b6c0d6b40837068aec222b08594b266a1e1f98628df8b63cdb7ef1e20527",
+      "size": 24335,
+      "normalized_sha256": "7987b6c0d6b40837068aec222b08594b266a1e1f98628df8b63cdb7ef1e20527"
     },
     "TingFi/TingFiMacApp.swift": {
       "role": "index",
-      "sha256": "3c2b8b9fb2e17a3b7f5b0e3ef3e78edae2601b9fb3435eccdfaf532821a6afa2",
-      "size": 34480,
-      "normalized_sha256": "3c2b8b9fb2e17a3b7f5b0e3ef3e78edae2601b9fb3435eccdfaf532821a6afa2"
+      "sha256": "af8255a6bdf466d28dbf56376fc75973da95d53cf091657569039a9cab2b22ea",
+      "size": 34471,
+      "normalized_sha256": "af8255a6bdf466d28dbf56376fc75973da95d53cf091657569039a9cab2b22ea"
     },
     "TingFi/ViewModels/TutorialViewModel.swift": {
       "role": "index",
@@ -11816,9 +11816,9 @@
     },
     "TingFiMacTests/RadioMenuContractTests.swift": {
       "role": "index",
-      "sha256": "f270fb22c7f8e52c8a8b71fce6cdc04e0eb1dcf4868aa82c5b4251071ea03dd1",
-      "size": 7651,
-      "normalized_sha256": "f270fb22c7f8e52c8a8b71fce6cdc04e0eb1dcf4868aa82c5b4251071ea03dd1"
+      "sha256": "26249e6190a97289abba7081ba5428bdb81b0c542fd50754fc63fc3acef73e15",
+      "size": 7648,
+      "normalized_sha256": "26249e6190a97289abba7081ba5428bdb81b0c542fd50754fc63fc3acef73e15"
     },
     "TingFiMacTests/RadioSessionTests.swift": {
       "role": "index",
@@ -14060,9 +14060,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "6e9ab055986c6814edfcaff9aee3c42f6c9a5cd1d06e6c8fa20ff7e80dbf1c54",
-      "size": 744025,
-      "normalized_sha256": "6e9ab055986c6814edfcaff9aee3c42f6c9a5cd1d06e6c8fa20ff7e80dbf1c54"
+      "sha256": "30bd5dc64ff5142a8b67a0bd9c360f531243c46d2ae7430d50e328ae8f1264ed",
+      "size": 744107,
+      "normalized_sha256": "30bd5dc64ff5142a8b67a0bd9c360f531243c46d2ae7430d50e328ae8f1264ed"
     },
     "aoci.meta.txt": {
       "role": "index",
