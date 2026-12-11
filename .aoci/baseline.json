@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-10T11:20:49Z",
+  "updated_at": "2026-12-11T00:25:12Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -5990,9 +5990,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "293ab68c6a04caf0ffac08b27cf73e256a0ab9490b59a30decd733112a0487ed",
-      "size": 300522,
-      "normalized_sha256": "293ab68c6a04caf0ffac08b27cf73e256a0ab9490b59a30decd733112a0487ed"
+      "sha256": "4137a645712db92a9decd758d22f593293f0452f090ce44eee79aa46bea1a0b9",
+      "size": 301132,
+      "normalized_sha256": "4137a645712db92a9decd758d22f593293f0452f090ce44eee79aa46bea1a0b9"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -9804,6 +9804,24 @@
       "size": 1401,
       "normalized_sha256": "06798ad47960cb33f0ed61f77b0ab6ead20a04033fdbb8f7ed3a4753cb39156a"
     },
+    "TingFi/Services/WebDAV/WebDAVClient.swift": {
+      "role": "index",
+      "sha256": "e449efd794e32ce64adef716e59612ea2285581e5cb9ec8011332b650de473e9",
+      "size": 6514,
+      "normalized_sha256": "e449efd794e32ce64adef716e59612ea2285581e5cb9ec8011332b650de473e9"
+    },
+    "TingFi/Services/WebDAV/WebDAVModels.swift": {
+      "role": "index",
+      "sha256": "a7e5fd1867b470494895ec408532a38c939721b36a1e65f80a438c9fef622963",
+      "size": 10465,
+      "normalized_sha256": "a7e5fd1867b470494895ec408532a38c939721b36a1e65f80a438c9fef622963"
+    },
+    "TingFi/Services/WebDAV/WebDAVPath.swift": {
+      "role": "index",
+      "sha256": "64a408c9f6e8cc0df777db530b956d14bf0f3ca6c0d4404f55448c2f62af9e9e",
+      "size": 6891,
+      "normalized_sha256": "64a408c9f6e8cc0df777db530b956d14bf0f3ca6c0d4404f55448c2f62af9e9e"
+    },
     "TingFi/Services/WhatsNew.swift": {
       "role": "index",
       "sha256": "a06ad4ed9ba684b4ec7efaba6c157a23c30a69d608d9d24553392b486df21907",
@@ -13500,6 +13518,12 @@
       "size": 13102,
       "normalized_sha256": "753935c0ff57b46cde6047f7dea6daa598a5ccca4aba3bac397a444aab89b443"
     },
+    "TingFiTests/WebDAVClientTests.swift": {
+      "role": "index",
+      "sha256": "a69146f468eb636a96f73b90f80224b9dba461808e7619a3c8c660c891315bcb",
+      "size": 18271,
+      "normalized_sha256": "a69146f468eb636a96f73b90f80224b9dba461808e7619a3c8c660c891315bcb"
+    },
     "TingFiTests/WhatsNewTests.swift": {
       "role": "index",
       "sha256": "adaab67734755a2802d6053b6b1f344dfb0a81193de423c31f6b705549f6906d",
@@ -13508,9 +13532,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "1d811aba68f9128eac2368ba05eba883de65ad6fa7caeacc8d6d68a26546b3ad",
-      "size": 692320,
-      "normalized_sha256": "1d811aba68f9128eac2368ba05eba883de65ad6fa7caeacc8d6d68a26546b3ad"
+      "sha256": "324339b2b05b9e49fdd76d819b1a50327ea3f9436e33f34c5ba919ec49a41dc9",
+      "size": 695069,
+      "normalized_sha256": "324339b2b05b9e49fdd76d819b1a50327ea3f9436e33f34c5ba919ec49a41dc9"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -13547,6 +13571,12 @@
       "sha256": "c8d672fd17237dc4dbe4690f3389efe1bb134ad90301ac2e4714ae3f36c61c8e",
       "size": 10129,
       "normalized_sha256": "c8d672fd17237dc4dbe4690f3389efe1bb134ad90301ac2e4714ae3f36c61c8e"
+    },
+    "docs/feature-candidates-2026-12-10.md": {
+      "role": "index",
+      "sha256": "780dbb2131f3e12b7103bdc62585e97ccc388371d9d7f92af9bc17f27da5b5a7",
+      "size": 16362,
+      "normalized_sha256": "780dbb2131f3e12b7103bdc62585e97ccc388371d9d7f92af9bc17f27da5b5a7"
     },
     "docs/feature-completeness-2026-11-23.md": {
       "role": "index",
@@ -13637,6 +13667,12 @@
       "sha256": "14f4bc9cadd57dceb5b0bddaac5729a0b481fc357edf4fce212edcaaeec83807",
       "size": 43444,
       "normalized_sha256": "14f4bc9cadd57dceb5b0bddaac5729a0b481fc357edf4fce212edcaaeec83807"
+    },
+    "docs/webdav-spike-2026-12-10.md": {
+      "role": "index",
+      "sha256": "610ef9d63acd2e4e0a31a5c48290bfa7c3758bca53749d58e0a3391914bf3c33",
+      "size": 34305,
+      "normalized_sha256": "610ef9d63acd2e4e0a31a5c48290bfa7c3758bca53749d58e0a3391914bf3c33"
     },
     "docs/windows-m0-spike.md": {
       "role": "index",
