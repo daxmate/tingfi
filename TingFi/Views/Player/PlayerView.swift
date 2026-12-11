@@ -270,11 +270,15 @@ struct PlayerView: View {
         ArtworkGlassBackdrop(artwork: currentArtwork, cacheKey: playerEngine.currentTrack?.stableId)
     }
 
+    /// 屏幕实际宽度：封面区高度与左右内边距的唯一输入（值与原 UIScreen 直读一致）
+    private var containerWidth: CGFloat { UIScreen.main.bounds.width }
+
     private var mainContent: some View {
-        contentView
+        contentView(containerWidth: containerWidth)
             // 刻意例外（B2c-b 保留，非漏做）：这是自适应夹取——左右留白随屏宽变化
             // （5% 屏宽，夹在 16…20pt 之间），不是「哪个档位」的选择，无法表达为刻度令牌。
-            .padding(.horizontal, max(16, min(20, UIScreen.main.bounds.width * 0.05)))
+            // 具体取值在 PlayerChromeLayout.horizontalInset（真机与演示共用同一份）。
+            .padding(.horizontal, PlayerChromeLayout.horizontalInset(containerWidth: containerWidth))
             .padding(.vertical)
             // 整页手势（2026-09-22）：整页可滑先要整页可命中（VStack 默认命中区不含间距空隙），
             // 再挂 simultaneousGesture——按钮上的拖动也识别，轻点仍归按钮（同 ios-dev.md §10 的做法）
@@ -371,11 +375,11 @@ struct PlayerView: View {
             }
     }
 
-    private var contentView: some View {
+    private func contentView(containerWidth: CGFloat) -> some View {
         VStack(spacing: DesignTokens.space0) {
             if let currentTrack = playerEngine.currentTrack {
-                VStack(spacing: UIScreen.main.scale < UIScreen.main.nativeScale ? 20 : 24) {
-                    artworkSection
+                VStack(spacing: PlayerChromeLayout.headerSpacing) {
+                    artworkSection(containerWidth: containerWidth)
 
                     // 首次提示（封面区）：箭头朝上指向封面；布局内插入，不遮挡手势区域
                     if showArtworkHint {

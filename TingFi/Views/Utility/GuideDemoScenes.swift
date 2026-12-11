@@ -97,7 +97,7 @@ struct GuideDemoIntroScene: View {
                 .foregroundStyle(.white.opacity(0.8))
                 .position(
                     x: DemoPhoneMetrics.width - DemoPhoneMetrics.s(16),
-                    y: DemoPhoneMetrics.cardTop + DesignTokens.space16
+                    y: DemoPhoneMetrics.s(DemoPhoneMetrics.safeAreaTop + PlayerChromeLayout.verticalPadding)
                 )
                 .opacity(1 - lift)
         }
@@ -128,12 +128,9 @@ struct GuideDemoIntroScene: View {
     private var orderModes: some View {
         let step = min(3, Int(floor(t * 4 + 0.0001)))
         let mode = PlaybackOrderMode(rawValue: step) ?? .sequential
-        let layout = DemoPhoneMetrics.playerControls(
-            width: DemoPhoneMetrics.width,
-            height: DemoPhoneMetrics.height,
-            panel: 1
-        )
-        let orderRect = layout.panel.first ?? CGRect(x: DemoPhoneMetrics.width / 2, y: DemoPhoneMetrics.height, width: 0, height: 0)
+        // 命中表是真机 pt，分镜画在沙盒坐标上 → 位置统一过 s() 缩回去
+        let orderRect = DemoPlayerChrome.toolRowCells(panelOpen: true).first
+            ?? CGRect(x: DemoPhoneMetrics.width / 2, y: DemoPhoneMetrics.height, width: 0, height: 0)
         let tap = max(
             pulse(t, at: 0.25, halfWidth: 0.08),
             max(pulse(t, at: 0.5, halfWidth: 0.08), max(pulse(t, at: 0.75, halfWidth: 0.08), pulse(t, at: 1.0, halfWidth: 0.08)))
@@ -148,7 +145,10 @@ struct GuideDemoIntroScene: View {
                 accentColor: accentColor
             )
             DemoFinger(tap: tap)
-                .position(x: orderRect.midX, y: orderRect.midY)
+                .position(
+                    x: DemoPhoneMetrics.s(orderRect.midX),
+                    y: DemoPhoneMetrics.s(orderRect.midY)
+                )
                 .opacity(tap > 0 ? 1 : 0)
         }
     }
@@ -159,16 +159,18 @@ struct GuideDemoIntroScene: View {
     private var openFullLyrics: some View {
         let tap = pulse(t, at: 0.10, halfWidth: 0.10)
         let slide = outQuint(ramp(t, 0.22, 0.72))
+        // 小歌词窗命中带（真机 pt）→ 沙盒坐标
+        let lyricsBand = DemoPlayerChrome.miniLyricsBand(panelOpen: false)
         return ZStack {
             DemoPhoneBackdrop(song: song)
             DemoPhoneLyrics(song: song, progress: 1)
                 .opacity(slide)
-            DemoPlayerCard(song: song, highlight: tap, accentColor: accentColor)
+            DemoPlayerCard(song: song, accentColor: accentColor)
                 .offset(x: -CGFloat(slide) * DemoPhoneMetrics.width * 1.05)
             DemoFinger(tap: tap)
                 .position(
-                    x: DemoPhoneMetrics.width / 2,
-                    y: DemoPhoneMetrics.coverTop + DemoPhoneMetrics.coverSize + 78
+                    x: DemoPhoneMetrics.s(lyricsBand.midX),
+                    y: DemoPhoneMetrics.s(lyricsBand.midY)
                 )
                 .opacity(1 - ramp(t, 0.20, 0.32))
             chevron(

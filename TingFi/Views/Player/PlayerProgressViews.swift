@@ -56,8 +56,6 @@ struct PlayerProgressSection: View {
     /// 进度条实测 frame 回传（整页坐标系）：整页手势靠它把「起手在进度条上」的横/纵手势让给 seek
     /// （旧实现写死控制容器顶部 60pt，过宽，见 `PlayerView+PageGestures` / 复核 ②）
     let onProgressBarFrameChange: (CGRect) -> Void
-    /// App 强调色（读环境值；根注入见 ContentView）
-    @Environment(\.appAccentColor) private var accentColor
     let onSeek: (TimeInterval) -> Void
     /// 进度条竖向收尾回传（translationHeight, predictedHeight）。
     /// 整页手势在进度条上收不到事件，竖向动作由进度条入口转交给整页手势的同一收尾实现。
@@ -70,40 +68,16 @@ struct PlayerProgressSection: View {
         return max(0, min(1, value))
     }
 
+    /// 版式在 PlayerProgressContent（真机与帮助页演示共用）；这里只把引擎读数换成参数。
     var body: some View {
-        VStack(spacing: UIScreen.main.scale < UIScreen.main.nativeScale ? 12 : 16) {
-            InteractiveProgressBar(
-                progress: fraction,
-                onSeek: { onSeek($0 * duration) },
-                onVerticalDragEnd: onVerticalDragEnd
-            )
-            .frame(height: 1)
-            .onGeometryChange(for: CGRect.self) { proxy in
-                proxy.frame(in: .named(PlayerPageCoordinateSpace.name))
-            } action: { frame in
-                onProgressBarFrameChange(frame)
-            }
-
-            HStack {
-                Text(formatTime(playerEngine.progress.playbackTime))
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-
-                Spacer()
-
-                Text(formatTime(duration))
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-        }
-        .padding(.horizontal, DesignTokens.space8)
-    }
-
-    private func formatTime(_ time: TimeInterval) -> String {
-        let safeTime = time.isFinite ? max(0, time) : 0
-        let minutes = Int(safeTime) / 60
-        let seconds = Int(safeTime) % 60
-        return String(format: "%d:%02d", minutes, seconds)
+        PlayerProgressContent(
+            progress: fraction,
+            elapsed: playerEngine.progress.playbackTime,
+            duration: duration,
+            onSeek: { onSeek($0 * duration) },
+            onVerticalDragEnd: onVerticalDragEnd,
+            onBarFrameChange: onProgressBarFrameChange
+        )
     }
 }
 
@@ -128,59 +102,44 @@ struct InteractiveProgressBar: View {
 
     var body: some View {
         GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                // Background track
-                RoundedRectangle(cornerRadius: DesignTokens.radius2)
-                    .fill(Color.gray.opacity(0.3))
-                    .frame(height: 4)
-
-                // Progress fill
-                RoundedRectangle(cornerRadius: DesignTokens.radius2)
-                    .fill(accentColor)
-                    .frame(width: geometry.size.width * displayProgress, height: 4)
-
-                // Thumb/Handle
-                Circle()
-                    .fill(accentColor)
-                    .frame(width: 12, height: 12)
-                    .offset(x: (geometry.size.width * displayProgress) - 6)
-            }
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { value in
-                        if lockedAxis == nil {
-                            guard let axis = PlayerPageGesture.lockedAxis(translation: value.translation) else {
-                                return
+            // 条本体在 PlayerProgressTrack（真机与演示共用）；这里只加拖动判定
+            PlayerProgressTrack(fraction: displayProgress, accentColor: accentColor)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            if lockedAxis == nil {
+                                guard let axis = PlayerPageGesture.lockedAxis(translation: value.translation) else {
+                                    return
+                                }
+                                lockedAxis = axis
                             }
-                            lockedAxis = axis
+                            // 竖向交给整页手势收尾（展开 / 收起 / 缩回），进度条不消费
+                            guard lockedAxis == .horizontal else { return }
+                            isDragging = true
+                            dragProgress = max(0, min(1, value.location.x / geometry.size.width))
                         }
-                        // 竖向交给整页手势收尾（展开 / 收起 / 缩回），进度条不消费
-                        guard lockedAxis == .horizontal else { return }
-                        isDragging = true
-                        dragProgress = max(0, min(1, value.location.x / geometry.size.width))
-                    }
-                    .onEnded { value in
-                        let axis = lockedAxis
-                        lockedAxis = nil
-                        let finalProgress = max(0, min(1, value.location.x / geometry.size.width))
+                        .onEnded { value in
+                            let axis = lockedAxis
+                            lockedAxis = nil
+                            let finalProgress = max(0, min(1, value.location.x / geometry.size.width))
 
-                        switch axis {
-                        case .horizontal:
-                            onSeek(finalProgress)
-                            isDragging = false
-                        case .vertical:
-                            isDragging = false
-                            onVerticalDragEnd(
-                                value.translation.height,
-                                value.predictedEndTranslation.height
-                            )
-                        case .none:
-                            // 位移未达锁定阈值 = 点击：仍按按下点跳转（保留原点击行为）
-                            onSeek(finalProgress)
+                            switch axis {
+                            case .horizontal:
+                                onSeek(finalProgress)
+                                isDragging = false
+                            case .vertical:
+                                isDragging = false
+                                onVerticalDragEnd(
+                                    value.translation.height,
+                                    value.predictedEndTranslation.height
+                                )
+                            case .none:
+                                // 位移未达锁定阈值 = 点击：仍按按下点跳转（保留原点击行为）
+                                onSeek(finalProgress)
+                            }
                         }
-                    }
-            )
+                )
         }
     }
 }

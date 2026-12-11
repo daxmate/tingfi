@@ -22,8 +22,9 @@ import SwiftUI
 extension PlayerView {
     // MARK: - Artwork Section
 
-    /// 分片：跨文件可见（原 private）
-    var artworkSection: some View {
+    /// 分片：跨文件可见（原 private）。
+    /// - Parameter containerWidth: 屏幕实际宽度（真机由 PlayerView 传入；封面区高度的唯一输入）。
+    func artworkSection(containerWidth: CGFloat) -> some View {
         GeometryReader { geometry in
             let maxWidth = min(geometry.size.width - 40, 360)
             let artworkSize = min(maxWidth, geometry.size.height)
@@ -37,7 +38,7 @@ extension PlayerView {
 
             ZStack {
                 if canNavigate {
-                    adjacentArtworkView(artwork: previousArtwork, size: artworkSize)
+                    artworkTile(previousArtwork, size: artworkSize)
                         .offset(x: dragOffset - pageDistance)
                         .scaleEffect(0.96 + (0.04 * max(0, signedProgress)))
                         .opacity(Double(0.72 + (0.28 * max(0, signedProgress))))
@@ -46,7 +47,7 @@ extension PlayerView {
                         .zIndex(0)
                 }
 
-                currentArtworkView(size: artworkSize)
+                artworkTile(currentArtwork, size: artworkSize)
                     .offset(x: dragOffset)
                     .scaleEffect(1 - (0.025 * swipeProgress))
                     // EXPERIMENT: shadow disabled
@@ -62,7 +63,7 @@ extension PlayerView {
                     }
 
                 if canNavigate {
-                    adjacentArtworkView(artwork: nextArtwork, size: artworkSize)
+                    artworkTile(nextArtwork, size: artworkSize)
                         .offset(x: dragOffset + pageDistance)
                         .scaleEffect(0.96 + (0.04 * max(0, -signedProgress)))
                         .opacity(Double(0.72 + (0.28 * max(0, -signedProgress))))
@@ -80,7 +81,7 @@ extension PlayerView {
                 )
             )
         }
-        .frame(height: min(360, UIScreen.main.bounds.width - 80))
+        .frame(height: PlayerChromeLayout.artworkSectionHeight(containerWidth: containerWidth))
         .clipped()
         // 封面区 frame → 整页坐标系：整页手势据此把横滑（切歌）与下拉让给封面手势
         .onGeometryChange(for: CGRect.self) { proxy in
@@ -90,40 +91,14 @@ extension PlayerView {
         }
     }
 
-    private func currentArtworkView(size: CGFloat) -> some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: DesignTokens.radius12)
-                .fill(Color.gray.opacity(0.1))
-                .frame(width: size, height: size)
-
-            if let artwork = currentArtwork {
+    /// 封面块：版式在 PlayerArtworkTile（真机与帮助页演示共用）；这里只把 UIImage 换成闭包内容。
+    private func artworkTile(_ artwork: UIImage?, size: CGFloat) -> some View {
+        PlayerArtworkTile(size: size) {
+            if let artwork {
                 Image(uiImage: artwork)
                     .resizable().scaledToFill()
-                    .frame(width: size, height: size)
-                    .clipShape(RoundedRectangle(cornerRadius: DesignTokens.radius12))
             } else {
-                Image(systemName: "music.note")
-                    .font(.system(size: min(80, size * 0.2)))
-                    .foregroundColor(.secondary)
-            }
-        }
-    }
-
-    private func adjacentArtworkView(artwork: UIImage?, size: CGFloat) -> some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: DesignTokens.radius12)
-                .fill(Color.gray.opacity(0.1))
-                .frame(width: size, height: size)
-
-            if let artwork = artwork {
-                Image(uiImage: artwork)
-                    .resizable().scaledToFill()
-                    .frame(width: size, height: size)
-                    .clipShape(RoundedRectangle(cornerRadius: DesignTokens.radius12))
-            } else {
-                Image(systemName: "music.note")
-                    .font(.system(size: min(80, size * 0.2)))
-                    .foregroundColor(.secondary)
+                PlayerArtworkMissingIcon(size: size)
             }
         }
     }

@@ -19,66 +19,44 @@ import SwiftUI
 extension PlayerView {
     // MARK: - Title and Artist Section
 
-    /// 分片：跨文件可见（原 private）
+    /// 分片：跨文件可见（原 private）。
+    /// 版式在 PlayerTitleBlock（真机与帮助页演示共用）；这里只把标题/歌手元数据与动作换成参数。
     func titleAndArtistSection(track: Track) -> some View {
-        HStack(alignment: .center, spacing: DesignTokens.space16) {
-            VStack(alignment: .leading, spacing: DesignTokens.space4) {
-                titleButton(track: track)
-                artistButton(track: track)
+        PlayerTitleBlock(
+            title: track.displayTitle,
+            artist: trackArtist.map { trackArtistDisplayName ?? ArtistNameNormalizer.displayName($0.name) },
+            isFavorite: isCurrentTrackFavorite,
+            isAligned: hasAlignedLyrics,
+            canAlign: isLyricAlignmentAvailable,
+            onTitleTap: titleNavigationAction(for: track),
+            onArtistTap: artistNavigationAction,
+            onLike: {
+                toggleFavorite()
+            },
+            onAlign: {
+                openLyricAlignment()
+            },
+            onAdd: {
+                showPlaylistDialog = true
             }
-
-            Spacer()
-
-            HStack(spacing: UIScreen.main.scale < UIScreen.main.nativeScale ? 16 : 20) {
-                likeButton
-                lyricAlignmentButton
-                addToPlaylistButton
-            }
-        }
-        .padding(.horizontal, DesignTokens.space8)
+        )
     }
 
-    private func titleButton(track: Track) -> some View {
-        Group {
-            if let album = trackAlbum {
-                Button(action: {
-                    let userInfo = ["album": album, "allTracks": allTracks] as [String: Any]
-                    NotificationCenter.default.post(name: .navigateToAlbumFromPlayer, object: nil, userInfo: userInfo)
-                }) {
-                    Text(track.displayTitle)
-                        .font(UIScreen.main.scale < UIScreen.main.nativeScale ? .title3 : .title2)
-                        .fontWeight(.semibold)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.7)
-                        .multilineTextAlignment(.leading)
-                        .foregroundColor(.primary)
-                }
-                .buttonStyle(PlainButtonStyle())
-            } else {
-                Text(track.displayTitle)
-                    .font(UIScreen.main.scale < UIScreen.main.nativeScale ? .title3 : .title2)
-                    .fontWeight(.semibold)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
-                    .multilineTextAlignment(.leading)
-            }
+    /// 标题点按：有专辑元数据才跳专辑（无元数据时标题是纯文本，与真机一致）
+    private func titleNavigationAction(for track: Track) -> (() -> Void)? {
+        guard let album = trackAlbum else { return nil }
+        return {
+            let userInfo = ["album": album, "allTracks": allTracks] as [String: Any]
+            NotificationCenter.default.post(name: .navigateToAlbumFromPlayer, object: nil, userInfo: userInfo)
         }
     }
 
-    private func artistButton(track: Track) -> some View {
-        Group {
-            if let artist = trackArtist {
-                Button(action: {
-                    let userInfo = ["artist": artist, "allTracks": allTracks] as [String: Any]
-                    NotificationCenter.default.post(name: .navigateToArtistFromPlayer, object: nil, userInfo: userInfo)
-                }) {
-                    Text(trackArtistDisplayName ?? ArtistNameNormalizer.displayName(artist.name))
-                        .font(UIScreen.main.scale < UIScreen.main.nativeScale ? .caption : .subheadline)
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
-                }
-                .buttonStyle(PlainButtonStyle())
-            }
+    /// 歌手点按：有歌手元数据才跳艺术家（无元数据时整行不显示）
+    private var artistNavigationAction: (() -> Void)? {
+        guard let artist = trackArtist else { return nil }
+        return {
+            let userInfo = ["artist": artist, "allTracks": allTracks] as [String: Any]
+            NotificationCenter.default.post(name: .navigateToArtistFromPlayer, object: nil, userInfo: userInfo)
         }
     }
 
@@ -110,32 +88,10 @@ extension PlayerView {
         }
     }
 
-    private var likeButton: some View {
-        Button(action: {
-            toggleFavorite()
-        }) {
-            Image(systemName: isCurrentTrackFavorite ? "heart.fill" : "heart")
-                .font(UIScreen.main.scale < UIScreen.main.nativeScale ? .title3 : .title2)
-                .foregroundColor(isCurrentTrackFavorite ? .red : .primary)
-        }
-    }
-
     /// 当前曲目的收藏态：唯一事实源 = FavoritesStore（切歌 / 别处改动经 store 订阅自动重绘）
     private var isCurrentTrackFavorite: Bool {
         guard let currentTrack = playerEngine.currentTrack else { return false }
         return favorites.isFavorite(currentTrack.stableId)
-    }
-
-    /// 歌词时间轴对齐入口（心形右侧）：无同步歌词 / 不可对齐时灰显，点击只给提示、不开跑。
-    /// 可用性判据的唯一实现在 LyricAlignmentActions（与 startAlignment 的守门同源）。
-    private var lyricAlignmentButton: some View {
-        Button(action: openLyricAlignment) {
-            // 已对齐过：换带勾图标（切歌 / 对齐产物变化时刷新，见 refreshAlignedLyricsState）
-            Image(systemName: hasAlignedLyrics ? "waveform.badge.checkmark" : "waveform.badge.magnifyingglass")
-                .font(UIScreen.main.scale < UIScreen.main.nativeScale ? .title3 : .title2)
-                .foregroundColor(isLyricAlignmentAvailable ? .primary : .secondary)
-        }
-        .accessibilityLabel(hasAlignedLyrics ? "lyrics.align.action.realign".localized : "lyrics.align.action".localized)
     }
 
     /// 当前曲目能否对齐（视图只读结果；判定在 LyricAlignmentActions）。
@@ -156,16 +112,6 @@ extension PlayerView {
     /// 触发点：切歌 / 进入播放页 / 对齐产物变化（.lyricsDidChange）。
     func refreshAlignedLyricsState() {
         hasAlignedLyrics = LyricAlignmentActions.isAligned(for: playerEngine.currentTrack)
-    }
-
-    private var addToPlaylistButton: some View {
-        Button(action: {
-            showPlaylistDialog = true
-        }) {
-            Image(systemName: "plus.circle")
-                .font(UIScreen.main.scale < UIScreen.main.nativeScale ? .title3 : .title2)
-                .foregroundColor(.primary)
-        }
     }
 
     // MARK: - Mini Lyrics Section

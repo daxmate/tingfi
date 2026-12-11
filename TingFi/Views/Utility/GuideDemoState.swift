@@ -224,6 +224,7 @@ final class GuideDemoState {
             // 歌词页单击没有独立动作 ⇒ 双击可以立即判定，不需要给单击加延迟
             if isDoubleTap() { toggleKaraoke() }
         case .karaoke:
+            // 跟唱层几何（DemoKaraokeMetrics）仍是沙盒坐标，按原口径传原始点
             tapKaraoke(at: point)
         case .search:
             break
@@ -231,23 +232,22 @@ final class GuideDemoState {
     }
 
     private func tapPlayer(at point: CGPoint) {
+        // 画布 200×434 → 真机 pt（393×852）只在入口换算一次；下面的命中表全是真机 pt
+        let canvasPoint = DemoPhoneMetrics.canvasPoint(point)
         // 播放页已收起：只有点迷你条才回播放页，其余位置不响应（真实 App 里底下是媒体库首页）
         if dismiss > 0 {
-            if DemoMiniPlayerMetrics.barRect.contains(point) { reopenPlayer() }
+            // 迷你条命中区仍由 DemoMiniPlayerMetrics 定义（沙盒坐标），换算到真机 pt 再比对
+            if DemoPhoneMetrics.canvasRect(DemoMiniPlayerMetrics.barRect).contains(canvasPoint) { reopenPlayer() }
             return
         }
         if panelOpen {
-            let layout = DemoPhoneMetrics.playerControls(
-                width: DemoPhoneMetrics.width,
-                height: DemoPhoneMetrics.height,
-                panel: 1
-            )
-            if let index = layout.panel.firstIndex(where: { $0.contains(point) }) {
+            let cells = DemoPlayerChrome.toolRowCells(panelOpen: true)
+            if let index = cells.firstIndex(where: { $0.contains(canvasPoint) }) {
                 pressPanelItem(index)
                 return
             }
         }
-        if DemoPhoneMetrics.miniLyricsRect.contains(point) {
+        if DemoPlayerChrome.miniLyricsBand(panelOpen: panelOpen).contains(canvasPoint) {
             openLyrics()
         }
     }
@@ -427,7 +427,8 @@ final class GuideDemoState {
         case .player:
             // 播放页已收起：底下是媒体库首页，左右滑不再切歌 / 开歌词搜索
             guard dismiss == 0 else { return }
-            if DemoPhoneMetrics.coverRect.contains(point) {
+            // 画布坐标 → 真机 pt（命中表全是真机 pt）
+            if DemoPlayerChrome.coverRect.contains(DemoPhoneMetrics.canvasPoint(point)) {
                 switchSong(by: direction, reduceMotion: reduceMotion)
             } else if direction < 0 {
                 openLyrics()
@@ -474,8 +475,9 @@ final class GuideDemoState {
     // MARK: - 垂直手势
 
     func swipeUp(from point: CGPoint) {
+        // 画布坐标 → 真机 pt（命中表全是真机 pt）
         guard mode == .player, dismiss == 0, !panelOpen,
-              DemoPhoneMetrics.controlZone.contains(point) else { return }
+              DemoPlayerChrome.controlZone.contains(DemoPhoneMetrics.canvasPoint(point)) else { return }
         withAnimation(snappy) { panelOpen = true }
     }
 

@@ -43,7 +43,7 @@ struct CollapsiblePlayerControls: View {
     let onProgressBarVerticalDrag: (CGFloat, CGFloat) -> Void
 
     var body: some View {
-        VStack(spacing: UIScreen.main.scale < UIScreen.main.nativeScale ? 12 : 16) {
+        VStack(spacing: PlayerChromeLayout.controlStackSpacing) {
             PlayerProgressSection(
                 duration: duration,
                 onProgressBarFrameChange: onProgressBarFrameChange,
@@ -51,7 +51,27 @@ struct CollapsiblePlayerControls: View {
                 onVerticalDragEnd: onProgressBarVerticalDrag
             )
 
-            threeButtonRow
+            // 版式在 PlayerTransportRow（真机与帮助页演示共用）；这里只接引擎动作。
+            PlayerTransportRow(
+                isPlaying: playerEngine.isPlaying,
+                onPrevious: {
+                    Task {
+                        await playerEngine.previousTrack()
+                    }
+                },
+                onPlayPause: {
+                    if playerEngine.isPlaying {
+                        playerEngine.pause()
+                    } else {
+                        playerEngine.play()
+                    }
+                },
+                onNext: {
+                    Task {
+                        await playerEngine.nextTrack()
+                    }
+                }
+            )
 
             if isExpanded {
                 expandedSection
@@ -67,88 +87,32 @@ struct CollapsiblePlayerControls: View {
         }
     }
 
-    // MARK: - 常驻三键行
-
-    /// 三键行：三个按钮用 Spacer 均匀分布，容器与进度条同宽（同 .padding(.horizontal, 8)），底色透明
-    private var threeButtonRow: some View {
-        HStack(spacing: DesignTokens.space0) {
-            previousButton
-            Spacer()
-            playPauseButton
-            Spacer()
-            nextButton
-        }
-        .padding(.horizontal, DesignTokens.space8)
-        .padding(.vertical, DesignTokens.space8)
-    }
-
-    private var previousButton: some View {
-        Button(action: {
-            Task {
-                await playerEngine.previousTrack()
-            }
-        }) {
-            Image(systemName: "backward.fill")
-                .font(UIScreen.main.scale < UIScreen.main.nativeScale ? .title2 : .title)
-                .frame(width: 56, height: 56)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PlainButtonStyle())
-    }
-
-    private var playPauseButton: some View {
-        Button(action: {
-            if playerEngine.isPlaying {
-                playerEngine.pause()
-            } else {
-                playerEngine.play()
-            }
-        }) {
-            Image(systemName: playerEngine.isPlaying ? "pause.fill" : "play.fill")
-                .font(UIScreen.main.scale < UIScreen.main.nativeScale ? .title : .largeTitle)
-                .frame(width: 72, height: 72)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PlainButtonStyle())
-    }
-
-    private var nextButton: some View {
-        Button(action: {
-            Task {
-                await playerEngine.nextTrack()
-            }
-        }) {
-            Image(systemName: "forward.fill")
-                .font(UIScreen.main.scale < UIScreen.main.nativeScale ? .title2 : .title)
-                .frame(width: 56, height: 56)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PlainButtonStyle())
-    }
-
     // MARK: - 展开区
 
     private var expandedSection: some View {
         VStack(spacing: DesignTokens.space12) {
-            mainToolRow
+            // 版式在 PlayerToolRow（真机与帮助页演示共用）；动作仍是原来的引擎 / sheet 入口。
+            PlayerToolRow(
+                orderMode: playerEngine.playbackOrderMode,
+                hasTrack: playerEngine.currentTrack != nil,
+                pressedIndex: nil,
+                onOrder: {
+                    playerEngine.cyclePlaybackOrderMode()
+                },
+                onQueue: {
+                    onShowQueue()
+                },
+                onAirPlay: {
+                    onShowAirPlay()
+                },
+                onDelete: {
+                    guard playerEngine.currentTrack != nil else { return }
+                    showDeleteConfirmation = true
+                }
+            )
             accessoryRow
         }
         .padding(.top, DesignTokens.space2)
-    }
-
-    /// 主工具行：播放顺序 / 歌单 / 输出源 / 删除 四键同一容器，摆放方式及底色同三键行（Spacer 均分 + 透明 + 与进度条同宽）
-    private var mainToolRow: some View {
-        HStack(spacing: DesignTokens.space0) {
-            playOrderButton
-            Spacer()
-            queueButton
-            Spacer()
-            airPlayButton
-            Spacer()
-            deleteTrackButton
-        }
-        .padding(.horizontal, DesignTokens.space8)
-        .padding(.vertical, DesignTokens.space8)
     }
 
     /// 辅助行：定时（可开关，靠左；歌词按钮已于 2026-09-22 取消）。
@@ -164,35 +128,6 @@ struct CollapsiblePlayerControls: View {
         }
     }
 
-    // 播放顺序四态轮换按钮：顺序播放 → 随机播放 → 循环列表 → 单曲循环（仅图标，无文字）
-    private var playOrderButton: some View {
-        Button(action: {
-            playerEngine.cyclePlaybackOrderMode()
-        }) {
-            Image(systemName: playOrderIcon)
-                .font(.title3)
-                .foregroundColor(playOrderPlan.isActive ? accentColor : .primary)
-                .frame(width: 56, height: 56)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PlainButtonStyle())
-        .accessibilityLabel(playOrderPlan.accessibilityKey.localized)
-    }
-
-    private var playOrderMode: PlaybackOrderMode {
-        playerEngine.playbackOrderMode
-    }
-
-    private var playOrderIcon: String {
-        // 图标映射走 PlaybackOrderMode.systemImageName（与 CarPlay 播放页同一入口）
-        playOrderMode.systemImageName
-    }
-
-    /// a11y 文案与「非默认态着色」的唯一判定（`PlayerControlCopy`）。
-    private var playOrderPlan: PlayerControlCopy.PlayOrder {
-        PlayerControlCopy.playOrder(playOrderMode)
-    }
-
     /// 睡眠定时菜单当前状态（剩余分钟 / 本曲结束 / 无）。
     private var sleepTimerPlan: PlayerControlCopy.SleepTimer {
         PlayerControlCopy.sleepTimer(
@@ -200,32 +135,6 @@ struct CollapsiblePlayerControls: View {
             remainingMinutes: sleepTimerRemainingMinutes,
             isEndOfTrack: sleepTimerIsEndOfTrack
         )
-    }
-
-    private var queueButton: some View {
-        Button(action: {
-            onShowQueue()
-        }) {
-            Image(systemName: "list.bullet")
-                .font(UIScreen.main.scale < UIScreen.main.nativeScale ? .title2 : .title)
-                .foregroundColor(.primary)
-                .frame(width: 56, height: 56)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PlainButtonStyle())
-    }
-
-    private var airPlayButton: some View {
-        Button(action: {
-            onShowAirPlay()
-        }) {
-            Image(systemName: "airplayaudio")
-                .font(UIScreen.main.scale < UIScreen.main.nativeScale ? .title2 : .title)
-                .foregroundColor(.primary)
-                .frame(width: 56, height: 56)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PlainButtonStyle())
     }
 
     private var sleepTimerButton: some View {
@@ -277,23 +186,6 @@ struct CollapsiblePlayerControls: View {
         }
         .menuOrder(.fixed)
         .accessibilityLabel(Localized.sleepTimer)
-    }
-
-    /// 删除当前歌曲（主工具行行尾）。无当前曲目时禁用；点按先弹二次确认，确认后才执行删除。
-    private var deleteTrackButton: some View {
-        Button(action: {
-            guard playerEngine.currentTrack != nil else { return }
-            showDeleteConfirmation = true
-        }) {
-            Image(systemName: "trash")
-                .font(UIScreen.main.scale < UIScreen.main.nativeScale ? .title2 : .title)
-                .foregroundColor(.primary)
-                .frame(width: 56, height: 56)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PlainButtonStyle())
-        .disabled(playerEngine.currentTrack == nil)
-        .accessibilityLabel(Localized.deleteFile)
     }
 
     /// 确认后执行：删除仪式走唯一入口 `TrackDeletionService`；队列变更走引擎唯一入口，

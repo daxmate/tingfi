@@ -6,8 +6,6 @@ struct LyricMiniSection: View {
     @Environment(PlayerEngine.self) private var playerEngine
     let lyrics: Lyrics?
     let isLoading: Bool
-    /// App 强调色（读环境值；根注入见 ContentView）
-    @Environment(\.appAccentColor) private var accentColor
 
     /// 当前句 index（syncedLyrics 中）；还没到第一句时返回 0
     private var activeIndex: Int? {
@@ -19,48 +17,25 @@ struct LyricMiniSection: View {
         return lines[index]
     }
 
-    var body: some View {
-        Group {
-            if isLoading {
-                Text("lyrics_mini_loading".localized)
-                    .font(.callout)
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity)
-            } else if let lines = lyrics?.syncedLyrics, !lines.isEmpty {
-                let idx = activeIndex ?? 0
-                VStack(spacing: DesignTokens.space6) {
-                    miniLine(line(idx - 1, in: lines)?.displayText, isActive: false)
-                    miniLine(line(idx, in: lines)?.displayText, isActive: true)
-                    miniLine(line(idx + 1, in: lines)?.displayText, isActive: false)
-                }
-                .frame(maxWidth: .infinity)
-            } else if let lyrics = lyrics,
-                      let firstLine = lyrics.plainLyrics.split(separator: "\n").first {
-                // 无时间轴歌词：显示第一行
-                Text(DisplayScriptNormalizer.display(String(firstLine)))
-                    .font(.callout.weight(.medium))
-                    .foregroundColor(.primary)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity)
-            } else {
-                Text("lyrics_mini_none".localized)
-                    .font(.callout)
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity)
-            }
-        }
-        .padding(.vertical, DesignTokens.space12)
-        .padding(.horizontal, DesignTokens.space16)
-        .contentShape(Rectangle())
-        .animation(.easeInOut(duration: 0.2), value: activeIndex)
+    /// 无时间轴歌词时的首行（有时间轴歌词时不用）
+    private var plainFirstLine: String? {
+        guard let lyrics, lyrics.syncedLyrics.isEmpty else { return nil }
+        return lyrics.plainLyrics.split(separator: "\n").first.map(String.init)
     }
 
-    private func miniLine(_ text: String?, isActive: Bool) -> some View {
-        Text(text ?? "")
-            .font(isActive ? .body.weight(.semibold) : .subheadline)
-            .foregroundColor(isActive ? accentColor : .secondary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+    /// 版式在 PlayerMiniLyricsContent（真机与帮助页演示共用）；这里只求当前句后换参数。
+    var body: some View {
+        let lines = lyrics?.syncedLyrics ?? []
+        let idx = activeIndex ?? 0
+        PlayerMiniLyricsContent(
+            previous: line(idx - 1, in: lines)?.displayText,
+            current: line(idx, in: lines)?.displayText,
+            next: line(idx + 1, in: lines)?.displayText,
+            hasSyncedLines: !lines.isEmpty,
+            plainFallback: plainFirstLine,
+            isLoading: isLoading,
+            activeIndex: activeIndex
+        )
     }
 }
 

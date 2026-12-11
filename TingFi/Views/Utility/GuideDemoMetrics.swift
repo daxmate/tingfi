@@ -5,8 +5,9 @@
 // target: ios-only（帮助详情页 iOS 演示沙盒的几何与缩放常量）
 //
 //  200×434 沙盒的统一口径：真实 393×852 机型按 ×0.51 缩到沙盒（recon §8）。
-//  真实 App 的几何值一律写成 DemoPhoneMetrics.s(56) 这种形态，禁止裸字面量；
-//  播放页底部控制区的几何由 playerControls(...) 统一给出，视图排版与点按命中共用同一份。
+//  真实 App 的几何值一律写成 DemoPhoneMetrics.s(56) 这种形态，禁止裸字面量。
+//  播放页（封面 / 控制区 / 展开面板）的几何已移到 PlayerChromeLayout（真机组件同源），
+//  演示命中表见 GuideDemoPlayer.swift 的 DemoPlayerChrome（真机 pt）。
 //  分镜相位工具（ramp / ease / outQuint / backOut）也在这里，Scenes 与状态机共用。
 //
 
@@ -66,11 +67,6 @@ enum DemoPhoneMetrics {
     }
 
     static let corner: CGFloat = DesignTokens.radius24
-    static let cardCorner: CGFloat = DesignTokens.radius20
-    static let cardInset: CGFloat = 5
-    static let cardTop: CGFloat = 20
-    static let coverSize: CGFloat = 124
-    static let coverTop: CGFloat = 38
     static let swipeThreshold: CGFloat = 36
     /// 自动演示时长（秒）；分镜时间轴的四段划分见文件头
     static let introDuration: TimeInterval = 4.4
@@ -78,77 +74,6 @@ enum DemoPhoneMetrics {
     static let smallFont: CGFloat = DesignTokens.font12 * 0.875
     /// 10pt（「试一下」提示）
     static let hintFont: CGFloat = DesignTokens.font12 * 0.833
-    /// 进度条下方的时间行高度（命中区与排版共用）
-    static let timeRowHeight: CGFloat = smallFont * 1.25
-
-    /// 封面区域：左右滑切歌的起点判定
-    static var coverRect: CGRect {
-        CGRect(x: (width - coverSize) / 2, y: coverTop, width: coverSize, height: coverSize)
-    }
-
-    /// 小歌词窗：单击进全屏歌词的命中区
-    static var miniLyricsRect: CGRect {
-        CGRect(x: width * 0.08, y: coverTop + coverSize + 50, width: width * 0.84, height: 64)
-    }
-
-    /// 底部控制区：上滑展开更多控制的起点
-    static var controlZone: CGRect {
-        CGRect(x: 0, y: height * 0.74, width: width, height: height * 0.26)
-    }
-}
-
-/// 播放页底部控制区的几何（进度条 / 时间 / 三键 / 展开面板四键）
-struct DemoPlayerControlLayout {
-    let progress: CGRect
-    let timeRow: CGRect
-    /// 面板四键命中区（顺序 / 队列 / 隔空播放 / 删除）；面板关闭时为空数组
-    let panel: [CGRect]
-}
-
-extension DemoPhoneMetrics {
-    /// 底部控制区几何：视图用同一组常量自下而上排版，点按命中直接复用这里，
-    /// 避免「画的和点的不是一处」。
-    /// - Parameter panel: 0 = 面板收起，1 = 面板完全展开（动画中间值用于排版插值）
-    static func playerControls(width: CGFloat, height: CGFloat, panel: CGFloat) -> DemoPlayerControlLayout {
-        let cardWidth = width - cardInset * 2
-        let bottom = height - s(16)
-        let panelHeight = s(72)
-        let panelGap = s(18)
-        let controlsHeight = s(72)
-        let controlsBottom = bottom - (panelHeight + panelGap) * panel
-        let controlsTop = controlsBottom - controlsHeight
-        let timeBottom = controlsTop - s(9)
-        let timeTop = timeBottom - timeRowHeight
-        let progressBottom = timeTop - s(6)
-        let progressHeight = s(4)
-        let progressWidth = cardWidth - s(40)
-
-        let progress = CGRect(
-            x: (width - progressWidth) / 2,
-            y: progressBottom - progressHeight,
-            width: progressWidth,
-            height: progressHeight
-        )
-        let timeRow = CGRect(x: progress.minX, y: timeTop, width: progressWidth, height: timeRowHeight)
-
-        var panelRects: [CGRect] = []
-        if panel > 0.5 {
-            let rowX = cardInset + s(8)
-            let rowWidth = cardWidth - s(16)
-            let cell = s(56)
-            let spacing = (rowWidth - cell * 4) / 3
-            let top = controlsBottom + panelGap
-            panelRects = (0 ..< 4).map { index in
-                CGRect(x: rowX + CGFloat(index) * (cell + spacing), y: top, width: cell, height: panelHeight)
-            }
-        }
-
-        return DemoPlayerControlLayout(
-            progress: progress,
-            timeRow: timeRow,
-            panel: panelRects
-        )
-    }
 }
 
 // MARK: - 相位工具
