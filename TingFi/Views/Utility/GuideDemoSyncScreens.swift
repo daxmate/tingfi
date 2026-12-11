@@ -4,74 +4,194 @@
 //
 // target: ios-only（帮助详情页 iOS「同步」演示页；Mac 设置页不含帮助目录）
 //
-//  配对：设置 → 同步 → 添加主机 → 扫码 → 确认 → 等待批准 → 配对完成（recon §5）。
-//  结果：设置 → 同步 →「数据」区四行计数 + 橙色缺口 + 点开解释（recon §6）。
-//  不画数字配对码、不画 Mac 设置页；ID 用 52 字符样式（8 组 × 7 字符）。
+//  用户 2026-12-10 拍板换方案：演示不再手绘复刻 App 界面，而是**复用真实组件**。
+//  本文件按 393×852 真机 pt 排版（DemoPhoneCanvas 整体缩放），页面内容全部来自真机：
+//    · 接收同步 / 同步数据 / 本机 / 已配对主机 / 添加主机  ← SyncSettingsSections.swift
+//    · 扫码提示行                                   ← SyncScanHintSection（真机同一份）
+//    · 确认卡 / 结果页 / 等待批准                     ← SyncPairConfirmCardView / SyncPairOutcomeView
+//                                                    / SyncConnectProgressView
+//  演示只提供 demo 数据（纯模型构造，不注入 IOSPassiveSyncCenter / AppServices）。
+//  相机画面无法复用：黑色取景框 + 真机提示行（用户 2026-12-10 拍板接受）。
+//  点按仍由外壳 DragGesture → GuideDemoFlow 按坐标判定（画布整体 allowsHitTesting(false)），
+//  几何一律真机 pt，唯一来源 = GuideDemoSyncMetrics.swift。
 //
 
 import SwiftUI
 
-// MARK: - 几何
+// MARK: - 演示数据（纯模型；不碰任何单例 / 数据库 / 网络）
 
-enum GuideDemoSyncMetrics {
-    // 同步页（配对）
-    static let localHeaderY: CGFloat = 42
-    static let localCardY: CGFloat = 54
-    static let localCardHeight: CGFloat = 44
-    static let pairedHeaderY: CGFloat = 106
-    static let pairedCardY: CGFloat = 118
-    static let pairedCardHeight: CGFloat = 26
-    static let addHeaderY: CGFloat = 152
-    static let addCardY: CGFloat = 164
-
-    static var addHostRow: CGRect {
-        CGRect(x: GuideDemoUI.pagePad, y: addCardY, width: GuideDemoUI.contentWidth, height: GuideDemoUI.rowHeight)
+/// 演示用的同步账目与候选（与真机同类型，直接纯构造）。
+enum DemoSyncFixture {
+    /// 已应用 12 / 挂起 3 / 发送 8 / 忽略删除 0；缺口：未定位 2、缺父行 1。
+    static var summary: IOSPassiveDataSyncSummary {
+        var summary = IOSPassiveDataSyncSummary()
+        summary.tally.accumulate(.applied, count: 12)
+        summary.tally.accumulate(.suspended, count: 3)
+        summary.tally.accumulate(.outbound, count: 8)
+        summary.tally.accumulate(.unresolved, entity: .favorite, count: 2)
+        summary.tally.accumulate(.skippedMissingParent, entity: .playlistItem, count: 1)
+        summary.hasSessionData = true
+        return summary
     }
 
-    // 添加主机
-    static let optionTop: CGFloat = 42
-
-    static func addHostOption(_ index: Int) -> CGRect {
-        CGRect(
-            x: GuideDemoUI.pagePad,
-            y: optionTop + CGFloat(index) * GuideDemoUI.rowHeight,
-            width: GuideDemoUI.contentWidth,
-            height: GuideDemoUI.rowHeight
+    /// 已连接（Mac 推送中）：与 IOSPassiveSyncPresenter 同形，只是不走中心。
+    static var presentation: IOSPassiveSyncPresentation {
+        IOSPassiveSyncPresentation(
+            symbol: "checkmark.circle.fill",
+            titleKey: "sync_passive_state_connected",
+            titleArg: guideDemoPeerName,
+            detailKey: nil,
+            detailArg: nil,
+            receivedFiles: 0,
+            lastBatchEntries: 0,
+            failures: [],
+            canReconnect: false
         )
     }
 
-    // 扫码 / 确认
-    static let scannerRect = CGRect(x: 8, y: 42, width: 184, height: 148)
-    static let confirmCard = CGRect(x: 16, y: 104, width: 168, height: 194)
-    static let confirmButton = CGRect(x: 32, y: 236, width: 136, height: 22)
+    /// 扫到的 Mac（确认卡）。
+    static var peerCandidate: PeerCandidate {
+        PeerCandidate(
+            deviceID: guideDemoDeviceID,
+            displayName: guideDemoPeerName,
+            publicKeyRaw: nil,
+            sessionNonce: nil,
+            source: .qr,
+            receivedAt: 0,
+            isReplacement: false
+        )
+    }
+}
 
-    // 同步结果页（内容相对内容区顶部，页面绝对 y = 34 + contentY - scroll）
-    static let scrolledOffset: CGFloat = 46
-    static let dataHeaderY: CGFloat = 56
-    static let dataCardY: CGFloat = 68
-    static let dataRowHeight: CGFloat = 18
-    static let gapRowHeight: CGFloat = 26
-    static let gapTop: CGFloat = 142
-    static let hintTop: CGFloat = 196
+// MARK: - 页面外壳（真机系统导航栏）
 
-    static func dataRow(_ index: Int) -> CGRect {
-        CGRect(x: 8, y: dataCardY + CGFloat(index) * dataRowHeight, width: 184, height: dataRowHeight)
+/// 演示页外壳：系统 inline 导航栏（标题 + 返回箭头），内容按真机 pt 自己排版。
+/// 不用手绘导航条：导航栏就是系统的，返回箭头只为「看起来是被推入的页」。
+private struct DemoSyncPage<Content: View>: View {
+    let title: String
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        NavigationStack {
+            content()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(Color(.systemGroupedBackground))
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Image(systemName: "chevron.left")
+                            .font(.body.weight(.semibold))
+                    }
+                }
+        }
+        .frame(width: DemoSyncMetrics.screenWidth, height: DemoPhoneMetrics.canvasHeight)
+    }
+}
+
+// MARK: - 同步设置页（结果页 / 配对页共用）
+
+/// 同步设置页的分段内容：真机组件按 DemoSyncMetrics 的 rect 摆放。
+private struct DemoSyncSettingsPageBody: View {
+    let layout: DemoSyncSettingsPageLayout
+    let countRows: [SyncSummaryRowModel]
+    let gapRows: [SyncSummaryRowModel]
+    let entityRows: [SyncSummaryRowModel]
+    let gapOpacity: Double
+    let scroll: CGFloat
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color(.systemGroupedBackground)
+
+            ZStack(alignment: .topLeading) {
+                sectionChrome(passive, headerKey: "sync_passive_section", footerKey: "sync_passive_footer")
+                rowStack(layout.passive) {
+                    SyncPassiveSectionContent(
+                        presentation: DemoSyncFixture.presentation,
+                        isConnected: true,
+                        lyricsRows: [],
+                        coverRows: []
+                    )
+                }
+
+                sectionChrome(data, headerKey: "sync_run_data_section", footerKey: "sync_run_data_description")
+                rowStack(layout.data) {
+                    SyncDataSummaryRows(rows: countRows)
+                    SyncDataSummaryRows(rows: gapRows)
+                        .opacity(gapOpacity)
+                    SyncEntityBreakdownRows(rows: entityRows)
+                }
+
+                sectionChrome(local, headerKey: "sync_this_device_section", footerKey: "sync_client_identity_footer")
+                rowStack(layout.local) {
+                    SyncLocalDeviceSectionContent(
+                        deviceName: guideDemoLocalName,
+                        deviceShortID: guideDemoShortID,
+                        identityError: nil
+                    )
+                }
+
+                sectionChrome(hosts, headerKey: "sync_paired_hosts", footerKey: nil)
+                rowStack(layout.hosts) {
+                    SyncHostsSection(hosts: [])
+                }
+
+                sectionChrome(addHost, headerKey: "sync_add_host", footerKey: "sync_add_host_footer")
+                rowStack(layout.addHost) {
+                    SyncAddHostSection()
+                }
+            }
+            .frame(width: DemoSyncMetrics.screenWidth, height: layout.contentHeight, alignment: .topLeading)
+            .offset(y: -scroll)
+        }
+        .clipped()
     }
 
-    static func gapRow(_ index: Int) -> CGRect {
-        CGRect(x: 8, y: gapTop + CGFloat(index) * gapRowHeight, width: 184, height: gapRowHeight)
+    private var passive: DemoSyncSectionLayout { layout.passive }
+    private var data: DemoSyncSectionLayout { layout.data }
+    private var local: DemoSyncSectionLayout { layout.local }
+    private var hosts: DemoSyncSectionLayout { layout.hosts }
+    private var addHost: DemoSyncSectionLayout { layout.addHost }
+
+    /// 卡片底 + 区标题 + 区尾说明（List insetGrouped 的分组外观）。
+    private func sectionChrome(
+        _ section: DemoSyncSectionLayout,
+        headerKey: String,
+        footerKey: String?
+    ) -> some View {
+        ZStack(alignment: .topLeading) {
+            if let footer = section.footer, let footerKey {
+                Text(footerKey.localized)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: DemoSyncMetrics.rowContentWidth, alignment: .leading)
+                    .offset(x: footer.minX + DemoSyncMetrics.rowInset, y: footer.minY)
+            }
+
+            RoundedRectangle(cornerRadius: DemoSyncMetrics.cardRadius, style: .continuous)
+                .fill(Color(.secondarySystemGroupedBackground))
+                .frame(width: section.card.width, height: section.card.height)
+                .offset(x: section.card.minX, y: section.card.minY)
+
+            Text(headerKey.localized)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .offset(x: section.header.minX + DemoSyncMetrics.rowInset, y: section.header.minY)
+        }
     }
 
-    /// 命中 → 展开哪一条说明（0…3 计数行，4 未定位，5 缺依赖）
-    static func dataRowIndex(at point: CGPoint, scroll: CGFloat) -> Int? {
-        let local = CGPoint(x: point.x, y: point.y - GuideDemoUI.navHeight + scroll)
-        for index in 0 ..< 4 where dataRow(index).contains(local) {
-            return index
+    /// 卡内行们：VStack 自上而下排（行高由组件自己的 minHeight 决定，与布局常量同源）。
+    private func rowStack(
+        _ section: DemoSyncSectionLayout,
+        @ViewBuilder rows: () -> some View
+    ) -> some View {
+        VStack(spacing: DesignTokens.space0) {
+            rows()
         }
-        for index in 0 ..< 2 where gapRow(index).contains(local) {
-            return 4 + index
-        }
-        return nil
+        .frame(width: DemoSyncMetrics.rowContentWidth, alignment: .leading)
+        .offset(x: section.card.minX + DemoSyncMetrics.rowInset, y: section.card.minY)
     }
 }
 
@@ -82,302 +202,222 @@ struct GuideDemoSyncPairingPage: View {
     let step: Int
     let accentColor: Color
 
-    private var palette: GuideDemoPalette { .light }
-
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            GuideDemoPageBackground(palette: palette, accentColor: accentColor)
-            switch step {
-            case 0:
-                GuideDemoSettingsRootPage(accentColor: accentColor)
-            case 1:
-                syncSettings
-            case 2:
-                addHost
-            case 3, 4, 5:
-                scanner(dimmed: step != 3, overlay: step)
-            default:
-                success
-            }
+        DemoPhoneCanvas {
+            page
         }
+        .allowsHitTesting(false)
         .frame(width: DemoPhoneMetrics.width, height: DemoPhoneMetrics.height)
         .clipped()
     }
 
-    // MARK: 同步页
-
-    private var syncSettings: some View {
-        ZStack(alignment: .topLeading) {
-            GuideDemoNavBar(
-                title: "sync_settings".localized,
-                accentColor: accentColor,
-                palette: palette,
-                showsBack: true
-            )
-
-            GuideDemoSectionHeader(text: "sync_this_device_section".localized, palette: palette, y: GuideDemoSyncMetrics.localHeaderY)
-            GuideDemoCardBackground(
-                palette: palette,
-                y: GuideDemoSyncMetrics.localCardY,
-                height: GuideDemoSyncMetrics.localCardHeight
-            )
-            valueRow(
-                label: "sync_device_name".localized,
-                value: guideDemoLocalName,
-                y: GuideDemoSyncMetrics.localCardY
-            )
-            valueRow(
-                label: "sync_this_device".localized,
-                value: "sync_device_id_short".localized(with: guideDemoShortID),
-                y: GuideDemoSyncMetrics.localCardY + GuideDemoUI.rowHeight
-            )
-
-            GuideDemoSectionHeader(text: "sync_paired_hosts".localized, palette: palette, y: GuideDemoSyncMetrics.pairedHeaderY)
-            GuideDemoCardBackground(
-                palette: palette,
-                y: GuideDemoSyncMetrics.pairedCardY,
-                height: GuideDemoSyncMetrics.pairedCardHeight
-            )
-            Text("sync_no_paired_hosts".localized)
-                .font(.system(size: GuideDemoUI.rowSubtitle))
-                .foregroundStyle(palette.secondary)
-                .demoPlace(x: GuideDemoUI.pagePad + GuideDemoUI.cardPad, y: GuideDemoSyncMetrics.pairedCardY, width: GuideDemoUI.contentWidth - GuideDemoUI.cardPad * 2, height: GuideDemoSyncMetrics.pairedCardHeight)
-
-            GuideDemoSectionHeader(text: "sync_add_host".localized, palette: palette, y: GuideDemoSyncMetrics.addHeaderY)
-            GuideDemoCardBackground(palette: palette, y: GuideDemoSyncMetrics.addCardY, height: GuideDemoUI.rowHeight)
-            GuideDemoCategoryRow(
-                icon: "plus.circle",
-                title: "sync_add_host".localized,
-                tint: accentColor,
-                palette: palette
-            )
-            .demoPlace(x: GuideDemoUI.pagePad, y: GuideDemoSyncMetrics.addCardY, width: GuideDemoUI.contentWidth, height: GuideDemoUI.rowHeight)
-        }
-    }
-
-    private func valueRow(label: String, value: String, y: CGFloat) -> some View {
-        HStack(spacing: DesignTokens.space6) {
-            Text(label)
-                .font(.system(size: GuideDemoUI.rowSubtitle))
-                .foregroundStyle(palette.primary)
-            Spacer(minLength: DesignTokens.space0)
-            Text(value)
-                .font(.system(size: GuideDemoUI.rowSubtitle))
-                .foregroundStyle(palette.secondary)
-                .lineLimit(1)
-        }
-        .padding(.horizontal, GuideDemoUI.cardPad)
-        .frame(height: GuideDemoUI.rowHeight)
-        .demoPlace(x: GuideDemoUI.pagePad, y: y, width: GuideDemoUI.contentWidth, height: GuideDemoUI.rowHeight)
-    }
-
-    // MARK: 添加主机
-
-    private var addHost: some View {
-        ZStack(alignment: .topLeading) {
-            GuideDemoNavBar(
-                title: "sync_add_host".localized,
-                accentColor: accentColor,
-                palette: palette,
-                showsBack: true
-            )
-
-            GuideDemoCardBackground(
-                palette: palette,
-                y: GuideDemoSyncMetrics.optionTop,
-                height: GuideDemoUI.rowHeight * 2
-            )
-            GuideDemoCategoryRow(
-                icon: "qrcode.viewfinder",
-                title: "sync_scan_qr".localized,
-                tint: palette.primary,
-                palette: palette,
-                showsChevron: false
-            )
-            .demoPlace(x: GuideDemoUI.pagePad, y: GuideDemoSyncMetrics.optionTop, width: GuideDemoUI.contentWidth, height: GuideDemoUI.rowHeight)
-
-            GuideDemoCategoryRow(
-                icon: "keyboard",
-                title: "sync_manual_input".localized,
-                tint: palette.primary,
-                palette: palette,
-                showsChevron: false
-            )
-            .demoPlace(
-                x: GuideDemoUI.pagePad,
-                y: GuideDemoSyncMetrics.optionTop + GuideDemoUI.rowHeight,
-                width: GuideDemoUI.contentWidth,
-                height: GuideDemoUI.rowHeight
-            )
-        }
-    }
-
-    // MARK: 扫码 / 确认 / 等待
-
     @ViewBuilder
-    private func scanner(dimmed: Bool, overlay: Int) -> some View {
+    private var page: some View {
+        switch step {
+        case 0:
+            settingsRoot
+        case 1:
+            syncPage(scroll: 0)
+        case 2:
+            syncPage(scroll: DemoSyncMetrics.settingsPage().maxScroll)
+        case 3:
+            scannerPage(overlay: .none)
+        case 4:
+            scannerPage(overlay: .confirm)
+        case 5:
+            waitingPage
+        default:
+            pairedPage
+        }
+    }
+
+    // MARK: 设置根（第 0 步）
+
+    private var settingsRoot: some View {
+        DemoSyncPage(title: Localized.settings) {
+            ZStack(alignment: .topLeading) {
+                Color(.systemGroupedBackground)
+
+                settingsCard(
+                    DemoSyncMetrics.settingsRootFirstCard,
+                    rows: [
+                        ("appearance", "paintbrush.fill", Color.blue),
+                        ("audio_settings", "waveform", Color.purple),
+                    ]
+                )
+                settingsCard(
+                    DemoSyncMetrics.settingsRootSyncCard,
+                    rows: [("sync_settings", "arrow.triangle.2.circlepath", Color.green)]
+                )
+            }
+        }
+    }
+
+    private func settingsCard(
+        _ section: DemoSyncSectionLayout,
+        rows: [(titleKey: String, systemImage: String, tint: Color)]
+    ) -> some View {
         ZStack(alignment: .topLeading) {
-            GuideDemoNavBar(
-                title: "sync_scan_qr".localized,
-                accentColor: accentColor,
-                palette: palette,
-                showsBack: true
+            RoundedRectangle(cornerRadius: DemoSyncMetrics.cardRadius, style: .continuous)
+                .fill(Color(.secondarySystemGroupedBackground))
+                .frame(width: section.card.width, height: section.card.height)
+                .offset(x: section.card.minX, y: section.card.minY)
+
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                let rect = section.rows[index]
+                DemoSettingsCategoryRow(
+                    title: row.titleKey.localized,
+                    systemImage: row.systemImage,
+                    tint: row.tint
+                )
+                .frame(width: rect.width, height: rect.height)
+                .offset(x: rect.minX, y: rect.minY)
+            }
+        }
+    }
+
+    // MARK: 同步页（第 1/2 步）
+
+    private func syncPage(scroll: CGFloat) -> some View {
+        let layout = DemoSyncMetrics.settingsPage()
+        let summary = DemoSyncFixture.summary
+        return DemoSyncPage(title: "sync_settings".localized) {
+            DemoSyncSettingsPageBody(
+                layout: layout,
+                countRows: SyncSummaryRowModels.dataRows(summary).filter { !$0.isGap },
+                gapRows: SyncSummaryRowModels.dataRows(summary).filter(\.isGap),
+                entityRows: SyncSummaryRowModels.entityRows(summary),
+                gapOpacity: 1,
+                scroll: scroll
             )
+        }
+    }
 
-            RoundedRectangle(cornerRadius: GuideDemoUI.radiusCard, style: .continuous)
-                .fill(.black)
-                .overlay {
-                    RoundedRectangle(cornerRadius: GuideDemoUI.radiusCard, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
-                    Image(systemName: "qrcode.viewfinder")
-                        .font(.system(size: GuideDemoUI.successIcon, weight: .thin))
-                        .foregroundStyle(.white.opacity(0.18))
+    // MARK: 扫码（第 3/4 步）
+
+    private enum ScannerOverlay {
+        case none
+        case confirm
+    }
+
+    /// 取景框 + 真机提示行（相机画面无法复用：黑色取景框是既定默认）。
+    private var scannerContent: some View {
+        VStack(spacing: DesignTokens.space0) {
+            ZStack {
+                Color.black
+                Image(systemName: "qrcode.viewfinder")
+                    .font(.system(size: DesignTokens.font52, weight: .thin))
+                    .foregroundStyle(.white.opacity(0.18))
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: DemoSyncMetrics.viewfinderHeight)
+
+            SyncScanHintSection()
+
+            Spacer(minLength: DesignTokens.space0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color(.systemBackground))
+    }
+
+    private func scannerPage(overlay: ScannerOverlay) -> some View {
+        DemoSyncPage(title: "sync_scan_qr".localized) {
+            ZStack(alignment: .topLeading) {
+                scannerContent
+                switch overlay {
+                case .none:
+                    EmptyView()
+                case .confirm:
+                    Color.black.opacity(0.32)
+                    confirmCard
                 }
-                .demoPlace(
-                    x: GuideDemoSyncMetrics.scannerRect.minX,
-                    y: GuideDemoSyncMetrics.scannerRect.minY,
-                    width: GuideDemoSyncMetrics.scannerRect.width,
-                    height: GuideDemoSyncMetrics.scannerRect.height
-                )
-
-            Text("sync_scan_hint".localized)
-                .font(.system(size: GuideDemoUI.hint))
-                .foregroundStyle(palette.primary)
-                .lineLimit(2)
-                .demoPlace(x: GuideDemoUI.pagePad, y: 198, width: GuideDemoUI.contentWidth, height: 20)
-
-            Text("sync_scan_subhint".localized)
-                .font(.system(size: GuideDemoUI.tiny))
-                .foregroundStyle(palette.secondary)
-                .lineLimit(2)
-                .demoPlace(x: GuideDemoUI.pagePad, y: 222, width: GuideDemoUI.contentWidth, height: 18)
-
-            if dimmed {
-                Color.black.opacity(0.32)
-                    .frame(width: DemoPhoneMetrics.width, height: DemoPhoneMetrics.height)
-            }
-
-            if overlay == 4 {
-                confirmCardView
-            } else if overlay == 5 {
-                waitingView
             }
         }
     }
 
-    private var confirmCardView: some View {
-        ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: GuideDemoUI.radiusCard, style: .continuous)
-                .fill(palette.card)
-                .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
-                .demoPlace(
-                    x: GuideDemoSyncMetrics.confirmCard.minX,
-                    y: GuideDemoSyncMetrics.confirmCard.minY,
-                    width: GuideDemoSyncMetrics.confirmCard.width,
-                    height: GuideDemoSyncMetrics.confirmCard.height
+    /// 确认卡（真机 SyncPairConfirmCardView；标题行与真机确认页一致）。
+    private var confirmCard: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.space16) {
+            Text("sync_confirm_pair_title".localized)
+                .font(.headline)
+            SyncPairConfirmCardView(
+                candidate: DemoSyncFixture.peerCandidate,
+                awaitingPublicKey: false,
+                onConfirm: {},
+                onCancel: {}
+            )
+        }
+        .padding(DemoSyncMetrics.confirmPadding)
+    }
+
+    // MARK: 等待批准 / 完成（第 5/6 步）
+
+    private var waitingPage: some View {
+        DemoSyncPage(title: "sync_scan_qr".localized) {
+            VStack(spacing: DesignTokens.space0) {
+                Spacer()
+                SyncConnectProgressView(
+                    symbol: "iphone.and.arrow.forward",
+                    text: "sync_connect_waiting_approval".localized
                 )
+                Spacer()
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(.systemBackground))
+        }
+    }
 
-            Image(systemName: "iphone.and.arrow.forward")
-                .font(.system(size: GuideDemoUI.confirmIcon, weight: .regular))
-                .foregroundStyle(accentColor)
-                .frame(width: 150, height: 16, alignment: .center)
-                .offset(x: 25, y: 120)
+    private var pairedPage: some View {
+        DemoSyncPage(title: "sync_scan_qr".localized) {
+            VStack(spacing: DesignTokens.space0) {
+                Spacer()
+                SyncPairOutcomeView(
+                    symbol: "checkmark.circle.fill",
+                    title: "sync_connect_paired_title".localized,
+                    message: "sync_connect_paired_message".localized(with: guideDemoPeerName),
+                    actionTitle: Localized.done,
+                    onAction: {},
+                    symbolColor: .green
+                )
+                Spacer()
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(.systemBackground))
+        }
+    }
+}
 
-            Text(guideDemoPeerName)
-                .font(.system(size: GuideDemoUI.rowTitle, weight: .semibold))
-                .foregroundStyle(palette.primary)
-                .lineLimit(1)
-                .demoPlace(x: 24, y: 140, width: 152, height: 12, alignment: .center)
+// MARK: - 设置分类行（临时占位）
 
-            Text("sync_confirm_pair_caption".localized)
-                .font(.system(size: GuideDemoUI.tiny))
-                .foregroundStyle(palette.secondary)
-                .lineLimit(1)
-                .demoPlace(x: 24, y: 154, width: 152, height: 10, alignment: .center)
+/// 设置分类入口行：与真机 SettingsView 的 SettingsCategoryRow 同款（圆角方形图标底 + 标题）。
+///
+/// 真机那一份目前是 private（SettingsView.swift），本批不能改设置相关真机文件；
+/// 批 C 把行组件公开后这里换成真机组件（批 E 集成时处理）。
+private struct DemoSettingsCategoryRow: View {
+    let title: String
+    let systemImage: String
+    let tint: Color
 
-            Text(deviceIDLines)
-                .font(.system(size: GuideDemoUI.deviceID, design: .monospaced))
-                .foregroundStyle(palette.secondary)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .frame(width: 148, height: 34, alignment: .center)
+    var body: some View {
+        HStack(spacing: DesignTokens.space12) {
+            Image(systemName: systemImage)
+                .font(.system(size: DesignTokens.font15, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 28, height: 28)
                 .background(
-                    RoundedRectangle(cornerRadius: GuideDemoUI.radiusIcon, style: .continuous)
-                        .fill(palette.field)
+                    RoundedRectangle(cornerRadius: DesignTokens.radius6, style: .continuous)
+                        .fill(tint.opacity(0.16))
                 )
-                .offset(x: 26, y: 170)
 
-            Text("sync_source_qr".localized)
-                .font(.system(size: GuideDemoUI.tiny))
-                .foregroundStyle(palette.secondary)
-                .demoPlace(x: 24, y: 212, width: 152, height: 10, alignment: .center)
+            Text(title)
 
-            Text("sync_confirm_pair".localized)
-                .font(.system(size: GuideDemoUI.chipLabel, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: GuideDemoSyncMetrics.confirmButton.width, height: GuideDemoSyncMetrics.confirmButton.height, alignment: .center)
-                .background(
-                    RoundedRectangle(cornerRadius: GuideDemoUI.radiusCard, style: .continuous)
-                        .fill(accentColor)
-                )
-                .offset(x: GuideDemoSyncMetrics.confirmButton.minX, y: GuideDemoSyncMetrics.confirmButton.minY)
+            Spacer(minLength: DesignTokens.space0)
+
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
         }
-    }
-
-    private var waitingView: some View {
-        ZStack(alignment: .topLeading) {
-            Image(systemName: "iphone.and.arrow.forward")
-                .font(.system(size: GuideDemoUI.successIcon, weight: .regular))
-                .foregroundStyle(accentColor)
-                .demoPlace(x: 88, y: 170, width: 24, height: 26, alignment: .center)
-
-            ProgressView()
-                .progressViewStyle(.circular)
-                .scaleEffect(0.6)
-                .demoPlace(x: 92, y: 202, width: 16, height: 16, alignment: .center)
-
-            Text("sync_connect_waiting_approval".localized)
-                .font(.system(size: GuideDemoUI.rowSubtitle))
-                .foregroundStyle(palette.primary)
-                .lineLimit(1)
-                .demoPlace(x: 16, y: 222, width: 168, height: 10, alignment: .center)
-        }
-    }
-
-    // MARK: 成功
-
-    private var success: some View {
-        ZStack(alignment: .topLeading) {
-            Image(systemName: "chevron.left")
-                .font(.system(size: GuideDemoUI.backIcon, weight: .semibold))
-                .foregroundStyle(palette.primary)
-                .demoPlace(x: 12, y: 18, width: 12, height: 12, alignment: .center)
-
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: GuideDemoUI.successIcon, weight: .regular))
-                .foregroundStyle(.green)
-                .demoPlace(x: 87, y: 138, width: 26, height: 28, alignment: .center)
-
-            Text("sync_connect_paired_title".localized)
-                .font(.system(size: GuideDemoUI.navTitle, weight: .semibold))
-                .foregroundStyle(palette.primary)
-                .demoPlace(x: 16, y: 176, width: 168, height: 12, alignment: .center)
-
-            Text("sync_connect_paired_message".localized(with: guideDemoPeerName))
-                .font(.system(size: GuideDemoUI.hint))
-                .foregroundStyle(palette.secondary)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .demoPlace(x: 16, y: 194, width: 168, height: 22, alignment: .center)
-        }
-    }
-
-    private var deviceIDLines: String {
-        let groups = guideDemoDeviceID.split(separator: "-")
-        guard groups.count == 8 else { return guideDemoDeviceID }
-        let first = groups[0 ..< 4].joined(separator: "-")
-        let second = groups[4 ..< 8].joined(separator: "-")
-        return first + "\n" + second
+        .padding(.horizontal, DemoSyncMetrics.rowInset)
     }
 }
 
@@ -388,177 +428,43 @@ struct GuideDemoSyncResultPage: View {
     let step: Int
     let accentColor: Color
 
-    private var palette: GuideDemoPalette { .light }
-    private var scroll: CGFloat { flow.syncScroll }
+    private var layout: DemoSyncSettingsPageLayout { DemoSyncMetrics.settingsPage() }
+    private var scroll: CGFloat { DemoSyncMetrics.scrollOffset(flow.syncScroll) }
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            GuideDemoPageBackground(palette: palette, accentColor: accentColor)
-
-            ZStack(alignment: .topLeading) {
-                content
+        DemoPhoneCanvas {
+            DemoSyncPage(title: "sync_settings".localized) {
+                DemoSyncSettingsPageBody(
+                    layout: layout,
+                    countRows: rows.filter { !$0.isGap },
+                    gapRows: rows.filter(\.isGap),
+                    entityRows: SyncSummaryRowModels.entityRows(DemoSyncFixture.summary),
+                    gapOpacity: step >= 2 ? 1 : 0,
+                    scroll: scroll
+                )
             }
-            .frame(width: DemoPhoneMetrics.width, height: DemoPhoneMetrics.height - GuideDemoUI.navHeight, alignment: .topLeading)
-            .offset(y: GuideDemoUI.navHeight - scroll)
-            .clipped()
-
-            Rectangle()
-                .fill(palette.background)
-                .frame(width: DemoPhoneMetrics.width, height: GuideDemoUI.navHeight)
-                .opacity(0.96)
-
-            GuideDemoNavBar(
-                title: "sync_settings".localized,
-                accentColor: accentColor,
-                palette: palette,
-                showsBack: true
-            )
         }
+        .allowsHitTesting(false)
         .frame(width: DemoPhoneMetrics.width, height: DemoPhoneMetrics.height)
         .clipped()
     }
 
-    private var content: some View {
-        ZStack(alignment: .topLeading) {
-            GuideDemoSectionHeader(text: "sync_passive_section".localized, palette: palette, y: 0)
-            GuideDemoCardBackground(palette: palette, y: 10, height: 34)
-            HStack(spacing: DesignTokens.space6) {
-                Image(systemName: "wifi")
-                    .font(.system(size: GuideDemoUI.iconSmall, weight: .semibold))
-                    .foregroundStyle(.green)
-                Text("sync_passive_state_connected".localized(with: guideDemoPeerName))
-                    .font(.system(size: GuideDemoUI.tiny))
-                    .foregroundStyle(palette.primary)
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, GuideDemoUI.cardPad)
-            .frame(width: GuideDemoUI.contentWidth, height: 34)
-            .offset(x: GuideDemoUI.pagePad, y: 10)
-
-            GuideDemoSectionHeader(text: "sync_run_data_section".localized, palette: palette, y: GuideDemoSyncMetrics.dataHeaderY)
-            GuideDemoCardBackground(palette: palette, y: GuideDemoSyncMetrics.dataCardY, height: 154)
-
-            ForEach(0 ..< 4, id: \.self) { index in
-                countRow(index)
-            }
-            ForEach(0 ..< 2, id: \.self) { index in
-                gapRow(index)
-            }
-
-            if let expanded = flow.expandedGap {
-                Text(explanation(for: expanded))
-                    .font(.system(size: GuideDemoUI.tiny))
-                    .foregroundStyle(palette.secondary)
-                    .lineLimit(3)
-                    .demoPlace(x: GuideDemoUI.pagePad + GuideDemoUI.cardPad, y: GuideDemoSyncMetrics.hintTop, width: GuideDemoUI.contentWidth - GuideDemoUI.cardPad * 2, height: 24)
-            }
-
-            GuideDemoSectionHeader(text: "sync_this_device_section".localized, palette: palette, y: 230)
-            GuideDemoCardBackground(palette: palette, y: 242, height: 44)
-            valueRow(label: "sync_device_name".localized, value: guideDemoLocalName, y: 242)
-            valueRow(
-                label: "sync_this_device".localized,
-                value: "sync_device_id_short".localized(with: guideDemoShortID),
-                y: 242 + GuideDemoUI.rowHeight
+    /// 计数行用外壳的递增数字（0→N 的观感）；点开的行显示解释（既有 key，不新增文案）。
+    private var rows: [SyncSummaryRowModel] {
+        SyncSummaryRowModels.dataRows(DemoSyncFixture.summary).enumerated().map { index, row in
+            let count = index < flow.counts.count ? flow.counts[index] : row.count
+            let hint = flow.expandedGap == index ? explanation(for: index) : row.hint
+            return SyncSummaryRowModel(
+                id: row.id,
+                label: row.label,
+                count: count,
+                isGap: row.isGap,
+                hint: hint
             )
-
-            GuideDemoSectionHeader(text: "sync_paired_hosts".localized, palette: palette, y: 296)
-            GuideDemoCardBackground(palette: palette, y: 308, height: 26)
-            Text("sync_no_paired_hosts".localized)
-                .font(.system(size: GuideDemoUI.rowSubtitle))
-                .foregroundStyle(palette.secondary)
-                .demoPlace(x: GuideDemoUI.pagePad + GuideDemoUI.cardPad, y: 308, width: GuideDemoUI.contentWidth - GuideDemoUI.cardPad * 2, height: 26)
-
-            GuideDemoSectionHeader(text: "sync_add_host".localized, palette: palette, y: 344)
-            GuideDemoCardBackground(palette: palette, y: 356, height: GuideDemoUI.rowHeight)
-            GuideDemoCategoryRow(
-                icon: "plus.circle",
-                title: "sync_add_host".localized,
-                tint: accentColor,
-                palette: palette
-            )
-            .demoPlace(x: GuideDemoUI.pagePad, y: 356, width: GuideDemoUI.contentWidth, height: GuideDemoUI.rowHeight)
-
-            Text(SyncEntityOutcomeDisclosure.breakdownTitleKey.localized)
-                .font(.system(size: GuideDemoUI.hint))
-                .foregroundStyle(step >= 4 ? accentColor : palette.secondary)
-                .demoPlace(x: GuideDemoUI.pagePad + GuideDemoUI.cardPad, y: 388, width: GuideDemoUI.contentWidth, height: 10)
         }
     }
 
-    private func countRow(_ index: Int) -> some View {
-        let labels = [
-            "sync_run_data_result_applied",
-            "sync_run_data_result_pending",
-            "sync_run_data_result_sent",
-            "sync_run_data_result_skipped",
-        ]
-        let color = index == 1 ? Color.orange : (index == 3 ? palette.secondary : palette.primary)
-        return HStack(spacing: DesignTokens.space6) {
-            Text(labels[index].localized)
-                .font(.system(size: GuideDemoUI.rowSubtitle))
-                .foregroundStyle(color)
-            Spacer(minLength: DesignTokens.space0)
-            Text("\(flow.counts[index])")
-                .font(.system(size: GuideDemoUI.number, weight: .semibold))
-                .foregroundStyle(color)
-                .monospacedDigit()
-        }
-        .padding(.horizontal, GuideDemoUI.cardPad)
-        .frame(width: GuideDemoUI.contentWidth, height: GuideDemoSyncMetrics.dataRowHeight)
-        .offset(
-            x: GuideDemoUI.pagePad,
-            y: GuideDemoSyncMetrics.dataCardY + CGFloat(index) * GuideDemoSyncMetrics.dataRowHeight
-        )
-    }
-
-    private func gapRow(_ index: Int) -> some View {
-        let label = index == 0
-            ? "sync_run_data_result_unresolved".localized
-            : "sync_run_data_skipped_parent".localized
-        let count = index == 0 ? 2 : 1
-        return VStack(alignment: .leading, spacing: DesignTokens.space2) {
-            HStack(spacing: DesignTokens.space6) {
-                Text(label)
-                    .font(.system(size: GuideDemoUI.rowSubtitle))
-                    .foregroundStyle(.orange)
-                Spacer(minLength: DesignTokens.space0)
-                Text("\(count)")
-                    .font(.system(size: GuideDemoUI.number, weight: .semibold))
-                    .foregroundStyle(.orange)
-                    .monospacedDigit()
-            }
-            Text(index == 0 ? "sync_run_data_unresolved_hint".localized(with: count) : "sync_run_data_skipped_parent_hint".localized(with: count))
-                .font(.system(size: GuideDemoUI.tiny))
-                .foregroundStyle(palette.secondary)
-                .lineLimit(1)
-        }
-        .padding(.horizontal, GuideDemoUI.cardPad)
-        .frame(width: GuideDemoUI.contentWidth, height: GuideDemoSyncMetrics.gapRowHeight, alignment: .topLeading)
-        .opacity(step >= 2 ? 1 : 0)
-        .offset(
-            x: GuideDemoUI.pagePad,
-            y: GuideDemoSyncMetrics.gapTop + CGFloat(index) * GuideDemoSyncMetrics.gapRowHeight
-        )
-    }
-
-    private func valueRow(label: String, value: String, y: CGFloat) -> some View {
-        HStack(spacing: DesignTokens.space6) {
-            Text(label)
-                .font(.system(size: GuideDemoUI.rowSubtitle))
-                .foregroundStyle(palette.primary)
-            Spacer(minLength: DesignTokens.space0)
-            Text(value)
-                .font(.system(size: GuideDemoUI.rowSubtitle))
-                .foregroundStyle(palette.secondary)
-                .lineLimit(1)
-        }
-        .padding(.horizontal, GuideDemoUI.cardPad)
-        .frame(width: GuideDemoUI.contentWidth, height: GuideDemoUI.rowHeight)
-        .offset(x: GuideDemoUI.pagePad, y: y)
-    }
-
-    /// 每个计数行 / 缺口行对应的说明（不造新 key：无专属 hint 的行用同区说明与 footer）
+    /// 每个计数行 / 缺口行对应的说明（不造新 key：无专属 hint 的行用同区说明与 footer）。
     private func explanation(for index: Int) -> String {
         switch index {
         case 0:

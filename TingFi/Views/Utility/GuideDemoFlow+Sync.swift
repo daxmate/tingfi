@@ -6,8 +6,11 @@
 //
 //  与 GuideDemoFlow.swift 同族：那个文件保留步骤机 / 状态 / 页面分派入口，
 //  这里只放「目标页属于同步家族」的步骤逻辑——点按判定与进入步骤的副作用。
-//  页面渲染在 GuideDemoSyncScreens.swift（GuideDemoSyncPairingPage / GuideDemoSyncResultPage）。
-//  归组规则：按「目标页面归属」放置；设置 → 同步 这类入口归「同步」目标页所在文件。
+//  页面渲染在 GuideDemoSyncScreens.swift（真机组件 + 393×852 画布）。
+//
+//  口径（画布批 0 立）：命中判定一律用**真机 pt**；外壳手势给的沙盒坐标
+//  （200×434）在这里用 DemoPhoneMetrics.canvasPoint 换算一次，之后不再混用。
+//  命中矩形与页面绘制同源：都读 GuideDemoSyncMetrics.swift。
 //
 
 import SwiftUI
@@ -17,18 +20,25 @@ extension GuideDemoFlow {
 
     /// 分片：跨文件可见（原 private）
     func tapSyncPairing(at point: CGPoint) {
+        let pt = DemoPhoneMetrics.canvasPoint(point)
         switch step {
         case 0:
-            if GuideDemoSettingsRootMetrics.row(2).contains(point) { go(to: 1) }
+            // 设置根 → 同步
+            if DemoSyncMetrics.settingsRootSyncRow.contains(pt) { go(to: 1) }
         case 1:
-            if GuideDemoSyncMetrics.addHostRow.contains(point) { go(to: 2) }
+            // 同步页 → 滚到「添加主机」区
+            go(to: 2)
         case 2:
-            if GuideDemoSyncMetrics.addHostOption(0).contains(point) { go(to: 3) }
+            // 点「扫码」行 → 扫码页（同一次排版函数给出的 rect，滚到底的偏移）
+            let layout = DemoSyncMetrics.settingsPage()
+            let row = DemoSyncMetrics.scanRow(page: layout)
+                .offsetBy(dx: 0, dy: DemoSyncMetrics.navBarHeight - layout.maxScroll)
+            if row.contains(pt) { go(to: 3) }
         case 3:
             // 扫到了
             go(to: 4)
         case 4:
-            if GuideDemoSyncMetrics.confirmButton.contains(point) { go(to: 5) }
+            if DemoSyncMetrics.confirmButtonRect.contains(pt) { go(to: 5) }
         case 5:
             // Mac 批准了
             go(to: 6)
@@ -41,12 +51,14 @@ extension GuideDemoFlow {
 
     /// 分片：跨文件可见（原 private）
     func tapSyncResult(at point: CGPoint) {
+        let pt = DemoPhoneMetrics.canvasPoint(point)
         switch step {
         case 0:
-            // 点「数据」区任何位置（导航栏以下）即滚过去
-            if point.y > GuideDemoUI.navHeight { go(to: 1) }
+            // 点导航栏以下任何位置即滚到「同步数据」区
+            if pt.y > DemoSyncMetrics.navBarHeight { go(to: 1) }
         case 1, 2, 3:
-            if let index = GuideDemoSyncMetrics.dataRowIndex(at: point, scroll: syncScroll) {
+            let scroll = DemoSyncMetrics.scrollOffset(syncScroll)
+            if let index = DemoSyncMetrics.dataRowIndex(atScreen: pt, scroll: scroll) {
                 expandedGap = index == expandedGap ? nil : index
             }
         default:
@@ -61,10 +73,14 @@ extension GuideDemoFlow {
         guard kind == .syncResult else { return }
         if target == 1 {
             expandedGap = nil
-            animateScroll(to: GuideDemoSyncMetrics.scrolledOffset)
+            animateScroll(to: GuideDemoSyncScrollTarget)
             animateCounts()
         } else if target == 3 {
             expandedGap = 4
         }
     }
 }
+
+/// 结果页的滚动目标（沙盒 pt；真机 pt = 除以 canvasScale ≈ 90）。
+/// 与页面排版同源：够把「同步数据」区顶到导航栏下方，且不超过 maxScroll。
+private let GuideDemoSyncScrollTarget: CGFloat = 46

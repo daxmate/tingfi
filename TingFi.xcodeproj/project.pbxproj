@@ -431,6 +431,7 @@
 		F3A6706FDBE84BC4A960381C /* GesturePracticeStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7441D105859A4AF58A29B85F /* GesturePracticeStoreTests.swift */; };
 		C413CEC2F362445F8736C6B5 /* GuideCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5C79E64CCC4BBDB72256AF /* GuideCatalogTests.swift */; };
 		309955D94F8A449A830034D0 /* WebDAVClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09ED0A555F0F43FBB3AF5A1F /* WebDAVClientTests.swift */; };
+		D563104B3D334C21A05844AF /* GuideDemoSyncComponentsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 086AE51D4708497A9EA3638E /* GuideDemoSyncComponentsTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -917,6 +918,7 @@
 		7441D105859A4AF58A29B85F /* GesturePracticeStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GesturePracticeStoreTests.swift; sourceTree = "<group>"; };
 		7E5C79E64CCC4BBDB72256AF /* GuideCatalogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GuideCatalogTests.swift; sourceTree = "<group>"; };
 		09ED0A555F0F43FBB3AF5A1F /* WebDAVClientTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WebDAVClientTests.swift; sourceTree = "<group>"; };
+		086AE51D4708497A9EA3638E /* GuideDemoSyncComponentsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GuideDemoSyncComponentsTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2283,6 +2285,7 @@
 				7441D105859A4AF58A29B85F /* GesturePracticeStoreTests.swift */,
 				7E5C79E64CCC4BBDB72256AF /* GuideCatalogTests.swift */,
 				09ED0A555F0F43FBB3AF5A1F /* WebDAVClientTests.swift */,
+				086AE51D4708497A9EA3638E /* GuideDemoSyncComponentsTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -3054,6 +3057,7 @@
 				F3A6706FDBE84BC4A960381C /* GesturePracticeStoreTests.swift in Sources */,
 				C413CEC2F362445F8736C6B5 /* GuideCatalogTests.swift in Sources */,
 				309955D94F8A449A830034D0 /* WebDAVClientTests.swift in Sources */,
+				D563104B3D334C21A05844AF /* GuideDemoSyncComponentsTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

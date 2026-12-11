@@ -100,32 +100,17 @@ struct SyncSettingsView: View {
 
             // MARK: 本机
             Section {
-                // 本机名称（用户可改；改的是握手 hello 携带的展示名 → Mac 设备列表显示名）
-                NavigationLink {
-                    SyncDeviceNameEditorView(initialName: deviceName, store: services.localDeviceName) {
-                        deviceName = services.localDeviceName.name
-                    }
-                } label: {
-                    LabeledContent("sync_device_name".localized) {
-                        Text(deviceName)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
-                }
-                if let identity {
-                    LabeledContent("sync_this_device".localized) {
-                        Text("sync_device_id_short".localized(with: shortID(identity.deviceID)))
-                            .font(.system(.subheadline, design: .monospaced))
-                            .textSelection(.enabled)
-                    }
-                } else if identityError != nil {
-                    Text(identityError ?? "")
-                        .font(.callout)
-                        .foregroundStyle(.red)
-                } else {
-                    ProgressView()
-                }
+                // 版式在 SyncSettingsSections.swift（演示共用）；本页只取数。
+                SyncLocalDeviceSectionContent(
+                    deviceName: deviceName,
+                    deviceShortID: identity.map { shortID($0.deviceID) },
+                    identityError: identityError,
+                    nameEditorDestination: AnyView(
+                        SyncDeviceNameEditorView(initialName: deviceName, store: services.localDeviceName) {
+                            deviceName = services.localDeviceName.name
+                        }
+                    )
+                )
             } header: {
                 Text("sync_this_device_section".localized)
             } footer: {
@@ -157,18 +142,11 @@ struct SyncSettingsView: View {
 
             // MARK: 已配对主机
             Section {
-                if hosts.isEmpty {
-                    Text("sync_no_paired_hosts".localized)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(hosts, id: \.peerID) { device in
-                        hostRow(device)
-                    }
-                    .onDelete { offsets in
-                        unpairHosts(at: offsets)
-                    }
-                }
+                SyncHostsSection(
+                    hosts: hosts,
+                    onUnpair: { pendingUnpair = $0 },
+                    onDelete: { unpairHosts(at: $0) }
+                )
             } header: {
                 Text("sync_paired_hosts".localized)
             }
@@ -176,16 +154,10 @@ struct SyncSettingsView: View {
 
             // MARK: 添加主机
             Section {
-                NavigationLink {
-                    SyncQRScannerView()
-                } label: {
-                    Label("sync_scan_qr".localized, systemImage: "qrcode.viewfinder")
-                }
-                NavigationLink {
-                    SyncManualEntryView()
-                } label: {
-                    Label("sync_manual_input".localized, systemImage: "keyboard")
-                }
+                SyncAddHostSection(
+                    scanDestination: AnyView(SyncQRScannerView()),
+                    manualDestination: AnyView(SyncManualEntryView())
+                )
             } header: {
                 Text("sync_add_host".localized)
             } footer: {
@@ -230,208 +202,33 @@ struct SyncSettingsView: View {
 
     // MARK: - 数据同步账目（帧 8/9）
 
-    /// 手机侧的同步数据账目：正常计数行 + 缺口行（纯逻辑在 `IOSPassiveDataSyncPresenter`，可单测）。
-    /// 复用 Mac 面板已有的 key，不新增文案。
+    /// 手机侧的同步数据账目：正常计数行 + 缺口行 + 按实体披露。
+    /// 行模型由 Presenter 投影生成（纯逻辑可单测），版式在 SyncSettingsSections.swift（演示共用）。
     @ViewBuilder
     private var dataSyncSummaryRows: some View {
         let summary = passiveSync.dataSummary
-        ForEach(
-            Array(IOSPassiveDataSyncPresenter.countRows(summary).enumerated()),
-            id: \.offset
-        ) { _, row in
-            LabeledContent(row.labelKey.localized) {
-                Text("\(row.count)")
-                    .foregroundStyle(.secondary)
-            }
-        }
-        ForEach(
-            Array(IOSPassiveDataSyncPresenter.gapRows(summary).enumerated()),
-            id: \.offset
-        ) { _, row in
-            VStack(alignment: .leading, spacing: DesignTokens.space4) {
-                LabeledContent(row.labelKey.localized) {
-                    Text("\(row.count)")
-                        .foregroundStyle(.orange)
-                }
-                if let hintKey = row.hintKey {
-                    Text(hintKey.localized(with: row.count))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-
-        // 按实体披露（INV-18 后半句）：只出计数 > 0 的 (结果, 实体) 行——正常实体不占行。
-        // 数字与顺序全部来自唯一投影 `SyncEntityOutcomeDisclosure`（UI 不自算、不枚举实体）。
-        let entityRows = SyncEntityOutcomeDisclosure.rows(summary.tally)
-        if !entityRows.isEmpty {
-            Text(SyncEntityOutcomeDisclosure.breakdownTitleKey.localized)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            ForEach(Array(entityRows.enumerated()), id: \.offset) { _, row in
-                LabeledContent(SyncEntityOutcomeDisclosure.rowLabel(row)) {
-                    Text("\(row.count)")
-                        .foregroundStyle(.orange)
-                }
-            }
-        }
+        SyncDataSummaryRows(rows: SyncSummaryRowModels.dataRows(summary))
+        SyncEntityBreakdownRows(rows: SyncSummaryRowModels.entityRows(summary))
     }
 
     // MARK: - 接收同步状态
 
     private var passiveSyncRow: some View {
-        let presentation = IOSPassiveSyncPresenter.presentation(
-            state: passiveSync.state,
-            summary: passiveSync.summary,
-            hasPairedHost: passiveSync.pairedHostCount > 0
-        )
-        return VStack(alignment: .leading, spacing: DesignTokens.space8) {
-            HStack(spacing: DesignTokens.space12) {
-                Image(systemName: presentation.symbol)
-                    .font(.system(size: DesignTokens.font20))
-                    .foregroundStyle(passiveSync.state.isConnected ? Color.green : Color.secondary)
-                    .frame(width: 26)
-
-                VStack(alignment: .leading, spacing: DesignTokens.space2) {
-                    Text(localizedTitle(presentation))
-                        .fontWeight(.medium)
-                    if let detail = localizedDetail(presentation) {
-                        Text(detail)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                Spacer()
-
-                if presentation.canReconnect {
-                    Button("sync_passive_reconnect".localized) {
-                        passiveSync.reconnectNow()
-                    }
-                    .buttonStyle(.borderless)
-                    .font(.callout)
-                }
-            }
-
-            if presentation.receivedFiles > 0 {
-                Text("sync_passive_progress_received".localized(with: presentation.receivedFiles))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            if presentation.lastBatchEntries > 0 {
-                Text("sync_passive_progress_batch".localized(with: presentation.lastBatchEntries))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            // F2 对齐歌词（2026-09-16）：丢弃 / 保留本端 必须计数上屏。
-            // 行与文案 key 全部来自唯一投影 `SyncEntityOutcomeDisclosure.lyricsRows`（UI 不自算）。
-            let lyricsRows = SyncEntityOutcomeDisclosure.lyricsRows(
+        SyncPassiveSectionContent(
+            presentation: IOSPassiveSyncPresenter.presentation(
+                state: passiveSync.state,
+                summary: passiveSync.summary,
+                hasPairedHost: passiveSync.pairedHostCount > 0
+            ),
+            isConnected: passiveSync.state.isConnected,
+            lyricsRows: SyncEntityOutcomeDisclosure.lyricsRows(
                 discarded: passiveSync.summary.discardedLyrics.count,
                 pendingResend: 0,
                 keptLocal: passiveSync.summary.keptLocalLyrics.count
-            )
-            if !lyricsRows.isEmpty {
-                Text(SyncEntityOutcomeDisclosure.lyricsSectionTitleKey.localized)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                ForEach(Array(lyricsRows.enumerated()), id: \.offset) { _, row in
-                    VStack(alignment: .leading, spacing: DesignTokens.space4) {
-                        LabeledContent(row.labelKey.localized(with: row.count)) {
-                            Text("\(row.count)")
-                                .foregroundStyle(row.isGap ? Color.orange : Color.secondary)
-                        }
-                        if let hintKey = row.hintKey {
-                            Text(hintKey.localized(with: row.count))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                }
-            }
-            // 歌单自定义封面读不到（INV-22 另一半，2026-09-16）：一行说明 + 说明文案。
-            // 数字与文案 key 全部来自唯一投影 `SyncEntityOutcomeDisclosure.coverRows`（UI 不自算）。
-            let coverRows = SyncEntityOutcomeDisclosure.coverRows(unavailable: coverFailures.count)
-            if !coverRows.isEmpty {
-                Text(SyncEntityOutcomeDisclosure.coverSectionTitleKey.localized)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                ForEach(Array(coverRows.enumerated()), id: \.offset) { _, row in
-                    VStack(alignment: .leading, spacing: DesignTokens.space4) {
-                        LabeledContent(row.labelKey.localized(with: row.count)) {
-                            Text("\(row.count)")
-                                .foregroundStyle(row.isGap ? Color.orange : Color.secondary)
-                        }
-                        if let hintKey = row.hintKey {
-                            Text(hintKey.localized(with: row.count))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                }
-            }
-            if !presentation.failures.isEmpty {
-                Text("sync_passive_progress_failures".localized(with: presentation.failures.count))
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                ForEach(Array(presentation.failures.prefix(3).enumerated()), id: \.offset) { _, failure in
-                    Text(failureLine(failure))
-                        .font(.system(.caption2, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-            }
-        }
-        .padding(.vertical, DesignTokens.space2)
-    }
-
-    private func localizedTitle(_ presentation: IOSPassiveSyncPresentation) -> String {
-        guard let arg = presentation.titleArg else { return presentation.titleKey.localized }
-        return presentation.titleKey.localized(with: arg)
-    }
-
-    private func localizedDetail(_ presentation: IOSPassiveSyncPresentation) -> String? {
-        guard let key = presentation.detailKey else { return nil }
-        guard let arg = presentation.detailArg else { return key.localized }
-        return key.localized(with: arg)
-    }
-
-    private func failureLine(_ failure: SyncPushFailure) -> String {
-        let path = failure.relativePath.isEmpty ? "—" : failure.relativePath
-        return "\(path) · \(IOSPassiveSyncPresenter.reasonKey(failure.reason).localized)"
-    }
-
-    // MARK: - 行
-
-    private func hostRow(_ device: PeerDevice) -> some View {
-        HStack(spacing: DesignTokens.space12) {
-            Image(systemName: "macpro.gen3")
-                .font(.system(size: DesignTokens.font20))
-                .foregroundStyle(.secondary)
-                .frame(width: 26)
-
-            VStack(alignment: .leading, spacing: DesignTokens.space2) {
-                Text(SyncDeviceList.displayName(device))
-                    .fontWeight(.medium)
-                Text(SyncDeviceList.shortIDText(device) ?? device.peerID)
-                    .font(.system(.caption, design: .monospaced))
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer()
-
-            Button {
-                pendingUnpair = device
-            } label: {
-                Image(systemName: "minus.circle")
-                    .foregroundStyle(.secondary)
-            }
-            .buttonStyle(.borderless)
-        }
-        .padding(.vertical, DesignTokens.space2)
+            ),
+            coverRows: SyncEntityOutcomeDisclosure.coverRows(unavailable: coverFailures.count),
+            onReconnect: { passiveSync.reconnectNow() }
+        )
     }
 
     // MARK: - 数据

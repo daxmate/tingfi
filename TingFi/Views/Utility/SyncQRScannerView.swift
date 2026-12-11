@@ -89,15 +89,8 @@ struct SyncQRScannerView: View {
             .frame(maxWidth: .infinity)
             .frame(minHeight: 340)
 
-            VStack(alignment: .leading, spacing: DesignTokens.space10) {
-                Label("sync_scan_hint".localized, systemImage: "qrcode.viewfinder")
-                    .font(.callout)
-                Text("sync_scan_subhint".localized)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .padding(DesignTokens.space20)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // 提示行版式在 SyncSettingsSections.swift（帮助页演示共用同一份）
+            SyncScanHintSection()
 
             Spacer(minLength: DesignTokens.space0)
         }
@@ -329,7 +322,8 @@ struct SyncQRScannerView: View {
 // MARK: - 连接中进度视图
 
 /// 自动回连进行中提示（spinner + 说明）。
-private struct SyncConnectProgressView: View {
+/// 帮助页演示复用同一份（等待批准那一步），所以这里是 internal 而不是 private。
+struct SyncConnectProgressView: View {
     let symbol: String
     let text: String
 
