@@ -7,7 +7,9 @@
 //  与 GuideDemoFlow.swift 同族：那个文件保留步骤机 / 状态 / 页面分派入口，
 //  这里只放「目标页属于设置家族」的步骤逻辑——点按判定、EQ 滑杆拖拽与进入步骤的副作用。
 //  页面渲染在 GuideDemoSettingsScreens.swift（GuideDemoEQPage / GuideDemoAppearancePage）。
-//  归组规则：按「目标页面归属」放置；跨家入口（如 设置 → 同步）归目标页所在文件。
+//
+//  2026-12-11 批 C：命中一律用「真机 pt」。外壳手势给的是 200×434 沙盒坐标，
+//  在本分片入口用 DemoPhoneMetrics.canvasPoint 换算一次，之后只对照真机 pt 命中表。
 //
 
 import SwiftUI
@@ -16,63 +18,75 @@ extension GuideDemoFlow {
     // MARK: 拖拽改值
 
     /// 拖拽改值：只有「自定义 10 段」的 1 kHz 滑杆可拖（真实编辑器也是拖动实时生效）
-    /// 分片：跨文件可见（原在 GuideDemoFlow.swift 主体）
     func dragChanged(at start: CGPoint, to point: CGPoint) {
         guard hasInteracted, kind == .eqSettings, step == 4, pushFrom == nil else { return }
-        let row = GuideDemoSettingsMetrics.eqGainSliderRow
-        guard row.contains(start) else { return }
-        let ratio = min(1, max(0, (point.x - row.minX) / row.width))
-        let range = GuideDemoSettingsMetrics.eqGainRange
+        let startPoint = DemoPhoneMetrics.canvasPoint(start)
+        let row = GuideDemoSettingsLayout.eqGainSliderRow
+        guard row.contains(startPoint) else { return }
+        let current = DemoPhoneMetrics.canvasPoint(point)
+        let ratio = min(1, max(0, (current.x - row.minX) / row.width))
+        let range = GuideDemoSettingsLayout.eqGainRange
         let raw = range.lowerBound + Double(ratio) * (range.upperBound - range.lowerBound)
         eqGain1k = (raw * 2).rounded() / 2
     }
 
     // MARK: 点按（EQ）
 
-    /// 分片：跨文件可见（原 private）
     func tapEQ(at point: CGPoint) {
+        let point = DemoPhoneMetrics.canvasPoint(point)
         switch step {
         case 0:
-            if GuideDemoSettingsRootMetrics.row(1).contains(point) { go(to: 1) }
+            if GuideDemoSettingsHit.rootRow(1).contains(point) { go(to: 1) }
         case 1:
-            if GuideDemoSettingsMetrics.eqEntryRow.contains(point) { go(to: 2) }
+            if GuideDemoSettingsHit.audioEQRow.contains(point) { go(to: 2) }
         case 2:
-            if GuideDemoSettingsMetrics.eqToggleRow.contains(point) {
+            if GuideDemoSettingsHit.eqToggleRow.contains(point) {
                 eqEnabled.toggle()
                 return
             }
-            if let index = GuideDemoSettingsMetrics.eqChipIndex(at: point) {
-                if index == GuideDemoSettingsMetrics.eqCustomChip {
+            if let index = GuideDemoSettingsHit.eqChipIndex(at: point) {
+                if isCustomChip(index) {
                     go(to: 4)
                 } else {
-                    eqPreset = GuideDemoSettingsMetrics.eqPresets[index].key
-                    go(to: 3)
+                    selectBuiltinPreset(index)
                 }
             }
         case 3:
-            if GuideDemoSettingsMetrics.eqToggleRow.contains(point) {
+            if GuideDemoSettingsHit.eqToggleRow.contains(point) {
                 eqEnabled.toggle()
                 return
             }
-            if GuideDemoSettingsMetrics.eqChipIndex(at: point) == GuideDemoSettingsMetrics.eqCustomChip {
+            if let index = GuideDemoSettingsHit.eqChipIndex(at: point), isCustomChip(index) {
                 go(to: 4)
             }
         case 4:
-            if GuideDemoSettingsMetrics.eqSheetDone.contains(point) { back() }
+            // 自定义页顶栏的 Done（外壳共享返回区之外的部分也要认）
+            if GuideDemoSettingsLayout.navLeadingRect.contains(point) { back() }
         default:
             break
         }
     }
 
+    /// 选内置预设：写进演示状态并进入「已开启」那一步（选预设自动开 EQ 的联动在 applyEQEffects 里）
+    private func selectBuiltinPreset(_ index: Int) {
+        eqPreset = EQPresetChipGrid.builtinPresets[index].key
+        go(to: 3)
+    }
+
+    private func isCustomChip(_ index: Int) -> Bool {
+        EQPresetChipGrid.builtinPresets[index].key == BuiltinEQPresets.customKey
+    }
+
     // MARK: 点按（外观）
 
-    /// 分片：跨文件可见（原 private）
     func tapAppearance(at point: CGPoint) {
+        let point = DemoPhoneMetrics.canvasPoint(point)
         switch step {
         case 0:
-            if GuideDemoSettingsRootMetrics.row(0).contains(point) { go(to: 1) }
+            if GuideDemoSettingsHit.rootRow(0).contains(point) { go(to: 1) }
         default:
-            if GuideDemoSettingsMetrics.darkToggleRow.contains(point) {
+            // 演示只讲「强制深色」：该页其余开关都是静态说明，命中取开关区整段（行高由 Form 决定）
+            if GuideDemoSettingsLayout.appearanceToggleZone.contains(point) {
                 dark.toggle()
                 let target = dark ? 2 : 3
                 if step != target { go(to: target) }
@@ -82,7 +96,6 @@ extension GuideDemoFlow {
 
     // MARK: 进入步骤时的状态（EQ / 外观）
 
-    /// 分片：跨文件可见（原 private）
     func applyEQEffects(_ target: Int) {
         guard kind == .eqSettings else { return }
         switch target {
@@ -102,7 +115,6 @@ extension GuideDemoFlow {
         }
     }
 
-    /// 分片：跨文件可见（原 private）
     func applyAppearanceEffects(_ target: Int) {
         guard kind == .appearance else { return }
         dark = target == 2

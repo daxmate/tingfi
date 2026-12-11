@@ -137,29 +137,6 @@ struct SettingsView: View {
     }
 }
 
-/// 设置分类入口行：圆角方形图标底（半透明色）+ SF Symbol + 主标题。
-/// 跳转箭头由 List 里的 NavigationLink 自带（视觉对齐 iOS 系统设置）。
-private struct SettingsCategoryRow: View {
-    let title: String
-    let systemImage: String
-    let tint: Color
-
-    var body: some View {
-        HStack(spacing: DesignTokens.space12) {
-            Image(systemName: systemImage)
-                .font(.system(size: DesignTokens.font15, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 28, height: 28)
-                .background(
-                    RoundedRectangle(cornerRadius: DesignTokens.radius6, style: .continuous)
-                        .fill(tint.opacity(0.16))
-                )
-
-            Text(title)
-        }
-    }
-}
-
 #Preview {
     SettingsView()
 }

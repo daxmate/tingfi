@@ -17,21 +17,19 @@ struct SettingsAudioView: View {
         Form {
             Section(Localized.audioSettings) {
                 NavigationLink(destination: EQSettingsView()) {
-                    HStack {
-                        Image(systemName: "slider.horizontal.3")
-                            .foregroundColor(.blue)
-                            .font(.system(size: DesignTokens.font20))
-                        Text(Localized.graphicEqualizer)
-                    }
+                    SettingsLinkRow(
+                        title: Localized.graphicEqualizer,
+                        systemImage: "slider.horizontal.3",
+                        tint: .blue
+                    )
                 }
 
                 NavigationLink(destination: ReplayGainSettingsView()) {
-                    HStack {
-                        Image(systemName: "waveform.badge.magnifyingglass")
-                            .foregroundColor(.blue)
-                            .font(.system(size: DesignTokens.font20))
-                        Text(Localized.replayGain)
-                    }
+                    SettingsLinkRow(
+                        title: Localized.replayGain,
+                        systemImage: "waveform.badge.magnifyingglass",
+                        tint: .blue
+                    )
                 }
 
                 VStack(alignment: .leading, spacing: DesignTokens.space8) {

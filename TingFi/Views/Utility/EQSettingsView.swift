@@ -41,13 +41,12 @@ struct EQSettingsView: View {
 
             // Common Presets (常用预设)
             Section(Localized.presetCommon) {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: DesignTokens.space8), GridItem(.flexible(), spacing: DesignTokens.space8)], spacing: DesignTokens.space8) {
-                    ForEach(BuiltinEQPresets.all, id: \.key) { preset in
-                        builtinPresetButton(key: preset.key, title: preset.localizedName)
-                    }
-                    builtinPresetButton(key: BuiltinEQPresets.customKey, title: Localized.presetCustom)
-                }
-                .padding(.vertical, DesignTokens.space4)
+                EQPresetChipGrid(
+                    presets: EQPresetChipGrid.builtinPresets,
+                    selectedKey: eqManager.activeBuiltinKey,
+                    accentColor: appAccentColor,
+                    onSelect: selectPreset
+                )
             }
             .glassClearRowBackground()
             Section(Localized.manualEQPresets) {
@@ -141,17 +140,7 @@ struct EQSettingsView: View {
             // Global Gain (only show when EQ is enabled)
             if eqManager.isEnabled {
                 Section {
-                    VStack(alignment: .leading, spacing: DesignTokens.space8) {
-                        HStack {
-                            Text(Localized.globalGain)
-                            Spacer()
-                            Text("\(eqManager.globalGain, specifier: "%.1f")dB")
-                                .foregroundColor(.secondary)
-                        }
-
-                        Slider(value: $eqManager.globalGain, in: -30 ... 30, step: 0.5)
-                            .tint(appAccentColor)
-                    }
+                    EQGlobalGainRow(gain: $eqManager.globalGain, accentColor: appAccentColor)
                 } header: {
                     Text(Localized.globalSettings)
                 } footer: {
@@ -207,32 +196,13 @@ struct EQSettingsView: View {
 
     // MARK: - Helper Methods
 
-    private func builtinPresetButton(key: String, title: String) -> some View {
-        let isSelected = eqManager.activeBuiltinKey == key
-        return Button {
-            if key == BuiltinEQPresets.customKey {
-                showingCustomEQ = true
-            } else {
-                eqManager.applyBuiltinPreset(key)
-            }
-        } label: {
-            Text(title)
-                .font(.subheadline)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, DesignTokens.space8)
-                // 预设 chip：未选中用薄材质 + 细描边（不再用实心 systemGray6，避免在封面玻璃上成白块）；
-                // 选中仍用强调色，白字。2026-11-23 真机反馈。
-                .background {
-                    RoundedRectangle(cornerRadius: DesignTokens.radius8, style: .continuous)
-                        .fill(isSelected ? AnyShapeStyle(appAccentColor) : AnyShapeStyle(.ultraThinMaterial))
-                }
-                .overlay {
-                    RoundedRectangle(cornerRadius: DesignTokens.radius8, style: .continuous)
-                        .strokeBorder(Color.primary.opacity(isSelected ? 0 : 0.08), lineWidth: 1)
-                }
-                .foregroundColor(isSelected ? .white : .primary)
+    /// 预设 chip 点选：自定义 → 打开 10 段编辑 sheet；其余 → 激活内置预设。
+    private func selectPreset(_ key: String) {
+        if key == BuiltinEQPresets.customKey {
+            showingCustomEQ = true
+        } else {
+            eqManager.applyBuiltinPreset(key)
         }
-        .buttonStyle(.plain)
     }
 
     private func deletePreset(_ preset: EQPreset) {
