@@ -373,6 +373,9 @@ struct PlayerView: View {
                     resetInterruptedPull()
                 }
             }
+            // Handoff（T12）：全屏播放页可见 → 参与接力发布。
+            .handoffSurface(.iosPlayer, isActive: playerEngine.currentTrack != nil)
+            .handoffNoticeOverlay()
     }
 
     private func contentView(containerWidth: CGFloat) -> some View {

@@ -1821,3 +1821,9 @@
 "radio_mode_more_like" = "라디오 · 비슷한 곡 더";
 "radio_mode_more_obscure" = "라디오 · 덜 알려진 곡 더";
 "radio_end" = "라디오 종료";
+
+/* Handoff 接力播放（T12） */
+"handoff_playback_enabled" = "Handoff 재생";
+"handoff_playback_enabled_description" = "다른 기기에서 재생을 이어갑니다. 동일한 Apple ID로 로그인하고 시스템 설정에서 Handoff를 켜야 합니다.";
+"handoff_now_playing_title" = "재생 중 · %@";
+"handoff_track_missing" = "이 곡은 이 기기에 없습니다: %@ — %@";

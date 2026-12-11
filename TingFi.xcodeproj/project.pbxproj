@@ -460,6 +460,14 @@
 		7E4A1B0182C0459CB4A59690 /* RadioController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDD54DA8B6B24EF485CD46E8 /* RadioController.swift */; };
 		C003AC4AB8CA4B7C8CD0B302 /* RadioDeterminismTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66A91A6BEB1340ACB89A0F20 /* RadioDeterminismTests.swift */; };
 		0CC5303726264D979091407B /* RecommendationSeededRandom.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37EC314E12234FC482898623 /* RecommendationSeededRandom.swift */; };
+		CADA84F097A44F9591467997 /* HandoffLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07F08028BE8F471E96EC8A3B /* HandoffLogicTests.swift */; };
+		1DABC08C30A341DDBBAFFF15 /* HandoffTestShims.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95F21B4E83594068B18FE28D /* HandoffTestShims.swift */; };
+		10949E8E4E004EE49949C9ED /* HandoffPayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA4E1B1E49FE44F89AA56664 /* HandoffPayload.swift */; };
+		5CE9217DA9BE4D8BB9B998F0 /* HandoffPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FDC0453DDF44CAD964B69DD /* HandoffPolicy.swift */; };
+		888A95848BAB4EB0AC4B80EC /* HandoffResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5032DE97177342A2A98E3EE6 /* HandoffResolver.swift */; };
+		8999B8FA6AE347B4A1C28D45 /* RecommendationLibraryMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59647759464E41FEB4128FE4 /* RecommendationLibraryMatcher.swift */; };
+		178936E226AC4FA2A43F8EF5 /* RecommendationNormalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FF5C5AE4D7F432A86066ADD /* RecommendationNormalization.swift */; };
+		5DF59E7011804EDC9CC11B10 /* CharacterMapResourceLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE6E4957471146D4B9F46D72 /* CharacterMapResourceLoader.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -993,12 +1001,21 @@
 		CDD54DA8B6B24EF485CD46E8 /* RadioController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RadioController.swift; path = "TingFi/Services/RadioController.swift"; sourceTree = SOURCE_ROOT; };
 		66A91A6BEB1340ACB89A0F20 /* RadioDeterminismTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RadioDeterminismTests.swift; sourceTree = "<group>"; };
 		37EC314E12234FC482898623 /* RecommendationSeededRandom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RecommendationSeededRandom.swift; path = "TingFi/Services/RecommendationSeededRandom.swift"; sourceTree = SOURCE_ROOT; };
+		07F08028BE8F471E96EC8A3B /* HandoffLogicTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HandoffLogicTests.swift; sourceTree = "<group>"; };
+		95F21B4E83594068B18FE28D /* HandoffTestShims.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HandoffTestShims.swift; sourceTree = "<group>"; };
+		DA4E1B1E49FE44F89AA56664 /* HandoffPayload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HandoffPayload.swift; path = "TingFi/Services/Handoff/HandoffPayload.swift"; sourceTree = SOURCE_ROOT; };
+		5FDC0453DDF44CAD964B69DD /* HandoffPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HandoffPolicy.swift; path = "TingFi/Services/Handoff/HandoffPolicy.swift"; sourceTree = SOURCE_ROOT; };
+		5032DE97177342A2A98E3EE6 /* HandoffResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HandoffResolver.swift; path = "TingFi/Services/Handoff/HandoffResolver.swift"; sourceTree = SOURCE_ROOT; };
+		59647759464E41FEB4128FE4 /* RecommendationLibraryMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RecommendationLibraryMatcher.swift; path = "TingFi/Services/RecommendationLibraryMatcher.swift"; sourceTree = SOURCE_ROOT; };
+		2FF5C5AE4D7F432A86066ADD /* RecommendationNormalization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RecommendationNormalization.swift; path = "TingFi/Services/RecommendationNormalization.swift"; sourceTree = SOURCE_ROOT; };
+		AE6E4957471146D4B9F46D72 /* CharacterMapResourceLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CharacterMapResourceLoader.swift; path = "TingFi/Services/CharacterMapResourceLoader.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
 		2312D6502E6090E2007F756D /* Exceptions for "TingFi" folder in "TingFi" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Mac/MacHandoffReceive.swift,
 				Mac/Widget/MacWidgetSnapshot.swift,
 				"Mac/Widget/PlayerEngine+MacWidget.swift",
 				Info.plist,
@@ -1220,6 +1237,8 @@
 		B1A00000000000000000000B /* Exceptions for "TingFi" folder in "TingFiMac" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"Helpers/Localized+Handoff.swift",
+				Mac/MacHandoffReceive.swift,
 				Mac/Widget/MacWidgetSnapshot.swift,
 				"Mac/Widget/PlayerEngine+MacWidget.swift",
 				Assets.xcassets,
@@ -1302,6 +1321,12 @@
 				Services/EQ/EQActivation.swift,
 				Services/EQ/EQBandMath.swift,
 				Services/FLACPictureParser.swift,
+				Services/Handoff/HandoffCoordinator.swift,
+				Services/Handoff/HandoffLibraryLookup.swift,
+				Services/Handoff/HandoffPayload.swift,
+				Services/Handoff/HandoffPolicy.swift,
+				Services/Handoff/HandoffResolver.swift,
+				Services/Handoff/HandoffSurface.swift,
 				Services/LyricsAlignment/LyricAlignmentWindow.swift,
 				Services/LyricsAlignment/LyricInterludePlanner.swift,
 				Services/LyricsGeneration/LyricGenerationService.swift,
@@ -2542,6 +2567,14 @@
 				CDD54DA8B6B24EF485CD46E8 /* RadioController.swift */,
 				66A91A6BEB1340ACB89A0F20 /* RadioDeterminismTests.swift */,
 				37EC314E12234FC482898623 /* RecommendationSeededRandom.swift */,
+				07F08028BE8F471E96EC8A3B /* HandoffLogicTests.swift */,
+				95F21B4E83594068B18FE28D /* HandoffTestShims.swift */,
+				DA4E1B1E49FE44F89AA56664 /* HandoffPayload.swift */,
+				5FDC0453DDF44CAD964B69DD /* HandoffPolicy.swift */,
+				5032DE97177342A2A98E3EE6 /* HandoffResolver.swift */,
+				59647759464E41FEB4128FE4 /* RecommendationLibraryMatcher.swift */,
+				2FF5C5AE4D7F432A86066ADD /* RecommendationNormalization.swift */,
+				AE6E4957471146D4B9F46D72 /* CharacterMapResourceLoader.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3377,6 +3410,14 @@
 				7E4A1B0182C0459CB4A59690 /* RadioController.swift in Sources */,
 				C003AC4AB8CA4B7C8CD0B302 /* RadioDeterminismTests.swift in Sources */,
 				0CC5303726264D979091407B /* RecommendationSeededRandom.swift in Sources */,
+				CADA84F097A44F9591467997 /* HandoffLogicTests.swift in Sources */,
+				1DABC08C30A341DDBBAFFF15 /* HandoffTestShims.swift in Sources */,
+				10949E8E4E004EE49949C9ED /* HandoffPayload.swift in Sources */,
+				5CE9217DA9BE4D8BB9B998F0 /* HandoffPolicy.swift in Sources */,
+				888A95848BAB4EB0AC4B80EC /* HandoffResolver.swift in Sources */,
+				8999B8FA6AE347B4A1C28D45 /* RecommendationLibraryMatcher.swift in Sources */,
+				178936E226AC4FA2A43F8EF5 /* RecommendationNormalization.swift in Sources */,
+				5DF59E7011804EDC9CC11B10 /* CharacterMapResourceLoader.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

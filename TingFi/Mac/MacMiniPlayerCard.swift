@@ -244,6 +244,9 @@ struct MacMiniPlayerCard: View {
         .onDisappear {
             updateCursor(hovering: false)
         }
+        // Handoff（T12）：迷你窗/菜单栏面板可见 → 参与接力发布。
+        .handoffSurface(.macMiniPlayer, isActive: player.currentTrack != nil)
+        .handoffNoticeOverlay()
     }
 
     /// 拉取曲目封面（切歌后旧结果丢弃）——与设置窗 / sheet 同一路径。

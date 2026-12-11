@@ -275,6 +275,8 @@ final class DesktopWindowsManager {
                     // 种子电台（T13）：迷你窗的曲目右键菜单读电台会话态；
                     // 手工 hosting 不继承场景环境 ⇒ 在此显式注入（与主窗同一实例）。
                     .environment(RadioController.live)
+                    // Handoff（T12）：迷你卡片登记可见性 + 失败轻提示；手工 hosting 不继承场景环境。
+                    .environment(HandoffCoordinator.shared)
             }
         case .lyric:
             // 桌面歌词主行逐字高亮读 `@Environment(\.appAccentColor)`（填充色与播放页同一强调色）：

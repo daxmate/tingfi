@@ -384,6 +384,9 @@ struct MacPlayerView: View {
                 }
             }
         }
+        // Handoff（T12）：播放页可见（含空闲占位）→ 参与接力发布。
+        .handoffSurface(.macPlayer, isActive: true)
+        .handoffNoticeOverlay()
     }
 
     // MARK: - 歌词时间轴对齐

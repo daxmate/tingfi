@@ -44,6 +44,10 @@
 	<array>
 		<string>_tingfi-sync._tcp</string>
 	</array>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>com.daxmate.tingfi.play</string>
+	</array>
 	<key>SUFeedURL</key>
 	<string>https://www.daxmate.cn/downloads/tingfi/appcast.xml</string>
 	<key>SUPublicEDKey</key>

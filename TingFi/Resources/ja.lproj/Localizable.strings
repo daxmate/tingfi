@@ -1821,3 +1821,9 @@
 "radio_mode_more_like" = "ラジオ · 似た曲を多く";
 "radio_mode_more_obscure" = "ラジオ · マイナーな曲を多く";
 "radio_end" = "ラジオを終了";
+
+/* Handoff 接力播放（T12） */
+"handoff_playback_enabled" = "Handoff 再生";
+"handoff_playback_enabled_description" = "別のデバイスで再生を続けます。同じ Apple ID でサインインし、システム設定で Handoff を有効にする必要があります。";
+"handoff_now_playing_title" = "再生中 · %@";
+"handoff_track_missing" = "この曲はこのデバイスにありません：%@ — %@";

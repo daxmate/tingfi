@@ -34,6 +34,8 @@ enum MacMainWindowMetrics {
 @MainActor
 final class MacAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Handoff 接力播放（T12）：1s 采样定时器 + 可见性登记；幂等。
+        HandoffCoordinator.shared.start()
         // 启动兜底：AppKit 会按上次保存的 frame 恢复窗口，历史上被拖到过小的用户会
         // 一直「继承」那个小窗；`.windowResizability(.contentMinSize)` 只约束之后的
         // 拖拽，管不到已恢复的 frame，所以这里主动撑一次。
@@ -322,6 +324,8 @@ struct TingFiMacApp: App {
             .environment(MacLibraryRootAccess.shared)
             // 种子电台（T13）：曲目右键 / 播放页工具排 / 菜单栏面板读电台会话态。
             .environment(RadioController.live)
+            // Handoff 接力播放（T12）：播放页 / 迷你窗登记可见性。
+            .environment(HandoffCoordinator.shared)
             .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
                 deleteSettings = DeleteSettings.load()
             }
@@ -399,6 +403,8 @@ struct TingFiMacApp: App {
             .environment(MacUpdateController.shared)
             // 种子电台（T13）：设置场景独立，显式装配（与主窗同一实例）。
             .environment(RadioController.live)
+            // Handoff（T12）：设置场景独立，显式装配。
+            .environment(HandoffCoordinator.shared)
         }
         // 菜单栏常驻控件（D1 2026-12-08；2026-12-09 改为桌面迷你播放器同款卡片）：
         // 封面 + 标题/歌手 + 进度滑杆 + 上一/播放暂停/下一，固定宽 320，无桌面歌词按钮。
@@ -414,6 +420,8 @@ struct TingFiMacApp: App {
                     .environment(AppServices.live)
                     // 菜单栏面板与主窗共用同一电台会话（独立场景不继承）。
                     .environment(RadioController.live)
+                    // Handoff（T12）：菜单栏迷你卡片登记可见性（独立场景不继承）。
+                    .environment(HandoffCoordinator.shared)
                     .environment(\.locale, AppLanguage.locale(forStoredCode: appLanguageRaw))
             }
         } label: {

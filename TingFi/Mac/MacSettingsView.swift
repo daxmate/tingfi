@@ -255,6 +255,15 @@ private struct MacPlaybackSettingsView: View {
                     }
                     .settingsAnchor(MacSettingsCatalog.playbackCrossfadeDuration)
                 }
+
+                // Handoff 接力播放（T12）：Mac ↔ iPhone 播放页接力；跟随系统 Handoff。
+                Toggle(Localized.handoffPlaybackEnabled, isOn: $deleteSettings.handoffPlaybackEnabled)
+                    .onChange(of: deleteSettings.handoffPlaybackEnabled) { _, _ in
+                        deleteSettings.save()
+                    }
+                Text(Localized.handoffPlaybackEnabledDescription)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
             }
 
             // 播放工具栏（2026-12-09 用户拍板）：折叠容器默认收起；

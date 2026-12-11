@@ -175,6 +175,9 @@ struct MiniPlayerView: View {
                 }
             }
         }
+        // Handoff（T12）：迷你条可见即代表「正在听」，参与接力发布。
+        .handoffSurface(.iosMiniPlayer, isActive: playerEngine.currentTrack != nil)
+        .handoffNoticeOverlay()
     }
 
     /// 长按 mini 播放条 → 请求曲库定位当前播放行（没在播 = 什么都不做）。

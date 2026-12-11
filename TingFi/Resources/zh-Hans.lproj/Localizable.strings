@@ -1825,3 +1825,9 @@
 "radio_mode_more_like" = "电台 · 更多类似";
 "radio_mode_more_obscure" = "电台 · 更多冷门";
 "radio_end" = "结束电台";
+
+/* Handoff 接力播放（T12） */
+"handoff_playback_enabled" = "接力播放";
+"handoff_playback_enabled_description" = "在另一台设备上继续播放。需登录同一 Apple ID，并在系统设置中开启 Handoff。";
+"handoff_now_playing_title" = "正在播放 · %@";
+"handoff_track_missing" = "这首歌不在本机：%@ — %@";

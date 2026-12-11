@@ -1819,3 +1819,9 @@
 "radio_mode_more_like" = "Radio · Plus comme ceci";
 "radio_mode_more_obscure" = "Radio · Plus méconnues";
 "radio_end" = "Arrêter la radio";
+
+/* Handoff 接力播放（T12） */
+"handoff_playback_enabled" = "Lecture Handoff";
+"handoff_playback_enabled_description" = "Continuez la lecture sur votre autre appareil. Nécessite le même identifiant Apple et Handoff activé dans Réglages Système.";
+"handoff_now_playing_title" = "En lecture · %@";
+"handoff_track_missing" = "Titre absent de cette bibliothèque : %@ — %@";

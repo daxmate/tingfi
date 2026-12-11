@@ -181,7 +181,10 @@ struct TingFiApp: App {
                 .environment(FavoritesStore.shared)
                 // 种子电台（T13）：曲目菜单 / 播放页「…」读电台会话态。
                 .environment(RadioController.live)
+                // Handoff 接力播放（T12）：播放页/迷你条登记可见性；接收同一 activityType。
+                .environment(HandoffCoordinator.shared)
                 .task {
+                    HandoffCoordinator.shared.start()
                     DatabaseSuspensionCoordinator.shared.start()
                     await appCoordinator.initialize()
                     #if canImport(MediaIntents)
@@ -222,6 +225,10 @@ struct TingFiApp: App {
                 }
                 .onContinueUserActivity("com.daxmate.qqplayer.play") { userActivity in
                     handleSiriIntent(userActivity)
+                }
+                // Handoff 接力播放（T12）：与 Siri 意图通道（上面那条）分开，勿混用。
+                .onContinueUserActivity(HandoffPayload.activityType) { userActivity in
+                    HandoffCoordinator.shared.handleIncoming(userActivity)
                 }
         }
     }

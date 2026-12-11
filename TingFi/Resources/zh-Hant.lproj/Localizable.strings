@@ -2153,3 +2153,9 @@
 "radio_mode_more_like" = "電台 · 更多類似";
 "radio_mode_more_obscure" = "電台 · 更多冷門";
 "radio_end" = "結束電台";
+
+/* Handoff 接力播放（T12） */
+"handoff_playback_enabled" = "接力播放";
+"handoff_playback_enabled_description" = "在另一台裝置上繼續播放。需登入同一 Apple ID，並在系統設定中開啟 Handoff。";
+"handoff_now_playing_title" = "正在播放 · %@";
+"handoff_track_missing" = "這首歌不在本機：%@ — %@";

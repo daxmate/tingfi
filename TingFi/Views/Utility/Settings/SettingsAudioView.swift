@@ -108,6 +108,16 @@ struct SettingsAudioView: View {
                         deleteSettings.save()
                     }
                 }
+
+                // Handoff 接力播放（T12）：iPhone ↔ Mac 播放页接力；跟随系统 Handoff。
+                Toggle(Localized.handoffPlaybackEnabled, isOn: $deleteSettings.handoffPlaybackEnabled)
+                    .onChange(of: deleteSettings.handoffPlaybackEnabled) { _, _ in
+                        deleteSettings.save()
+                    }
+
+                Text(Localized.handoffPlaybackEnabledDescription)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
             }
             .glassClearRowBackground()
         }

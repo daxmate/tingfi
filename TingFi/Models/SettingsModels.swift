@@ -326,6 +326,8 @@ struct DeleteSettings: Codable {
     /// 老用户已落盘的显式 false 由 migratePlaybackPositionDefaultOnIfNeeded 一次性翻成 true。
     var syncPlaybackPositionEnabled: Bool = true
 
+    /// Handoff 接力播放开关（T12，默认开；关 = 不发布也不接收）。旧设置无 key 时解码为 true。
+    var handoffPlaybackEnabled: Bool = true
     // MARK: - 同步目标设备（批 B2，2026-09-26）
 
     /// macOS「同步」页选中的设备 Device ID（= 本次同步的**唯一合法目标**；重启后仍记得）。
@@ -445,6 +447,10 @@ struct DeleteSettings: Codable {
         // 注意：用户保存过设置时 false 已是显式值 → 靠启动时的一次性迁移翻转，不能只靠这里。
         syncPlaybackPositionEnabled = try container.decodeIfPresent(
             Bool.self, forKey: .syncPlaybackPositionEnabled
+        ) ?? true
+        // Handoff 接力播放：旧设置文件（无此 key）按「开」兜底，绝不解码失败。
+        handoffPlaybackEnabled = try container.decodeIfPresent(
+            Bool.self, forKey: .handoffPlaybackEnabled
         ) ?? true
         // 同步目标设备（批 B2）：旧设置文件（无此 key）必须是「未选」——同上兜底。
         syncTargetDeviceID = try container.decodeIfPresent(String.self, forKey: .syncTargetDeviceID) ?? ""

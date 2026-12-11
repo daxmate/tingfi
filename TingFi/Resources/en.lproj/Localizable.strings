@@ -1821,3 +1821,9 @@
 "radio_mode_more_like" = "Radio · More like this";
 "radio_mode_more_obscure" = "Radio · More obscure";
 "radio_end" = "End Radio";
+
+/* Handoff 接力播放（T12） */
+"handoff_playback_enabled" = "Handoff Playback";
+"handoff_playback_enabled_description" = "Continue playback on your other device. Requires the same Apple ID and Handoff enabled in System Settings.";
+"handoff_now_playing_title" = "Now Playing · %@";
+"handoff_track_missing" = "Not in this library: %@ — %@";
