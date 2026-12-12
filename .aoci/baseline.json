@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-11T09:40:22Z",
+  "updated_at": "2026-12-12T22:34:04Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -14228,9 +14228,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "4f336bb499f1edadc7b9fcc9c8e1bb6c425477b345ab5cd8d648d0723cf9033a",
-      "size": 754105,
-      "normalized_sha256": "4f336bb499f1edadc7b9fcc9c8e1bb6c425477b345ab5cd8d648d0723cf9033a"
+      "sha256": "094c4737b390778d69829675e2cfc3e5e509b5cde84e2cb21479ebf0a8b2a798",
+      "size": 754653,
+      "normalized_sha256": "094c4737b390778d69829675e2cfc3e5e509b5cde84e2cb21479ebf0a8b2a798"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -14396,9 +14396,9 @@
     },
     "scripts/build-app.sh": {
       "role": "index",
-      "sha256": "b53e12db991f37a63ce18302fa5153981dc8293ef13b077a1a39cdc699d0807d",
-      "size": 15181,
-      "normalized_sha256": "b53e12db991f37a63ce18302fa5153981dc8293ef13b077a1a39cdc699d0807d"
+      "sha256": "9faca05f7bfdc08fc9db1b77aa309cd79862ce94f65d73bcc605308bf026fed6",
+      "size": 16136,
+      "normalized_sha256": "9faca05f7bfdc08fc9db1b77aa309cd79862ce94f65d73bcc605308bf026fed6"
     },
     "scripts/bump-version.sh": {
       "role": "index",
@@ -14646,6 +14646,12 @@
       "size": 6363,
       "normalized_sha256": "04ed22f07f8d985ac95db8799c44ce6c0bb3dd23ef29bc812fb6f628859f661f"
     },
+    "scripts/quit-running-app.sh": {
+      "role": "index",
+      "sha256": "7545ea8a14be35329c8411b1e7065ac808dec3489708bedf6505bd5c12725cec",
+      "size": 3753,
+      "normalized_sha256": "7545ea8a14be35329c8411b1e7065ac808dec3489708bedf6505bd5c12725cec"
+    },
     "scripts/reco-v4-harness/main.swift": {
       "role": "index",
       "sha256": "9cc5ddcff79d092c5ead35ed5683869e38937f3df732edd88e7bf99f58d0d5f9",
@@ -14771,6 +14777,12 @@
       "sha256": "6191daf583caa666804ab8e9c4b0bb0cad4d48bf69726099c8d243f60156e40c",
       "size": 221311,
       "normalized_sha256": "6191daf583caa666804ab8e9c4b0bb0cad4d48bf69726099c8d243f60156e40c"
+    },
+    "scripts/tests/quit-running-app-test.sh": {
+      "role": "observe",
+      "sha256": "10befbf0c7401b915e8ab0aa8e5efaa271ae7efd37aaceeecdf8d385b5ba72c3",
+      "size": 6271,
+      "normalized_sha256": "10befbf0c7401b915e8ab0aa8e5efaa271ae7efd37aaceeecdf8d385b5ba72c3"
     },
     "scripts/xcbuild.sh": {
       "role": "index",
