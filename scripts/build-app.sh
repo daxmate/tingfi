@@ -250,10 +250,13 @@ install_mac_app() { # $1=源 .app 路径
   local SRC="$1"
   local DEST="${MAC_INSTALL_DIR}/${MAC_APP_NAME}.app"
   echo "=== 安装 macOS App → ${DEST} ==="
-  # 1) 退出运行中的实例（允许失败继续）
-  pkill -x "${MAC_APP_NAME}" 2>/dev/null || true
-  osascript -e "quit app \"${MAC_APP_NAME}\"" >/dev/null 2>&1 || true
-  sleep 1
+  # 1) 退出运行中的实例：必须确认进程真的退出，才允许动磁盘上的 bundle。
+  #    pkill + osascript + sleep 1 不够：App 在保存状态或弹确认框时 1 秒内不会退出，
+  #    旧进程会与刚装的新 bundle 重叠 —— 用户以为装了新版，实际跑的还是旧二进制。
+  if ! bash scripts/quit-running-app.sh "${DEST}"; then
+    echo "❌ 仍有 TingFi 进程未退出，已中止安装（${DEST} 未改动）" >&2
+    return 1
+  fi
   # 2) 非破坏性替换：旧 bundle 移到 /tmp（可恢复胜过永久消失，不 rm -rf）
   if [ -e "${DEST}" ]; then
     local OLD="/tmp/${MAC_APP_NAME}-old-$(date +%Y%m%d-%H%M%S).app"
@@ -272,6 +275,20 @@ install_mac_app() { # $1=源 .app 路径
     echo "ℹ️  QQPLAYER_SKIP_LAUNCH=1 —— 跳过启动"
   else
     open "${DEST}" || { echo "❌ 启动失败：${DEST}"; return 1; }
+    # 打印新进程 pid 与启动时间：确认 open 起的是刚装的新二进制，而不是被激活的旧进程
+    launched_pid=""
+    tries=0
+    while [ "$tries" -lt 25 ]; do
+      launched_pid="$(pgrep -f "${DEST}/Contents/MacOS/" 2>/dev/null | head -n 1 || true)"
+      [ -n "$launched_pid" ] && break
+      sleep 0.2
+      tries=$((tries + 1))
+    done
+    if [ -n "$launched_pid" ]; then
+      echo "✅ 已启动：pid ${launched_pid}，进程启动时间 $(ps -o lstart= -p "${launched_pid}" | sed 's/^ *//; s/ *$//')"
+    else
+      echo "⚠️  5s 内未检测到新进程（open 已执行，请手动确认是否启动）"
+    fi
   fi
 }
 
