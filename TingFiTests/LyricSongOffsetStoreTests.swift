@@ -73,17 +73,19 @@ struct LyricSongOffsetStoreTests {
 
     // MARK: - 2. 量化 / 夹紧
 
-    @Test("量化到 0.1s 步进；幅度不夹（边界由最早一行夹紧，±5 只是滑杆范围）")
-    func quantizeWithoutMagnitudeCap() {
+    @Test("量化到 0.1s 步进；store 落盘夹 ±5s（quantize 本身不夹）")
+    func quantizeThenStoreCapsMagnitude() {
         let store = freshStore("quantize")
         #expect(store.setOffset(0.04, trackKey: "q") == 0)
         #expect(store.setOffset(0.05, trackKey: "q") == 0.1)
         #expect(abs(store.setOffset(0.26, trackKey: "q") - 0.3) < 0.0001)
-        // 叠加已提交值后可以超过 ±5s：否则「已提交 -3 再拖 -5」永远到不了 -8
-        #expect(abs(store.setOffset(9.0, trackKey: "q") - 9.0) < 0.0001)
-        #expect(abs(store.setOffset(-9.0, trackKey: "q") + 9.0) < 0.0001)
+        // 唯一写入入口必须夹：直接传越界值也只落 ±5
+        #expect(store.setOffset(9.0, trackKey: "q") == 5.0)
+        #expect(store.setOffset(-9.0, trackKey: "q") == -5.0)
         #expect(store.setOffset(.nan, trackKey: "q") == 0)
-        #expect(LyricSongOffsetResolution.maximumMagnitude == 5.0, "±5 仍是滑杆范围常量")
+        // 量化本身只舍入（合成「已提交 + 增量」时不能提前截断）
+        #expect(abs(LyricSongOffsetResolution.quantize(9.0) - 9.0) < 0.0001)
+        #expect(LyricSongOffsetResolution.maximumMagnitude == 5.0)
     }
 
     @Test("nudge 在当前值上累加（不漂移）")
@@ -262,13 +264,13 @@ struct LyricSongOffsetStoreTests {
         #expect(songThenLine.map(\.timestamp) == combined.map(\.timestamp))
     }
 
-    @Test("formatted 口径与行偏移一致（0.1s 一位小数），但不按 ±5 截断显示")
+    @Test("formatted 口径与行偏移一致（0.1s 一位小数）")
     func formattedMatchesLineOffsetFormat() {
         #expect(LyricSongOffsetResolution.formatted(0.3) == "+0.3s")
         #expect(LyricSongOffsetResolution.formatted(-0.2) == "-0.2s")
         #expect(LyricSongOffsetResolution.formatted(0) == "0.0s")
-        // 可达 -8s 必须如实显示（行偏移的 formatted 会显示成 -5.0s）
-        #expect(LyricSongOffsetResolution.formatted(-8) == "-8.0s")
-        #expect(LyricLineOffsetResolution.formatted(-8) == "-5.0s", "反例：行偏移口径会截断")
+        // 约定范围内（±5s）两处显示一致
+        #expect(LyricSongOffsetResolution.formatted(-5) == "-5.0s")
+        #expect(LyricLineOffsetResolution.formatted(-5) == "-5.0s")
     }
 }

@@ -169,7 +169,10 @@ final class LyricSongOffsetStore: Sendable {
     /// 设某曲整首偏移（量化到 0.1s、夹 ±5s；0 = 删掉该曲记录）。返回实际生效值。
     @discardableResult
     func setOffset(_ value: TimeInterval, trackKey: String) -> TimeInterval {
-        let quantized = LyricSongOffsetResolution.quantize(value)
+        // 唯一写入入口：量化后必须夹 ±5s（约定范围；quantize 本身不夹幅度，
+        // 是为了让调用方能把「已提交值 + 增量」合成后再统一夹紧，避免显示与实际不一致）。
+        let magnitude = LyricSongOffsetResolution.maximumMagnitude
+        let quantized = min(max(LyricSongOffsetResolution.quantize(value), -magnitude), magnitude)
         guard !trackKey.isEmpty else { return 0 }
         state.withLock { locked in
             var tracks = locked.document.tracks

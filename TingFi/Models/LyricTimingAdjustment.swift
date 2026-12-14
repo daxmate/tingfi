@@ -92,21 +92,23 @@ enum LyricTimingAdjustment {
         time >= range.end - loopTolerance
     }
 
-    /// 整首分支的最终值（视图唯一入口）：已提交整首偏移 + 增量 → 量化 → 夹紧。
+    /// 整首分支的最终值（视图唯一入口）：量化 → 夹 ±5s（约定范围优先）→ 再按最早行夹负边界。
     ///
     /// ⚠️ `lineAdjustedLines` 必须是**只套逐行偏移**的行（`lineOffsetStore.adjustedLines(...)`）。
-    /// 传已套整首偏移的行会把「已提交值」重复计入夹紧基线：例如行偏移后最早 8s、已提交 -3、
-    /// 再拖 -5 时，正确结果 -8（8 + (-8) = 0），用错基线会被夹到 -5（8 - 3 - 5 = 0 之外的更严界限），
-    /// 显示值小于实际可调范围。
+    /// 传已套整首偏移的行会把「已提交值」重复计入夹紧基线：例如行偏移后最早 2s、已提交 -1、
+    /// 再拖 -1 时，正确结果 -2（2 + (-2) = 0），用错基线只会到 -1，显示值小于实际可调范围。
+    ///
+    /// 顺序不可换：先夹 ±`LyricSongOffsetResolution.maximumMagnitude`（整首偏移的约定范围，
+    /// 与对齐 sheet 滑杆一致），再按「最早一行不早于 0」这条附加安全边界收窄 —— 后者只能更严，不能放宽。
     static func committedSongOffset(
         base: TimeInterval,
         delta: TimeInterval,
         lineAdjustedLines: [LyricsLine]
     ) -> TimeInterval {
-        LyricSongOffsetResolution.clamped(
-            LyricSongOffsetResolution.quantize(base + delta),
-            lines: lineAdjustedLines
-        )
+        let magnitude = LyricSongOffsetResolution.maximumMagnitude
+        let quantized = LyricSongOffsetResolution.quantize(base + delta)
+        let capped = min(max(quantized, -magnitude), magnitude)
+        return LyricSongOffsetResolution.clamped(capped, lines: lineAdjustedLines)
     }
 
     /// 预览行解算（视图唯一预览入口）。
