@@ -6,12 +6,17 @@ struct LyricMiniSection: View {
     @Environment(PlayerEngine.self) private var playerEngine
     /// 歌词逐行偏移（默认值在非视图文件；见 LyricLineOffsetStore）。
     @Environment(\.lyricLineOffsetStore) private var lineOffsetStore
+    /// 歌词整首偏移（按歌曲存；见 LyricSongOffsetStore）。
+    @Environment(\.lyricSongOffsetStore) private var songOffsetStore
     let lyrics: Lyrics?
     let isLoading: Bool
 
-    /// 逐行偏移应用后的行（T3：与全屏歌词页同一条时间轴）
+    /// 两层偏移应用后的行（T3：与全屏歌词页同一条时间轴）
+    /// 固定顺序：先逐行、再整首。
     private var syncedLines: [LyricsLine] {
-        lineOffsetStore.adjustedLines(lyrics?.syncedLyrics ?? [], trackKey: playerEngine.currentTrack?.stableId)
+        let trackKey = playerEngine.currentTrack?.stableId
+        let lineAdjusted = lineOffsetStore.adjustedLines(lyrics?.syncedLyrics ?? [], trackKey: trackKey)
+        return songOffsetStore.adjustedLines(lineAdjusted, trackKey: trackKey)
     }
 
     /// 当前句 index（syncedLyrics 中）；还没到第一句时返回 0
@@ -50,6 +55,8 @@ struct LyricMiniSection: View {
 /// invalidating the player and any underlying list.
 struct LiveLyricsSheet: View {
     @Environment(PlayerEngine.self) private var playerEngine
+    /// 设备延迟（按输出路由存）：只用来把「歌词轴时间」换算回 seek 的音频时间。
+    @Environment(LyricOffsetStore.self) private var lyricOffsetStore
     let lyrics: Lyrics?
     let isLoading: Bool
     let onClose: () -> Void
@@ -65,12 +72,23 @@ struct LiveLyricsSheet: View {
             currentTime: playerEngine.progress.playbackTime,
             isLoading: isLoading,
             trackKey: playerEngine.currentTrack?.stableId,
+            isPlaying: playerEngine.isPlaying,
             onClose: onClose,
             onCreateLyrics: {
                 guard let track = playerEngine.currentTrack else { return }
                 draftTrack = track
                 showsDraftSheet = true
-            }
+            },
+            // 调整态（T3.1）播放控制：面板 / LyricsView 只给歌词轴时间，
+            // seek 时在这里加回设备偏移（LyricsView 的 lyricTime 是全页唯一一次减法）。
+            onAdjustPause: { playerEngine.pause() },
+            onAdjustResume: { playerEngine.play() },
+            onAdjustSeek: { lyricAxisTime in
+                let audioTime = lyricAxisTime + lyricOffsetStore.effectiveOffset
+                Task { await playerEngine.seek(to: audioTime) }
+            },
+            onAdjustPlay: { playerEngine.play() },
+            onAdjustPausePlayback: { playerEngine.pause() }
         )
         // 自制歌词页挂在本页壳：这里拿得到当前曲目，也继承 AppServices 环境。
         .sheet(isPresented: $showsDraftSheet) {

@@ -59,6 +59,8 @@ extension LyricsView {
                                 .frame(height: centerInset)
                         }
                     }
+                    // 调整态禁用滚动（竖向拖动只用来调时间轴）
+                    .scrollDisabled(adjustTargetIndex != nil)
                     .coordinateSpace(name: LyricsCenterMetrics.coordinateSpaceName)
                     // 手动滚动检测：普通模式手动滚动 → 暂停自动跟随（画面不再被自动拉回）。
                     // 用 onScrollPhaseChange（iOS 18+）：tracking / interacting / decelerating 仅由
@@ -157,6 +159,7 @@ extension LyricsView {
         // 阅读态（用户拍板 2026-10-12）：普通模式用户手动滚动后，整页关距离分级「灰度」+ 正常字号，
         // 直到回中（isFollowing 恢复 true）。跟唱模式不受影响（reading 恒 false）。
         let reading = !karaoke.isKaraokeOn && !isFollowing
+        let isAdjustTarget = adjustTargetIndex == index
         return LyricsLineRow(
             line: line,
             isActive: isActive,
@@ -187,12 +190,25 @@ extension LyricsView {
                     }
             }
         )
+        // 调整态：目标行 accent 胶囊高亮，其余行降透明度（聚焦）
+        .background {
+            if isAdjustTarget {
+                Capsule(style: .continuous)
+                    .fill(accentColor.opacity(0.16))
+                    .padding(.horizontal, DesignTokens.space12)
+            }
+        }
+        .opacity(adjustTargetIndex == nil || isAdjustTarget ? 1 : 0.5)
         // 单击行：跟唱模式 = 跳转 / 等选终点 = 设 B（决策在 KaraokeController.clickLine）；
         // 普通模式 = 跳到该行播放（KaraokeController.seekToLyricLine）并恢复自动跟随。
+        // 调整态 = 切换目标行（不 seek、不退出调整态）。
         // 页面级双击（进跟唱）是 highPriorityGesture，仍优先——单击等双击判定失败后才触发。
         .contentShape(Rectangle())
         .onTapGesture {
-            if karaoke.isKaraokeOn {
+            if adjustTargetIndex != nil {
+                adjustTargetIndex = index
+                adjustPreviewDelta = 0
+            } else if karaoke.isKaraokeOn {
                 karaoke.clickLine(index: index)
             } else {
                 isFollowing = true
@@ -200,10 +216,22 @@ extension LyricsView {
                 karaoke.seekToLyricLine(index)
             }
         }
-        // 长按 = 该行逐行微调（±0.1s / ±0.5s / 归零；T3）
-        .contextMenu {
-            lineOffsetMenu(for: index)
-        }
+        // 普通模式：长按 0.35s 拾起 → 竖向拖动微调（T3.1）
+        .modifier(
+            LyricTimingDragGestureModifier(
+                index: index,
+                isEnabled: !karaoke.isKaraokeOn && trackKey != nil,
+                onBegin: { enterAdjustMode(at: $0) },
+                onDrag: { handleAdjustDrag(index: $0, translation: $1) },
+                onEnd: { commitAdjustDrag(index: $0, translation: $1) }
+            )
+        )
+        // 跟唱模式保留旧的四档菜单作兜底（面板会与跟唱条重叠，故不进入调整态）
+        .modifier(
+            ConditionalContextMenuModifier(isEnabled: karaoke.isKaraokeOn) {
+                lineOffsetMenu(for: index)
+            }
+        )
     }
 
     // MARK: - 逐行微调菜单（T3）

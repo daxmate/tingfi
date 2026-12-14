@@ -101,6 +101,11 @@ extension Notification.Name {
     /// 订阅方只重算「行数组 / 行判定」，**不重取歌词**（与 .lyricsDidChange 分工不同）。
     static let lyricLineOffsetDidChange = Notification.Name("LyricLineOffsetDidChange")
 
+    /// 歌词**整首**偏移变了（滑杆 / 拖动 / 归零）：object = stableId（String，空串 = 全量清空）。
+    /// 与 `.lyricLineOffsetDidChange` 同口径：订阅方只重算行数组 / 行判定，不重取歌词。
+    /// 按歌曲存（`LyricSongOffsetStore`），与设备延迟（`LyricOffsetStore` / `DeleteSettings.lyricOffset`）无关。
+    static let lyricSongOffsetDidChange = Notification.Name("LyricSongOffsetDidChange")
+
     /// App 内界面语言变了（设置 → 外观 → 语言热切换）：object = nil。
     /// 显示字形方向随之改变，订阅方重推已发布的锁屏 / 控制中心文案即可；
     /// 视图树本身由 @AppStorage(AppLanguage.storageKey) + .id(...) 重建，不靠这条通知。

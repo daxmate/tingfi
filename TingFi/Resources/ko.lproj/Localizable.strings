@@ -185,6 +185,14 @@
 "lyrics_offset" = "가사 지연";
 "lyrics_offset_reset" = "재설정";
 "lyrics_offset_hint" = "값을 늘리면 가사가 늦게 표시됩니다(오디오보다 늦게 나타남). 강조 표시가 노래와 맞을 때까지 조정하세요.";
+"lyrics_adjust_scope_line" = "이 줄";
+"lyrics_adjust_scope_song" = "곡 전체";
+"lyrics_adjust_hint" = "위아래로 드래그하여 조정(위로 = 앞당김, 아래로 = 늦춤)";
+"lyrics_adjust_audition" = "미리 듣기";
+"lyrics_adjust_done" = "완료";
+"lyrics_offset_song" = "곡 전체 오프셋";
+"lyrics_adjust_menu_line" = "이 줄 조정…";
+"lyrics_adjust_menu_song" = "곡 전체 조정…";
 "visualizer_enabled" = "플레이어 스펙트럼 시각화";
 
 "appearance_theme" = "테마";
@@ -1382,6 +1390,7 @@
 "lyrics.align.result.keptOriginal" = "가사 인식이 부족합니다(인식 범위 %d%%, %d/%d줄 일치, 기준 %d%%): 원래 타임라인을 유지했습니다.";
 "lyrics.align.result.revert" = "원래 타임라인 복원";
 "lyrics.align.result.offsetHint" = "조정한 값은 자동으로 저장되며 닫으면 적용됩니다.";
+"lyrics.align.result.songOffsetHint" = "이 곡에만 적용됩니다. 양수 값은 가사를 늦추며, 조정은 자동 저장됩니다.";
 "lyrics.align.error.unsupported" = "자동 가사 정렬에는 iOS/macOS 26 이상이 필요합니다";
 "lyrics.align.error.audio" = "오디오 파일을 읽을 수 없습니다";
 "lyrics.align.error.emptyLyrics" = "정렬할 가사가 없습니다";

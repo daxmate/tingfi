@@ -18,9 +18,27 @@ struct LyricsView: View {
     let isLoading: Bool
     /// 当前曲目键（stableId；nil = 无曲目 → 不应用逐行偏移）。
     let trackKey: String?
+    /// 播放器当前是否在播（调整态进入时据此记住「原本在播 → 完成后续播」）。
+    var isPlaying: Bool = false
     let onClose: () -> Void
     /// 自制歌词入口（nil = 不显示）：closure 注入，叶子视图不新增服务依赖。
     var onCreateLyrics: (() -> Void)?
+
+    // MARK: 调整态（T3.1）播放控制闭包
+    //
+    // 本页不连 PlayerEngine（Preview / 帮助页演示不带引擎也能编译）；播放控制由
+    // LiveLyricsSheet 注入。⚠️ 参数一律是**歌词轴**时间，`+deviceOffset` 的换算在注入侧做。
+
+    /// 进入调整态时暂停播放。
+    var onAdjustPause: (() -> Void)?
+    /// 退出调整态时续播（进入前在播才调用）。
+    var onAdjustResume: (() -> Void)?
+    /// 循环试听 / 回跳：seek 到某歌词轴时间。
+    var onAdjustSeek: ((TimeInterval) -> Void)?
+    /// 试听开始：播放。
+    var onAdjustPlay: (() -> Void)?
+    /// 试听停止：暂停（保持暂停，不续播）。
+    var onAdjustPausePlayback: (() -> Void)?
     @State private var scrollTarget: Int?
     /// 分片：跨文件可见（原 private）
     @State var settings = DeleteSettings.load()
@@ -56,6 +74,22 @@ struct LyricsView: View {
     @Environment(\.lyricLineOffsetStore) var lineOffsetStore
     /// 行偏移变更计数：只用来强制 body 重算（暂停时 currentTime 不动）。
     @State var lineOffsetRevision = 0
+    /// 整首偏移（按歌曲存；默认值在非视图文件；见 LyricSongOffsetStore）。
+    @Environment(\.lyricSongOffsetStore) var songOffsetStore
+    /// 整首偏移变更计数：暂停时 currentTime 不动，靠它强制重算。
+    @State var songOffsetRevision = 0
+
+    // MARK: 调整态（T3.1）
+    /// 调整目标行（nil = 不在调整态）。
+    @State var adjustTargetIndex: Int?
+    /// 调整范围：本行 / 整首。
+    @State var adjustScope: LyricAdjustScope = .line
+    /// 拖动预览增量（未提交；松手才写 store）。
+    @State var adjustPreviewDelta: TimeInterval = 0
+    /// 进入调整态前是否在播（退出时决定续播）。
+    @State var adjustWasPlaying = false
+    /// 当前循环试听区间（nil = 未试听）。
+    @State var auditionRange: LyricAuditionRange?
 
     /// 歌词轴时间：音频时间 − 生效偏移（**本页唯一一次减法**）。
     /// 行级高亮、逐字填充、自动滚动都用它；`currentTime` 本身保持播放器音频轴不变。
@@ -66,10 +100,14 @@ struct LyricsView: View {
         )
     }
 
-    /// 按逐行偏移平移后的同步歌词（本页唯一取数入口；逐字 / 行判定 / 跟唱共用）。
+    /// 按两层偏移平移后的同步歌词（本页唯一取数入口；逐字 / 行判定 / 跟唱共用）。
+    ///
+    /// 固定顺序：先逐行（LyricLineOffsetStore），再整首（LyricSongOffsetStore）。
     var adjustedSyncedLyrics: [LyricsLine] {
         _ = lineOffsetRevision // 读一次：行偏移变化时强制重算
-        return lineOffsetStore.adjustedLines(lyrics?.syncedLyrics ?? [], trackKey: trackKey)
+        _ = songOffsetRevision // 同上：整首偏移变化时强制重算
+        let lineAdjusted = lineOffsetStore.adjustedLines(lyrics?.syncedLyrics ?? [], trackKey: trackKey)
+        return songOffsetStore.adjustedLines(lineAdjusted, trackKey: trackKey)
     }
 
     /// 通知里的曲目键是否属于本页（空串 = 全量清空，一律刷新）。
@@ -88,7 +126,8 @@ struct LyricsView: View {
                     if lyrics.isInstrumental {
                         instrumentalView
                     } else if !lyrics.syncedLyrics.isEmpty {
-                        syncedLyricsView(adjustedSyncedLyrics)
+                        // 调整态：渲染带拖动预览的行（预览只影响显示，松手才落库）
+                        syncedLyricsView(adjustDisplayLines(adjustedSyncedLyrics))
                     } else if !lyrics.plainLyrics.isEmpty {
                         plainLyricsView(DisplayScriptNormalizer.display(lyrics.plainLyrics))
                     } else {
@@ -172,6 +211,34 @@ struct LyricsView: View {
                 }
         )
         .animation(.easeInOut(duration: 0.2), value: karaoke.isKaraokeOn)
+        // 调整态：底部面板（safe area 上方；只在本页调整态出现）
+        .overlay(alignment: .bottom) {
+            adjustPanelOverlay
+        }
+        .animation(.easeInOut(duration: 0.2), value: adjustTargetIndex)
+        // 循环试听：复用现有 currentTime 驱动（不新增定时器）
+        .onChange(of: lyricTime) { _, time in
+            tickAudition(at: time)
+        }
+        // 切歌 / 页面关闭：兜底退出调整态（停止试听 + 复原播放）
+        .onChange(of: trackKey) { _, _ in
+            abortAdjustIfNeeded()
+        }
+        .onDisappear {
+            abortAdjustIfNeeded()
+        }
+        // 进跟唱：调整面板会与跟唱条重叠 → 兜底退出
+        .onChange(of: karaoke.isKaraokeOn) { _, isOn in
+            if isOn {
+                abortAdjustIfNeeded()
+            }
+        }
+        // 整首偏移变化（面板 / 对齐 sheet 写入）：重算并重新注入跟唱行
+        .onReceive(NotificationCenter.default.publisher(for: .lyricSongOffsetDidChange)) { note in
+            guard matchesOffsetTrack(note.object as? String) else { return }
+            songOffsetRevision += 1
+            karaoke.setLyrics(adjustedSyncedLyrics)
+        }
         // 首次进入的手势提示气泡：居中浮层（卡片自身不拦截卡片外区域）
         .overlay(alignment: .center) {
             if showHint {

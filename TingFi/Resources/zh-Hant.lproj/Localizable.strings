@@ -259,6 +259,14 @@
 "lyrics_offset" = "歌詞延遲";
 "lyrics_offset_reset" = "歸零";
 "lyrics_offset_hint" = "正值讓歌詞延後顯示。校準到高亮行與演唱同步。";
+"lyrics_adjust_scope_line" = "本行";
+"lyrics_adjust_scope_song" = "整首";
+"lyrics_adjust_hint" = "上下拖動調整：上拖提前，下拖延後";
+"lyrics_adjust_audition" = "試聽";
+"lyrics_adjust_done" = "完成";
+"lyrics_offset_song" = "整首偏移";
+"lyrics_adjust_menu_line" = "調整本行…";
+"lyrics_adjust_menu_song" = "整首調整…";
 "visualizer_enabled" = "播放頁頻譜";
 
 "appearance_theme" = "主題";
@@ -1699,6 +1707,7 @@
 "lyrics.align.result.keptOriginal" = "辨識覆蓋不足：覆蓋率 %d%%（命中 %d/%d 行，門檻 %d%%），已保留原時間軸";
 "lyrics.align.result.revert" = "恢復原時間軸";
 "lyrics.align.result.offsetHint" = "調整後自動儲存，關閉即生效。";
+"lyrics.align.result.songOffsetHint" = "只影響這首歌；正值讓歌詞延後，調整後自動儲存";
 "lyrics.align.error.unsupported" = "目前系統不支援歌詞自動對齊（需要 iOS/macOS 26 以上）";
 "lyrics.align.error.audio" = "音訊檔案無法讀取";
 "lyrics.align.error.emptyLyrics" = "沒有可對齊的歌詞";

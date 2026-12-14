@@ -185,6 +185,14 @@
 "lyrics_offset" = "Lyrics delay";
 "lyrics_offset_reset" = "Reset";
 "lyrics_offset_hint" = "Positive values delay the lyrics (they appear later than the audio). Adjust until the highlighted line matches the singing.";
+"lyrics_adjust_scope_line" = "This line";
+"lyrics_adjust_scope_song" = "Whole song";
+"lyrics_adjust_hint" = "Drag up to advance, drag down to delay";
+"lyrics_adjust_audition" = "Preview";
+"lyrics_adjust_done" = "Done";
+"lyrics_offset_song" = "Whole-song offset";
+"lyrics_adjust_menu_line" = "Adjust this line…";
+"lyrics_adjust_menu_song" = "Adjust whole song…";
 "visualizer_enabled" = "Player spectrum visualizer";
 
 "appearance_theme" = "Theme";
@@ -1382,6 +1390,7 @@
 "lyrics.align.result.keptOriginal" = "Not enough lyrics recognized: coverage %d%% (%d of %d lines matched, threshold %d%%); the original timeline was kept.";
 "lyrics.align.result.revert" = "Restore original timeline";
 "lyrics.align.result.offsetHint" = "Adjustments are saved automatically and take effect when you close this sheet.";
+"lyrics.align.result.songOffsetHint" = "Affects only this song; positive values delay the lyrics. Changes are saved automatically.";
 "lyrics.align.error.unsupported" = "Automatic lyric alignment requires iOS/macOS 26 or later";
 "lyrics.align.error.audio" = "The audio file can't be read";
 "lyrics.align.error.emptyLyrics" = "No lyrics to align";

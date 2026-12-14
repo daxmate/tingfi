@@ -185,6 +185,14 @@
 "lyrics_offset" = "歌詞の遅延";
 "lyrics_offset_reset" = "リセット";
 "lyrics_offset_hint" = "正の値にすると歌詞が遅れて表示されます（音声より後に表示）。ハイライトが歌に合うまで調整してください。";
+"lyrics_adjust_scope_line" = "この行";
+"lyrics_adjust_scope_song" = "全体";
+"lyrics_adjust_hint" = "上下にドラッグして調整（上＝早める、下＝遅らせる）";
+"lyrics_adjust_audition" = "試聴";
+"lyrics_adjust_done" = "完了";
+"lyrics_offset_song" = "曲全体のオフセット";
+"lyrics_adjust_menu_line" = "この行を調整…";
+"lyrics_adjust_menu_song" = "曲全体を調整…";
 "visualizer_enabled" = "プレイヤーのスペクトラム表示";
 
 "appearance_theme" = "テーマ";
@@ -1382,6 +1390,7 @@
 "lyrics.align.result.keptOriginal" = "認識カバー率不足（%d%%、%d / %d行が一致、基準 %d%%）のため、元のタイムラインを保持しました。";
 "lyrics.align.result.revert" = "元のタイムラインに戻す";
 "lyrics.align.result.offsetHint" = "調整内容は自動保存され、閉じると反映されます。";
+"lyrics.align.result.songOffsetHint" = "この曲だけに適用されます。正の値で歌詞が遅れ、調整は自動保存されます。";
 "lyrics.align.error.unsupported" = "自動歌詞整列にはiOS/macOS 26以降が必要です";
 "lyrics.align.error.audio" = "音声ファイルを読み取れません";
 "lyrics.align.error.emptyLyrics" = "整列する歌詞がありません";

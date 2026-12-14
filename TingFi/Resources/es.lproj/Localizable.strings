@@ -185,6 +185,14 @@
 "lyrics_offset" = "Retardo de las letras";
 "lyrics_offset_reset" = "Restablecer";
 "lyrics_offset_hint" = "Los valores positivos retrasan las letras (aparecen después del audio). Ajusta hasta que la línea resaltada coincida con el canto.";
+"lyrics_adjust_scope_line" = "Esta línea";
+"lyrics_adjust_scope_song" = "Canción completa";
+"lyrics_adjust_hint" = "Arrastra hacia arriba para adelantar y hacia abajo para retrasar";
+"lyrics_adjust_audition" = "Escuchar";
+"lyrics_adjust_done" = "Listo";
+"lyrics_offset_song" = "Desplazamiento de la canción";
+"lyrics_adjust_menu_line" = "Ajustar esta línea…";
+"lyrics_adjust_menu_song" = "Ajustar toda la canción…";
 "visualizer_enabled" = "Visualizador de espectro del reproductor";
 
 "appearance_theme" = "Tema";
@@ -1382,6 +1390,7 @@
 "lyrics.align.result.keptOriginal" = "No se reconoció suficiente letra: cobertura %d%% (%d de %d líneas coincidentes, mínimo %d%%); se conservó la línea de tiempo original.";
 "lyrics.align.result.revert" = "Restaurar la línea de tiempo original";
 "lyrics.align.result.offsetHint" = "Los ajustes se guardan automáticamente y se aplican al cerrar esta hoja.";
+"lyrics.align.result.songOffsetHint" = "Solo afecta a esta canción; los valores positivos retrasan la letra. Los cambios se guardan automáticamente.";
 "lyrics.align.error.unsupported" = "La alineación automática de letras requiere iOS/macOS 26 o posterior";
 "lyrics.align.error.audio" = "No se puede leer el archivo de audio";
 "lyrics.align.error.emptyLyrics" = "No hay letras para alinear";

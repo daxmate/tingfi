@@ -480,6 +480,8 @@
 		CD2C404853AD4A948328B252 /* DeviceID.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00D48830CF334DAAA73EACDF /* DeviceID.swift */; };
 		E60524E26F1A455EB121DC72 /* SyncIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A59AB8FD732418597CA832F /* SyncIdentity.swift */; };
 		818F0EF6B062425DB6147984 /* LibraryAudioFormats.swift in Sources */ = {isa = PBXBuildFile; fileRef = B327E4F91CA24E16AFA1B969 /* LibraryAudioFormats.swift */; };
+		26E3B29DA2794E0399A4E3C3 /* LyricSongOffsetStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3D592EEB4564A119F165E55 /* LyricSongOffsetStoreTests.swift */; };
+		5CB379A61D6345059416314D /* LyricTimingAdjustmentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1ABC3874574489DABC534DA /* LyricTimingAdjustmentTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1033,6 +1035,8 @@
 		00D48830CF334DAAA73EACDF /* DeviceID.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DeviceID.swift; path = "TingFi/Sync/DeviceID.swift"; sourceTree = SOURCE_ROOT; };
 		4A59AB8FD732418597CA832F /* SyncIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SyncIdentity.swift; path = "TingFi/Sync/SyncIdentity.swift"; sourceTree = SOURCE_ROOT; };
 		B327E4F91CA24E16AFA1B969 /* LibraryAudioFormats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LibraryAudioFormats.swift; path = "TingFi/Models/LibraryAudioFormats.swift"; sourceTree = SOURCE_ROOT; };
+		F3D592EEB4564A119F165E55 /* LyricSongOffsetStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricSongOffsetStoreTests.swift; sourceTree = "<group>"; };
+		A1ABC3874574489DABC534DA /* LyricTimingAdjustmentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricTimingAdjustmentTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1040,6 +1044,8 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Mac/MacHandoffReceive.swift,
+				Mac/MacLyricTimingAdjustBar.swift,
+				"Mac/MacPlayerView+LyricsTimeline.swift",
 				Mac/SyncPlaybackRemoteWiring.swift,
 				Mac/Widget/MacWidgetSnapshot.swift,
 				"Mac/Widget/PlayerEngine+MacWidget.swift",
@@ -1265,6 +1271,8 @@
 			membershipExceptions = (
 				"Helpers/Localized+Handoff.swift",
 				Mac/MacHandoffReceive.swift,
+				Mac/MacLyricTimingAdjustBar.swift,
+				"Mac/MacPlayerView+LyricsTimeline.swift",
 				Mac/Widget/MacWidgetSnapshot.swift,
 				"Mac/Widget/PlayerEngine+MacWidget.swift",
 				Assets.xcassets,
@@ -1326,6 +1334,7 @@
 				Mac/MacWindowVisibility.swift,
 				"Mac/PlayerEngine+MacPlaybackHealth.swift",
 				Mac/Update/SparkleUpdater.swift,
+				Models/LyricTimingAdjustment.swift,
 				Models/PlaybackFormatCapability.swift,
 				Models/TimeABLoop.swift,
 				Models/TrackFiltering.swift,
@@ -1354,6 +1363,7 @@
 				Services/Handoff/HandoffPolicy.swift,
 				Services/Handoff/HandoffResolver.swift,
 				Services/Handoff/HandoffSurface.swift,
+				Services/LyricSongOffsetStore.swift,
 				Services/LyricsAlignment/LyricAlignmentWindow.swift,
 				Services/LyricsAlignment/LyricInterludePlanner.swift,
 				Services/LyricsGeneration/LyricGenerationService.swift,
@@ -2514,6 +2524,8 @@
 				66B5A0305CD742A9B7D4E839 /* ArtworkAccentExtractorTests.swift */,
 				E999A6C5EF4F497886ECA01C /* LyricLineOffsetTests.swift */,
 				CBE5DEDCDEC34D06B7D8994E /* SyncManualLyricsTests.swift */,
+				F3D592EEB4564A119F165E55 /* LyricSongOffsetStoreTests.swift */,
+				A1ABC3874574489DABC534DA /* LyricTimingAdjustmentTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -3363,6 +3375,8 @@
 				8291056FC2864F228BE2E696 /* ArtworkAccentExtractorTests.swift in Sources */,
 				C4152DF8C151459E93B8FF6C /* LyricLineOffsetTests.swift in Sources */,
 				11214349EC1A4EAD88FB7CC4 /* SyncManualLyricsTests.swift in Sources */,
+				26E3B29DA2794E0399A4E3C3 /* LyricSongOffsetStoreTests.swift in Sources */,
+				5CB379A61D6345059416314D /* LyricTimingAdjustmentTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

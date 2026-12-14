@@ -150,6 +150,14 @@
 "lyrics_offset" = "Décalage des paroles";
 "lyrics_offset_reset" = "Réinitialiser";
 "lyrics_offset_hint" = "Une valeur positive retarde les paroles (elles apparaissent après l'audio). Réglez jusqu'à ce que la ligne surlignée corresponde au chant.";
+"lyrics_adjust_scope_line" = "Cette ligne";
+"lyrics_adjust_scope_song" = "Chanson entière";
+"lyrics_adjust_hint" = "Faites glisser vers le haut pour avancer, vers le bas pour retarder";
+"lyrics_adjust_audition" = "Écouter";
+"lyrics_adjust_done" = "Terminé";
+"lyrics_offset_song" = "Décalage de la chanson";
+"lyrics_adjust_menu_line" = "Ajuster cette ligne…";
+"lyrics_adjust_menu_song" = "Ajuster toute la chanson…";
 "visualizer_enabled" = "Visualiseur de spectre";
 
 "appearance_theme" = "Thème";
@@ -1380,6 +1388,7 @@
 "lyrics.align.result.keptOriginal" = "Paroles insuffisamment reconnues : couverture %d%% (%d lignes sur %d reconnues, seuil %d%%) ; la chronologie d'origine a été conservée.";
 "lyrics.align.result.revert" = "Restaurer la chronologie d'origine";
 "lyrics.align.result.offsetHint" = "Les réglages sont enregistrés automatiquement et s'appliquent à la fermeture.";
+"lyrics.align.result.songOffsetHint" = "N'affecte que cette chanson ; une valeur positive retarde les paroles. Les modifications sont enregistrées automatiquement.";
 "lyrics.align.error.unsupported" = "L'alignement automatique nécessite iOS/macOS 26 ou ultérieur";
 "lyrics.align.error.audio" = "Impossible de lire le fichier audio";
 "lyrics.align.error.emptyLyrics" = "Aucune parole à aligner";

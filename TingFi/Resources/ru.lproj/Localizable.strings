@@ -150,6 +150,14 @@
 "lyrics_offset" = "Задержка текста";
 "lyrics_offset_reset" = "Сброс";
 "lyrics_offset_hint" = "Положительное значение задерживает текст (он появляется позже звука). Настройте так, чтобы выделенная строка совпадала с пением.";
+"lyrics_adjust_scope_line" = "Эта строка";
+"lyrics_adjust_scope_song" = "Вся песня";
+"lyrics_adjust_hint" = "Потяните вверх, чтобы ускорить, вниз — чтобы задержать";
+"lyrics_adjust_audition" = "Прослушать";
+"lyrics_adjust_done" = "Готово";
+"lyrics_offset_song" = "Смещение всей песни";
+"lyrics_adjust_menu_line" = "Настроить строку…";
+"lyrics_adjust_menu_song" = "Настроить всю песню…";
 "visualizer_enabled" = "Визуализатор спектра";
 
 "appearance_theme" = "Тема";
@@ -1377,6 +1385,7 @@
 "lyrics.align.result.keptOriginal" = "Распознано слишком мало текста: покрытие %d%% (совпало строк %d из %d, порог %d%%); исходная шкала времени сохранена.";
 "lyrics.align.result.revert" = "Восстановить исходный тайминг";
 "lyrics.align.result.offsetHint" = "Изменения сохраняются автоматически и применяются при закрытии.";
+"lyrics.align.result.songOffsetHint" = "Влияет только на эту песню; положительное значение задерживает текст. Изменения сохраняются автоматически.";
 "lyrics.align.error.unsupported" = "Автоматическое выравнивание требует iOS/macOS 26 или новее";
 "lyrics.align.error.audio" = "Не удаётся прочитать аудиофайл";
 "lyrics.align.error.emptyLyrics" = "Нет текста для выравнивания";

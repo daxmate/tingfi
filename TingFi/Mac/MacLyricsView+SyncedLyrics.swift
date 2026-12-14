@@ -427,9 +427,26 @@ extension MacLyricsView {
                 karaoke.seekToLyricLine(index)
             }
         }
-        // 右键 = 该行逐行微调（±0.1s / ±0.5s / 归零；T3）
+        // 调整态：目标行 accent 胶囊高亮（其余行在 syncedView 里统一降透明度）
+        .background {
+            if adjustTargetIndex == index {
+                Capsule(style: .continuous)
+                    .fill(appAccentColor.opacity(0.16))
+                    .padding(.horizontal, DesignTokens.space12)
+            }
+        }
+        .opacity(adjustTargetIndex == nil || adjustTargetIndex == index ? 1 : 0.5)
+        // 调整态：目标行可按住竖向拖动（鼠标）
+        .modifier(
+            MacLyricTimingDragModifier(
+                isEnabled: adjustTargetIndex == index,
+                onDrag: { handleAdjustDrag(translation: $0) },
+                onEnd: { commitAdjustDrag(translation: $0) }
+            )
+        )
+        // 右键 = 进入调整条（本行 / 整首）+ 保留四档精确微调 + 归零（T3 / T3.1）
         .contextMenu {
-            lineOffsetMenu(for: index)
+            timingAdjustMenu(for: index)
         }
         // 对齐 iOS LyricsView：AB 激活时端点行加 accentColor 小圆点
         .overlay(alignment: .trailing) {
@@ -443,28 +460,10 @@ extension MacLyricsView {
         }
     }
 
-    // MARK: - 逐行微调菜单（T3）
-
-    /// 右键菜单：显示该行当前偏移并提供四档微调 + 归零。
-    /// 无曲目键 / 静态展示（空闲占位）时不提供任何项（菜单不出现）。
-    @ViewBuilder
-    func lineOffsetMenu(for index: Int) -> some View {
-        if let trackKey, !isStaticDisplay,
-           let lines = lyrics?.syncedLyrics,
-           lines.indices.contains(index) {
-            let key = lineOffsetStore.lineKeys(for: lines)[index]
-            let current = lineOffsetStore.offset(trackKey: trackKey, line: key)
-            Text("lyrics_offset".localized + " " + LyricLineOffsetResolution.formatted(current))
-            Divider()
-            Button("−0.5s") { lineOffsetStore.nudge(-0.5, trackKey: trackKey, line: key) }
-            Button("−0.1s") { lineOffsetStore.nudge(-0.1, trackKey: trackKey, line: key) }
-            Button("+0.1s") { lineOffsetStore.nudge(0.1, trackKey: trackKey, line: key) }
-            Button("+0.5s") { lineOffsetStore.nudge(0.5, trackKey: trackKey, line: key) }
-            Button("lyrics_offset_reset".localized) {
-                lineOffsetStore.setOffset(0, trackKey: trackKey, line: key)
-            }
-        }
-    }
+    // MARK: - 逐行微调菜单
+    //
+    // 已升级为「进入调整条 + 四档精确项」，唯一实现见 MacLyricTimingAdjustBar.swift
+    // 的 `timingAdjustMenu(for:)`（本文件保持结构预算）。
 
     /// 「回到当前行」按钮：恢复自动跟随并立刻把当前行滚回中央（普通模式手动滚动后浮出）
     private func backToCurrentLineButton(activeIndex: Int?, proxy: ScrollViewProxy) -> some View {

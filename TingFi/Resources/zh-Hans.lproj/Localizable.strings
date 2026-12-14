@@ -185,6 +185,14 @@
 "lyrics_offset" = "歌词延迟";
 "lyrics_offset_reset" = "归零";
 "lyrics_offset_hint" = "正值让歌词延后显示。校准到高亮行与演唱同步。";
+"lyrics_adjust_scope_line" = "本行";
+"lyrics_adjust_scope_song" = "整首";
+"lyrics_adjust_hint" = "上下拖动调整：上拖提前，下拖延后";
+"lyrics_adjust_audition" = "试听";
+"lyrics_adjust_done" = "完成";
+"lyrics_offset_song" = "整首偏移";
+"lyrics_adjust_menu_line" = "调整本行…";
+"lyrics_adjust_menu_song" = "整首调整…";
 "visualizer_enabled" = "播放页频谱";
 
 "appearance_theme" = "主题";
@@ -1386,6 +1394,7 @@
 "lyrics.align.result.keptOriginal" = "识别覆盖不足：覆盖率 %d%%（命中 %d/%d 行，门槛 %d%%），已保留原时间轴";
 "lyrics.align.result.revert" = "恢复原时间轴";
 "lyrics.align.result.offsetHint" = "调整后自动保存，关闭即生效。";
+"lyrics.align.result.songOffsetHint" = "只影响这首歌；正值让歌词延后，调整后自动保存";
 "lyrics.align.error.unsupported" = "当前系统不支持歌词自动对齐（需要 iOS/macOS 26 及以上）";
 "lyrics.align.error.audio" = "音频文件无法读取";
 "lyrics.align.error.emptyLyrics" = "没有可对齐的歌词";

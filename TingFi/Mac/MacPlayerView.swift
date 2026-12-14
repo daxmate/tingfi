@@ -58,6 +58,8 @@ struct MacPlayerView: View {
     @Environment(AppCoordinator.self) var appCoordinator
     /// 歌词逐行偏移（默认值在非视图文件；见 LyricLineOffsetStore）。
     @Environment(\.lyricLineOffsetStore) private var lineOffsetStore
+    /// 歌词整首偏移（按歌曲存；见 LyricSongOffsetStore）。
+    @Environment(\.lyricSongOffsetStore) private var songOffsetStore
     /// App 强调色（macOS 上 Color.accentColor 跟随系统而非 App tint，统一读环境值）
     /// 分片：跨文件可见（原 private）
     @Environment(\.appAccentColor) var appAccentColor
@@ -217,6 +219,7 @@ struct MacPlayerView: View {
                     currentTime: playbackTime,
                     trackKey: track?.stableId,
                     isStaticDisplay: isIdlePlaceholder,
+                    isPlaying: isPlaying,
                     isLoading: lyricsLoading,
                     isFullscreen: isLyricsFullscreen,
                     onToggleExpand: handleLyricsDoubleTap,
@@ -233,7 +236,16 @@ struct MacPlayerView: View {
                     onCreateLyrics: player.currentTrack == nil ? nil : {
                         guard let current = player.currentTrack else { return }
                         lyricsDraftTrack = current
-                    }
+                    },
+                    // 调整态（T3.1）播放控制：面板只给歌词轴时间，seek 时在这里加回 lyricOffset。
+                    onAdjustPause: { player.pause() },
+                    onAdjustResume: { player.play() },
+                    onAdjustSeek: { lyricAxisTime in
+                        let audioTime = lyricAxisTime + DeleteSettings.load().lyricOffset
+                        Task { await player.seek(to: audioTime) }
+                    },
+                    onAdjustPlay: { player.play() },
+                    onAdjustPausePlayback: { player.pause() }
                 )
                 // 保险：面板高度已由布局按实测可用空间算好，万一内容仍要画到窗口外，一律裁掉
                 .clipped()
@@ -298,6 +310,13 @@ struct MacPlayerView: View {
         .lyricAlignmentSheet(controller: LyricAlignmentActions.controller)
         // 行偏移变化（歌词面板右键菜单写入）：跟唱行重注入（不重取歌词）
         .onReceive(NotificationCenter.default.publisher(for: .lyricLineOffsetDidChange)) { note in
+            guard let changed = note.object as? String else { return }
+            guard changed.isEmpty || changed == track?.stableId else { return }
+            guard !isIdlePlaceholder else { return }
+            karaoke.setLyrics(karaokeLines(lyrics))
+        }
+        // 整首偏移变化（面板 / 对齐 sheet 写入）：跟唱行重注入（不重取歌词）
+        .onReceive(NotificationCenter.default.publisher(for: .lyricSongOffsetDidChange)) { note in
             guard let changed = note.object as? String else { return }
             guard changed.isEmpty || changed == track?.stableId else { return }
             guard !isIdlePlaceholder else { return }
@@ -390,36 +409,18 @@ struct MacPlayerView: View {
     }
 
     // MARK: - 歌词时间轴对齐
+    //
+    // 对齐入口的判据 / 动作已外移到 MacPlayerView+LyricsTimeline.swift
+    // （本文件 600 行结构预算，T3.1 新增调整条接线需要腾空间；纯搬家，无行为变化）。
 
-    /// 入口不可用原因（nil = 可用）：系统不支持 / 文件缺失 / 时长未知，供视图置灰 + tooltip。
-    /// 无当前曲目 → nil（入口本身不显示）。
-    private var alignTimelineUnavailableReason: String? {
-        guard let track else { return nil }
-        let audioExists = !track.path.isEmpty
-            && FileManager.default.fileExists(atPath: LibraryRoot.absolutePath(forStoredPath: track.path))
-        return LyricAlignmentFeature.offerUnavailableReason(track: track, fileExists: audioExists)?.message
-    }
-
-    private var hasAlignedLyricsTimeline: Bool {
-        guard let track else { return false }
-        return LyricAlignmentFeature.isAligned(stableId: track.stableId)
-    }
-
-    /// 取歌词 → 复核判据 → 交给 controller（进度 / 结果 sheet 挂在本视图）。
-    private func startLyricAlignment() {
-        guard let track else { return }
-        Task { await LyricAlignmentActions.startAlignment(for: track) }
-    }
-
-    private func revertLyricAlignment() {
-        guard let track else { return }
-        LyricAlignmentActions.revertAlignment(for: track)
-    }
-
-    /// 跟唱行注入的唯一取数口：先套逐行偏移（T3），再交给 KaraokeController。
+    /// 跟唱行注入的唯一取数口：先套逐行偏移（T3），再套整首偏移（T3.1），交给 KaraokeController。
     /// （歌词面板、控制条、句末判定共用同一条时间轴。）
     private func karaokeLines(_ lyrics: Lyrics?) -> [LyricsLine] {
-        lineOffsetStore.adjustedLines(lyrics?.syncedLyrics ?? [], trackKey: track?.stableId)
+        let lineAdjusted = lineOffsetStore.adjustedLines(
+            lyrics?.syncedLyrics ?? [],
+            trackKey: track?.stableId
+        )
+        return songOffsetStore.adjustedLines(lineAdjusted, trackKey: track?.stableId)
     }
 
     /// 重取当前曲目歌词（对齐 / 恢复后由 .lyricsDidChange 触发）。
