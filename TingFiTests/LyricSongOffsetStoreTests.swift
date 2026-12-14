@@ -73,15 +73,17 @@ struct LyricSongOffsetStoreTests {
 
     // MARK: - 2. 量化 / 夹紧
 
-    @Test("量化到 0.1s 步进，夹在 ±5s")
-    func quantizeAndClamp() {
+    @Test("量化到 0.1s 步进；幅度不夹（边界由最早一行夹紧，±5 只是滑杆范围）")
+    func quantizeWithoutMagnitudeCap() {
         let store = freshStore("quantize")
         #expect(store.setOffset(0.04, trackKey: "q") == 0)
         #expect(store.setOffset(0.05, trackKey: "q") == 0.1)
         #expect(abs(store.setOffset(0.26, trackKey: "q") - 0.3) < 0.0001)
-        #expect(store.setOffset(9.0, trackKey: "q") == 5.0)
-        #expect(store.setOffset(-9.0, trackKey: "q") == -5.0)
+        // 叠加已提交值后可以超过 ±5s：否则「已提交 -3 再拖 -5」永远到不了 -8
+        #expect(abs(store.setOffset(9.0, trackKey: "q") - 9.0) < 0.0001)
+        #expect(abs(store.setOffset(-9.0, trackKey: "q") + 9.0) < 0.0001)
         #expect(store.setOffset(.nan, trackKey: "q") == 0)
+        #expect(LyricSongOffsetResolution.maximumMagnitude == 5.0, "±5 仍是滑杆范围常量")
     }
 
     @Test("nudge 在当前值上累加（不漂移）")
@@ -260,10 +262,13 @@ struct LyricSongOffsetStoreTests {
         #expect(songThenLine.map(\.timestamp) == combined.map(\.timestamp))
     }
 
-    @Test("formatted 复用行偏移实现（0.1s 一位小数）")
-    func formattedMatchesLineOffsetImplementation() {
+    @Test("formatted 口径与行偏移一致（0.1s 一位小数），但不按 ±5 截断显示")
+    func formattedMatchesLineOffsetFormat() {
         #expect(LyricSongOffsetResolution.formatted(0.3) == "+0.3s")
         #expect(LyricSongOffsetResolution.formatted(-0.2) == "-0.2s")
         #expect(LyricSongOffsetResolution.formatted(0) == "0.0s")
+        // 可达 -8s 必须如实显示（行偏移的 formatted 会显示成 -5.0s）
+        #expect(LyricSongOffsetResolution.formatted(-8) == "-8.0s")
+        #expect(LyricLineOffsetResolution.formatted(-8) == "-5.0s", "反例：行偏移口径会截断")
     }
 }

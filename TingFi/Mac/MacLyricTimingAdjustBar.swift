@@ -151,11 +151,28 @@ extension MacLyricsView {
         }
     }
 
-    /// 调整条数值 = 已提交值 + 拖动预览值。
+    /// 调整条数值 = 已提交值 + 拖动预览值（整首范围按「只套逐行偏移」的基线夹紧）。
     var adjustValueText: String {
-        LyricLineOffsetResolution.formatted(
-            LyricTimingAdjustment.combined(committed: adjustCommittedValue, preview: adjustPreviewDelta)
-        )
+        switch adjustScope {
+        case .line:
+            return LyricLineOffsetResolution.formatted(
+                LyricTimingAdjustment.combined(committed: adjustCommittedValue, preview: adjustPreviewDelta)
+            )
+        case .song:
+            return LyricSongOffsetResolution.formatted(
+                LyricTimingAdjustment.committedSongOffset(
+                    base: adjustCommittedValue,
+                    delta: adjustPreviewDelta,
+                    lineAdjustedLines: adjustLineAdjustedLines
+                )
+            )
+        }
+    }
+
+    /// 只套逐行偏移的行（整首偏移的夹紧基线；不能传 adjustedSyncedLyrics）。
+    var adjustLineAdjustedLines: [LyricsLine] {
+        guard let trackKey else { return lyrics?.syncedLyrics ?? [] }
+        return lineOffsetStore.adjustedLines(lyrics?.syncedLyrics ?? [], trackKey: trackKey)
     }
 
     /// 渲染用行数组（套上已提交两层偏移 + 本次预览）。
@@ -212,12 +229,12 @@ extension MacLyricsView {
             let base = lineOffsetStore.offset(trackKey: trackKey, line: keys[index])
             lineOffsetStore.setOffset(base + delta, trackKey: trackKey, line: keys[index])
         case .song:
-            let base = songOffsetStore.offset(trackKey: trackKey)
-            let clamped = LyricSongOffsetResolution.clamped(
-                LyricSongOffsetResolution.quantize(base + delta),
-                lines: adjustedSyncedLyrics
+            let value = LyricTimingAdjustment.committedSongOffset(
+                base: songOffsetStore.offset(trackKey: trackKey),
+                delta: delta,
+                lineAdjustedLines: adjustLineAdjustedLines
             )
-            songOffsetStore.setOffset(clamped, trackKey: trackKey)
+            songOffsetStore.setOffset(value, trackKey: trackKey)
         }
         adjustPreviewDelta = 0
     }
@@ -232,11 +249,12 @@ extension MacLyricsView {
             guard keys.indices.contains(index) else { return }
             lineOffsetStore.nudge(delta, trackKey: trackKey, line: keys[index])
         case .song:
-            let clamped = LyricSongOffsetResolution.clamped(
-                LyricSongOffsetResolution.quantize(songOffsetStore.offset(trackKey: trackKey) + delta),
-                lines: adjustedSyncedLyrics
+            let value = LyricTimingAdjustment.committedSongOffset(
+                base: songOffsetStore.offset(trackKey: trackKey),
+                delta: delta,
+                lineAdjustedLines: adjustLineAdjustedLines
             )
-            songOffsetStore.setOffset(clamped, trackKey: trackKey)
+            songOffsetStore.setOffset(value, trackKey: trackKey)
         }
         adjustPreviewDelta = 0
     }

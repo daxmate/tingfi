@@ -194,6 +194,50 @@ struct LyricTimingAdjustmentTests {
         #expect(preview.map(\.timestamp) == reference.map(\.timestamp))
     }
 
+    @Test("整首提交值：夹紧基线只含逐行偏移（已提交 -3 + 再拖 -5 → -8）")
+    func committedSongOffsetUsesLineOnlyBaseline() {
+        // 原始最早 5s，行偏移 +3 → 行偏移后最早 8s
+        let raw = makeLines([5.0, 9.0])
+        let keys = LyricLineOffsetResolution.keys(for: raw)
+        let lineAdjusted = LyricLineOffsetResolution.adjustedLines(
+            raw,
+            offsets: [keys[0].storageKey: 3.0]
+        )
+        #expect(abs((lineAdjusted[0].timestamp ?? 0) - 8.0) < 0.0001)
+
+        let value = LyricTimingAdjustment.committedSongOffset(
+            base: -3,
+            delta: -5,
+            lineAdjustedLines: lineAdjusted
+        )
+        #expect(abs(value + 8) < 0.0001, "8 + (-8) = 0，正好贴到最早一行")
+
+        // 旧实现（拿已套整首偏移的行做基线）会被提前夹住：最早 5 → 只到 -5
+        let songApplied = LyricSongOffsetResolution.adjustedLines(lineAdjusted, offset: -3)
+        let legacy = LyricSongOffsetResolution.clamped(
+            LyricSongOffsetResolution.quantize(-3 + -5),
+            lines: songApplied
+        )
+        #expect(abs(legacy + 5) < 0.0001, "反例：错误基线把可达范围压窄 3s")
+
+        // 再往负拖只剩 0 这条硬边界
+        let beyond = LyricTimingAdjustment.committedSongOffset(
+            base: value,
+            delta: -1,
+            lineAdjustedLines: lineAdjusted
+        )
+        #expect(abs(beyond + 8) < 0.0001)
+    }
+
+    @Test("整首提交值：正方向不受最早行影响")
+    func committedSongOffsetPositiveUnbounded() {
+        let lines = makeLines([0.2, 3.0])
+        #expect(
+            abs(LyricTimingAdjustment.committedSongOffset(base: 4.0, delta: 1.0, lineAdjustedLines: lines) - 5.0)
+                < 0.0001
+        )
+    }
+
     @Test("越界目标行 / 空行数组 → 原样返回（不崩）")
     func previewInvalidTargetIsIdentity() {
         let lines = makeLines([1.0, 2.0])

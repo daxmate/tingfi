@@ -92,6 +92,23 @@ enum LyricTimingAdjustment {
         time >= range.end - loopTolerance
     }
 
+    /// 整首分支的最终值（视图唯一入口）：已提交整首偏移 + 增量 → 量化 → 夹紧。
+    ///
+    /// ⚠️ `lineAdjustedLines` 必须是**只套逐行偏移**的行（`lineOffsetStore.adjustedLines(...)`）。
+    /// 传已套整首偏移的行会把「已提交值」重复计入夹紧基线：例如行偏移后最早 8s、已提交 -3、
+    /// 再拖 -5 时，正确结果 -8（8 + (-8) = 0），用错基线会被夹到 -5（8 - 3 - 5 = 0 之外的更严界限），
+    /// 显示值小于实际可调范围。
+    static func committedSongOffset(
+        base: TimeInterval,
+        delta: TimeInterval,
+        lineAdjustedLines: [LyricsLine]
+    ) -> TimeInterval {
+        LyricSongOffsetResolution.clamped(
+            LyricSongOffsetResolution.quantize(base + delta),
+            lines: lineAdjustedLines
+        )
+    }
+
     /// 预览行解算（视图唯一预览入口）。
     ///
     /// - Parameters:
@@ -128,9 +145,10 @@ enum LyricTimingAdjustment {
             let lineAdjusted = lineOffsets.isEmpty
                 ? lines
                 : LyricLineOffsetResolution.adjustedLines(lines, offsets: lineOffsets)
-            let shift = LyricSongOffsetResolution.clamped(
-                LyricSongOffsetResolution.quantize(songOffset + previewDelta),
-                lines: lineAdjusted
+            let shift = committedSongOffset(
+                base: songOffset,
+                delta: previewDelta,
+                lineAdjustedLines: lineAdjusted
             )
             return LyricSongOffsetResolution.adjustedLines(lineAdjusted, offset: shift)
         }

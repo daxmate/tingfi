@@ -52,12 +52,19 @@ struct LyricSongOffsetDocument: Codable, Equatable, Sendable {
 
 /// 整首偏移怎么落到行数组上（纯函数，可单测）。
 enum LyricSongOffsetResolution {
-    /// 整首偏移上限（秒，正负对称）。步进 / 量化 / 展示复用 LyricLineOffsetResolution，不重复定义常量。
+    /// 整首偏移的 **UI 范围**（秒，正负对称）：对齐结果滑杆用。
+    /// 存储层不按它夹紧（见 `quantize` 说明）；展示复用 LyricLineOffsetResolution.formatted。
     static let maximumMagnitude: TimeInterval = 5.0
 
-    /// 量化到 0.1s 步进并夹 ±5s（唯一实现在 LyricLineOffsetResolution.quantize）。
+    /// 量化到 0.1s 步进（**不夹幅度**）。
+    ///
+    /// 与逐行偏移不同：整首偏移的物理边界是「最早一行不早于 0」（见 `clamped`），
+    /// 叠加已提交值后可能超过 ±5s；±5 只是滑杆 / 面板的范围常量 `maximumMagnitude`。
+    /// 若在这里夹 ±5，会把「已提交 -3 再拖 -5」提前截成 -5，用户永远到不了实际可达的位置。
     static func quantize(_ raw: TimeInterval) -> TimeInterval {
-        LyricLineOffsetResolution.quantize(raw)
+        guard raw.isFinite else { return 0 }
+        let step = LyricLineOffsetResolution.step
+        return (raw / step).rounded() * step
     }
 
     /// 夹紧：负方向不把最早一行推到 0 之前（正方向原样返回）。
@@ -95,9 +102,15 @@ enum LyricSongOffsetResolution {
         return lines.map { LyricLineOffsetResolution.shifted($0, by: shift) }
     }
 
-    /// 展示文案（复用行偏移唯一实现）：`+0.3s` / `-0.2s` / `0.0s`。
+    /// 展示文案：`+0.3s` / `-0.2s` / `-8.0s`。
+    ///
+    /// 不能直接委托 `LyricLineOffsetResolution.formatted`：它内部按行偏移的 ±5s 夹紧，
+    /// 会把可达的 -8s 显示成 -5.0s（显示值与实际生效值不一致）。格式与它保持一致（一位小数）。
     static func formatted(_ offset: TimeInterval) -> String {
-        LyricLineOffsetResolution.formatted(offset)
+        let quantized = quantize(offset)
+        guard quantized != 0 else { return "0.0s" }
+        let sign = quantized > 0 ? "+" : ""
+        return String(format: "\(sign)%.1fs", quantized)
     }
 }
 
