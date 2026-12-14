@@ -139,10 +139,24 @@ expect_app() { # $1=平台标签 $2=期望路径
   fi
 }
 
-# 成品汇总：复制到 <build>/Products/<sdk>/<Config>/（ditto 保留签名/扩展属性）
+# 成品汇总：整份替换到 <build>/Products/<sdk>/<Config>/（ditto 保留签名/扩展属性）
+# 为什么必须整份替换而不是直接 ditto 合并：ditto 是合并语义，目标目录里旧构建残留的文件
+# 不会消失。12-14 实测：旧成品里的 AppIconRounded.icns、GRDB_GRDB.bundle 的 _CodeSignature
+# 被合进新包，导致 `codesign --verify --strict` 报 "a sealed resource is missing or invalid"
+#（file added: …），打 DMG 前不发现就会挂公证。
 publish_product() { # $1=sdk 目录名 $2=源 .app $3=平台标签
   local dest="$BUILD_DIR/Products/$1/$CONFIG/$(basename "$2")"
+  # 安全护栏：只允许删除 <BUILD_DIR>/Products/ 下的 .app 目录，防止 BUILD_DIR 异常时误删。
+  case "$dest" in
+    "$BUILD_DIR/Products/"*) ;;
+    *) echo "❌ 拒绝清理：成品目录不在 $BUILD_DIR/Products/ 下：$dest" >&2; return 1 ;;
+  esac
+  case "$dest" in
+    *.app) ;;
+    *) echo "❌ 拒绝清理：成品目录不是 .app 目录：$dest" >&2; return 1 ;;
+  esac
   mkdir -p "$(dirname "$dest")" || return 1
+  rm -rf "$dest" || { echo "❌ $3 旧成品清理失败：$dest" >&2; return 1; }
   ditto "$2" "$dest" || { echo "❌ $3 成品汇总失败：$2 → $dest" >&2; return 1; }
   echo "✅ $3 成品：$dest"
 }
