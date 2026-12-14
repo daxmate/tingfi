@@ -26,6 +26,10 @@
 # 底层仍走 scripts/xcbuild.sh（共享 SPM 缓存 + 按工作区隔离的 DerivedData + 构建锁）。
 # xcbuild.sh 是底层 xcodebuild 包装（测试也用它），本脚本只做统一入口，不复制其逻辑，
 # 不启动模拟器、不做截图 / UI 自动化。
+#
+# 签名：macOS Release 的 App（TingFiMac）与 widget（TingFiMacWidget）必须同签名身份
+# （Developer ID Application + Manual），改签名设置要两边一起改，否则嵌入二进制校验失败。
+# 安装：--install 只在构建成功后安装；构建失败绝不安装旧产物（见 build_macos/install_mac_app）。
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -138,8 +142,8 @@ expect_app() { # $1=平台标签 $2=期望路径
 # 成品汇总：复制到 <build>/Products/<sdk>/<Config>/（ditto 保留签名/扩展属性）
 publish_product() { # $1=sdk 目录名 $2=源 .app $3=平台标签
   local dest="$BUILD_DIR/Products/$1/$CONFIG/$(basename "$2")"
-  mkdir -p "$(dirname "$dest")"
-  ditto "$2" "$dest"
+  mkdir -p "$(dirname "$dest")" || return 1
+  ditto "$2" "$dest" || { echo "❌ $3 成品汇总失败：$2 → $dest" >&2; return 1; }
   echo "✅ $3 成品：$dest"
 }
 
@@ -187,9 +191,9 @@ build_ios() {
   echo "=== 构建 iOS（scheme ${IOS_SCHEME} / ${CONFIG}）==="
   scripts/xcbuild.sh build -project "$PROJECT" -scheme "$IOS_SCHEME" \
     -sdk iphonesimulator -destination "$IOS_DEST" \
-    -configuration "$CONFIG" CODE_SIGNING_ALLOWED=NO
-  expect_app "iOS" "$DERIVED/Build/Products/$CONFIG-iphonesimulator/$APP_NAME.app"
-  publish_product iphonesimulator "$DERIVED/Build/Products/$CONFIG-iphonesimulator/$APP_NAME.app" "iOS"
+    -configuration "$CONFIG" CODE_SIGNING_ALLOWED=NO || return 1
+  expect_app "iOS" "$DERIVED/Build/Products/$CONFIG-iphonesimulator/$APP_NAME.app" || return 1
+  publish_product iphonesimulator "$DERIVED/Build/Products/$CONFIG-iphonesimulator/$APP_NAME.app" "iOS" || return 1
 }
 
 build_macos() {
@@ -214,15 +218,15 @@ build_macos() {
     scripts/xcbuild.sh build -project "$PROJECT" -scheme "$MAC_SCHEME" \
       -destination "$MAC_DEST" \
       -configuration "$CONFIG" \
-      ARCHS="$archs" ONLY_ACTIVE_ARCH=NO ${icon_arg}
+      ARCHS="$archs" ONLY_ACTIVE_ARCH=NO ${icon_arg} || return 1
   else
     scripts/xcbuild.sh build -project "$PROJECT" -scheme "$MAC_SCHEME" \
       -destination "$MAC_DEST" \
-      -configuration "$CONFIG"
+      -configuration "$CONFIG" || return 1
   fi
-  expect_app "macOS" "$DERIVED/Build/Products/$CONFIG/$APP_NAME.app"
-  verify_macos_arch "$DERIVED/Build/Products/$CONFIG/$APP_NAME.app"
-  publish_product macosx "$DERIVED/Build/Products/$CONFIG/$APP_NAME.app" "macOS"
+  expect_app "macOS" "$DERIVED/Build/Products/$CONFIG/$APP_NAME.app" || return 1
+  verify_macos_arch "$DERIVED/Build/Products/$CONFIG/$APP_NAME.app" || return 1
+  publish_product macosx "$DERIVED/Build/Products/$CONFIG/$APP_NAME.app" "macOS" || return 1
 }
 
 # ---- 安装（--install） ------------------------------------------------------
@@ -249,6 +253,11 @@ device_hint() {
 install_mac_app() { # $1=源 .app 路径
   local SRC="$1"
   local DEST="${MAC_INSTALL_DIR}/${MAC_APP_NAME}.app"
+  # 硬判据：源 bundle 必须带可执行文件，残缺/旧产物一律不装
+  if [ ! -x "${SRC}/Contents/MacOS/${MAC_APP_NAME}" ]; then
+    echo "❌ 源 App 缺少可执行文件，拒绝安装：${SRC}/Contents/MacOS/${MAC_APP_NAME}" >&2
+    return 1
+  fi
   echo "=== 安装 macOS App → ${DEST} ==="
   # 1) 退出运行中的实例：必须确认进程真的退出，才允许动磁盘上的 bundle。
   #    pkill + osascript + sleep 1 不够：App 在保存状态或弹确认框时 1 秒内不会退出，
@@ -338,6 +347,10 @@ install_ios() {
   local APP="$DERIVED/Build/Products/$CONFIG-iphoneos/$APP_NAME.app"
   if [ ! -d "$APP" ]; then
     echo "❌ 未找到真机产物：${APP}" >&2
+    return 1
+  fi
+  if [ ! -x "$APP/$APP_NAME" ]; then
+    echo "❌ 真机产物缺少可执行文件，拒绝安装：$APP/$APP_NAME" >&2
     return 1
   fi
   echo "=== 安装到真机 ==="
