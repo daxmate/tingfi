@@ -38,6 +38,7 @@
                 } header: {
                     Text("lastfm_scrobble_section_title".localized)
                 }
+                .glassClearRowBackground()
 
                 Section {
                     SecureField("lastfm_api_key_placeholder".localized, text: $model.apiKeyDraft)
@@ -60,6 +61,7 @@
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+                .glassClearRowBackground()
 
                 if !model.isConnected {
                     Section {
@@ -77,6 +79,7 @@
                             .disabled(model.isBusy)
                         }
                     }
+                    .glassClearRowBackground()
                 }
 
                 if let status = model.statusMessage
@@ -86,10 +89,16 @@
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
+                    .glassClearRowBackground()
                 }
+            }
+            .artworkGlassGroupedList {
+                ScreenSpecificBackgroundView(screen: .library)
             }
             .navigationTitle("lastfm_settings_title".localized)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.clear, for: .navigationBar)
+            .toolbarBackground(.clear, for: .automatic)
             .onAppear {
                 model.refresh()
             }

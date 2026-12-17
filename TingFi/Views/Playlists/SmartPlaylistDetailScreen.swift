@@ -94,6 +94,7 @@ struct SmartPlaylistDetailScreen: View {
                     .listRowBackground(Color.clear)
                 }
             }
+            .glassClearRowBackground()
         }
         .listStyle(PlainListStyle())
         .scrollContentBackground(.hidden)
@@ -278,6 +279,7 @@ struct SmartPlaylistTrackList: View {
                     .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
                 }
             }
+            .glassClearRowBackground()
         }
         .listStyle(PlainListStyle())
         .scrollContentBackground(.hidden)

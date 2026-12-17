@@ -16,12 +16,14 @@ struct CreateManualEQView: View {
                 Section(Localized.presetName) {
                     TextField(Localized.enterPresetName, text: $presetName)
                 }
+                .glassClearRowBackground()
 
                 Section(Localized.eqBands) {
                     Stepper(value: $bandCount, in: 0 ... 16) {
                         Text(Localized.eqBandsCount(bandCount, 16))
                     }
                 }
+                .glassClearRowBackground()
 
                 if let error = createError {
                     Section(Localized.eqError) {
@@ -29,6 +31,7 @@ struct CreateManualEQView: View {
                             .foregroundColor(.red)
                             .font(.caption)
                     }
+                    .glassClearRowBackground()
                 }
 
                 Section(Localized.presetInfo) {
@@ -42,9 +45,15 @@ struct CreateManualEQView: View {
                             .foregroundColor(.secondary)
                     }
                 }
+                .glassClearRowBackground()
+            }
+            .artworkGlassGroupedList {
+                ScreenSpecificBackgroundView(screen: .library)
             }
             .navigationTitle(Localized.eqCreateManual)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.clear, for: .navigationBar)
+            .toolbarBackground(.clear, for: .automatic)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button(Localized.eqCancel) {
@@ -111,6 +120,7 @@ struct ManualEQEditorView: View {
                                 .foregroundColor(.secondary)
                         }
                     }
+                    .glassClearRowBackground()
 
                     EQParametricEditorSection(
                         model: model,
@@ -125,9 +135,15 @@ struct ManualEQEditorView: View {
                     Section {
                         Button(Localized.resetToFlat) { model.resetToFlat() }
                     }
+                    .glassClearRowBackground()
+                }
+                .artworkGlassGroupedList {
+                    ScreenSpecificBackgroundView(screen: .library)
                 }
                 .navigationTitle(Localized.editEqualizer)
                 .navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(.clear, for: .navigationBar)
+                .toolbarBackground(.clear, for: .automatic)
                 .toolbar {
                     ToolbarItem(placement: .navigationBarLeading) {
                         Button(Localized.eqCancel) {

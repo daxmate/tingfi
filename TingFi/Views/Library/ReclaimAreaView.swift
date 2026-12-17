@@ -76,10 +76,16 @@ struct ReclaimAreaView: View {
                     Text(summaryText)
                         .font(.caption)
                 }
+                .glassClearRowBackground()
             }
         }
         .listStyle(.insetGrouped)
+        .artworkGlassGroupedList {
+            ScreenSpecificBackgroundView(screen: .library)
+        }
         .navigationTitle("reclaim_area".localized)
+        .toolbarBackground(.clear, for: .navigationBar)
+        .toolbarBackground(.clear, for: .automatic)
         .navigationBarTitleDisplayMode(.inline)
         .overlay {
             if isLoading || isWorking {

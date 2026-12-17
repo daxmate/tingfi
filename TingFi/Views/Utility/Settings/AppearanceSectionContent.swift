@@ -96,5 +96,6 @@ struct AppearanceSectionContent: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
         }
+        .glassClearRowBackground()
     }
 }

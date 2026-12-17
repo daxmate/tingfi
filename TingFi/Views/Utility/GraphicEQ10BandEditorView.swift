@@ -26,8 +26,13 @@ struct GraphicEQ10BandEditorView: View {
                     onGainsChanged: applyChanges
                 )
             }
+            .artworkGlassGroupedList {
+                ScreenSpecificBackgroundView(screen: .library)
+            }
             .navigationTitle(Localized.eqCustomTitle)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.clear, for: .navigationBar)
+            .toolbarBackground(.clear, for: .automatic)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button(Localized.eqDone) {

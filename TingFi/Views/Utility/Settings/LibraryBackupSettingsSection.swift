@@ -91,6 +91,7 @@ struct LibraryBackupSettingsSection: View {
             .font(.caption)
             .foregroundColor(.secondary)
         }
+        .glassClearRowBackground()
         .fileImporter(
             isPresented: $isImporting,
             allowedContentTypes: [.json],

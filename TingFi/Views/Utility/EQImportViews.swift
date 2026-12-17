@@ -18,6 +18,7 @@ struct GraphicEQImportView: View {
                 Section(Localized.presetName) {
                     TextField(Localized.enterPresetName, text: $presetName)
                 }
+                .glassClearRowBackground()
 
                 Section(Localized.importMethods) {
                     Button(Localized.importFromTxtFile) {
@@ -30,6 +31,7 @@ struct GraphicEQImportView: View {
                     }
                     .foregroundColor(.blue)
                 }
+                .glassClearRowBackground()
 
                 if let error = importError {
                     Section(Localized.eqError) {
@@ -37,6 +39,7 @@ struct GraphicEQImportView: View {
                             .foregroundColor(.red)
                             .font(.caption)
                     }
+                    .glassClearRowBackground()
                 }
 
                 Section(Localized.formatInfo) {
@@ -46,9 +49,15 @@ struct GraphicEQImportView: View {
                         codeBackground: Color(.systemGray6)
                     )
                 }
+                .glassClearRowBackground()
+            }
+            .artworkGlassGroupedList {
+                ScreenSpecificBackgroundView(screen: .library)
             }
             .navigationTitle(Localized.importGraphicEQ)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.clear, for: .navigationBar)
+            .toolbarBackground(.clear, for: .automatic)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button(Localized.eqCancel) {
@@ -147,15 +156,22 @@ struct TextImportView: View {
                         .frame(minHeight: 200)
                         .font(.caption.monospaced())
                 }
+                .glassClearRowBackground()
 
                 Section(Localized.example) {
                     Text("GraphicEQ: 20 -7.9; 21 -7.9; 22 -8.0; ...")
                         .font(.caption2.monospaced())
                         .foregroundColor(.secondary)
                 }
+                .glassClearRowBackground()
+            }
+            .artworkGlassGroupedList {
+                ScreenSpecificBackgroundView(screen: .library)
             }
             .navigationTitle(Localized.pasteGraphicEQ)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.clear, for: .navigationBar)
+            .toolbarBackground(.clear, for: .automatic)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button(Localized.eqCancel) {

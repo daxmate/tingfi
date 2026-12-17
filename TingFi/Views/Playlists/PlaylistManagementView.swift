@@ -57,8 +57,13 @@ struct PlaylistManagementView: View {
                 }
             }
             .padding()
+            .artworkGlassGroupedList {
+                ScreenSpecificBackgroundView(screen: .playlists)
+            }
             .navigationTitle(Localized.managePlaylists)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.clear, for: .navigationBar)
+            .toolbarBackground(.clear, for: .automatic)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(Localized.done) {

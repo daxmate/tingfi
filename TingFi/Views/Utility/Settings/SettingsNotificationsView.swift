@@ -35,8 +35,14 @@ struct SettingsNotificationsView: View {
                     permissionDeniedFooter
                 }
             }
+            .glassClearRowBackground()
+        }
+        .artworkGlassGroupedList {
+            ScreenSpecificBackgroundView(screen: .library)
         }
         .navigationTitle(Localized.notifCategory)
+        .toolbarBackground(.clear, for: .navigationBar)
+        .toolbarBackground(.clear, for: .automatic)
         .task {
             await service.reconcileEnabledStates()
             reload()

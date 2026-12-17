@@ -11,14 +11,15 @@
 //    1. 页面/弹层必须走统一入口：扫描 TingFi/Views/** 中含 Form/List/NavigationStack 且带
 //       .navigationTitle( 的文件；未接入口且不在白名单 → 红并点名文件；白名单路径不存在、
 //       不再被识别为页面、或已接入口却仍留在白名单 → 红（白名单不腐烂）。
-//       另点名 8 个本批补齐的页面/弹层文件必须含统一入口 token。
-//    2. Form/List 内 Section 行底：点名文件含 Section 时必须用 .glassClearRowBackground()
-//       （或白名单写理由）。
+//       另点名 17 个本批/上一批补齐的页面/弹层文件必须含统一入口 token。
+//    2. 全量 Section 行底：扫描 TingFi/Views/** 每个 SwiftUI Section（含跨行 Section(...) { }、
+//       header/footer 形式、子视图/共享片段里的 Section），必须挂 .glassClearRowBackground()
+//       （或 sectionExempt 写理由，目前为空）。逐 Section 判定，不是文件级计数。
 //    3. 反第二实现：ArtworkGlassBackdrop.swift 必须仍是唯一判据/视觉实现（结构 token 齐全），
 //       其它文件不得重新声明玻璃结构；点名页面不得自造模糊层/雾面数值。
 //
-//  扫描前剥注释与字符串字面量（注释里的写法不算接入）；判定是纯 Foundation 字符串逻辑，
-//  本地用 swiftc 可独立复算（见 SCAN-BEGIN/SCAN-END 区块）。
+//  扫描前剥注释与字符串字面量（注释里的写法不算接入），再按 iOS 分支过滤 #if os(macOS) 块；
+//  判定是纯 Foundation 字符串逻辑，本地用 swiftc 可独立复算（见 SCAN-BEGIN/SCAN-END 区块）。
 
 // SCAN-BEGIN —— 以下到 SCAN-END 之间是纯逻辑（只用 Foundation 字符串 API，不碰文件系统）
 import Foundation
@@ -34,7 +35,7 @@ enum IOSGlassUnifyContract {
         "artworkGlassScreen",
         "ArtworkGlassScreenBackground",
     ]
-    /// 本批点名补齐的 8 个页面/弹层文件（T1 / T14 / T15 / 排序方案 / 自制歌词）
+    /// 点名补齐的页面/弹层文件（上一批 8 个 + 本批 9 个）
     static let requiredGlassFiles: [String] = [
         "TingFi/Views/OnlineLibrary/WebDAVSettingsView.swift",
         "TingFi/Views/Albums/AlbumMergeSettingsView.swift",
@@ -44,19 +45,19 @@ enum IOSGlassUnifyContract {
         "TingFi/Views/Shared/AlbumCoverSearchSheet.swift",
         "TingFi/Views/Shared/TrackSortPresetUI.swift",
         "TingFi/Views/Shared/LyricsDraftSheet.swift",
+        "TingFi/Views/Library/ReclaimAreaView.swift",
+        "TingFi/Views/Library/DuplicateSongsView.swift",
+        "TingFi/Views/Playlists/PlaylistManagementView.swift",
+        "TingFi/Views/Utility/EQImportViews.swift",
+        "TingFi/Views/Utility/GraphicEQ10BandEditorView.swift",
+        "TingFi/Views/Utility/ManualEQEditorView.swift",
+        "TingFi/Views/Utility/Settings/SettingsLastFMView.swift",
+        "TingFi/Views/Utility/Settings/SettingsNotificationsView.swift",
+        "TingFi/Views/Utility/SyncDeviceNameEditorView.swift",
     ]
-    /// 页面白名单：只允许「既存（T 批之前）未接玻璃」与「演示画布」；新增页面必须接统一入口。
+    /// 页面白名单：只允许「演示画布」；新增页面必须接统一入口。
     /// 条目失效（路径不存在 / 不再被识别为页面 / 已接入口）都会报红，逼迫同步清理。
     static let pageWhitelist: [String: String] = [
-        "TingFi/Views/Library/ReclaimAreaView.swift": "既存页面（T 批之前），本批范围外，未接统一入口",
-        "TingFi/Views/Library/DuplicateSongsView.swift": "既存页面（B4 批，T 批之前）：有 .glassClearRowBackground() 但缺页面级入口，本批范围外",
-        "TingFi/Views/Playlists/PlaylistManagementView.swift": "既存页面（T 批之前），本批范围外，未接统一入口",
-        "TingFi/Views/Utility/EQImportViews.swift": "既存页面（T 批之前），本批范围外，未接统一入口",
-        "TingFi/Views/Utility/GraphicEQ10BandEditorView.swift": "既存页面（T 批之前），本批范围外，未接统一入口",
-        "TingFi/Views/Utility/ManualEQEditorView.swift": "既存页面（T 批之前），本批范围外，未接统一入口",
-        "TingFi/Views/Utility/Settings/SettingsLastFMView.swift": "既存页面（T 批之前），本批范围外，未接统一入口",
-        "TingFi/Views/Utility/Settings/SettingsNotificationsView.swift": "既存页面（T 批之前），本批范围外，未接统一入口",
-        "TingFi/Views/Utility/SyncDeviceNameEditorView.swift": "既存页面（T 批之前），本批范围外，未接统一入口",
         "TingFi/Views/Utility/GuideDemoSyncScreens.swift": "帮助页演示画布（非真实页面，按 393×852 画布复刻）",
     ]
     /// 含 Section 但可不清行底的白名单（路径 → 理由）；目前为空
@@ -161,6 +162,160 @@ enum IOSGlassUnifyContract {
         return String(result)
     }
 
+    /// 按 iOS 实编分支过滤条件编译指令（#if os(macOS) 整块丢弃，#if os(iOS) 保留内容；
+    /// 其余条件（DEBUG / canImport 等）按保留处理，保守扫描）。逐行处理，去掉指令行本身。
+    static func stripConditionalDirectives(_ stripped: String) -> String {
+        var result: [String] = []
+        var stack: [(parentActive: Bool, branchActive: Bool)] = []
+        var active = true
+        for line in stripped.split(separator: "\n", omittingEmptySubsequences: false) {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("#if") {
+                let condition = !trimmed.contains("os(macOS)")
+                stack.append((active, condition))
+                active = active && condition
+                result.append("")
+            } else if trimmed.hasPrefix("#elseif") {
+                if let last = stack.popLast() {
+                    let flipped = !last.branchActive
+                    stack.append((last.parentActive, flipped))
+                    active = last.parentActive && flipped
+                }
+                result.append("")
+            } else if trimmed.hasPrefix("#else") {
+                if let last = stack.popLast() {
+                    let flipped = !last.branchActive
+                    stack.append((last.parentActive, flipped))
+                    active = last.parentActive && flipped
+                }
+                result.append("")
+            } else if trimmed.hasPrefix("#endif") {
+                if let last = stack.popLast() {
+                    active = last.parentActive
+                }
+                result.append("")
+            } else {
+                result.append(active ? String(line) : "")
+            }
+        }
+        return result.joined(separator: "\n")
+    }
+
+    /// 剥注释/字符串 + 过滤到 iOS 活跃分支（页面与 Section 守卫共用口径）
+    static func iosActiveSource(_ source: String) -> String {
+        stripConditionalDirectives(stripCommentsAndStrings(source))
+    }
+
+    /// 逐 Section 判定：返回缺少 .glassClearRowBackground() 的 Section 个数。
+    /// 支持 `Section { }`、`Section(...) { }` 与 `header/footer` 尾闭包；
+    /// 检查 Section 表达式结束后的修饰器链是否含 glassClearRowBackground。
+    static func sectionsMissingClearRowBackground(_ stripped: String) -> Int {
+        let chars = Array(stripped)
+        let n = chars.count
+        func isIdent(_ c: Character) -> Bool { c.isLetter || c.isNumber || c == "_" }
+        func skipWS(_ start: Int) -> Int {
+            var i = start
+            while i < n, chars[i].isWhitespace { i += 1 }
+            return i
+        }
+        func skipBalanced(_ start: Int) -> Int? {
+            let open = chars[start]
+            let close: Character = open == "(" ? ")" : "}"
+            var depth = 0
+            var i = start
+            while i < n {
+                if chars[i] == open {
+                    depth += 1
+                } else if chars[i] == close {
+                    depth -= 1
+                    if depth == 0 { return i + 1 }
+                }
+                i += 1
+            }
+            return nil
+        }
+        func matchesIdent(_ word: String, at start: Int) -> Bool {
+            let wordChars = Array(word)
+            guard start >= 0, start + wordChars.count <= n else { return false }
+            for k in 0 ..< wordChars.count where chars[start + k] != wordChars[k] { return false }
+            if start > 0, isIdent(chars[start - 1]) { return false }
+            if start + wordChars.count < n, isIdent(chars[start + wordChars.count]) { return false }
+            return true
+        }
+        var missing = 0
+        var i = 0
+        while i < n {
+            guard matchesIdent("Section", at: i) else {
+                i += 1
+                continue
+            }
+            var j = skipWS(i + 7)
+            guard j < n, chars[j] == "{" || chars[j] == "(" else {
+                i += 1
+                continue
+            }
+            if chars[j] == "(" {
+                guard let end = skipBalanced(j) else {
+                    i += 1
+                    continue
+                }
+                j = skipWS(end)
+            }
+            guard j < n, chars[j] == "{" else {
+                i += 1
+                continue
+            }
+            guard let contentEnd = skipBalanced(j) else {
+                i += 1
+                continue
+            }
+            j = contentEnd
+            while true {
+                let k = skipWS(j)
+                var labelMatched = false
+                for label in ["header", "footer"] where matchesIdent(label, at: k) {
+                    var kk = skipWS(k + label.count)
+                    if kk < n, chars[kk] == ":" { kk = skipWS(kk + 1) }
+                    if kk < n, chars[kk] == "{" {
+                        if let end = skipBalanced(kk) {
+                            j = end
+                            labelMatched = true
+                            break
+                        }
+                    }
+                }
+                if !labelMatched { break }
+            }
+            var p = j
+            var hasClear = false
+            while true {
+                p = skipWS(p)
+                guard p < n, chars[p] == "." else { break }
+                p += 1
+                let nameStart = p
+                while p < n, isIdent(chars[p]) { p += 1 }
+                let name = String(chars[nameStart ..< p])
+                if name == "glassClearRowBackground" {
+                    hasClear = true
+                    break
+                }
+                p = skipWS(p)
+                if p < n, chars[p] == "(" {
+                    guard let end = skipBalanced(p) else { break }
+                    p = end
+                }
+                p = skipWS(p)
+                if p < n, chars[p] == "{" {
+                    guard let end = skipBalanced(p) else { break }
+                    p = end
+                }
+            }
+            if !hasClear { missing += 1 }
+            i = j
+        }
+        return missing
+    }
+
     /// 页面/弹层判定：含 Form { / List { / NavigationStack 且带 .navigationTitle(
     static func isPage(_ stripped: String) -> Bool {
         let hasLayout = stripped.range(of: #"\b(Form|List)\s*\{"#, options: .regularExpression) != nil
@@ -188,7 +343,7 @@ enum IOSGlassUnifyContract {
         let prefix = viewsDirectory + "/"
         let viewPaths = sources.keys.filter { $0.hasPrefix(prefix) && $0.hasSuffix(".swift") }.sorted()
         for path in viewPaths {
-            let stripped = stripCommentsAndStrings(sources[path] ?? "")
+            let stripped = iosActiveSource(sources[path] ?? "")
             if isPage(stripped) {
                 if let reason = whitelist[path] {
                     if hasGlassEntry(stripped) {
@@ -209,7 +364,7 @@ enum IOSGlassUnifyContract {
                 violations.append("点名页面/弹层读不到（fail-closed）：\(path)")
                 continue
             }
-            let stripped = stripCommentsAndStrings(source)
+            let stripped = iosActiveSource(source)
             if !hasGlassEntry(stripped) {
                 violations.append("\(path) 未接入统一玻璃入口（缺 \(glassEntryTokens.joined(separator: " / "))）")
             }
@@ -217,22 +372,21 @@ enum IOSGlassUnifyContract {
         return violations
     }
 
-    /// 守卫 2：点名文件里含 Section 的必须清行底（或白名单写理由）
+    /// 守卫 2：TingFi/Views/** 每个 SwiftUI Section 都必须挂 .glassClearRowBackground()
+    /// （全量扫描，覆盖子视图/共享片段；注释/字符串与 macOS-only 分支不算）
     static func sectionGlassViolations(
         sources: [String: String],
-        files: [String] = requiredGlassFiles,
         exempt: [String: String] = sectionExempt
     ) -> [String] {
         var violations: [String] = []
-        for path in files.sorted() {
-            guard let source = sources[path] else {
-                violations.append("点名文件读不到（fail-closed）：\(path)")
-                continue
-            }
-            let stripped = stripCommentsAndStrings(source)
-            guard hasSection(stripped), exempt[path] == nil else { continue }
-            if !stripped.contains("glassClearRowBackground") {
-                violations.append("\(path) 含 Section 但缺少 .glassClearRowBackground()（玻璃生效时行底会盖住封面）")
+        let prefix = viewsDirectory + "/"
+        let viewPaths = sources.keys.filter { $0.hasPrefix(prefix) && $0.hasSuffix(".swift") }.sorted()
+        for path in viewPaths {
+            guard let source = sources[path] else { continue }
+            guard exempt[path] == nil else { continue }
+            let missing = sectionsMissingClearRowBackground(iosActiveSource(source))
+            if missing > 0 {
+                violations.append("\(path) 有 \(missing) 个 Section 缺少 .glassClearRowBackground()（玻璃生效时行底会盖住封面）")
             }
         }
         for path in exempt.keys.sorted() where sources[path] == nil {
@@ -316,7 +470,7 @@ struct IOSGlassUnifyContractTests {
         #expect(violations.isEmpty, Comment(rawValue: violations.joined(separator: "\n")))
     }
 
-    @Test("守卫 1：8 个点名页面/弹层文件都在且已接入")
+    @Test("守卫 1：17 个点名页面/弹层文件都在且已接入")
     func namedFilesAreGlassed() throws {
         let sources = try IOSGlassUnifyFixture.loadSwiftSources()
         for path in IOSGlassUnifyContract.requiredGlassFiles {
@@ -332,7 +486,7 @@ struct IOSGlassUnifyContractTests {
         }
     }
 
-    @Test("守卫 2：点名文件含 Section 的都用 .glassClearRowBackground()")
+    @Test("守卫 2：TingFi/Views 每个 Section 都挂 .glassClearRowBackground()")
     func namedSectionsClearRowBackground() throws {
         let sources = try IOSGlassUnifyFixture.loadSwiftSources()
         let violations = IOSGlassUnifyContract.sectionGlassViolations(sources: sources)
@@ -486,7 +640,7 @@ struct IOSGlassUnifySelfProofTests {
             }
         }
         """
-        let violations = IOSGlassUnifyContract.sectionGlassViolations(sources: [path: bad], files: [path])
+        let violations = IOSGlassUnifyContract.sectionGlassViolations(sources: [path: bad])
         #expect(violations.count == 1)
         #expect(violations.first?.contains("WebDAVSettingsView.swift") == true)
 
@@ -494,7 +648,132 @@ struct IOSGlassUnifySelfProofTests {
             of: "Section { Text(\"x\") }",
             with: "Section { Text(\"x\") }.glassClearRowBackground()"
         )
-        #expect(IOSGlassUnifyContract.sectionGlassViolations(sources: [path: good], files: [path]).isEmpty)
+        #expect(IOSGlassUnifyContract.sectionGlassViolations(sources: [path: good]).isEmpty)
+    }
+
+    @Test("自证：子视图（无 navigationTitle）里的 Section 缺清底 ⇒ 红并点名文件")
+    func syntheticSubviewSectionIsCaught() {
+        let path = "TingFi/Views/Utility/Settings/SomeSubSection.swift"
+        let bad = """
+        struct SomeSubSection: View {
+            var body: some View {
+                Section {
+                    Text("x")
+                } header: {
+                    Text("h")
+                }
+            }
+        }
+        """
+        let violations = IOSGlassUnifyContract.sectionGlassViolations(sources: [path: bad])
+        #expect(violations.count == 1)
+        #expect(violations.first?.contains("SomeSubSection.swift") == true)
+
+        let good = """
+        struct SomeSubSection: View {
+            var body: some View {
+                Section {
+                    Text("x")
+                } header: {
+                    Text("h")
+                }
+                .glassClearRowBackground()
+            }
+        }
+        """
+        #expect(IOSGlassUnifyContract.sectionGlassViolations(sources: [path: good]).isEmpty)
+    }
+
+    @Test("自证：多 Section 只漏一个 ⇒ 红且计数；header/footer 后的清底算在 Section 链上")
+    func syntheticPerSectionCounting() {
+        let path = "TingFi/Views/Utility/Settings/TwoSections.swift"
+        let source = """
+        struct TwoSections: View {
+            var body: some View {
+                Form {
+                    Section("A") { Text("a") }
+                        .glassClearRowBackground()
+                    Section {
+                        Text("b")
+                    } header: {
+                        Text("h")
+                    } footer: {
+                        Text("f")
+                    }
+                }
+            }
+        }
+        """
+        let violations = IOSGlassUnifyContract.sectionGlassViolations(sources: [path: source])
+        #expect(violations.count == 1)
+        #expect(violations.first?.contains("TwoSections.swift") == true)
+        #expect(violations.first?.contains("1 个 Section") == true)
+
+        let fixed = """
+        struct TwoSections: View {
+            var body: some View {
+                Form {
+                    Section("A") { Text("a") }
+                        .glassClearRowBackground()
+                    Section {
+                        Text("b")
+                    } header: {
+                        Text("h")
+                    } footer: {
+                        Text("f")
+                    }
+                    .glassClearRowBackground()
+                }
+            }
+        }
+        """
+        #expect(IOSGlassUnifyContract.sectionGlassViolations(sources: [path: fixed]).isEmpty)
+    }
+
+    @Test("自证：iOS 条件分支里的清底有效；注释/字符串里的清底不算；macOS-only Section 不误报")
+    func syntheticConditionalBranches() {
+        let path = "TingFi/Views/OnlineLibrary/SharedConditional.swift"
+        let iosClear = """
+        struct V: View {
+            var body: some View {
+                Form {
+                    Section { Text("x") }
+                    #if os(iOS)
+                    .glassClearRowBackground()
+                    #endif
+                }
+            }
+        }
+        """
+        #expect(IOSGlassUnifyContract.sectionGlassViolations(sources: [path: iosClear]).isEmpty)
+
+        let commentOnly = """
+        struct V: View {
+            var body: some View {
+                Form {
+                    Section { Text("x") }
+                    // .glassClearRowBackground()
+                }
+            }
+        }
+        """
+        let commentViolations = IOSGlassUnifyContract.sectionGlassViolations(sources: [path: commentOnly])
+        #expect(commentViolations.count == 1)
+
+        let macOnly = """
+        struct V: View {
+            var body: some View {
+                Form {
+                    #if os(macOS)
+                    Section { Text("x") }
+                    #endif
+                    Section { Text("y") }
+                        .glassClearRowBackground()
+                }
+            }
+        }
+        """
+        #expect(IOSGlassUnifyContract.sectionGlassViolations(sources: [path: macOnly]).isEmpty)
     }
 
     @Test("自证：唯一实现缺结构 token / 第二实现 / 点名页自造雾面 ⇒ 红")

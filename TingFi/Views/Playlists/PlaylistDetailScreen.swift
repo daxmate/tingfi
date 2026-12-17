@@ -232,6 +232,7 @@ struct PlaylistDetailScreen: View {
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets())
+                .glassClearRowBackground()
 
                 // Track list section
                 if !sortedTracks.isEmpty {
@@ -341,6 +342,7 @@ struct PlaylistDetailScreen: View {
                         .textCase(nil)
                         .padding(.horizontal, DesignTokens.space16)
                     }
+                    .glassClearRowBackground()
                 } else {
                     Section {
                         VStack(spacing: DesignTokens.space16) {
@@ -371,6 +373,7 @@ struct PlaylistDetailScreen: View {
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                     }
+                    .glassClearRowBackground()
                 }
             }
             .listStyle(PlainListStyle())

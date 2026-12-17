@@ -171,6 +171,7 @@ struct SmartPlaylistRuleEditorSheet: View {
                 Section {
                     TextField(Localized.smartRuleNamePlaceholder, text: $name)
                 }
+                .glassClearRowBackground()
 
                 Section {
                     Picker(Localized.smartRuleEditorTitle, selection: $matchMode) {
@@ -197,9 +198,15 @@ struct SmartPlaylistRuleEditorSheet: View {
                             .foregroundColor(.secondary)
                     }
                 }
+                .glassClearRowBackground()
+            }
+            .artworkGlassGroupedList {
+                ScreenSpecificBackgroundView(screen: .playlists)
             }
             .navigationTitle(Localized.smartRuleEditorTitle)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.clear, for: .navigationBar)
+            .toolbarBackground(.clear, for: .automatic)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(Localized.smartRuleCancel) { dismiss() }

@@ -41,6 +41,7 @@ struct EQParametricEditorSection: View {
                 removeBandButton
             }
         }
+        .glassClearRowBackground()
     }
 
     @ViewBuilder
@@ -128,6 +129,7 @@ struct EQSelectedBandSection: View {
                 )
                 .tint(.purple)
             }
+            .glassClearRowBackground()
         }
     }
 }
@@ -152,6 +154,7 @@ struct EQGraphicBandsSection: View {
             )
             .frame(height: graphHeight)
         }
+        .glassClearRowBackground()
 
         Section(Localized.frequencyBands) {
             ForEach(0 ..< model.bandCount, id: \.self) { index in
@@ -180,6 +183,7 @@ struct EQGraphicBandsSection: View {
                 }
             }
         }
+        .glassClearRowBackground()
 
         Section {
             Button(Localized.resetToFlat) {
@@ -187,5 +191,6 @@ struct EQGraphicBandsSection: View {
                 onGainsChanged()
             }
         }
+        .glassClearRowBackground()
     }
 }

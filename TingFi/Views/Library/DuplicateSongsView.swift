@@ -55,12 +55,17 @@ struct DuplicateSongsView: View {
                     } header: {
                         groupHeader(group)
                     }
+                    .glassClearRowBackground()
                 }
-                .glassClearRowBackground()
             }
         }
         .listStyle(.insetGrouped)
+        .artworkGlassGroupedList {
+            ScreenSpecificBackgroundView(screen: .library)
+        }
         .navigationTitle("duplicates_title".localized)
+        .toolbarBackground(.clear, for: .navigationBar)
+        .toolbarBackground(.clear, for: .automatic)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) { actionBar }
         .confirmationDialog(

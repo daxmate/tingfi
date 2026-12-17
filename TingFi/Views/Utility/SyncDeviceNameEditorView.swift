@@ -54,9 +54,15 @@ struct SyncDeviceNameEditorView: View {
             } footer: {
                 Text("sync_device_name_hint".localized)
             }
+            .glassClearRowBackground()
+        }
+        .artworkGlassGroupedList {
+            ScreenSpecificBackgroundView(screen: .library)
         }
         .navigationTitle("sync_device_name".localized)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.clear, for: .navigationBar)
+        .toolbarBackground(.clear, for: .automatic)
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
                 Button(Localized.cancel) { dismiss() }
