@@ -304,7 +304,9 @@
 
         // MARK: - 入站状态
 
-        private func handle(_ frame: SyncFrame) {
+        /// 入站应用帧分发；internal（非 private）仅供 `@testable import TingFi` 的
+        /// iOS 单测直接投递状态帧验证封面合并（纯状态更新，不建连接）。
+        func handle(_ frame: SyncFrame) {
             guard frame.type == .playbackState else { return }
             guard let envelope = SyncPlaybackStateEnvelope.decode(from: frame.payload) else { return }
             if let error = envelope.error {
