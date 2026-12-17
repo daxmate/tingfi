@@ -1406,6 +1406,7 @@
 				Sync/SyncManualLyrics.swift,
 				Sync/SyncManualLyricsOutbox.swift,
 				Sync/SyncManualLyricsReceiver.swift,
+				Sync/SyncPlaybackQueuePlan.swift,
 				Views/EQShared/EQCurveGraph.swift,
 				Views/EQShared/EQEditorSections.swift,
 				"Services/EQ/EQManager+BandStore.swift",

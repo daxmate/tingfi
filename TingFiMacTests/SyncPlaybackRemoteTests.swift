@@ -14,7 +14,9 @@ final class SyncPlaybackProtocolTests: XCTestCase {
     private let allCommands: [SyncPlaybackCommand] = [
         .hello, .toggle, .play, .pause, .next, .previous,
         .seek(seconds: 12.5), .setVolume(0.4), .fetchQueue,
-        .jumpToQueueIndex(7), .playTrack(stableID: "abc"), .searchLibrary(query: "周杰伦", limit: 20),
+        .jumpToQueueIndex(7), .playTrack(stableID: "abc", queueStableIDs: []),
+        .playTrack(stableID: "abc", queueStableIDs: ["a", "b", "c"]),
+        .searchLibrary(query: "周杰伦", limit: 20),
     ]
 
     func testAllCommandsRoundtrip() throws {
@@ -25,6 +27,23 @@ final class SyncPlaybackProtocolTests: XCTestCase {
             XCTAssertEqual(decoded.requestID, envelope.requestID)
             XCTAssertEqual(try SyncPlaybackCommandCodec.parse(decoded), command)
         }
+    }
+
+    func testPlayTrackQueuePayloadRoundtripAndLegacyFallback() throws {
+        let withQueue = SyncPlaybackCommand.playTrack(stableID: "b", queueStableIDs: ["a", "b", "c"])
+        let encoded = try SyncPlaybackCommand.envelope(for: withQueue, requestID: 8).encoded()
+        let decoded = try XCTUnwrap(SyncPlaybackCommandEnvelope.decode(from: encoded))
+        XCTAssertEqual(decoded.payload?.queueStableIDs, ["a", "b", "c"])
+        XCTAssertEqual(try SyncPlaybackCommandCodec.parse(decoded), withQueue)
+
+        let withoutQueue = SyncPlaybackCommand.playTrack(stableID: "b", queueStableIDs: [])
+        let emptyEnvelope = SyncPlaybackCommand.envelope(for: withoutQueue, requestID: 9)
+        XCTAssertNil(emptyEnvelope.payload?.queueStableIDs)
+        XCTAssertEqual(try SyncPlaybackCommandCodec.parse(emptyEnvelope), withoutQueue)
+
+        let legacy = Data(#"{"version":1,"requestID":10,"command":"playTrack","payload":{"stableID":"b"}}"#.utf8)
+        let legacyEnvelope = try XCTUnwrap(SyncPlaybackCommandEnvelope.decode(from: legacy))
+        XCTAssertEqual(try SyncPlaybackCommandCodec.parse(legacyEnvelope), .playTrack(stableID: "b", queueStableIDs: []))
     }
 
     func testCorruptCommandPayloadReturnsNil() {
@@ -353,8 +372,22 @@ final class SyncPlaybackRouterTests: XCTestCase {
             isPaired: { true },
             isEnabled: { true }
         )
-        let reply = await router.route(try commandData(.playTrack(stableID: "missing"), requestID: 9))
+        let reply = await router.route(try commandData(.playTrack(stableID: "missing", queueStableIDs: []), requestID: 9))
         XCTAssertEqual(reply.error, SyncPlaybackErrorCode.notFound.rawValue)
+    }
+
+    func testPlayTrackWithQueuePassesThroughRouter() async throws {
+        let executor = FakePlaybackExecutor()
+        let router = SyncPlaybackCommandRouter(
+            executor: executor,
+            isPaired: { true },
+            isEnabled: { true }
+        )
+        let command = SyncPlaybackCommand.playTrack(stableID: "b", queueStableIDs: ["a", "b", "c"])
+        let reply = await router.route(try commandData(command, requestID: 12))
+        XCTAssertNil(reply.error)
+        XCTAssertEqual(reply.requestID, 12)
+        XCTAssertEqual(executor.commands, [command])
     }
 
     func testUnknownCommandAndVersionReturnExplicitErrors() async throws {

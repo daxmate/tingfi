@@ -375,9 +375,13 @@
             send(.jumpToQueueIndex(index))
         }
 
-        func playTrack(stableID: String) {
+        func playTrack(stableID: String, queueStableIDs: [String] = []) {
             guard !stableID.isEmpty else { return }
-            send(.playTrack(stableID: stableID))
+            let queue = SyncPlaybackQueuePlan.commandQueue(
+                mainStableID: stableID,
+                requested: queueStableIDs
+            )
+            send(.playTrack(stableID: stableID, queueStableIDs: queue))
         }
 
         func search(query: String) {

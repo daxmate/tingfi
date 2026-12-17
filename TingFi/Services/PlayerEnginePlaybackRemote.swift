@@ -104,11 +104,23 @@
                 }
                 await engine.jumpToQueueIndex(index)
                 return .applied
-            case let .playTrack(stableID):
+            case let .playTrack(stableID, queueStableIDs):
                 guard let track = try? LibraryReads.track(stableId: stableID) else {
                     return .notFound
                 }
-                await engine.playTrack(track)
+                let ids = SyncPlaybackQueuePlan.resolvedIDs(
+                    mainStableID: track.stableId,
+                    requested: queueStableIDs
+                )
+                var queue = (try? LibraryReads.tracksPreservingOrder(stableIds: ids)) ?? []
+                if !queue.contains(where: { $0.stableId == track.stableId }) {
+                    queue.insert(track, at: 0)
+                }
+                if queue.count > 1 {
+                    await engine.playTrack(track, queue: queue)
+                } else {
+                    await engine.playTrack(track)
+                }
                 return .applied
             }
         }

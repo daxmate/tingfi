@@ -362,7 +362,10 @@
                 if !controller.searchResults.isEmpty {
                     ForEach(Array(controller.searchResults.enumerated()), id: \.offset) { _, track in
                         Button {
-                            controller.playTrack(stableID: track.stableID)
+                            controller.playTrack(
+                                stableID: track.stableID,
+                                queueStableIDs: controller.searchResults.map(\.stableID)
+                            )
                         } label: {
                             HStack(spacing: DesignTokens.space10) {
                                 VStack(alignment: .leading, spacing: DesignTokens.space2) {

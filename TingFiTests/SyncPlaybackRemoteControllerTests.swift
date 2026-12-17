@@ -122,4 +122,59 @@ struct SyncPlaybackRemoteControllerTests {
         await settle()
         #expect(controller.state == .disconnected)
     }
+
+    @Test("协议：playTrack 带队列往返，缺字段 / 空队列按单曲行为解析")
+    func playTrackQueueCodecRoundtrip() throws {
+        let withQueue = SyncPlaybackCommand.playTrack(stableID: "b", queueStableIDs: ["a", "b", "c"])
+        let encoded = try SyncPlaybackCommand.envelope(for: withQueue, requestID: 7).encoded()
+        let decoded = try #require(SyncPlaybackCommandEnvelope.decode(from: encoded))
+        #expect(decoded.payload?.queueStableIDs == ["a", "b", "c"])
+        #expect(try SyncPlaybackCommandCodec.parse(decoded) == withQueue)
+
+        let single = SyncPlaybackCommand.playTrack(stableID: "solo", queueStableIDs: [])
+        let emptyEnvelope = SyncPlaybackCommand.envelope(for: single, requestID: 8)
+        #expect(emptyEnvelope.payload?.queueStableIDs == nil)
+        #expect(try SyncPlaybackCommandCodec.parse(emptyEnvelope) == single)
+
+        let legacy = Data(#"{"version":1,"requestID":9,"command":"playTrack","payload":{"stableID":"b"}}"#.utf8)
+        let legacyEnvelope = try #require(SyncPlaybackCommandEnvelope.decode(from: legacy))
+        #expect(try SyncPlaybackCommandCodec.parse(legacyEnvelope) == .playTrack(stableID: "b", queueStableIDs: []))
+    }
+
+    @Test("队列计划：清洗去空去重截断，主曲缺失补队首，空/单条回退单曲")
+    func queuePlanSanitizesAndResolves() {
+        #expect(SyncPlaybackQueuePlan.sanitized([" a ", "a", "", "  ", "b"]) == ["a", "b"])
+        let many = (0 ..< 80).map { "id-\($0)" }
+        #expect(SyncPlaybackQueuePlan.sanitized(many).count == min(SyncPlaybackLimits.maxQueueItems, SyncPlaybackLimits.maxSearchLimit))
+        #expect(SyncPlaybackQueuePlan.resolvedIDs(mainStableID: "main", requested: ["a", "main", "b"]) == ["a", "main", "b"])
+        #expect(SyncPlaybackQueuePlan.resolvedIDs(mainStableID: "main", requested: ["a"]) == ["main", "a"])
+        #expect(SyncPlaybackQueuePlan.resolvedIDs(mainStableID: "main", requested: []) == ["main"])
+        #expect(SyncPlaybackQueuePlan.commandQueue(mainStableID: "main", requested: []) == [])
+        #expect(SyncPlaybackQueuePlan.commandQueue(mainStableID: "main", requested: ["main"]) == [])
+        #expect(SyncPlaybackQueuePlan.commandQueue(mainStableID: "main", requested: ["a"]) == [])
+        #expect(SyncPlaybackQueuePlan.commandQueue(mainStableID: "main", requested: ["main", "a"]) == ["main", "a"])
+        #expect(SyncPlaybackQueuePlan.commandQueue(mainStableID: "main", requested: ["a", "b"]) == ["main", "a", "b"])
+    }
+
+    @Test("搜索结果点播：多条带队列发送，单条与旧调用回退单曲")
+    func playTrackSendsSearchQueueOnlyWhenMultiple() async {
+        let fixture = SessionFixture.pairedHandshake()
+        let recorder = RemotePlaybackCommandRecorder()
+        fixture.hostSession.onApplicationFrame = { frame in recorder.record(frame) }
+
+        let controller = RemotePlaybackController()
+        controller.attach(to: fixture.clientSession, ownsSession: false)
+
+        controller.playTrack(stableID: "b", queueStableIDs: ["a", "b", "c"])
+        controller.playTrack(stableID: "solo", queueStableIDs: ["solo"])
+        controller.playTrack(stableID: "legacy")
+
+        let commands = recorder.commands()
+        #expect(commands.contains(.playTrack(stableID: "b", queueStableIDs: ["a", "b", "c"])))
+        #expect(commands.contains(.playTrack(stableID: "solo", queueStableIDs: [])))
+        #expect(commands.contains(.playTrack(stableID: "legacy", queueStableIDs: [])))
+
+        fixture.clientSession.cancel(reason: .userCancelled)
+        await settle()
+    }
 }

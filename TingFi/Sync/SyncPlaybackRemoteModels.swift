@@ -68,6 +68,7 @@ struct SyncPlaybackCommandPayload: Codable, Equatable, Sendable {
     var stableID: String?
     var query: String?
     var limit: Int?
+    var queueStableIDs: [String]?
 
     init(
         seconds: Double? = nil,
@@ -75,7 +76,8 @@ struct SyncPlaybackCommandPayload: Codable, Equatable, Sendable {
         index: Int? = nil,
         stableID: String? = nil,
         query: String? = nil,
-        limit: Int? = nil
+        limit: Int? = nil,
+        queueStableIDs: [String]? = nil
     ) {
         self.seconds = seconds
         self.volume = volume
@@ -83,6 +85,7 @@ struct SyncPlaybackCommandPayload: Codable, Equatable, Sendable {
         self.stableID = stableID
         self.query = query
         self.limit = limit
+        self.queueStableIDs = queueStableIDs
     }
 }
 
@@ -117,7 +120,7 @@ enum SyncPlaybackCommand: Equatable, Sendable {
     case setVolume(Double)
     case fetchQueue
     case jumpToQueueIndex(Int)
-    case playTrack(stableID: String)
+    case playTrack(stableID: String, queueStableIDs: [String])
     case searchLibrary(query: String, limit: Int)
 
     var kind: String {
@@ -159,8 +162,8 @@ enum SyncPlaybackCommand: Equatable, Sendable {
             payload = SyncPlaybackCommandPayload(volume: volume)
         case let .jumpToQueueIndex(index):
             payload = SyncPlaybackCommandPayload(index: index)
-        case let .playTrack(stableID):
-            payload = SyncPlaybackCommandPayload(stableID: stableID)
+        case let .playTrack(stableID, queueStableIDs):
+            payload = SyncPlaybackCommandPayload(stableID: stableID, queueStableIDs: queueStableIDs.isEmpty ? nil : queueStableIDs)
         case let .searchLibrary(query, limit):
             payload = SyncPlaybackCommandPayload(query: query, limit: limit)
         }
@@ -209,7 +212,7 @@ enum SyncPlaybackCommandCodec {
             else {
                 throw SyncPlaybackCodecError.invalidArgument("stableID")
             }
-            return .playTrack(stableID: stableID)
+            return .playTrack(stableID: stableID, queueStableIDs: payload?.queueStableIDs ?? [])
         case "searchLibrary":
             let query = (payload?.query ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             guard !query.isEmpty else {
