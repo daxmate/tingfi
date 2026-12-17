@@ -353,19 +353,8 @@ struct TingFiMacApp: App {
             id: MacPlaylistWindowRules.windowID,
             for: String.self
         ) { $playlistSlug in
-            AccentInjector {
-                Group {
-                    if let slug = playlistSlug {
-                        MacPlaylistWindowView(slug: slug)
-                    } else {
-                        Color.clear
-                    }
-                }
-                // 独立场景不继承主窗环境 → 本窗口消费的 App 级对象在此显式装配
-                .environment(\.locale, AppLanguage.locale(forStoredCode: appLanguageRaw))
-                .environment(AppCoordinator.shared)
-                .environment(PlayerEngine.shared)
-            }
+            // 独立场景环境 + 整窗玻璃统一入口收口到 MacPlaylistWindowScene（守组合根 600 行预算）
+            MacPlaylistWindowScene(slug: playlistSlug, locale: AppLanguage.locale(forStoredCode: appLanguageRaw))
         }
         .defaultSize(width: 720, height: 520)
         .windowResizability(.contentMinSize)

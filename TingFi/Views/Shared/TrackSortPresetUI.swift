@@ -235,7 +235,7 @@ private struct TrackSortPresetSupportModifier: ViewModifier {
                     host.reload(key: key)
                 }
             }
-            .sheet(item: Binding(
+            .macGlassSheet(item: Binding(
                 get: { host.sheet },
                 set: { host.sheet = $0 }
             )) { mode in

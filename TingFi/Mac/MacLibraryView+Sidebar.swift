@@ -197,7 +197,7 @@ extension MacLibraryView {
         } message: {
             Text(sidebarCreateError ?? "")
         }
-        .sheet(item: $smartRuleEditorTarget) { target in
+        .macGlassSheet(item: $smartRuleEditorTarget) { target in
             MacSmartPlaylistRuleEditorSheet(rule: target.rule) { saved in
                 saveSmartRule(saved)
             }

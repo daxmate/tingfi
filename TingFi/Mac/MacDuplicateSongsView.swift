@@ -35,7 +35,6 @@ struct MacDuplicateSongsView: View {
             actionBar
         }
         .frame(minWidth: 760, minHeight: 520)
-        .macSheetGlass()
         .alert("duplicates_confirm_title".localized, isPresented: $showsDeleteConfirm) {
             Button(Localized.cancel, role: .cancel) {}
             Button("duplicates_confirm_action".localized, role: .destructive) {

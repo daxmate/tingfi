@@ -482,6 +482,7 @@
 		818F0EF6B062425DB6147984 /* LibraryAudioFormats.swift in Sources */ = {isa = PBXBuildFile; fileRef = B327E4F91CA24E16AFA1B969 /* LibraryAudioFormats.swift */; };
 		26E3B29DA2794E0399A4E3C3 /* LyricSongOffsetStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3D592EEB4564A119F165E55 /* LyricSongOffsetStoreTests.swift */; };
 		5CB379A61D6345059416314D /* LyricTimingAdjustmentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1ABC3874574489DABC534DA /* LyricTimingAdjustmentTests.swift */; };
+		A8349ADFA3234A7285E250B9 /* MacGlassPresentationContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B08640411D4B60B16FA0E4 /* MacGlassPresentationContractTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1037,6 +1038,7 @@
 		B327E4F91CA24E16AFA1B969 /* LibraryAudioFormats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LibraryAudioFormats.swift; path = "TingFi/Models/LibraryAudioFormats.swift"; sourceTree = SOURCE_ROOT; };
 		F3D592EEB4564A119F165E55 /* LyricSongOffsetStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricSongOffsetStoreTests.swift; sourceTree = "<group>"; };
 		A1ABC3874574489DABC534DA /* LyricTimingAdjustmentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricTimingAdjustmentTests.swift; sourceTree = "<group>"; };
+		C4B08640411D4B60B16FA0E4 /* MacGlassPresentationContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacGlassPresentationContractTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1902,6 +1904,7 @@
 				Views/Shared/LyricKaraokeText.swift,
 				Views/Shared/LyricsDraftSheet.swift,
 				Views/Shared/LyricsSourceBadge.swift,
+				Views/Shared/MacGlassPresentation.swift,
 				Views/Shared/RadioMenuContent.swift,
 				Views/Shared/TrackFilterResultBadge.swift,
 				Views/Shared/TrackSortPresetUI.swift,
@@ -2638,6 +2641,7 @@
 				6BF0BC6437204C2C9A8AB426 /* SyncPlaybackRemoteTests.swift */,
 				54994B0061F7405584673DF4 /* SyncPlaybackRemoteModels.swift */,
 				91518550507C4F158FC00915 /* WebDAVDownloadCacheTests.swift */,
+				C4B08640411D4B60B16FA0E4 /* MacGlassPresentationContractTests.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3495,6 +3499,7 @@
 				E60524E26F1A455EB121DC72 /* SyncIdentity.swift in Sources */,
 				818F0EF6B062425DB6147984 /* LibraryAudioFormats.swift in Sources */,
 				0BDD5F54D7EA451084CD2B79 /* WebDAVDownloadCacheTests.swift in Sources */,
+				A8349ADFA3234A7285E250B9 /* MacGlassPresentationContractTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

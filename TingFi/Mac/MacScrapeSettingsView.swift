@@ -118,9 +118,8 @@ struct MacScrapeSettingsView: View {
             deleteSettings = DeleteSettings.load()
             refreshRenamePreview()
         }
-        .sheet(isPresented: $showBatchProgress) {
+        .macGlassSheet(isPresented: $showBatchProgress) {
             MacScrapeBatchProgressView(paths: [], libraryMode: true)
-                .macSettingsGlassScene()
         }
     }
 

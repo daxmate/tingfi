@@ -175,13 +175,11 @@ struct MacLibrarySettingsView: View {
         }
         .formStyle(.grouped)
         .macSettingsGlassListBackground()
-        .sheet(isPresented: $showReclaimArea) {
+        .macGlassSheet(isPresented: $showReclaimArea) {
             MacReclaimAreaView()
-                .macSettingsGlassScene()
         }
-        .sheet(isPresented: $showDuplicateFinder) {
+        .macGlassSheet(isPresented: $showDuplicateFinder) {
             MacDuplicateSongsView()
-                .macSettingsGlassScene()
         }
         .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
             deleteSettings = DeleteSettings.load()

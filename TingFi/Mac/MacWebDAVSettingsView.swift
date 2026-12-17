@@ -106,13 +106,13 @@ struct MacWebDAVSettingsView: View {
             _ = try? await cache.evictIfNeeded(limit: settings.cacheLimitBytes)
             cacheBytes = await cache.totalSize()
         }
-        .sheet(isPresented: $isAddingServer) {
+        .macGlassSheet(isPresented: $isAddingServer) {
             editor(original: nil)
         }
-        .sheet(item: $editingServer) { server in
+        .macGlassSheet(item: $editingServer) { server in
             editor(original: server)
         }
-        .sheet(item: $browsingServer) { server in
+        .macGlassSheet(item: $browsingServer) { server in
             NavigationStack {
                 WebDAVLibraryView(server: server, settings: settings, cache: cache)
             }

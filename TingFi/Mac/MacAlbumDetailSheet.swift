@@ -63,8 +63,7 @@ struct MacAlbumDetailSheet: View {
             .macSheetGlassListBackground()
         }
         .padding()
-        .macSheetGlass()
-        .sheet(isPresented: $showCoverSearch) {
+        .macGlassSheet(isPresented: $showCoverSearch) {
             AlbumCoverSearchSheet(
                 albumTitle: album.displayTitle,
                 artistName: album.albumArtist ?? "",

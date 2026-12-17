@@ -58,7 +58,6 @@ struct MacCreateManualEQView: View {
             .macSheetGlassListBackground()
         }
         .frame(minWidth: 420, minHeight: 380)
-        .macSheetGlass()
     }
 
     private var header: some View {

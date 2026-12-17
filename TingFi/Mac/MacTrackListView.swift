@@ -187,7 +187,7 @@ struct MacTrackListView: View {
                 syncDisplayedRows(tracks: newTracks, album: filter)
             }
             // 批量刮削 sheet（多选右键；单曲编辑 sheet 在 .macTrackMenu 宿主里）
-            .sheet(item: $batchScrapeRequest) { request in
+            .macGlassSheet(item: $batchScrapeRequest) { request in
                 MacScrapeBatchProgressView(paths: request.paths, libraryMode: false)
             }
         }

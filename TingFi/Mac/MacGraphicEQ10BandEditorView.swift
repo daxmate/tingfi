@@ -39,7 +39,6 @@ struct MacGraphicEQ10BandEditorView: View {
             }
         }
         .frame(minWidth: 480, minHeight: 600)
-        .macSheetGlass()
     }
 
     // MARK: - Header

@@ -51,7 +51,6 @@ struct MacEQImportView: View {
             .macSheetGlassListBackground()
         }
         .frame(minWidth: 460, minHeight: 520)
-        .macSheetGlass()
     }
 
     // MARK: - Header

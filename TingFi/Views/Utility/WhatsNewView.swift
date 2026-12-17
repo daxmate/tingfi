@@ -81,10 +81,7 @@ struct WhatsNewView: View {
             }
             #endif
         }
-        // macOS sheet：玻璃底（iOS 外观零变化——修饰器只在 macOS 编译）
-        #if os(macOS)
-        .macSheetGlass()
-        #endif
+        // macOS sheet：玻璃底由呈现点统一入口 macGlassSheet 提供（iOS 外观零变化）
         .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
             settings = DeleteSettings.load()
         }

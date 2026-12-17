@@ -111,7 +111,6 @@ struct MacOnlineSearchView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(width: 520, height: 480)
-        .macSheetGlass()
         .onChange(of: source) { _, _ in
             switchSource()
         }
@@ -120,7 +119,7 @@ struct MacOnlineSearchView: View {
             startSearch()
             recordHistory()
         }
-        .sheet(isPresented: $showQuarkLogin, onDismiss: {
+        .macGlassSheet(isPresented: $showQuarkLogin, onDismiss: {
             // 用户未登录成功就关掉面板 → 丢弃待重试条目（web close 语义；
             // 行回到空闲状态，可再次点击重新触发）
             pendingGequhaiDownload = nil

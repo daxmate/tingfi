@@ -43,9 +43,8 @@ struct MacTrackDetailSheet: View {
             .macSheetGlassListBackground()
         }
         .frame(width: 560, height: 640)
-        .macSheetGlass()
         .task { await model.load() }
-        .sheet(isPresented: $showTagEditor) {
+        .macGlassSheet(isPresented: $showTagEditor) {
             MacTagEditorView(track: track)
         }
     }

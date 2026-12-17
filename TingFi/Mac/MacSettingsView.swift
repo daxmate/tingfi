@@ -126,10 +126,8 @@ struct MacSettingsView: View {
                 )
             )
         }
-        .sheet(isPresented: $showEQSettings) {
+        .macGlassSheet(isPresented: $showEQSettings, scope: .settingsScene) {
             MacEQSettingsView()
-                // sheet 是独立窗口：同样按设置窗作用域装配（随设置窗开关即时生效）
-                .macSettingsGlassScene()
         }
         // 与 MacLibraryView 双向同步：任何一处写入 DeleteSettings 都会发
         // .tingfiSettingsDidChange，这里重读。

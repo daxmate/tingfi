@@ -322,10 +322,10 @@ struct MacTrackMenuModifier: ViewModifier {
             } message: {
                 Text(model.trashFailureMessage ?? "")
             }
-            .sheet(item: tagEditorTrack) { track in
+            .macGlassSheet(item: tagEditorTrack) { track in
                 MacTagEditorView(track: track)
             }
-            .sheet(item: detailTrack) { track in
+            .macGlassSheet(item: detailTrack) { track in
                 MacTrackDetailSheet(track: track)
             }
     }

@@ -96,7 +96,7 @@ struct MacAlbumGridView: View {
         } message: {
             Text(openError ?? "")
         }
-        .sheet(item: albumSheetItem) { album in
+        .macGlassSheet(item: albumSheetItem) { album in
             MacAlbumDetailSheet(
                 album: album,
                 tracks: albumTracks,
@@ -104,7 +104,7 @@ struct MacAlbumGridView: View {
                 onPlay: { onPlayAlbum(album, albumTracks) }
             )
         }
-        .sheet(isPresented: $showMergeSheet) {
+        .macGlassSheet(isPresented: $showMergeSheet) {
             MacAlbumMergeSheet(initialSuggestions: mergeSuggestions) {
                 refreshMergeSuggestions()
             }
@@ -232,7 +232,7 @@ struct MacArtistListView: View {
         } message: {
             Text(openError ?? "")
         }
-        .sheet(item: artistSheetItem) { artist in
+        .macGlassSheet(item: artistSheetItem) { artist in
             MacArtistDetailSheet(
                 artist: artist,
                 tracks: artistTracks,
@@ -311,7 +311,6 @@ struct MacArtistDetailSheet: View {
             .macSheetGlassListBackground()
         }
         .padding()
-        .macSheetGlass()
     }
 
     private func albumTitle(for track: Track) -> String {
@@ -382,7 +381,7 @@ struct MacPlaylistListView: View {
             reloadSmartCards()
         }
         .onAppear { reloadSmartRules() }
-        .sheet(isPresented: $ruleEditorPresented) {
+        .macGlassSheet(isPresented: $ruleEditorPresented) {
             MacSmartPlaylistRuleEditorSheet(rule: ruleEditorTarget) { saved in
                 saveSmartRule(saved)
             }

@@ -259,7 +259,7 @@ struct MacPlayerView: View {
         }
         // 歌词搜索 sheet 由 item 非空驱动：present 瞬间读 player.currentTrack 可能为 nil ⇒ 空 sheet（白框）。
         // sheet 关闭时 SwiftUI 把 item 置 nil，同一首歌也能再次弹出。
-        .sheet(
+        .macGlassSheet(
             item: $lyricsSearchTrack,
             onDismiss: {
                 // 搜索页里点了「自制歌词」：收起动画结束后再开草稿页（同帧切换会被吞掉）
@@ -282,11 +282,11 @@ struct MacPlayerView: View {
                 }
             )
         }
-        .sheet(isPresented: $showQueuePanel) {
+        .macGlassSheet(isPresented: $showQueuePanel) {
             MacQueuePanelView()
         }
         // 自制歌词（iOS 同一份 LyricsDraftSheet + controller/builder）
-        .sheet(item: $lyricsDraftTrack) { track in
+        .macGlassSheet(item: $lyricsDraftTrack) { track in
             LyricsDraftSheet(track: track, onSaved: { reloadLyrics() }, currentLyrics: lyrics)
         }
         .overlay(alignment: .top) {

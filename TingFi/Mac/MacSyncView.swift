@@ -308,7 +308,7 @@ struct MacSyncRunSection: View {
                     }
                 }
         }
-        .popover(isPresented: $showsDevicePopover, arrowEdge: .bottom) {
+        .macGlassPopover(isPresented: $showsDevicePopover, arrowEdge: .bottom) {
             Form {
                 devicePane
             }

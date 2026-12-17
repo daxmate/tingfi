@@ -288,17 +288,17 @@ struct MacLibraryView: View {
         .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
             deleteSettings = DeleteSettings.load()
         }
-        .sheet(isPresented: $showWhatsNew) {
+        .macGlassSheet(isPresented: $showWhatsNew) {
             WhatsNewView(onClose: {
                 services.whatsNew.markSeen(WhatsNewContent.currentVersion)
                 showWhatsNew = false
             })
         }
-        .sheet(isPresented: $showOnlineSearch) {
+        .macGlassSheet(isPresented: $showOnlineSearch) {
             MacOnlineSearchView()
         }
         // ⚠️ 尺寸在 MacSyncPanel 内部受控（高度必须放得下屏幕，否则关面板会把主窗下移）
-        .sheet(isPresented: $showSyncPanel) {
+        .macGlassSheet(isPresented: $showSyncPanel) {
             MacSyncPanel()
         }
         // search anything（C 组②）：⌘K/菜单唤起的主窗内全屏搜索浮层（与侧栏搜索共存）

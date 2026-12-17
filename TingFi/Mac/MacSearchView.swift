@@ -222,7 +222,7 @@ struct MacSearchResultsView: View {
                 .macGlassListBackground()
             }
         }
-        .sheet(item: albumSheetItem) { album in
+        .macGlassSheet(item: albumSheetItem) { album in
             MacAlbumDetailSheet(
                 album: album,
                 tracks: albumTracks,
@@ -230,7 +230,7 @@ struct MacSearchResultsView: View {
                 onPlay: { onPlayAlbum(album, albumTracks) }
             )
         }
-        .sheet(item: artistSheetItem) { artist in
+        .macGlassSheet(item: artistSheetItem) { artist in
             MacArtistDetailSheet(
                 artist: artist,
                 tracks: artistTracks,

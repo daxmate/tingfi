@@ -264,7 +264,7 @@ private struct LyricAlignmentSheetModifier: ViewModifier {
     func body(content: Content) -> some View {
         // 在 body 里读 state：@Observable 的依赖追踪只覆盖 body 内的读取。
         let presented = controller.presentsSheet
-        content.sheet(
+        content.macGlassSheet(
             isPresented: Binding(
                 get: { presented },
                 set: { newValue in
@@ -281,11 +281,10 @@ private struct LyricAlignmentSheetModifier: ViewModifier {
                     // （系统 sheet 默认底是纯白卡片，与整页玻璃风格不一致）。
                     .presentationBackground(.ultraThinMaterial)
             #else
-                // 弹窗玻璃：sheet 在 macOS 上是独立窗口，整窗玻璃下不来，走唯一入口
-                // macSheetGlass()（封面模糊 + 雾面 + 窗口透明；开关关闭时自动回落系统底）。
+                // 弹窗玻璃：sheet 在 macOS 上是独立窗口，走统一呈现入口 macGlassSheet
+                // （内部自动挂 MacSheetGlass：封面模糊 + 雾面 + 窗口透明；开关关闭时自动回落系统底）。
                 LyricAlignmentProgressSheet(controller: controller)
                     .interactiveDismissDisabled(controller.isRunning)
-                    .macSheetGlass()
             #endif
         }
     }

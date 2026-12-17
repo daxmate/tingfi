@@ -49,15 +49,34 @@ extension View {
     }
 }
 
+// MARK: - sheet 玻璃作用域环境值
+
+private struct MacSheetGlassActiveKey: EnvironmentKey {
+    static let defaultValue: Bool = false
+}
+
+extension EnvironmentValues {
+    /// 当前窗口是否已由 `MacSheetGlass` 铺玻璃（窗内自去重：内容根残留的 `.macSheetGlass()` 自动让位）。
+    var macSheetGlassActive: Bool {
+        get { self[MacSheetGlassActiveKey.self] }
+        set { self[MacSheetGlassActiveKey.self] = newValue }
+    }
+}
+
 // MARK: - 主修饰器
 
 struct MacSheetGlass: ViewModifier {
+    /// 作为统一呈现入口（`macGlassSheet` / `macGlassPopover`）的内容根时置 true：
+    /// 嵌套 sheet 是独立窗口，不能继承上层 sheet 的 `macSheetGlassActive` 而静默让位。
+    var isPresentationRoot: Bool = false
     /// 「封面毛玻璃背景」开关（键与默认值的唯一来源见 `PlayerGlassBackground`）
     @AppStorage(PlayerGlassBackground.storageKey) private var glassEnabled = PlayerGlassBackground.enabledByDefault
     /// 系统「降低透明度」：开启时回落原样
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     /// 呈现处是否已铺设置窗玻璃场景（`macSettingsGlassScene` 注入 `macSettingsGlassActive`）
     @Environment(\.macSettingsGlassActive) private var settingsSceneActive
+    /// 当前窗口是否已由另一个 `MacSheetGlass`（内容根手写调用 / 上层 sheet 继承）铺过玻璃
+    @Environment(\.macSheetGlassActive) private var sheetSceneActive
     /// 当前曲目（玻璃底的封面来源）
     @Environment(PlayerEngine.self) private var player
     @Environment(AppServices.self) private var services
@@ -71,6 +90,7 @@ struct MacSheetGlass: ViewModifier {
     /// - 再与「呈现处已有设置窗玻璃场景」取反——同一窗口只允许一层玻璃。
     private var isActive: Bool {
         !settingsSceneActive
+            && (isPresentationRoot || !sheetSceneActive)
             && PlayerGlassBackground.isActive(
                 isEnabled: glassEnabled,
                 hasArtwork: true,
@@ -101,6 +121,8 @@ struct MacSheetGlass: ViewModifier {
             .background { MacSheetWindowTransparency(active: isActive) }
             // 页内 List / Table 让路（设置窗来源的 `macSettingsGlassActive` 继承值原样保留）
             .environment(\.macWindowGlassActive, isActive)
+            // 窗内自去重：残留的手写 `.macSheetGlass()` 看到本窗口已铺玻璃即让位（只生效一层）
+            .environment(\.macSheetGlassActive, isActive)
             .task(id: player.currentTrack?.stableId) {
                 await loadArtwork()
             }
@@ -125,6 +147,14 @@ extension View {
     /// sheet 内容根的玻璃底（唯一入口，含窗口透明与列表让路环境值）。
     func macSheetGlass() -> some View {
         modifier(MacSheetGlass())
+    }
+
+    /// 独立窗口（歌单窗口等非主窗 / 非设置窗场景）整窗玻璃唯一入口：
+    /// 与设置窗同一套配方（`MacWindowGlass` + `MacSettingsWindowGlass` 窗口接管 + 首帧 seed），
+    /// 开关关 / 降低透明度时逐项还原；`MacSettingsGlassScene` 注入 `macSettingsGlassActive`，
+    /// 窗内列表用 `.macSheetGlassListBackground()` 让路。
+    func macGlassWindowScene() -> some View {
+        modifier(MacSettingsGlassScene())
     }
 }
 

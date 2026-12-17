@@ -27,6 +27,31 @@ struct MacPlaylistWindowOpener {
     }
 }
 
+/// 歌单独立窗口场景根：独立场景环境装配 + 整窗玻璃统一入口（与主窗 / 设置窗同配方）。
+/// 放在本文件而非组合根：TingFiMacApp.swift 已贴近 600 行结构预算。
+struct MacPlaylistWindowScene: View {
+    let slug: String?
+    let locale: Locale
+
+    var body: some View {
+        AccentInjector {
+            Group {
+                if let slug {
+                    MacPlaylistWindowView(slug: slug)
+                } else {
+                    Color.clear
+                }
+            }
+            // 独立场景不继承主窗环境 → 本窗口消费的 App 级对象（含玻璃场景 / 封面）在此显式装配
+            .macGlassWindowScene()
+            .environment(\.locale, locale)
+            .environment(AppCoordinator.shared)
+            .environment(PlayerEngine.shared)
+            .environment(AppServices.live)
+        }
+    }
+}
+
 struct MacPlaylistWindowView: View {
     @Environment(\.appAccentColor) private var appAccentColor
     @Environment(AppCoordinator.self) private var appCoordinator
@@ -185,6 +210,8 @@ struct MacPlaylistWindowView: View {
             .moveDisabled(!model.isReorderable)
         }
         .listStyle(.inset)
+        // 整窗玻璃生效时 List 让路（读 macWindowGlassActive / macSettingsGlassActive 并集）
+        .macSheetGlassListBackground()
         // 单击选中（List 原生）、双击播放（primaryAction）；右键菜单只提供本窗口相关动作，
         // 不复用曲库整份菜单（那份契约只允许三个既有宿主）。
         .contextMenu(forSelectionType: String.self) { ids in

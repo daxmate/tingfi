@@ -36,7 +36,7 @@ struct MacRecommendationView: View {
                 autoRefresh: settings.recommendationAutoRefresh
             )
         }
-        .sheet(item: $downloadTarget, onDismiss: {
+        .macGlassSheet(item: $downloadTarget, onDismiss: {
             // 兜底：关闭面板时先刷一次（此刻可能尚未落库，靠下面两条通知补齐）。
             Task { await model.refreshDownloadedKeys() }
         }) { candidate in

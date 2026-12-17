@@ -46,27 +46,21 @@ struct MacEQSettingsView: View {
             .macSheetGlassListBackground()
         }
         .frame(minWidth: 480, minHeight: 560)
-        .sheet(isPresented: $showingImport) {
+        // 玻璃由统一入口按呈现谱系装配（设置窗内 → 设置窗场景；与旧行为一致）
+        .macGlassSheet(isPresented: $showingImport) {
             MacEQImportView()
-                // sheet 是独立窗口：设置窗玻璃照不进来；与设置窗 / 本页 sheet 同口径装配
-                // （`.macSheetGlass()` 检测到该场景后自动让位 ⇒ 始终只有一层玻璃）
-                .macSettingsGlassScene()
         }
-        .sheet(isPresented: $showingCreateManual) {
+        .macGlassSheet(isPresented: $showingCreateManual) {
             MacCreateManualEQView()
-                .macSettingsGlassScene()
         }
         // 手动预设编辑 sheet 由 item 非空驱动：不用 isPresented + 内容判空 —— present 瞬间读到 nil
         // 会弹出空内容 sheet（≈90×70 白框）且 SwiftUI 不自动刷新；sheet 关闭时 SwiftUI 把 item 置 nil，
         // 重开同一预设也能再次弹出。
-        .sheet(item: $editManualPreset) { preset in
+        .macGlassSheet(item: $editManualPreset) { preset in
             MacManualEQEditorView(preset: preset)
-                // sheet 是独立窗口：与其它 EQ 子 sheet 同口径装配（设置场景提供唯一一层玻璃）
-                .macSettingsGlassScene()
         }
-        .sheet(isPresented: $showingCustomEQ) {
+        .macGlassSheet(isPresented: $showingCustomEQ) {
             MacGraphicEQ10BandEditorView()
-                .macSettingsGlassScene()
         }
         .alert(Localized.eqDeleteConfirmTitle, isPresented: Binding(
             get: { presetPendingDelete != nil },

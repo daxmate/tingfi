@@ -56,7 +56,6 @@ struct MacAlbumMergeSheet: View {
         }
         .padding()
         .frame(minWidth: 560, minHeight: 420)
-        .macSheetGlass()
         .onAppear {
             suggestions = initialSuggestions.isEmpty ? reloadSuggestions() : initialSuggestions
             undoRecord = AlbumMergeUndoStore().load()
