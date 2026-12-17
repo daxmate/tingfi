@@ -63,7 +63,7 @@ struct QueueTargetIndexTests {
         #expect(QueueTargetIndex.next(queueCount: queueCount, currentIndex: currentIndex) == expected)
     }
 
-    /// 单曲队列（canStep guard 之前，实际调用不会到这里）：环形回自身，锁定旧式取值。
+    /// 单曲队列（QueueStepPlan 判定为 .restartCurrent，实际不会走到这里）：环形回自身，锁定旧式取值。
     @Test("next 单曲 → 回自身")
     func nextSingleTrack() {
         #expect(QueueTargetIndex.next(queueCount: 1, currentIndex: 0) == 0)
@@ -84,6 +84,34 @@ struct QueueTargetIndexTests {
     ])
     func restartCurrentOnlyAfterThreeSeconds(elapsed: Double, expected: Bool) {
         #expect(QueueTargetIndex.previousShouldRestartCurrent(elapsed: elapsed) == expected)
+    }
+}
+
+@Suite("QueueStepPlan：空队列 / 单曲回开头 / 多曲推进")
+struct QueueStepPlanTests {
+    @Test("空队列：next / previous 都 none")
+    func emptyQueueIsNone() {
+        #expect(QueueStepPlan.next(queueCount: 0) == .none)
+        #expect(QueueStepPlan.previous(queueCount: 0, elapsed: 10) == .none)
+    }
+
+    @Test("单曲队列：next / previous 统一 restartCurrent（previous 不看 elapsed）", arguments: [
+        -1.0, 0.0, 2.0, 3.0, 3.001, 100.0,
+    ])
+    func singleTrackRestartsCurrent(elapsed: Double) {
+        #expect(QueueStepPlan.next(queueCount: 1) == .restartCurrent)
+        #expect(QueueStepPlan.previous(queueCount: 1, elapsed: elapsed) == .restartCurrent)
+    }
+
+    @Test("多曲队列：next 恒 step；previous >3s 回开头，否则 step", arguments: [
+        (2, 0.0, QueueStepAction.step),
+        (2, 3.0, QueueStepAction.step),
+        (2, 3.001, QueueStepAction.restartCurrent),
+        (10, 5.0, QueueStepAction.restartCurrent),
+    ])
+    func multiTrackStepsOrRestarts(queueCount: Int, elapsed: Double, expected: QueueStepAction) {
+        #expect(QueueStepPlan.next(queueCount: queueCount) == .step)
+        #expect(QueueStepPlan.previous(queueCount: queueCount, elapsed: elapsed) == expected)
     }
 }
 

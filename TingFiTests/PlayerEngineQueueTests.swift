@@ -313,23 +313,57 @@ struct PlayerEngineQueueTests {
         #expect(seam.calls == [.ensureRestored, .load("t")])
     }
 
-    // MARK: - 2. 单曲队列：next / previous 早退
+    // MARK: - 2. 空队列 / 单曲队列：no-op 与回开头
 
-    @Test("单曲队列：next / previous 都不换曲、不碰任何出口")
-    func singleItemQueueNextPreviousAreNoOps() async {
+    @Test("空队列：next / previous 都不换曲、不碰任何出口")
+    func emptyQueueNextPreviousAreNoOps() async {
         let engine = makeEngine()
         let seam = RecordingQueueSeam()
         engine.queueSeam = seam
-        let a = makeTrack("a")
-        stage(engine, queue: [a], index: 0, track: a)
+        stage(engine, queue: [], index: 0, track: nil)
 
         await engine.nextTrack()
         await engine.previousTrack()
 
         #expect(seam.calls.isEmpty)
+        #expect(engine.playbackQueue.isEmpty)
+    }
+
+    @Test("单曲队列 next 播放中：只 seek(0)，不载入不换曲，继续播放")
+    func singleItemNextSeeksToZeroWhilePlaying() async {
+        let engine = makeEngine()
+        let seam = RecordingQueueSeam()
+        engine.queueSeam = seam
+        let a = makeTrack("a")
+        stage(engine, queue: [a], index: 0, track: a, playing: true, time: 5)
+        engine.playbackState = .playing
+
+        await engine.nextTrack()
+
+        #expect(seam.calls == [.seek(0)])
         #expect(engine.playbackQueue.map(\.stableId) == ["a"])
         #expect(engine.currentIndex == 0)
         #expect(engine.currentTrack?.stableId == "a")
+        #expect(engine.isPlaying)
+        #expect(engine.playbackState == .playing)
+    }
+
+    @Test("单曲队列 previous 暂停中且已播 >3s：仍只 seek(0)，保持暂停且不自动起播")
+    func singleItemPreviousSeeksToZeroWhilePaused() async {
+        let engine = makeEngine()
+        let seam = RecordingQueueSeam()
+        engine.queueSeam = seam
+        let a = makeTrack("a")
+        stage(engine, queue: [a], index: 0, track: a, playing: false, time: 5)
+
+        await engine.previousTrack()
+
+        #expect(seam.calls == [.seek(0)])
+        #expect(engine.playbackQueue.map(\.stableId) == ["a"])
+        #expect(engine.currentIndex == 0)
+        #expect(engine.currentTrack?.stableId == "a")
+        #expect(!engine.isPlaying)
+        #expect(engine.playbackState == .paused)
     }
 
     // MARK: - 3. previous > 3s：只 seek，不换曲

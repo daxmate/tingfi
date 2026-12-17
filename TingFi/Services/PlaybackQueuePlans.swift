@@ -41,7 +41,7 @@ struct PlaybackRatePlan: Equatable {
 ///
 /// ⚠️ `next` 是**无条件环形**（与原 `(currentIndex + 1) % playbackQueue.count` 一致），
 /// 不是「重复模式下才环」——不要换成 `GaplessNextIndex`（那套还看 isRepeating/isLoopingSong）。
-/// 调用点保证 `queueCount > 1`（`PlaybackQueueSelection.canStep` guard 在前）。
+/// 调用点保证 `queueCount > 1`（`QueueStepPlan` 判定为 `.step` 时才会调用）。
 enum QueueTargetIndex {
     static func next(queueCount: Int, currentIndex: Int) -> Int {
         (currentIndex + 1) % queueCount
@@ -54,6 +54,31 @@ enum QueueTargetIndex {
     /// 播放超过 3s 时「上一首」= 回到本曲开头，不换曲。
     static func previousShouldRestartCurrent(elapsed: Double) -> Bool {
         elapsed > 3.0
+    }
+}
+
+/// 手动「上一首 / 下一首」要执行的动作。
+enum QueueStepAction: Equatable {
+    case none
+    case restartCurrent
+    case step
+}
+
+/// 手动切歌的动作判定（原 `PlaybackQueueSelection.canStep` guard 升级为三态）。
+///
+/// - 空队列：`.none`（维持旧 no-op）
+/// - 单曲队列：`.restartCurrent`（下一首 / 上一首统一回到本曲开头，不看 elapsed）
+/// - 多曲队列：next 恒 `.step`；previous 先按 >3s 回开头，否则 `.step`
+enum QueueStepPlan {
+    static func next(queueCount: Int) -> QueueStepAction {
+        if queueCount <= 0 { return .none }
+        return queueCount == 1 ? .restartCurrent : .step
+    }
+
+    static func previous(queueCount: Int, elapsed: Double) -> QueueStepAction {
+        if queueCount <= 0 { return .none }
+        if queueCount == 1 { return .restartCurrent }
+        return QueueTargetIndex.previousShouldRestartCurrent(elapsed: elapsed) ? .restartCurrent : .step
     }
 }
 

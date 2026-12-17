@@ -138,9 +138,14 @@ extension PlayerEngine {
     }
 
     func nextTrack(autoplay: Bool? = nil) async {
-        // 队列 ≤ 1 首时「下一首」只会重新加载同一曲（重头播）→ 视为无事可做（判定纯函数，有单测）
-        guard PlaybackQueueSelection.canStep(queueCount: playbackQueue.count) else { return }
+        // 空队列 no-op；单曲队列回本曲开头；多曲队列走切歌（判定纯函数 QueueStepPlan，有单测）。
+        let stepAction = QueueStepPlan.next(queueCount: playbackQueue.count)
+        guard stepAction != .none else { return }
         normalizeIndexAndTrack()
+        if stepAction == .restartCurrent {
+            await restartCurrentTrack(shouldAutoplay: autoplay ?? isPlaying)
+            return
+        }
         externalTrackSelectionObserver?()
         let shouldAutoplay = autoplay ?? isPlaying
 
@@ -178,22 +183,15 @@ extension PlayerEngine {
     }
 
     func previousTrack(autoplay: Bool? = nil) async {
-        // 队列 ≤ 1 首时「上一首」只会回到同一曲 → 直接返回（含 >3s 回开头分支，任务包口径）
-        guard PlaybackQueueSelection.canStep(queueCount: playbackQueue.count) else { return }
+        // 空队列 no-op；单曲队列统一回开头（不看 elapsed）；多曲队列 >3s 回开头，否则上一首。
+        let stepAction = QueueStepPlan.previous(queueCount: playbackQueue.count, elapsed: playbackTime)
+        guard stepAction != .none else { return }
         normalizeIndexAndTrack()
 
         let wasPlaying = autoplay ?? isPlaying
 
-        if QueueTargetIndex.previousShouldRestartCurrent(elapsed: playbackTime) {
-            await (queueSeam ?? self).seek(to: 0)
-            if !wasPlaying {
-                await MainActor.run {
-                    isPlaying = false
-                    playbackState = .paused
-                    updateNowPlayingInfoEnhanced()
-                    updateWidgetData()
-                }
-            }
+        if stepAction == .restartCurrent {
+            await restartCurrentTrack(shouldAutoplay: wasPlaying)
             return
         }
 
@@ -224,6 +222,19 @@ extension PlayerEngine {
                 playbackState = .paused
                 seekTimeOffset = 0
                 playbackTime = 0
+                updateNowPlayingInfoEnhanced()
+                updateWidgetData()
+            }
+        }
+    }
+
+    /// 回到本曲开头：只 seek，不自动起播；暂停中保持暂停并刷新展示。
+    private func restartCurrentTrack(shouldAutoplay: Bool) async {
+        await (queueSeam ?? self).seek(to: 0)
+        if !shouldAutoplay {
+            await MainActor.run {
+                isPlaying = false
+                playbackState = .paused
                 updateNowPlayingInfoEnhanced()
                 updateWidgetData()
             }
