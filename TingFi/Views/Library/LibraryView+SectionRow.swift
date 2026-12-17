@@ -18,8 +18,6 @@
 import SwiftUI
 
 struct LibrarySectionRowView: View {
-    /// App 强调色（读环境值；根注入见 ContentView / TingFiMacApp）
-    @Environment(\.appAccentColor) private var accentColor
     let title: String
     let subtitle: String
     let icon: String
@@ -64,16 +62,9 @@ struct LibrarySectionRowView: View {
                 .font(.body)
                 .foregroundColor(.secondary)
         }
-        .padding(.horizontal, DesignTokens.space20)
-        .padding(.vertical, DesignTokens.space16)
-        .background(
-            // Glassy background that reflects gradient
-            RoundedRectangle(cornerRadius: DesignTokens.radius12)
-                .fill(.ultraThinMaterial)
-                .opacity(0.8)
-        )
-        .cornerRadius(DesignTokens.radius12)
-        .shadow(color: accentColor.opacity(0.15), radius: 4, x: 0, y: 2)
+        .padding(.horizontal, LibraryCardMetrics.innerHorizontalPadding)
+        .padding(.vertical, LibraryCardMetrics.innerVerticalPadding)
+        .libraryCardSurface()
         .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
             settings = DeleteSettings.load()
         }

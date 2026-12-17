@@ -61,21 +61,17 @@ struct ArtistsScreen: View {
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                         }
-                        .padding(.horizontal, DesignTokens.space16)
-                        .padding(.vertical, DesignTokens.space12)
-                        .background(
-                            RoundedRectangle(cornerRadius: DesignTokens.radius12)
-                                .fill(.ultraThinMaterial)
-                                .opacity(0.7)
-                        )
+                        .padding(.horizontal, LibraryCardMetrics.innerHorizontalPadding)
+                        .padding(.vertical, LibraryCardMetrics.innerVerticalPadding)
+                        .libraryCardSurface()
                     }
                     .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
                     .listRowBackground(Color.clear)
                 }
                 .listStyle(PlainListStyle())
                 .scrollContentBackground(.hidden)
-                .padding(.horizontal, DesignTokens.space8)
+                .padding(.horizontal, LibraryCardMetrics.outerHorizontalMargin)
                 .safeAreaInset(edge: .bottom) {
                     Color.clear.frame(height: 100) // Space for mini player
                 }

@@ -549,9 +549,10 @@ struct TrackListContentView: View {
                                     .tint(.blue)
                             }
                         }
-                        .background(RoundedRectangle(cornerRadius: DesignTokens.radius12).fill(.ultraThinMaterial).opacity(0.7))
-                        .padding(.horizontal, DesignTokens.space8).padding(.vertical, DesignTokens.space4)
-                        .listRowSeparator(.hidden).listRowInsets(EdgeInsets())
+                        .padding(.horizontal, DesignTokens.space8).padding(.vertical, DesignTokens.space6)
+                        .libraryCardSurface()
+                        .padding(.horizontal, LibraryCardMetrics.outerHorizontalMargin)
+                        .listRowSeparator(.hidden).listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
                         .listRowBackground(Color.clear)
                     }
                 }
