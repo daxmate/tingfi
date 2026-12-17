@@ -102,6 +102,7 @@ struct MacWebDAVSettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .macSettingsGlassListBackground()
         .task {
             _ = try? await cache.evictIfNeeded(limit: settings.cacheLimitBytes)
             cacheBytes = await cache.totalSize()

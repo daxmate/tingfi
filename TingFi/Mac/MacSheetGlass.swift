@@ -42,13 +42,6 @@ struct MacSheetGlassListBackground: ViewModifier {
     }
 }
 
-extension View {
-    /// sheet 内 List / Form / Table 让路给玻璃（主窗 / 设置窗两个来源都认）。
-    func macSheetGlassListBackground() -> some View {
-        modifier(MacSheetGlassListBackground())
-    }
-}
-
 // MARK: - sheet 玻璃作用域环境值
 
 private struct MacSheetGlassActiveKey: EnvironmentKey {

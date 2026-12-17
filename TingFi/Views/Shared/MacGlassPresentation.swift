@@ -72,6 +72,48 @@ extension View {
     }
 }
 
+// MARK: - 毛玻璃输入框 / 列表让路（跨端入口）
+
+/// 共享视图（iOS + macOS 都编）也能直接调用的统一入口：
+/// - 视觉 / 判据全部委托既有唯一实现（`MacSettingsGlassField` / `MacSettingsGlassTextEditor` /
+///   `MacSheetGlassListBackground`），本文件不重写任何配方；
+/// - macOS 分支挂对应修饰器（判据仍是 `macSettingsGlassActive || macWindowGlassActive` 两键并集），
+/// - iOS 分支原样透传 `self`（外观零变化）。
+extension View {
+    /// 统一单行输入入口（TextField / SecureField）：macOS 走唯一实现 `MacSettingsGlassField`；
+    /// 不生效回落原生 `.roundedBorder`；iOS 原样。
+    @ViewBuilder
+    func macSettingsGlassField() -> some View {
+        #if os(macOS)
+            modifier(MacSettingsGlassField())
+        #else
+            self
+        #endif
+    }
+
+    /// 统一多行输入入口（TextEditor）：macOS 走 `MacSettingsGlassTextEditor`（与单行同圆角 / 描边 /
+    /// 底色 / padding）；不生效原样；iOS 原样。
+    @ViewBuilder
+    func macSettingsGlassTextEditor() -> some View {
+        #if os(macOS)
+            modifier(MacSettingsGlassTextEditor())
+        #else
+            self
+        #endif
+    }
+
+    /// 共享页面 / sheet 内的 List / Form / Table 让路（跨端）：macOS 走 `MacSheetGlassListBackground`
+    /// （主窗 + 设置窗两键并集）；iOS 原样。
+    @ViewBuilder
+    func macSheetGlassListBackground() -> some View {
+        #if os(macOS)
+            modifier(MacSheetGlassListBackground())
+        #else
+            self
+        #endif
+    }
+}
+
 /// 呈现内容根：按所在谱系选择唯一玻璃入口（仅 macOS 编译；iOS 原样透传）。
 private struct MacGlassPresentedContent<Content: View>: View {
     let scope: MacGlassPresentationScope

@@ -195,13 +195,19 @@ struct LyricsDraftSheet: View {
                     )
                 )
                 .font(.body)
-                .scrollContentBackground(.hidden)
-                .padding(DesignTokens.space8)
-                .frame(minHeight: 220)
-                .background(
-                    RoundedRectangle(cornerRadius: DesignTokens.radius12)
-                        .fill(Color.primary.opacity(0.05))
-                )
+                #if os(iOS)
+                    // iOS 外观零变化：保留原自绘底（macOS 走统一毛玻璃多行输入入口）
+                    .scrollContentBackground(.hidden)
+                    .padding(DesignTokens.space8)
+                    .frame(minHeight: 220)
+                    .background(
+                        RoundedRectangle(cornerRadius: DesignTokens.radius12)
+                            .fill(Color.primary.opacity(0.05))
+                    )
+                #else
+                    .macSettingsGlassTextEditor()
+                    .frame(minHeight: 220)
+                #endif
 
                 if controller.text.isEmpty {
                     Text("lyrics.generate.placeholder".localized)

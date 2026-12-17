@@ -485,6 +485,7 @@ struct MacPlaylistListView: View {
                 }
             }
         }
+        .macGlassListBackground()
         .alert("create_new_playlist".localized, isPresented: $showNewPlaylistAlert) {
             TextField("playlist_name_placeholder".localized, text: $newPlaylistName)
             Button("create".localized) { createPlaylist() }

@@ -147,7 +147,7 @@ struct TrackSortPresetSheet: View {
     private var saveForm: some View {
         VStack(alignment: .leading, spacing: DesignTokens.space8) {
             TextField("sort_preset_name".localized, text: $newName)
-                .textFieldStyle(.roundedBorder)
+                .macSettingsGlassField()
                 .onSubmit { commitSave() }
             Text("sort_preset_saved".localized)
                 .font(.caption)
@@ -185,7 +185,7 @@ struct TrackSortPresetSheet: View {
                                     set: { drafts[preset.id] = $0 }
                                 )
                             )
-                            .textFieldStyle(.roundedBorder)
+                            .macSettingsGlassField()
                             Text(preset.displayDetail)
                                 .font(.caption)
                                 .foregroundColor(.secondary)
@@ -203,6 +203,7 @@ struct TrackSortPresetSheet: View {
                         }
                     }
                 }
+                .macSheetGlassListBackground()
                 .frame(minHeight: 120)
             }
         }

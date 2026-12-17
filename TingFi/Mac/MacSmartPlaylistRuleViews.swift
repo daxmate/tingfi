@@ -224,7 +224,7 @@ struct MacSmartPlaylistRuleEditorSheet: View {
                 .fontWeight(.semibold)
 
             TextField(Localized.smartRuleNamePlaceholder, text: $name)
-                .textFieldStyle(.roundedBorder)
+                .macSettingsGlassField()
 
             Picker(Localized.smartRuleEditorTitle, selection: $matchMode) {
                 ForEach(SmartPlaylistRuleMatchMode.allCases) { mode in
@@ -309,7 +309,7 @@ private struct MacSmartPlaylistRuleConditionRow: View {
                     numericEditors
                 } else {
                     TextField(Localized.smartRuleValuePlaceholder, text: $condition.text)
-                        .textFieldStyle(.roundedBorder)
+                        .macSettingsGlassField()
                 }
 
                 Button(role: .destructive, action: onDelete) {
@@ -344,14 +344,14 @@ private struct MacSmartPlaylistRuleConditionRow: View {
     private var numericEditors: some View {
         if condition.matchOperator == .between {
             TextField(Localized.smartRuleLowerPlaceholder, text: numberBinding(isUpper: false))
-                .textFieldStyle(.roundedBorder)
+                .macSettingsGlassField()
                 .frame(width: 90)
             TextField(Localized.smartRuleUpperPlaceholder, text: numberBinding(isUpper: true))
-                .textFieldStyle(.roundedBorder)
+                .macSettingsGlassField()
                 .frame(width: 90)
         } else {
             TextField(Localized.smartRuleValuePlaceholder, text: numberBinding(isUpper: false))
-                .textFieldStyle(.roundedBorder)
+                .macSettingsGlassField()
                 .frame(width: 110)
         }
     }

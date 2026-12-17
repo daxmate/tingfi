@@ -48,14 +48,18 @@ struct WebDAVServerEditorView: View {
             Form {
                 Section {
                     TextField(WebDAVStrings.serverName, text: $displayName)
+                        .macSettingsGlassField()
                     TextField("https://example.com/dav/", text: $serverURL)
                         .webDAVNoAutocapitalization()
+                        .macSettingsGlassField()
                     TextField(WebDAVStrings.username, text: $username)
                         .webDAVNoAutocapitalization()
+                        .macSettingsGlassField()
                 }
 
                 Section {
                     SecureField(WebDAVStrings.password, text: $password)
+                        .macSettingsGlassField()
                 } footer: {
                     Text(WebDAVStrings.passwordHint)
                         .font(.caption)
@@ -95,6 +99,7 @@ struct WebDAVServerEditorView: View {
                     }
                 }
             }
+            .macSheetGlassListBackground()
             .navigationTitle(original == nil ? WebDAVStrings.addServer : WebDAVStrings.editServer)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

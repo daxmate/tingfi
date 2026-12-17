@@ -54,49 +54,7 @@ extension View {
     }
 }
 
-// MARK: - 设置窗内的输入框
-
-/// 设置窗内的输入框（TextField / SecureField）外观。
-///
-/// 玻璃生效：`.plain` + 低透明度纯色底 + 细描边，与整窗玻璃同调。
-/// 刻意**不叠 material**——输入框面积小，再引一层模糊采样会「雾上加雾」（v1 教训）；
-/// 浅色档 0.38、深色档 0.12，深色下不能出现白块。
-/// 不生效：维持原生 `.roundedBorder`，其余一切不加（与改造前逐像素一致）。
-///
-/// 判据（2026-11-24）：`macSettingsGlassActive || macWindowGlassActive` ——
-/// 设置窗内前者为真（外观零变化），主窗内容页（如「为你推荐」输入框）读后者；
-/// 两种场景互斥，**不允许**再写第二份输入框样式。
-struct MacSettingsGlassField: ViewModifier {
-    @Environment(\.macSettingsGlassActive) private var settingsActive
-    @Environment(\.macWindowGlassActive) private var windowActive
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var isActive: Bool {
-        settingsActive || windowActive
-    }
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if isActive {
-            let shape = RoundedRectangle(cornerRadius: DesignTokens.radius6, style: .continuous)
-            content
-                .textFieldStyle(.plain)
-                .padding(.horizontal, DesignTokens.space8)
-                .padding(.vertical, DesignTokens.space4)
-                .background(shape.fill(Color.white.opacity(colorScheme == .dark ? 0.12 : 0.38)))
-                .overlay(shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
-        } else {
-            content.textFieldStyle(.roundedBorder)
-        }
-    }
-}
-
-extension View {
-    /// 设置窗内的输入框统一挂这个（唯一入口，见 `MacSettingsGlassField`）。
-    func macSettingsGlassField() -> some View {
-        modifier(MacSettingsGlassField())
-    }
-}
+// MARK: - 输入框外观见 MacSettingsGlassField.swift（同一入口体系）
 
 // MARK: - 设置窗（及其 sheet）根
 

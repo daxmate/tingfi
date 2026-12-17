@@ -313,6 +313,7 @@ struct MacSyncRunSection: View {
                 devicePane
             }
             .formStyle(.grouped)
+            .macSheetGlassListBackground()
             .frame(width: 520, height: 560)
         }
         .help("sync_devices_button".localized)

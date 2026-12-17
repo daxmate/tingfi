@@ -26,6 +26,7 @@ struct MacCreateManualEQView: View {
             Form {
                 Section(Localized.presetName) {
                     TextField(Localized.enterPresetName, text: $presetName)
+                        .macSettingsGlassField()
                 }
 
                 Section(Localized.eqBands) {

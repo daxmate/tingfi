@@ -23,10 +23,12 @@ struct MacEQImportView: View {
             Form {
                 Section(Localized.presetName) {
                     TextField(Localized.enterPresetName, text: $presetName)
+                        .macSettingsGlassField()
                 }
 
                 Section(Localized.pasteGraphicEQTextSection) {
                     TextEditor(text: $textContent)
+                        .macSettingsGlassTextEditor()
                         .frame(minHeight: 180)
                         .font(.caption.monospaced())
                 }

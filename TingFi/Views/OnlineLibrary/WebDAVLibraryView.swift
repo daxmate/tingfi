@@ -63,6 +63,7 @@ struct WebDAVLibraryView: View {
             }
         }
         .webDAVListStyle()
+        .macSheetGlassListBackground()
         .navigationTitle(model.displayPath)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

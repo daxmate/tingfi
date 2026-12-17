@@ -366,7 +366,261 @@ enum MacGlassPresentationContract {
             violations.append("\(macSettingsGlassPath) 缺少 \(token)：独立窗口复用的设置窗配方被改路")
         }
 
+        // ⑥ 输入框必须走统一入口（单行 TextField/SecureField + 多行 TextEditor）
+        violations.append(contentsOf: whitelistHealthProblems(fieldInputWhitelist))
+        let inputScanPaths = macFiles + sharedFiles
+        for path in inputScanPaths {
+            if fieldInputWhitelist[path] != nil { continue }
+            let code = stripCommentsAndStrings(try read(path))
+            for site in fieldInputViolations(in: code) {
+                violations.append("\(path):\(site.line) 裸 \(site.kind)(…) 未挂统一输入入口 .macSettingsGlassField(…)/.macSettingsGlassTextEditor(…)")
+            }
+        }
+        // ⑦ List / Form / Table 必须挂让路修饰器（主窗 / 设置窗 / 跨端入口三选一）
+        violations.append(contentsOf: whitelistHealthProblems(listBackgroundWhitelist))
+        for path in inputScanPaths {
+            if listBackgroundWhitelist[path] != nil { continue }
+            let code = stripCommentsAndStrings(try read(path))
+            for site in listBackgroundViolations(in: code) {
+                violations.append("\(path):\(site.line) \(site.kind) 未挂让路修饰器 .macGlassListBackground()/.macSettingsGlassListBackground()/.macSheetGlassListBackground()")
+            }
+        }
+
         return violations
+    }
+
+    // MARK: - 输入框 / 列表让路统一入口守卫（纯 Foundation 判定）
+
+    /// 统一输入入口 token（单行 / 多行；含 .modifier(...) 前缀写法）。
+    static let unifiedFieldTokens = [
+        ".macSettingsGlassField(",
+        ".macSettingsGlassTextEditor(",
+        "MacSettingsGlassField()",
+        "MacSettingsGlassTextEditor()",
+    ]
+    /// 列表 / 表单底让路 token（主窗 / 设置窗 / 跨端入口）。
+    static let unifiedListBackgroundTokens = [
+        ".macGlassListBackground(",
+        ".macSettingsGlassListBackground(",
+        ".macSheetGlassListBackground(",
+    ]
+
+    /// 具名白名单（路径 → 理由）：仅任务已核对的豁免项。
+    static let fieldInputWhitelist: [String: String] = [
+        "TingFi/Mac/MacAlbumArtistViews.swift": "系统 .alert 内 TextField（系统弹窗自带样式，装饰器无效）",
+        "TingFi/Mac/MacLibraryView+Sidebar.swift": "系统 .alert 内 TextField（系统弹窗自带样式，装饰器无效）",
+        "TingFi/Mac/MacTrackContextMenu.swift": "系统 .alert 内 TextField（系统弹窗自带样式，装饰器无效）",
+        "TingFi/Mac/MacPlaylistDetailSheet.swift": "系统 .alert 内 TextField（系统弹窗自带样式，装饰器无效）",
+        "TingFi/Mac/MacSearchView.swift": "自绘搜索框 MacSearchField（自绘 capsule 底，保持现状）",
+        "TingFi/Mac/MacSearchAnythingLayer.swift": "⌘K 浮层搜索框（自绘底，保持现状）",
+    ]
+
+    /// List / Form 让路白名单：仅确实不参与 macOS 毛玻璃的项。
+    static let listBackgroundWhitelist: [String: String] = [
+        "TingFi/Views/Utility/Settings/ReplayGainSettingsView.swift": "Form 位于 #if os(iOS) 分支（macOS 不编译；iOS 走 artworkGlassGroupedList）",
+    ]
+
+    /// 白名单 fail-closed 体检：理由非空 + 路径在磁盘上可读。
+    static func whitelistHealthProblems(_ whitelist: [String: String]) -> [String] {
+        var problems: [String] = []
+        for (path, reason) in whitelist {
+            if reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                problems.append("白名单 \(path) 缺少理由（fail-closed）")
+            }
+            if !FileManager.default.fileExists(atPath: repositoryRoot.appendingPathComponent(path).path) {
+                problems.append("白名单 \(path) 指向的文件不存在（fail-closed）")
+            }
+        }
+        return problems
+    }
+
+    struct CallSite {
+        let line: Int
+        let kind: String
+        let chain: String
+    }
+
+    static func isIdentifierChar(_ character: Character) -> Bool {
+        character.isLetter || character.isNumber || character == "_"
+    }
+
+    /// 从 open 处的开括号找配对的闭括号（只数同类括号；字符串 / 注释已剥）。
+    static func matchingClose(_ chars: [Character], open: Int, openChar: Character, closeChar: Character) -> Int? {
+        var depth = 0
+        var index = open
+        while index < chars.count {
+            if chars[index] == openChar {
+                depth += 1
+            } else if chars[index] == closeChar {
+                depth -= 1
+                if depth == 0 { return index }
+            }
+            index += 1
+        }
+        return nil
+    }
+
+    /// 跳过空白与条件编译指令行（#if / #else / #endif 不算语句终止）。
+    static func skippingTrivia(_ chars: [Character], from start: Int) -> Int {
+        var index = start
+        while index < chars.count {
+            let character = chars[index]
+            if character == " " || character == "\t" || character == "\n" || character == "\r" {
+                index += 1
+                continue
+            }
+            if character == "#" {
+                while index < chars.count, chars[index] != "\n" { index += 1 }
+                continue
+            }
+            break
+        }
+        return index
+    }
+
+    /// 从 start 起收集调用后的修饰器链（只含 .name(...) 片段，不含尾随闭包体）。
+    static func modifierChain(_ chars: [Character], from start: Int) -> String {
+        var index = start
+        var pieces: [String] = []
+        while true {
+            index = skippingTrivia(chars, from: index)
+            guard index < chars.count, chars[index] == "." else { break }
+            var end = index + 1
+            while end < chars.count, isIdentifierChar(chars[end]) { end += 1 }
+            guard end > index + 1 else { break }
+            if end < chars.count, chars[end] == "(",
+               let close = matchingClose(chars, open: end, openChar: "(", closeChar: ")") {
+                end = close + 1
+            }
+            pieces.append(String(chars[index ..< end]))
+            // 尾随闭包（含多尾随闭包 label: { }）：跳过、不进链文本（防止内部嵌套容器的让路误算到外层）
+            while true {
+                let next = skippingTrivia(chars, from: end)
+                guard next < chars.count else { break }
+                if chars[next] == "{",
+                   let close = matchingClose(chars, open: next, openChar: "{", closeChar: "}") {
+                    end = close + 1
+                    continue
+                }
+                var labelEnd = next
+                while labelEnd < chars.count, isIdentifierChar(chars[labelEnd]) { labelEnd += 1 }
+                if labelEnd > next {
+                    var colon = skippingTrivia(chars, from: labelEnd)
+                    if colon < chars.count, chars[colon] == ":" {
+                        colon = skippingTrivia(chars, from: colon + 1)
+                        if colon < chars.count, chars[colon] == "{",
+                           let close = matchingClose(chars, open: colon, openChar: "{", closeChar: "}") {
+                            end = close + 1
+                            continue
+                        }
+                    }
+                }
+                break
+            }
+            index = end
+        }
+        return pieces.joined(separator: " ")
+    }
+
+    /// 找调用点（Name( 或 Name { ... }）及其修饰器链；会继续深入内容块找嵌套调用点。
+    static func callSites(in code: String, names: [String], allowBrace: Bool) -> [CallSite] {
+        let chars = Array(code)
+        var lineStarts: [Int] = [0]
+        for (offset, character) in chars.enumerated() where character == "\n" {
+            lineStarts.append(offset + 1)
+        }
+        func line(of offset: Int) -> Int {
+            var low = 0
+            var high = lineStarts.count - 1
+            while low < high {
+                let mid = (low + high + 1) / 2
+                if lineStarts[mid] <= offset {
+                    low = mid
+                } else {
+                    high = mid - 1
+                }
+            }
+            return low + 1
+        }
+        var sites: [CallSite] = []
+        var index = 0
+        while index < chars.count {
+            var matchedName: String?
+            for name in names {
+                let nameChars = Array(name)
+                guard index + nameChars.count <= chars.count else { continue }
+                guard Array(chars[index ..< (index + nameChars.count)]) == nameChars else { continue }
+                if index > 0, isIdentifierChar(chars[index - 1]) { continue }
+                matchedName = name
+                break
+            }
+            guard let name = matchedName else {
+                index += 1
+                continue
+            }
+            let afterName = index + name.count
+            var delimiter = afterName
+            while delimiter < chars.count, chars[delimiter] == " " || chars[delimiter] == "\t" { delimiter += 1 }
+            guard delimiter < chars.count,
+                  chars[delimiter] == "(" || (allowBrace && chars[delimiter] == "{") else {
+                index = afterName
+                continue
+            }
+            let openChar = chars[delimiter]
+            let closeChar: Character = openChar == "(" ? ")" : "}"
+            guard var close = matchingClose(chars, open: delimiter, openChar: openChar, closeChar: closeChar) else {
+                index = afterName
+                continue
+            }
+            if openChar == "(" {
+                let trailing = skippingTrivia(chars, from: close + 1)
+                if trailing < chars.count, chars[trailing] == "{",
+                   let braceClose = matchingClose(chars, open: trailing, openChar: "{", closeChar: "}") {
+                    close = braceClose
+                }
+            }
+            let chain = modifierChain(chars, from: close + 1)
+            sites.append(CallSite(line: line(of: index), kind: name, chain: chain))
+            index = afterName
+        }
+        return sites
+    }
+
+    /// 抹掉 #Preview 块（预览不是生产 UI，不参与守卫；保持换行以保留行号）。
+    static func blankPreviewBlocks(_ code: String) -> String {
+        var chars = Array(code)
+        let count = chars.count
+        var index = 0
+        while index < count {
+            if chars[index] == "#", index + 8 <= count, String(chars[index ..< (index + 8)]) == "#Preview" {
+                var brace = index
+                while brace < count, chars[brace] != "{" { brace += 1 }
+                if brace < count, let close = matchingClose(chars, open: brace, openChar: "{", closeChar: "}") {
+                    for offset in index ... close where chars[offset] != "\n" {
+                        chars[offset] = " "
+                    }
+                    index = close + 1
+                    continue
+                }
+            }
+            index += 1
+        }
+        return String(chars)
+    }
+
+    static let fieldCallNames = ["TextEditor", "SecureField", "TextField"]
+    static let containerCallNames = ["Table", "Form", "List"]
+
+    /// 已剥注释/字符串的代码里，裸输入框调用点（修饰器链缺统一入口）。
+    static func fieldInputViolations(in code: String) -> [CallSite] {
+        callSites(in: blankPreviewBlocks(code), names: fieldCallNames, allowBrace: false)
+            .filter { site in !unifiedFieldTokens.contains(where: { site.chain.contains($0) }) }
+    }
+
+    /// 已剥注释/字符串的代码里，裸 List / Form / Table 调用点（修饰器链缺让路入口）。
+    static func listBackgroundViolations(in code: String) -> [CallSite] {
+        callSites(in: blankPreviewBlocks(code), names: containerCallNames, allowBrace: true)
+            .filter { site in !unifiedListBackgroundTokens.contains(where: { site.chain.contains($0) }) }
     }
 }
 
@@ -412,5 +666,67 @@ struct MacGlassPresentationContractTests {
         """
         let entries = Contract.macWhitelistEntries(from: valid)
         #expect(entries == ["Views/Shared/MacGlassPresentation.swift", "Views/Shared/TrackSortPresetUI.swift"])
+    }
+
+    @Test("输入框统一入口判定自证：裸 TextField / SecureField / TextEditor 必红，挂入口 / 注释 / 字符串不误报")
+    func fieldInputDetectorWorks() {
+        typealias Contract = MacGlassPresentationContract
+        #expect(!Contract.fieldInputViolations(in: "TextField(\"x\", text: $t)\n").isEmpty)
+        #expect(!Contract.fieldInputViolations(in: "SecureField(\"p\", text: $p)\nButton(\"go\") {}\n").isEmpty)
+        #expect(!Contract.fieldInputViolations(in: "TextEditor(text: $t)\n.font(.body)\n").isEmpty)
+        #expect(Contract.fieldInputViolations(in: "TextField(\"x\", text: $t)\n    .macSettingsGlassField()\n").isEmpty)
+        #expect(Contract.fieldInputViolations(in: "SecureField(\"p\", text: $p)\n    .macSettingsGlassField()\n").isEmpty)
+        #expect(Contract.fieldInputViolations(in: "TextEditor(text: $t)\n    .macSettingsGlassTextEditor()\n").isEmpty)
+        #expect(Contract.fieldInputViolations(in: "TextField(\"x\", text: $t)\n    .modifier(MacSettingsGlassField())\n").isEmpty)
+        #expect(Contract.fieldInputViolations(in: "TextEditor(text: $t)\n    .modifier(MacSettingsGlassTextEditor())\n").isEmpty)
+        #expect(Contract.fieldInputViolations(in: "TextField(\n    \"x\",\n    text: $t\n)\n.macSettingsGlassField()\n").isEmpty)
+        // 同一文件多处：一处挂了另一处裸 → 只报那处
+        let mixed = "TextField(\"a\", text: $a).macSettingsGlassField()\nTextField(\"b\", text: $b)\n"
+        let mixedViolations = Contract.fieldInputViolations(in: mixed)
+        #expect(mixedViolations.count == 1)
+        #expect(mixedViolations.first?.line == 2)
+        // 注释 / 字符串里的写法不算违规
+        let commented = Contract.stripCommentsAndStrings("// TextField(\"x\", text: $t)\nlet a = 1")
+        #expect(Contract.fieldInputViolations(in: commented).isEmpty)
+        let inString = Contract.stripCommentsAndStrings("let s = \"TextField(text: $t)\"")
+        #expect(Contract.fieldInputViolations(in: inString).isEmpty)
+        // 尾随闭包里的 .macSettingsGlassField 不能替外层 TextField 顶包
+        let sibling = "TextField(\"x\", text: $t)\n.sheet(isPresented: $s) {\n    Text(\"y\").macSettingsGlassField()\n}\n"
+        #expect(!Contract.fieldInputViolations(in: sibling).isEmpty)
+    }
+
+    @Test("List / Form / Table 让路判定自证：裸容器必红，挂让路 / 注释 / 字符串 / #Preview 不误报")
+    func listBackgroundDetectorWorks() {
+        typealias Contract = MacGlassPresentationContract
+        #expect(!Contract.listBackgroundViolations(in: "Form {\n    Text(\"x\")\n}\n.formStyle(.grouped)\n").isEmpty)
+        #expect(!Contract.listBackgroundViolations(in: "List {\n    Text(\"x\")\n}\n").isEmpty)
+        #expect(!Contract.listBackgroundViolations(in: "List(items) { item in\n    Text(item)\n}\n").isEmpty)
+        #expect(!Contract.listBackgroundViolations(in: "Table(rows, selection: $sel) {\n    TableColumn(\"a\") { row in Text(row) }\n}\n").isEmpty)
+        #expect(Contract.listBackgroundViolations(in: "Form {\n    Text(\"x\")\n}\n.formStyle(.grouped)\n.macSettingsGlassListBackground()\n").isEmpty)
+        #expect(Contract.listBackgroundViolations(in: "List {\n    Text(\"x\")\n}\n.macGlassListBackground()\n").isEmpty)
+        #expect(Contract.listBackgroundViolations(in: "List(items) { item in\n    Text(item)\n}\n.macSheetGlassListBackground()\n").isEmpty)
+        #expect(Contract.listBackgroundViolations(in: "List(selection: $sel) { row in\n    Text(row)\n}\n.listStyle(.inset)\n.macSheetGlassListBackground()\n").isEmpty)
+        // 尾随闭包里的嵌套 List 让路不算外层：外层 Form 裸必须报
+        let nested = "Form {\n    Text(\"x\")\n}\n.sheet(isPresented: $s) {\n    List {\n        Text(\"y\")\n    }\n    .macGlassListBackground()\n}\n"
+        #expect(Contract.listBackgroundViolations(in: nested).count == 1)
+        // #Preview 内的容器不参与生产契约
+        let preview = "#Preview(\"设备页\") {\n    Form {\n        Text(\"x\")\n    }\n    .formStyle(.grouped)\n}\n"
+        #expect(Contract.listBackgroundViolations(in: preview).isEmpty)
+        // 注释 / 字符串里的写法不算违规
+        let commented = Contract.stripCommentsAndStrings("// List { Text(\"x\") }\nlet a = 1")
+        #expect(Contract.listBackgroundViolations(in: commented).isEmpty)
+        let inString = Contract.stripCommentsAndStrings("let s = \"Form(text: x)\"")
+        #expect(Contract.listBackgroundViolations(in: inString).isEmpty)
+    }
+
+    @Test("输入框 / 列表让路白名单 fail-closed：缺理由或文件不存在即红")
+    func fieldAndListWhitelistFailsClosed() {
+        typealias Contract = MacGlassPresentationContract
+        #expect(Contract.fieldInputWhitelist.values.allSatisfy { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
+        #expect(Contract.listBackgroundWhitelist.values.allSatisfy { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
+        #expect(Contract.whitelistHealthProblems(Contract.fieldInputWhitelist).isEmpty)
+        #expect(Contract.whitelistHealthProblems(Contract.listBackgroundWhitelist).isEmpty)
+        #expect(!Contract.whitelistHealthProblems(["No/Such/File.swift": "reason"]).isEmpty)
+        #expect(!Contract.whitelistHealthProblems(["TingFi/Views/Shared/MacGlassPresentation.swift": "   "]).isEmpty)
     }
 }
