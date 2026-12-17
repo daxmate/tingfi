@@ -15,7 +15,8 @@
 //       MacGlassPresentation.swift 出现裸呈现 API；其余共享文件必须走统一入口（覆盖
 //       TrackSortPresetUI / LyricAlignmentProgressSheet 等）；
 //    ③ 5 处遗漏改走统一入口（点名断言）+ 歌单独立窗口 scene 挂 .macGlassWindowScene() 且
-//       所需环境（AppServices / PlayerEngine）装配在它之外；窗口列表走 .macSheetGlassListBackground()；
+//       组合根（TingFiMacApp.swift）内由 AccentInjector 包裹并显式装配 AppServices / PlayerEngine；
+//       窗口列表走 .macSheetGlassListBackground()；
 //    ④ 统一入口只委托既有实现（不重写配方）+ MacSheetGlass 窗内自去重键存在。
 //
 //  扫描前剥注释与字符串字面量（注释里的写法不算违规）；反向验证用真实代码行注入。
@@ -317,13 +318,24 @@ enum MacGlassPresentationContract {
             }
         }
 
-        // ④ 歌单独立窗口 scene
+        // ④ 歌单独立窗口 scene：环境装配在组合根，view 文件只做 slug → 内容 + 整窗玻璃入口
         let appSource = stripCommentsAndStrings(try read(macRootPath))
         if let idRange = appSource.range(of: "id: MacPlaylistWindowRules.windowID") {
             let sliceEnd = appSource.range(of: ".defaultSize(width: 720", range: idRange.upperBound ..< appSource.endIndex)
             let block = appSource[idRange.lowerBound ..< (sliceEnd?.lowerBound ?? appSource.endIndex)]
             if !block.contains("MacPlaylistWindowScene(slug: playlistSlug") {
                 violations.append("\(macRootPath) 歌单窗口 scene 未挂 MacPlaylistWindowScene（scene 玻璃 / 环境装配入口）")
+            }
+            if !block.contains("AccentInjector {") {
+                violations.append("\(macRootPath) 歌单窗口 scene 缺少 AccentInjector（独立场景根必须注入强调色）")
+            }
+            if let injectorRange = block.range(of: "AccentInjector {"),
+               let sceneRange = block.range(of: "MacPlaylistWindowScene(slug: playlistSlug"),
+               sceneRange.lowerBound < injectorRange.upperBound {
+                violations.append("\(macRootPath) 歌单窗口 scene 必须由 AccentInjector 包裹")
+            }
+            for token in [".environment(AppServices.live)", ".environment(PlayerEngine.shared)"] where !block.contains(token) {
+                violations.append("\(macRootPath) 歌单窗口 scene 缺少 \(token)（独立场景不继承主窗环境）")
             }
         } else {
             violations.append("\(macRootPath) 找不到歌单窗口 scene（id: MacPlaylistWindowRules.windowID；fail-closed）")
@@ -332,18 +344,11 @@ enum MacGlassPresentationContract {
         if !playlistView.contains("struct MacPlaylistWindowScene") {
             violations.append("\(playlistViewPath) 缺少歌单窗口 scene 根 MacPlaylistWindowScene（fail-closed）")
         }
-        for token in [".macGlassWindowScene()", ".environment(AppServices.live)", ".environment(PlayerEngine.shared)"] where !playlistView.contains(token) {
-            violations.append("\(playlistViewPath) 歌单窗口 scene 根缺少 \(token)（窗口玻璃需要统一入口 + 显式环境装配）")
+        if !playlistView.contains(".macGlassWindowScene()") {
+            violations.append("\(playlistViewPath) 歌单窗口 scene 根缺少 .macGlassWindowScene()（窗口玻璃需要统一入口）")
         }
-        if let glassRange = playlistView.range(of: ".macGlassWindowScene()"),
-           let appServicesRange = playlistView.range(of: ".environment(AppServices.live)"),
-           glassRange.lowerBound > appServicesRange.lowerBound {
-            violations.append("歌单窗口 scene 的 .macGlassWindowScene() 必须排在 .environment(AppServices.live) 之内（链条更早），否则读不到环境")
-        }
-        if let glassRange = playlistView.range(of: ".macGlassWindowScene()"),
-           let engineRange = playlistView.range(of: ".environment(PlayerEngine.shared)"),
-           glassRange.lowerBound > engineRange.lowerBound {
-            violations.append("歌单窗口 scene 的 .macGlassWindowScene() 必须排在 .environment(PlayerEngine.shared) 之内（链条更早），否则读不到环境")
+        if playlistView.contains(".shared") {
+            violations.append("\(playlistViewPath) 视图层不得直连 .shared（环境装配留在组合根）")
         }
         if !playlistView.contains(".macSheetGlassListBackground()") {
             violations.append("\(playlistViewPath) 列表未挂 .macSheetGlassListBackground()：整窗玻璃下 List 系统底会盖住封面模糊")

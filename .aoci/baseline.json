@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-17T07:48:44Z",
+  "updated_at": "2026-12-17T07:51:53Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -6968,9 +6968,9 @@
     },
     "TingFi/Mac/MacPlaylistWindowView.swift": {
       "role": "index",
-      "sha256": "65c42120a93a6ff3f73966672a60010af2168702710db3f41d3c38917b07065b",
-      "size": 12106,
-      "normalized_sha256": "65c42120a93a6ff3f73966672a60010af2168702710db3f41d3c38917b07065b"
+      "sha256": "834ccfd29c5e4fcf8f52f422f135d4f2e1b1c7ebec48212ef7d9fc6fb6503d42",
+      "size": 11704,
+      "normalized_sha256": "834ccfd29c5e4fcf8f52f422f135d4f2e1b1c7ebec48212ef7d9fc6fb6503d42"
     },
     "TingFi/Mac/MacQuarkLoginView.swift": {
       "role": "index",
@@ -10814,9 +10814,9 @@
     },
     "TingFi/TingFiMacApp.swift": {
       "role": "index",
-      "sha256": "76ea1e69094e98082e88f320d21d94e7231a983e70cb84fa519b5c8ba3a4b85a",
-      "size": 34696,
-      "normalized_sha256": "76ea1e69094e98082e88f320d21d94e7231a983e70cb84fa519b5c8ba3a4b85a"
+      "sha256": "4cd65d17bdf18fb9c68490cd2c6b805475e6890c9f6c05cc7d7a83e139da6c98",
+      "size": 34997,
+      "normalized_sha256": "4cd65d17bdf18fb9c68490cd2c6b805475e6890c9f6c05cc7d7a83e139da6c98"
     },
     "TingFi/ViewModels/TutorialViewModel.swift": {
       "role": "index",
@@ -11858,9 +11858,9 @@
     },
     "TingFiMacTests/MacGlassPresentationContractTests.swift": {
       "role": "index",
-      "sha256": "0d9bab8f5e0b8f23841f2b2e53ed9ebe31dc33ff4b98dfd1e9427283b4628e0d",
-      "size": 38559,
-      "normalized_sha256": "0d9bab8f5e0b8f23841f2b2e53ed9ebe31dc33ff4b98dfd1e9427283b4628e0d"
+      "sha256": "d9e764853d2d9247cefe1bb775a5c7456036c85fe8d472250e4c5c86aa191cf5",
+      "size": 38753,
+      "normalized_sha256": "d9e764853d2d9247cefe1bb775a5c7456036c85fe8d472250e4c5c86aa191cf5"
     },
     "TingFiMacTests/MacGlassScrollerStyleTests.swift": {
       "role": "index",
@@ -14288,9 +14288,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "48a7f2dbc4ba580c79747d2743bcd6f5e399581bd793e4079a84339e75263ab9",
-      "size": 765203,
-      "normalized_sha256": "48a7f2dbc4ba580c79747d2743bcd6f5e399581bd793e4079a84339e75263ab9"
+      "sha256": "cd5fb6327509d21d2dba3182bed3a146a8ebebbe4f74755eaeadf5e26ab92e83",
+      "size": 765282,
+      "normalized_sha256": "cd5fb6327509d21d2dba3182bed3a146a8ebebbe4f74755eaeadf5e26ab92e83"
     },
     "aoci.meta.txt": {
       "role": "index",

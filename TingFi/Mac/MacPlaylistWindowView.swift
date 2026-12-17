@@ -27,28 +27,20 @@ struct MacPlaylistWindowOpener {
     }
 }
 
-/// 歌单独立窗口场景根：独立场景环境装配 + 整窗玻璃统一入口（与主窗 / 设置窗同配方）。
-/// 放在本文件而非组合根：TingFiMacApp.swift 已贴近 600 行结构预算。
+/// 歌单独立窗口场景根：整窗玻璃统一入口（与主窗 / 设置窗同配方）。
+/// 独立场景的 AccentInjector 与环境装配留在组合根 TingFiMacApp.swift（视图层不直连单例）。
 struct MacPlaylistWindowScene: View {
     let slug: String?
-    let locale: Locale
 
     var body: some View {
-        AccentInjector {
-            Group {
-                if let slug {
-                    MacPlaylistWindowView(slug: slug)
-                } else {
-                    Color.clear
-                }
+        Group {
+            if let slug {
+                MacPlaylistWindowView(slug: slug)
+            } else {
+                Color.clear
             }
-            // 独立场景不继承主窗环境 → 本窗口消费的 App 级对象（含玻璃场景 / 封面）在此显式装配
-            .macGlassWindowScene()
-            .environment(\.locale, locale)
-            .environment(AppCoordinator.shared)
-            .environment(PlayerEngine.shared)
-            .environment(AppServices.live)
         }
+        .macGlassWindowScene()
     }
 }
 
