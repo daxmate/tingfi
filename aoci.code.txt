@@ -3,9 +3,10 @@
 ===/<repository>/===
 .env.template[FC4T]: F:Spotify 与 Discogs 第三方 API 凭据的占位模板，供复制为 .env 后填入真实密钥 | R:- | A:- | S:真实 .env 由 .gitignore 排除，禁止提交填入真实密钥的文件
 .gitattributes[FV3T]: F:仓库级 Git 文本属性，* text=auto 统一按 LF 归一化文本文件 | R:- | A:- | S:-
-.gitignore[FV4S]: F:Git 忽略清单：Xcode/SwiftPM 产物、密钥文件、.worktrees/、__pycache__、/AGENTS.md；docs/ 已纳入版本管理 | R:- | A:- | S:AGENTS.md 只本机保留不入库；.worktrees/、xcodecloud/ 不入库；docs/ 自 2026-12-08 起入库；忽略规则针对 TingFi.xcodeproj
+.gitignore[FV4S]: F:Git 忽略清单：Xcode/SwiftPM 产物、密钥文件、.worktrees/、__pycache__、TingFi.xcodeproj/xcshareddata/xcodecloud/；docs/ 与 AGENTS.md 入库 | R:- | A:- | S:AGENTS.md 自 2026-12-17 起随仓库入库（旧「不入库」决定已撤销）；.worktrees/、xcodecloud/ 不入库；docs/ 自 2026-12-08 起入库
 .swiftformat[FQ4T]: F:SwiftFormat 配置，--disable all 白名单模式只启用格式类规则（缩进、import 排序、尾逗号等），不碰结构与逻辑 | R:code:.swiftlint.yml | A:- | S:Swift 6.0、indent 4；trailingCommas 与 .swiftlint.yml 的 trailing_comma 规则冲突，故 lint 侧禁用该规则
 .swiftlint.yml[FQ5T]: F:SwiftLint 配置，保守口径：禁用结构性/命名/强制解包类规则，只保留纯质量问题检查 | R:code:.swiftformat | A:- | S:刻意保留既有短变量风格；Discogs API 契约字段（masterID/masterUrl）导致 inclusive_language 被禁用
+AGENTS.md[SG6S]: F:TingFi（婷听）项目级编码代理守则：iOS/macOS 音乐播放器定位、AOCI 区块、构建/测试/门禁命令、worktree 工作方式、版本号与零警告等红线、收尾检查 | R:code:README.md,code:scripts/preflight.sh,code:.github/workflows/ci.yml | A:AGENTS.md | S:2026-12-17 新制度：项目 AGENTS.md 随仓库版本化入库（覆盖 2026-11-14 旧决定）；AOCI 区块由 AOCI 生成不手改；禁 build-app.sh --install 与起模拟器
 ANALYSIS.md[SD5S]: F:2026-08-29 只读架构分析：技术栈、轻 MVVM 架构、15 个 Service 职责、数据模型与歌词/播放引擎要点 | R:- | A:- | S:快照式分析（基于当时单 commit），统计与结论会随代码演进而过期，引用前须复核现状
 LICENSE[SG3L]: F:GNU GPL-3.0 许可证全文，本仓库整体遵循该许可 | R:code:NOTICE.md | A:- | S:-
 NOTICE.md[SG6T]: F:来源声明：QQPlayer 是 Cosmos Music Player 的 GPL-3.0 衍生作品（列上游作者与修改范围），并指向第三方组件许可清单 | R:code:LICENSE,code:THIRD-PARTY-NOTICES.md | A:- | S:上游已就 GPLv3 §7 书面同意（2026-09-14）允许经 App Store 分发，不免除源码公开义务；三方清单由脚本生成，不在此手写
