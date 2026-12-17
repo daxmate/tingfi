@@ -314,7 +314,7 @@
             remoteControlDisabledOnMac = false
             lastErrorKey = nil
             if let state = envelope.state, revisionGate.accept(envelope.revision) {
-                snapshot = state
+                snapshot = state.preservingArtwork(from: snapshot)
             }
             if let results = envelope.searchResults {
                 searchResults = results

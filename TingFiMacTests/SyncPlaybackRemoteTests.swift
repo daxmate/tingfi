@@ -187,6 +187,61 @@ final class SyncPlaybackProtocolTests: XCTestCase {
     }
 }
 
+// MARK: - 封面合并
+
+final class SyncPlaybackArtworkMergeTests: XCTestCase {
+    private let artwork = Data([0xFF, 0xD8, 0xFF, 0xE0])
+
+    private func makeState(stableID: String?, artwork: Data?) -> SyncPlaybackState {
+        SyncPlaybackState(
+            currentTrack: stableID.map {
+                SyncPlaybackTrack(stableID: $0, title: "Track", duration: 100, artworkJPEG: artwork)
+            },
+            position: 1,
+            isPlaying: true,
+            volume: 0.5,
+            queue: .empty,
+            updatedAtMillis: 1
+        )
+    }
+
+    func testSameTrackKeepsPreviousArtwork() {
+        let previous = makeState(stableID: "a", artwork: artwork)
+        let incoming = makeState(stableID: "a", artwork: nil)
+        let merged = incoming.preservingArtwork(from: previous)
+        XCTAssertEqual(merged.currentTrack?.artworkJPEG, artwork)
+    }
+
+    func testDifferentTrackDoesNotInheritArtwork() {
+        let previous = makeState(stableID: "a", artwork: artwork)
+        let incoming = makeState(stableID: "b", artwork: nil)
+        let merged = incoming.preservingArtwork(from: previous)
+        XCTAssertNil(merged.currentTrack?.artworkJPEG)
+    }
+
+    func testIncomingArtworkTakesPriority() {
+        let previous = makeState(stableID: "a", artwork: artwork)
+        let fresh = Data([0xFF, 0xD8, 0x00, 0x01])
+        let incoming = makeState(stableID: "a", artwork: fresh)
+        let merged = incoming.preservingArtwork(from: previous)
+        XCTAssertEqual(merged.currentTrack?.artworkJPEG, fresh)
+    }
+
+    func testNoPreviousStatePassesThrough() {
+        let incoming = makeState(stableID: "a", artwork: artwork)
+        let merged = incoming.preservingArtwork(from: nil)
+        XCTAssertEqual(merged, incoming)
+    }
+
+    func testClearedTrackStaysCleared() {
+        let previous = makeState(stableID: "a", artwork: artwork)
+        let incoming = makeState(stableID: nil, artwork: nil)
+        let merged = incoming.preservingArtwork(from: previous)
+        XCTAssertNil(merged.currentTrack)
+        XCTAssertEqual(merged, incoming)
+    }
+}
+
 // MARK: - 授权 / 路由
 
 @MainActor

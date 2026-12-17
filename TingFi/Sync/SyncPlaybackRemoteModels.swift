@@ -304,6 +304,21 @@ struct SyncPlaybackState: Codable, Equatable, Sendable {
             updatedAtMillis: nowMillis
         )
     }
+
+    /// 合并 incoming 状态与上一份快照：常驻推送不带封面（artworkJPEG=nil），
+    /// 同曲时继承上一份封面；切歌不继承，自带封面优先。
+    func preservingArtwork(from previous: SyncPlaybackState?) -> SyncPlaybackState {
+        guard var incomingTrack = currentTrack,
+              incomingTrack.artworkJPEG == nil,
+              let previousTrack = previous?.currentTrack,
+              previousTrack.stableID == incomingTrack.stableID,
+              let previousArtwork = previousTrack.artworkJPEG
+        else { return self }
+        incomingTrack.artworkJPEG = previousArtwork
+        var merged = self
+        merged.currentTrack = incomingTrack
+        return merged
+    }
 }
 
 /// Mac → iPhone 状态 / 应答 / 错误信封。
