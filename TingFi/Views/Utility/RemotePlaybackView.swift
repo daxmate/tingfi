@@ -37,7 +37,14 @@
                 queueSection
                 searchSection
             }
+            // 封面毛玻璃底（分组底在玻璃生效时隐藏、未生效回落 .automatic，见 ArtworkGlassGroupedListModifier）
+            .artworkGlassGroupedList {
+                ScreenSpecificBackgroundView(screen: .library)
+            }
             .navigationTitle("remote_playback_title".localized)
+            // 真透明导航栏（与库页面同款：背景让路给封面玻璃）
+            .toolbarBackground(.clear, for: .navigationBar)
+            .toolbarBackground(.clear, for: .automatic)
             .onAppear {
                 controller.start()
                 if player.isPlaying { showLocalConflict = true }
@@ -100,6 +107,7 @@
             } footer: {
                 Text("remote_playback_footer".localized)
             }
+            .glassClearRowBackground()
         }
 
         private var connectionRow: some View {
@@ -154,6 +162,7 @@
                     .font(.callout)
                     .foregroundStyle(.orange)
             }
+            .glassClearRowBackground()
         }
 
         // MARK: - 当前播放
@@ -188,6 +197,7 @@
             } header: {
                 Text("remote_playback_now_playing".localized)
             }
+            .glassClearRowBackground()
         }
 
         @ViewBuilder
@@ -278,6 +288,7 @@
             } header: {
                 Text("remote_playback_controls".localized)
             }
+            .glassClearRowBackground()
         }
 
         // MARK: - 队列
@@ -328,6 +339,7 @@
                     }
                 }
             }
+            .glassClearRowBackground()
         }
 
         // MARK: - 搜索
@@ -378,6 +390,7 @@
             } header: {
                 Text("remote_playback_search_section".localized)
             }
+            .glassClearRowBackground()
         }
 
         // MARK: - 辅助

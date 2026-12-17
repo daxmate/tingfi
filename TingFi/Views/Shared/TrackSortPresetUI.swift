@@ -136,10 +136,16 @@ struct TrackSortPresetSheet: View {
         }
         .padding(DesignTokens.space16)
         .frame(minWidth: 340, idealWidth: 380, minHeight: 240)
-        .onAppear {
-            items = presets
-            drafts = Dictionary(uniqueKeysWithValues: presets.map { ($0.id, $0.name) })
-        }
+        #if os(iOS)
+            // 封面毛玻璃底（统一入口；与库页面同源，玻璃未生效回落装饰底）
+            .artworkGlassScreen {
+                ScreenSpecificBackgroundView(screen: .library)
+            }
+        #endif
+            .onAppear {
+                items = presets
+                drafts = Dictionary(uniqueKeysWithValues: presets.map { ($0.id, $0.name) })
+            }
     }
 
     // MARK: 保存
@@ -201,10 +207,19 @@ struct TrackSortPresetSheet: View {
                             .help("sort_preset_delete".localized)
                             .accessibilityLabel(Text("sort_preset_delete".localized))
                         }
+                        #if os(iOS)
+                        .glassClearRowBackground()
+                        #endif
                     }
                 }
                 .macSheetGlassListBackground()
-                .frame(minHeight: 120)
+                #if os(iOS)
+                    // iOS：列表内容底让路给封面玻璃；玻璃未生效回落系统列表底
+                    .artworkGlassGroupedList {
+                        Color.clear
+                    }
+                #endif
+                    .frame(minHeight: 120)
             }
         }
     }

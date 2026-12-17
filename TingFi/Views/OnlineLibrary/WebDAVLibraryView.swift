@@ -35,6 +35,9 @@ struct WebDAVLibraryView: View {
             Section {
                 breadcrumb
             }
+            #if os(iOS)
+            .glassClearRowBackground()
+            #endif
 
             if let errorKey = model.errorKey {
                 Section {
@@ -49,6 +52,9 @@ struct WebDAVLibraryView: View {
                             .font(.caption)
                     }
                 }
+                #if os(iOS)
+                .glassClearRowBackground()
+                #endif
             }
 
             Section {
@@ -61,27 +67,41 @@ struct WebDAVLibraryView: View {
                     row(for: entry)
                 }
             }
+            #if os(iOS)
+            .glassClearRowBackground()
+            #endif
         }
         .webDAVListStyle()
         .macSheetGlassListBackground()
-        .navigationTitle(model.displayPath)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    Task { await model.reload() }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
+        #if os(iOS)
+            // 封面毛玻璃底（分组底在玻璃生效时隐藏、未生效回落 .automatic，见 ArtworkGlassGroupedListModifier）
+            .artworkGlassGroupedList {
+                ScreenSpecificBackgroundView(screen: .library)
+            }
+        #endif
+            .navigationTitle(model.displayPath)
+        #if os(iOS)
+            // 真透明导航栏（与库页面同款：背景让路给封面玻璃）
+            .toolbarBackground(.clear, for: .navigationBar)
+            .toolbarBackground(.clear, for: .automatic)
+        #endif
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        Task { await model.reload() }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .disabled(model.isLoading)
                 }
-                .disabled(model.isLoading)
             }
-        }
-        .overlay {
-            if model.isLoading, model.entries.isEmpty {
-                ProgressView()
+            .overlay {
+                if model.isLoading, model.entries.isEmpty {
+                    ProgressView()
+                }
             }
-        }
-        .task { await model.connectAndLoad() }
-        .onDisappear { model.cancelPlayback() }
+            .task { await model.connectAndLoad() }
+            .onDisappear { model.cancelPlayback() }
         #if os(macOS)
             .frame(minWidth: 560, minHeight: 420)
         #endif

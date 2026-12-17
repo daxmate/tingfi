@@ -26,17 +26,20 @@ struct AlbumMergeSettingsView: View {
                 Text(statusMessage)
                     .font(.callout)
                     .foregroundColor(.green)
+                    .glassClearRowBackground()
             }
             if let errorMessage {
                 Text(errorMessage)
                     .font(.callout)
                     .foregroundColor(.red)
+                    .glassClearRowBackground()
             }
 
             if suggestions.isEmpty {
                 Text("album_merge_none".localized)
                     .font(.callout)
                     .foregroundColor(.secondary)
+                    .glassClearRowBackground()
             } else {
                 ForEach(suggestions) { suggestion in
                     Section {
@@ -70,6 +73,7 @@ struct AlbumMergeSettingsView: View {
                     } footer: {
                         Text("album_merge_total".localized(with: suggestion.totalTrackCount))
                     }
+                    .glassClearRowBackground()
                 }
             }
 
@@ -77,10 +81,18 @@ struct AlbumMergeSettingsView: View {
                 Section {
                     Button("album_merge_undo".localized) { performUndo() }
                 }
+                .glassClearRowBackground()
             }
+        }
+        // 封面毛玻璃底（分组底在玻璃生效时隐藏、未生效回落 .automatic，见 ArtworkGlassGroupedListModifier）
+        .artworkGlassGroupedList {
+            ScreenSpecificBackgroundView(screen: .library)
         }
         .navigationTitle("album_merge_title".localized)
         .navigationBarTitleDisplayMode(.inline)
+        // 真透明导航栏（与库页面同款：背景让路给封面玻璃）
+        .toolbarBackground(.clear, for: .navigationBar)
+        .toolbarBackground(.clear, for: .automatic)
         .task { reload() }
         .alert("album_merge_confirm_title".localized, isPresented: $showConfirm, presenting: pending) { suggestion in
             Button("album_merge_action".localized, role: .destructive) { performMerge(suggestion) }

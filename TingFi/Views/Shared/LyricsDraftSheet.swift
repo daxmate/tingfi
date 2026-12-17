@@ -36,7 +36,13 @@ struct LyricsDraftSheet: View {
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
         #endif
-            .task { await loadExistingLyricsIfNeeded() }
+        #if os(iOS)
+        // 封面毛玻璃底（统一入口；与库页面同源，玻璃未生效回落装饰底）
+        .artworkGlassScreen {
+            ScreenSpecificBackgroundView(screen: .library)
+        }
+        #endif
+        .task { await loadExistingLyricsIfNeeded() }
     }
 
     // MARK: - 头部

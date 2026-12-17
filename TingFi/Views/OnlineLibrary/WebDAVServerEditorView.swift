@@ -56,6 +56,9 @@ struct WebDAVServerEditorView: View {
                         .webDAVNoAutocapitalization()
                         .macSettingsGlassField()
                 }
+                #if os(iOS)
+                .glassClearRowBackground()
+                #endif
 
                 Section {
                     SecureField(WebDAVStrings.password, text: $password)
@@ -65,6 +68,9 @@ struct WebDAVServerEditorView: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
+                #if os(iOS)
+                .glassClearRowBackground()
+                #endif
 
                 Section {
                     Toggle(WebDAVStrings.allowInsecureHTTP, isOn: $allowInsecureHTTP)
@@ -73,6 +79,9 @@ struct WebDAVServerEditorView: View {
                         .font(.caption)
                         .foregroundColor(allowInsecureHTTP ? .orange : .secondary)
                 }
+                #if os(iOS)
+                .glassClearRowBackground()
+                #endif
 
                 Section {
                     Button {
@@ -98,17 +107,31 @@ struct WebDAVServerEditorView: View {
                             .foregroundColor(.red)
                     }
                 }
+                #if os(iOS)
+                .glassClearRowBackground()
+                #endif
             }
             .macSheetGlassListBackground()
-            .navigationTitle(original == nil ? WebDAVStrings.addServer : WebDAVStrings.editServer)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(WebDAVStrings.cancel) { dismiss() }
+            #if os(iOS)
+                // 封面毛玻璃底（分组底在玻璃生效时隐藏、未生效回落 .automatic，见 ArtworkGlassGroupedListModifier）
+                .artworkGlassGroupedList {
+                    ScreenSpecificBackgroundView(screen: .library)
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(WebDAVStrings.save) { save() }
+            #endif
+                .navigationTitle(original == nil ? WebDAVStrings.addServer : WebDAVStrings.editServer)
+            #if os(iOS)
+                // 真透明导航栏（与库页面同款：背景让路给封面玻璃）
+                .toolbarBackground(.clear, for: .navigationBar)
+                .toolbarBackground(.clear, for: .automatic)
+            #endif
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(WebDAVStrings.cancel) { dismiss() }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(WebDAVStrings.save) { save() }
+                    }
                 }
-            }
         }
     }
 

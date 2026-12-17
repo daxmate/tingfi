@@ -74,6 +74,7 @@ struct WebDAVSettingsView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
+            .glassClearRowBackground()
 
             Section {
                 Picker(WebDAVStrings.cacheLimit, selection: cacheLimitBinding) {
@@ -106,9 +107,17 @@ struct WebDAVSettingsView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
+            .glassClearRowBackground()
+        }
+        // 封面毛玻璃底（分组底在玻璃生效时隐藏、未生效回落 .automatic，见 ArtworkGlassGroupedListModifier）
+        .artworkGlassGroupedList {
+            ScreenSpecificBackgroundView(screen: .library)
         }
         .navigationTitle(WebDAVStrings.title)
         .navigationBarTitleDisplayMode(.inline)
+        // 真透明导航栏（与库页面同款：背景让路给封面玻璃）
+        .toolbarBackground(.clear, for: .navigationBar)
+        .toolbarBackground(.clear, for: .automatic)
         .task {
             _ = try? await cache.evictIfNeeded(limit: settings.cacheLimitBytes)
             cacheBytes = await cache.totalSize()

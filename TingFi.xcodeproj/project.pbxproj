@@ -483,6 +483,7 @@
 		26E3B29DA2794E0399A4E3C3 /* LyricSongOffsetStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3D592EEB4564A119F165E55 /* LyricSongOffsetStoreTests.swift */; };
 		5CB379A61D6345059416314D /* LyricTimingAdjustmentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1ABC3874574489DABC534DA /* LyricTimingAdjustmentTests.swift */; };
 		A8349ADFA3234A7285E250B9 /* MacGlassPresentationContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B08640411D4B60B16FA0E4 /* MacGlassPresentationContractTests.swift */; };
+		232786541DE34DE3950EC9B1 /* IOSGlassUnifyContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C26E7A2197524C1380A955E1 /* IOSGlassUnifyContractTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1039,6 +1040,7 @@
 		F3D592EEB4564A119F165E55 /* LyricSongOffsetStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricSongOffsetStoreTests.swift; sourceTree = "<group>"; };
 		A1ABC3874574489DABC534DA /* LyricTimingAdjustmentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricTimingAdjustmentTests.swift; sourceTree = "<group>"; };
 		C4B08640411D4B60B16FA0E4 /* MacGlassPresentationContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacGlassPresentationContractTests.swift; sourceTree = "<group>"; };
+		C26E7A2197524C1380A955E1 /* IOSGlassUnifyContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IOSGlassUnifyContractTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2531,6 +2533,7 @@
 				CBE5DEDCDEC34D06B7D8994E /* SyncManualLyricsTests.swift */,
 				F3D592EEB4564A119F165E55 /* LyricSongOffsetStoreTests.swift */,
 				A1ABC3874574489DABC534DA /* LyricTimingAdjustmentTests.swift */,
+				C26E7A2197524C1380A955E1 /* IOSGlassUnifyContractTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -3383,6 +3386,7 @@
 				11214349EC1A4EAD88FB7CC4 /* SyncManualLyricsTests.swift in Sources */,
 				26E3B29DA2794E0399A4E3C3 /* LyricSongOffsetStoreTests.swift in Sources */,
 				5CB379A61D6345059416314D /* LyricTimingAdjustmentTests.swift in Sources */,
+				232786541DE34DE3950EC9B1 /* IOSGlassUnifyContractTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -46,10 +46,16 @@ struct AlbumCoverSearchSheet: View {
         #if os(macOS)
             .frame(minWidth: 560, minHeight: 460)
         #endif
-            .task { await search() }
-            .alert("album_cover_apply_failed".localized, isPresented: $applyFailed) {
-                Button(Localized.ok, role: .cancel) {}
-            }
+        #if os(iOS)
+        // 封面毛玻璃底（统一入口；与库页面同源，玻璃未生效回落装饰底）
+        .artworkGlassScreen {
+            ScreenSpecificBackgroundView(screen: .albumDetail)
+        }
+        #endif
+        .task { await search() }
+        .alert("album_cover_apply_failed".localized, isPresented: $applyFailed) {
+            Button(Localized.ok, role: .cancel) {}
+        }
     }
 
     // MARK: - 分区
