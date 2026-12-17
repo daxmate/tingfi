@@ -71,7 +71,13 @@ struct WhatsNewView: View {
                 .padding(.vertical, DesignTokens.space16)
             }
             #if os(iOS)
+            // 封面毛玻璃底：装饰底 = 系统底色（玻璃未生效时与接入前逐像素一致）
+            .artworkGlassScreen {
+                Color(uiColor: .systemBackground)
+            }
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.clear, for: .navigationBar)
+            .toolbarBackground(.clear, for: .automatic)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(Localized.done) {

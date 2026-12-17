@@ -493,8 +493,13 @@ struct PlaylistsScreen: View {
                     Spacer()
                 }
                 .padding(DesignTokens.space20)
+                .artworkGlassScreen {
+                    ScreenSpecificBackgroundView(screen: .playlists)
+                }
                 .navigationTitle(Localized.aiPlaylistTitle)
                 .navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(.clear, for: .navigationBar)
+                .toolbarBackground(.clear, for: .automatic)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(Localized.cancel) { dismiss() }

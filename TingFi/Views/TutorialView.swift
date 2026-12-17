@@ -21,6 +21,14 @@ struct TutorialView: View {
                 // （在 Files app 的「我的 iPhone → TingFi」中放入音乐）。
                 MusicFilesStepView(viewModel: viewModel, onComplete: onComplete)
             }
+            #if os(iOS)
+            // 封面毛玻璃底：装饰底 = 系统底色（玻璃未生效时与接入前逐像素一致）
+            .artworkGlassScreen {
+                Color(uiColor: .systemBackground)
+            }
+            .toolbarBackground(.clear, for: .navigationBar)
+            .toolbarBackground(.clear, for: .automatic)
+            #endif
             .navigationTitle(Localized.welcomeToTingFi)
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden()
@@ -31,6 +39,8 @@ struct TutorialView: View {
 struct MusicFilesStepView: View {
     /// App 强调色（读环境值；根注入见 ContentView / TingFiMacApp）
     @Environment(\.appAccentColor) private var accentColor
+    /// 封面玻璃正在铺时，底部渐变/按钮条让路（玻璃未生效保持原样）
+    @Environment(\.isArtworkGlassActive) private var isGlassActive
     // 2026-09-18 批 1：@ObservedObject → 普通 let（@Observable 类型不需要包装器；
     // 本视图 body 不读 VM 的任何属性，只在按钮动作里调 completeTutorial()）。
     let viewModel: TutorialViewModel
@@ -93,7 +103,9 @@ struct MusicFilesStepView: View {
             VStack(spacing: DesignTokens.space0) {
                 // Gradient overlay to separate content from buttons
                 LinearGradient(
-                    colors: [Color(.systemBackground).opacity(0), Color(.systemBackground)],
+                    colors: isGlassActive
+                        ? [Color.clear, Color.clear]
+                        : [Color(.systemBackground).opacity(0), Color(.systemBackground)],
                     startPoint: .top,
                     endPoint: .bottom
                 )
@@ -113,7 +125,7 @@ struct MusicFilesStepView: View {
                 }
                 .padding(.horizontal, DesignTokens.space32)
                 .padding(.bottom, DesignTokens.space40)
-                .background(Color(.systemBackground))
+                .background(isGlassActive ? Color.clear : Color(.systemBackground))
             }
         }
     }

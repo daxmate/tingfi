@@ -8,10 +8,13 @@
 //  页面/弹层的毛玻璃都从 ArtworkGlassBackdrop.swift 的唯一入口取，不能各写各的，并防漏）。
 //
 //  守卫（全部 fail-closed：仓库根 / 文件读不到 = 红）：
-//    1. 页面/弹层必须走统一入口：扫描 TingFi/Views/** 中含 Form/List/NavigationStack 且带
-//       .navigationTitle( 的文件；未接入口且不在白名单 → 红并点名文件；白名单路径不存在、
+//    1. 页面/弹层必须走统一入口：扫描 TingFi/Views/** 中带 .navigationTitle( 的文件，或
+//       Form/List/NavigationStack/NavigationView 包壳且带页面骨架（List/Form/ScrollView/导航修饰）
+//       的文件；未接入口且不在白名单 → 红并点名文件；白名单路径不存在、
 //       不再被识别为页面、或已接入口却仍留在白名单 → 红（白名单不腐烂）。
-//       另点名 17 个本批/上一批补齐的页面/弹层文件必须含统一入口 token。
+//       另点名 26 个本批/上一批补齐的页面/弹层文件必须含统一入口 token。
+//    1b. sheet / fullScreenCover 内容守卫：闭包内容必须直接含入口 token、引用已接入口的
+//       View struct、或是显式豁免的系统/特殊视图（白名单 fail-closed）。
 //    2. 全量 Section 行底：扫描 TingFi/Views/** 每个 SwiftUI Section（含跨行 Section(...) { }、
 //       header/footer 形式、子视图/共享片段里的 Section），必须挂 .glassClearRowBackground()
 //       （或 sectionExempt 写理由，目前为空）。逐 Section 判定，不是文件级计数。
@@ -35,7 +38,7 @@ enum IOSGlassUnifyContract {
         "artworkGlassScreen",
         "ArtworkGlassScreenBackground",
     ]
-    /// 点名补齐的页面/弹层文件（上一批 8 个 + 本批 9 个）
+    /// 点名补齐的页面/弹层文件（上一批 8 个 + 本批 9 个 + 补盲 9 个）
     static let requiredGlassFiles: [String] = [
         "TingFi/Views/OnlineLibrary/WebDAVSettingsView.swift",
         "TingFi/Views/Albums/AlbumMergeSettingsView.swift",
@@ -54,6 +57,29 @@ enum IOSGlassUnifyContract {
         "TingFi/Views/Utility/Settings/SettingsLastFMView.swift",
         "TingFi/Views/Utility/Settings/SettingsNotificationsView.swift",
         "TingFi/Views/Utility/SyncDeviceNameEditorView.swift",
+        "TingFi/Views/Playlists/PlaylistsScreen.swift",
+        "TingFi/Views/Playlists/PlaylistSelectionView.swift",
+        "TingFi/Views/Library/BulkPlaylistSelectionView.swift",
+        "TingFi/Views/TutorialView.swift",
+        "TingFi/Views/Utility/WhatsNewView.swift",
+        "TingFi/Views/Playlists/PlaylistDetailScreen.swift",
+        "TingFi/Views/Playlists/SmartPlaylistDetailScreen.swift",
+        "TingFi/Views/Playlists/SmartPlaylistRuleViews.swift",
+        "TingFi/Views/Utility/SyncQRScannerView.swift",
+    ]
+    /// sheet/fullScreenCover 内容豁免：系统/特殊视图（不需要统一玻璃入口）
+    static let sheetExemptNames: Set<String> = [
+        "MusicFilePicker",
+        "M3UActivityView",
+        "ShareSheet",
+        "PhotosPicker",
+        "GesturePracticeView",
+        "PlayerView",
+    ]
+    /// 闭包内容由 helper 返回 View 的豁免（按文件 → 标识符；闭包体出现即豁免）
+    static let sheetExemptCalls: [String: Set<String>] = [
+        "TingFi/Views/OnlineLibrary/WebDAVSettingsView.swift": ["editor"],
+        "TingFi/Views/Player/PlayerView.swift": ["playlistSheet", "queueSheet"],
     ]
     /// 页面白名单：只允许「演示画布」；新增页面必须接统一入口。
     /// 条目失效（路径不存在 / 不再被识别为页面 / 已接入口）都会报红，逼迫同步清理。
@@ -316,11 +342,15 @@ enum IOSGlassUnifyContract {
         return missing
     }
 
-    /// 页面/弹层判定：含 Form { / List { / NavigationStack 且带 .navigationTitle(
+    /// 页面/弹层判定：
+    /// ① 带 .navigationTitle( 的视图文件（导航页必有标题，覆盖自定义 VStack/ScrollView 页面）；
+    /// ② NavigationView 包壳且同文件有页面骨架（List/Form/ScrollView/导航修饰）——
+    ///    只有 NavigationView + Text 的片段不算页面，避免「提到 NavigationView」的误报。
     static func isPage(_ stripped: String) -> Bool {
+        if stripped.contains(".navigationTitle(") { return true }
+        guard stripped.contains("NavigationView") else { return false }
         let hasLayout = stripped.range(of: #"\b(Form|List)\s*\{"#, options: .regularExpression) != nil
-            || stripped.contains("NavigationStack")
-        return hasLayout && stripped.contains(".navigationTitle(")
+        return hasLayout || stripped.contains("ScrollView") || stripped.contains(".navigationBarTitleDisplayMode(")
     }
 
     /// 是否出现页面级统一玻璃入口 token
@@ -368,6 +398,120 @@ enum IOSGlassUnifyContract {
             if !hasGlassEntry(stripped) {
                 violations.append("\(path) 未接入统一玻璃入口（缺 \(glassEntryTokens.joined(separator: " / "))）")
             }
+        }
+        return violations
+    }
+
+    /// 提取每个 `struct Name: View` 的块体（用于判断「被 sheet 引用的 View 自身是否接入口」）
+    static func viewStructBlocks(_ stripped: String) -> [String: String] {
+        var blocks: [String: String] = [:]
+        guard let regex = try? NSRegularExpression(pattern: #"\bstruct\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*View\b"#) else { return blocks }
+        let matches = regex.matches(in: stripped, range: NSRange(location: 0, length: (stripped as NSString).length))
+        for match in matches {
+            guard let full = Range(match.range, in: stripped),
+                  let nameRange = Range(match.range(at: 1), in: stripped) else { continue }
+            let name = String(stripped[nameRange])
+            var cursor = full.upperBound
+            while cursor < stripped.endIndex, stripped[cursor] != "{" { cursor = stripped.index(after: cursor) }
+            guard cursor < stripped.endIndex else { continue }
+            var depth = 0
+            var scan = cursor
+            var end: String.Index?
+            while scan < stripped.endIndex {
+                let ch = stripped[scan]
+                if ch == "{" {
+                    depth += 1
+                } else if ch == "}" {
+                    depth -= 1
+                    if depth == 0 { end = stripped.index(after: scan); break }
+                }
+                scan = stripped.index(after: scan)
+            }
+            if let end { blocks[name] = String(stripped[cursor ..< end]) }
+        }
+        return blocks
+    }
+
+    /// 提取 `.sheet(...) { ... }` / `.fullScreenCover(...) { ... }` 的闭包体
+    static func sheetClosureBodies(_ stripped: String) -> [String] {
+        var bodies: [String] = []
+        guard let regex = try? NSRegularExpression(pattern: #"\.(sheet|fullScreenCover)\s*\("#) else { return bodies }
+        let matches = regex.matches(in: stripped, range: NSRange(location: 0, length: (stripped as NSString).length))
+        for match in matches {
+            guard let full = Range(match.range, in: stripped) else { continue }
+            var cursor = stripped.index(before: full.upperBound)
+            var depth = 0
+            var afterParen: String.Index?
+            while cursor < stripped.endIndex {
+                let ch = stripped[cursor]
+                if ch == "(" {
+                    depth += 1
+                } else if ch == ")" {
+                    depth -= 1
+                    if depth == 0 { afterParen = stripped.index(after: cursor); break }
+                }
+                cursor = stripped.index(after: cursor)
+            }
+            guard var scan = afterParen else { continue }
+            while scan < stripped.endIndex, stripped[scan].isWhitespace { scan = stripped.index(after: scan) }
+            guard scan < stripped.endIndex, stripped[scan] == "{" else { continue }
+            let openBrace = scan
+            var braceDepth = 0
+            var end: String.Index?
+            while scan < stripped.endIndex {
+                let ch = stripped[scan]
+                if ch == "{" {
+                    braceDepth += 1
+                } else if ch == "}" {
+                    braceDepth -= 1
+                    if braceDepth == 0 { end = scan; break }
+                }
+                scan = stripped.index(after: scan)
+            }
+            if let end {
+                bodies.append(String(stripped[stripped.index(after: openBrace) ..< end]))
+            }
+        }
+        return bodies
+    }
+
+    static func containsIdentifier(_ name: String, in body: String) -> Bool {
+        guard let regex = try? NSRegularExpression(pattern: "\\b" + NSRegularExpression.escapedPattern(for: name) + "\\b") else {
+            return body.contains(name)
+        }
+        return regex.firstMatch(in: body, range: NSRange(location: 0, length: (body as NSString).length)) != nil
+    }
+
+    /// 守卫 1b：TingFi/Views/** 所有 .sheet / .fullScreenCover 闭包内容必须接统一入口；
+    /// 引用已接入口的 View struct 或显式豁免（系统/特殊视图）才放行。
+    static func sheetGlassViolations(
+        sources: [String: String],
+        exemptNames: Set<String> = sheetExemptNames,
+        exemptCalls: [String: Set<String>] = sheetExemptCalls
+    ) -> [String] {
+        var violations: [String] = []
+        let prefix = viewsDirectory + "/"
+        var glassedViewNames: Set<String> = []
+        var parsed: [(String, String)] = []
+        for path in sources.keys.sorted() where path.hasPrefix(prefix) && path.hasSuffix(".swift") {
+            let stripped = iosActiveSource(sources[path] ?? "")
+            parsed.append((path, stripped))
+            for (name, block) in viewStructBlocks(stripped) where hasGlassEntry(block) {
+                glassedViewNames.insert(name)
+            }
+        }
+        for (path, stripped) in parsed {
+            for body in sheetClosureBodies(stripped) {
+                if hasGlassEntry(body) { continue }
+                if glassedViewNames.contains(where: { containsIdentifier($0, in: body) }) { continue }
+                if exemptNames.contains(where: { containsIdentifier($0, in: body) }) { continue }
+                if let calls = exemptCalls[path], calls.contains(where: { containsIdentifier($0, in: body) }) { continue }
+                let first = body.split(whereSeparator: { $0.isWhitespace || $0 == "{" }).first.map(String.init) ?? "?"
+                violations.append("\(path) 的 sheet/fullScreenCover 内容未接入统一玻璃入口（内容起始：\(first)）")
+            }
+        }
+        for path in exemptCalls.keys.sorted() where sources[path] == nil {
+            violations.append("sheet 豁免路径不存在（fail-closed）：\(path)")
         }
         return violations
     }
@@ -470,7 +614,7 @@ struct IOSGlassUnifyContractTests {
         #expect(violations.isEmpty, Comment(rawValue: violations.joined(separator: "\n")))
     }
 
-    @Test("守卫 1：17 个点名页面/弹层文件都在且已接入")
+    @Test("守卫 1：26 个点名页面/弹层文件都在且已接入")
     func namedFilesAreGlassed() throws {
         let sources = try IOSGlassUnifyFixture.loadSwiftSources()
         for path in IOSGlassUnifyContract.requiredGlassFiles {
@@ -484,6 +628,13 @@ struct IOSGlassUnifyContractTests {
                 "\(path) 未接入统一玻璃入口"
             )
         }
+    }
+
+    @Test("守卫 1b：所有 sheet / fullScreenCover 内容走统一玻璃入口（豁免 fail-closed）")
+    func allSheetContentsUseUnifiedGlassEntry() throws {
+        let sources = try IOSGlassUnifyFixture.loadSwiftSources()
+        let violations = IOSGlassUnifyContract.sheetGlassViolations(sources: sources)
+        #expect(violations.isEmpty, Comment(rawValue: violations.joined(separator: "\n")))
     }
 
     @Test("守卫 2：TingFi/Views 每个 Section 都挂 .glassClearRowBackground()")
@@ -522,6 +673,95 @@ struct IOSGlassUnifySelfProofTests {
         )
         #expect(violations.count == 1)
         #expect(violations.first?.contains("NewSettingsPage.swift") == true)
+    }
+
+    @Test("自证：NavigationView 包壳页面（无 navigationTitle）未接玻璃 ⇒ 红；仅 NavigationView+Text 不算页面")
+    func syntheticNavigationViewPageIsCaught() {
+        let path = "TingFi/Views/New/NewPickerSheet.swift"
+        let page = """
+        struct NewPickerSheet: View {
+            var body: some View {
+                NavigationView {
+                    VStack {
+                        List { Text("row") }
+                    }
+                    .navigationBarTitleDisplayMode(.inline)
+                }
+            }
+        }
+        """
+        let violations = IOSGlassUnifyContract.pageGlassViolations(sources: [path: page], whitelist: [:], requiredFiles: [])
+        #expect(violations.count == 1)
+        #expect(violations.first?.contains("NewPickerSheet.swift") == true)
+
+        let fragment = """
+        struct NavBadge: View {
+            var body: some View {
+                NavigationView { Text("not a page") }
+            }
+        }
+        """
+        let notPage = IOSGlassUnifyContract.pageGlassViolations(sources: [path: fragment], whitelist: [:], requiredFiles: [])
+        #expect(notPage.isEmpty)
+    }
+
+    @Test("自证：只有 navigationTitle + ScrollView 的页面未接玻璃 ⇒ 红")
+    func syntheticNavigationTitleOnlyPageIsCaught() {
+        let path = "TingFi/Views/New/ScannerPage.swift"
+        let sources = [path: """
+        struct ScannerPage: View {
+            var body: some View {
+                VStack { ScrollView { Text("scan") } }
+                    .navigationTitle("scan")
+            }
+        }
+        """]
+        let violations = IOSGlassUnifyContract.pageGlassViolations(sources: sources, whitelist: [:], requiredFiles: [])
+        #expect(violations.count == 1)
+        #expect(violations.first?.contains("ScannerPage.swift") == true)
+    }
+
+    @Test("自证：sheet 内容引用未接入口的 View ⇒ 红；接入口 / 系统豁免 / 注释不算 ⇒ 绿")
+    func syntheticSheetContentGuard() {
+        let host = "TingFi/Views/New/NewHost.swift"
+        let content = "TingFi/Views/New/NewSheetContent.swift"
+        let unglassed = """
+        struct NewHost: View {
+            var body: some View {
+                Text("host").sheet(isPresented: .constant(false)) {
+                    NewSheetContent()
+                }
+            }
+        }
+        """
+        let contentSource = "struct NewSheetContent: View { var body: some View { Text(\"x\") } }"
+        let violations = IOSGlassUnifyContract.sheetGlassViolations(sources: [host: unglassed, content: contentSource], exemptCalls: [:])
+        #expect(violations.count == 1)
+        #expect(violations.first?.contains("NewHost.swift") == true)
+
+        let glassedContent = "struct NewSheetContent: View { var body: some View { Text(\"x\").artworkGlassScreen { Color.clear } } }"
+        #expect(IOSGlassUnifyContract.sheetGlassViolations(sources: [host: unglassed, content: glassedContent], exemptCalls: [:]).isEmpty)
+
+        let exemptHost = """
+        struct NewHost: View {
+            var body: some View {
+                Text("host").fullScreenCover(isPresented: .constant(false)) { ShareSheet() }
+            }
+        }
+        """
+        #expect(IOSGlassUnifyContract.sheetGlassViolations(sources: [host: exemptHost], exemptCalls: [:]).isEmpty)
+
+        let commentOnly = """
+        struct NewHost: View {
+            var body: some View {
+                Text("host").sheet(isPresented: .constant(false)) {
+                    // .artworkGlassScreen { Color.clear }
+                    Text("P")
+                }
+            }
+        }
+        """
+        #expect(IOSGlassUnifyContract.sheetGlassViolations(sources: [host: commentOnly], exemptCalls: [:]).count == 1)
     }
 
     @Test("自证：新页面带 NavigationStack + navigationTitle 但没接玻璃 ⇒ 红")

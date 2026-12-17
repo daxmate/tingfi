@@ -52,8 +52,14 @@ struct SyncQRScannerView: View {
                 )
             }
         }
+        // 封面毛玻璃底：视觉层与设置页同源；装饰底 = 系统底色（玻璃未生效时逐像素一致）
+        .artworkGlassScreen {
+            Color(uiColor: .systemBackground)
+        }
         .navigationTitle("sync_scan_qr".localized)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.clear, for: .navigationBar)
+        .toolbarBackground(.clear, for: .automatic)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button(Localized.done) { dismiss() }

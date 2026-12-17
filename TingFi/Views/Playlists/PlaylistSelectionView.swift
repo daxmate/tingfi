@@ -129,7 +129,14 @@ struct PlaylistSelectionView: View {
                 .padding()
             }
             .padding()
+            // 封面毛玻璃底（分组底在玻璃生效时隐藏，见 ArtworkGlassGroupedListModifier）
+            .artworkGlassGroupedList {
+                ScreenSpecificBackgroundView(screen: .playlists)
+            }
             .navigationBarTitleDisplayMode(.inline)
+            // 真透明导航栏（与歌单页同款：背景让路给封面玻璃）
+            .toolbarBackground(.clear, for: .navigationBar)
+            .toolbarBackground(.clear, for: .automatic)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(Localized.cancel) {

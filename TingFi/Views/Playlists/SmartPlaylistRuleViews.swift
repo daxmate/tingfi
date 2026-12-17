@@ -114,10 +114,8 @@ struct SmartPlaylistRuleDetailScreen: View {
                 }
             }
         }
-        .background {
-            ArtworkGlassScreenBackground {
-                ScreenSpecificBackgroundView(screen: .playlistDetail)
-            }
+        .artworkGlassScreen {
+            ScreenSpecificBackgroundView(screen: .playlistDetail)
         }
         .navigationTitle(rule.trimmedName.isEmpty ? Localized.smartRuleUntitled : rule.trimmedName)
         .navigationBarTitleDisplayMode(.inline)
