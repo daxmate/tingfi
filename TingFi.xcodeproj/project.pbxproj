@@ -485,6 +485,8 @@
 		A8349ADFA3234A7285E250B9 /* MacGlassPresentationContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B08640411D4B60B16FA0E4 /* MacGlassPresentationContractTests.swift */; };
 		232786541DE34DE3950EC9B1 /* IOSGlassUnifyContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C26E7A2197524C1380A955E1 /* IOSGlassUnifyContractTests.swift */; };
 		22D992D4FC2849D78900AC87 /* SyncPlaybackRemoteArtworkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B45BF462E2D483E848C34F5 /* SyncPlaybackRemoteArtworkTests.swift */; };
+		2F7A12EFDD804D28957D478D /* SyncPlaybackRemoteHostTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1821023EE11E4A2191A66F53 /* SyncPlaybackRemoteHostTests.swift */; };
+		D3860B7B7B1948E9A83BBDBB /* SyncPlaybackRemoteControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65D42E8721B74F1AB76DD693 /* SyncPlaybackRemoteControllerTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1043,6 +1045,8 @@
 		C4B08640411D4B60B16FA0E4 /* MacGlassPresentationContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacGlassPresentationContractTests.swift; sourceTree = "<group>"; };
 		C26E7A2197524C1380A955E1 /* IOSGlassUnifyContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IOSGlassUnifyContractTests.swift; sourceTree = "<group>"; };
 		2B45BF462E2D483E848C34F5 /* SyncPlaybackRemoteArtworkTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncPlaybackRemoteArtworkTests.swift; sourceTree = "<group>"; };
+		1821023EE11E4A2191A66F53 /* SyncPlaybackRemoteHostTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncPlaybackRemoteHostTests.swift; sourceTree = "<group>"; };
+		65D42E8721B74F1AB76DD693 /* SyncPlaybackRemoteControllerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncPlaybackRemoteControllerTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2537,6 +2541,8 @@
 				A1ABC3874574489DABC534DA /* LyricTimingAdjustmentTests.swift */,
 				C26E7A2197524C1380A955E1 /* IOSGlassUnifyContractTests.swift */,
 				2B45BF462E2D483E848C34F5 /* SyncPlaybackRemoteArtworkTests.swift */,
+				1821023EE11E4A2191A66F53 /* SyncPlaybackRemoteHostTests.swift */,
+				65D42E8721B74F1AB76DD693 /* SyncPlaybackRemoteControllerTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -3391,6 +3397,8 @@
 				5CB379A61D6345059416314D /* LyricTimingAdjustmentTests.swift in Sources */,
 				232786541DE34DE3950EC9B1 /* IOSGlassUnifyContractTests.swift in Sources */,
 				22D992D4FC2849D78900AC87 /* SyncPlaybackRemoteArtworkTests.swift in Sources */,
+				2F7A12EFDD804D28957D478D /* SyncPlaybackRemoteHostTests.swift in Sources */,
+				D3860B7B7B1948E9A83BBDBB /* SyncPlaybackRemoteControllerTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

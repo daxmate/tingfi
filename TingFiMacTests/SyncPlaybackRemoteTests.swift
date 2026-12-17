@@ -419,6 +419,29 @@ final class SyncPlaybackShapeContractTests: XCTestCase {
         XCTAssertEqual(entryFiles.map(\.lastPathComponent), ["SyncPlaybackRemoteHost.swift"])
     }
 
+    /// 2026-12-17 真机回归：同设备新会话让位（supersede）不得把遥控播放宿主 detachAll。
+    /// 原实现 releaseWiringForSupersede 里调 remotePlayback.detachAll()，会把 handleSessionPhase(.ready)
+    /// 刚给新会话挂上的宿主一并摘掉（且之后不再重挂）→ iPhone 仍显示已连接，但 playbackCommand 无人处理。
+    func testSupersedeDoesNotDetachRemotePlaybackHosts() throws {
+        let files = try productionSwiftFiles()
+        let url = try XCTUnwrap(files.first { $0.lastPathComponent == "SyncHostCenter.swift" })
+        let source = try String(contentsOf: url, encoding: .utf8)
+        let body = try XCTUnwrap(releaseWiringForSupersedeBody(in: source))
+        XCTAssertFalse(
+            body.contains("remotePlayback"),
+            "让位只拆曲库接线；遥控宿主按会话独立拆除（closed 定向 detach / stop detachAll）"
+        )
+        XCTAssertTrue(source.contains("remotePlayback.attach(to: session)"))
+        XCTAssertTrue(source.contains("remotePlayback.detach(session: session)"))
+    }
+
+    private func releaseWiringForSupersedeBody(in source: String) -> String? {
+        guard let start = source.range(of: "private func releaseWiringForSupersede() {") else { return nil }
+        let remainder = source[start.upperBound...]
+        guard let end = remainder.range(of: "\n    }\n") else { return nil }
+        return String(remainder[..<end.lowerBound])
+    }
+
     func testPlaybackEngineAdapterIsOnlyExecutor() throws {
         let files = try productionSwiftFiles()
         let conformers = try files.filter { url in

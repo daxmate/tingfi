@@ -36,7 +36,12 @@
         static let reconnectDelay: UInt64 = 2_500_000_000
         static let discoveryTimeout: TimeInterval = 10
 
-        private(set) var state: ConnectionState = .disconnected
+        private(set) var state: ConnectionState = .disconnected {
+            didSet {
+                guard oldValue != state else { return }
+                AppLog.info(.sync, "🎛️ remote playback state \(Self.describe(oldValue)) → \(Self.describe(state))")
+            }
+        }
         private(set) var pairedHosts: [PeerDevice] = []
         var selectedPeerID: String?
         private(set) var snapshot: SyncPlaybackState?
@@ -196,7 +201,8 @@
             attach(to: session, ownsSession: true, hostName: device.displayName)
         }
 
-        private func attach(to session: SyncPeerSession, ownsSession: Bool, hostName: String? = nil) {
+        /// internal（非 private）仅供 `@testable import TingFi` 的 iOS 单测直接接线验证。
+        func attach(to session: SyncPeerSession, ownsSession: Bool, hostName: String? = nil) {
             self.session = session
             self.ownsSession = ownsSession
             revisionGate = SyncPlaybackRevisionGate()
@@ -247,6 +253,7 @@
         }
 
         private func handleDisconnect() {
+            AppLog.info(.sync, "🎛️ remote playback disconnected (wantsConnection=\(wantsConnection))")
             if reconnectTask != nil { return }
             attachment?.detach()
             attachment = nil
@@ -308,15 +315,26 @@
         /// iOS 单测直接投递状态帧验证封面合并（纯状态更新，不建连接）。
         func handle(_ frame: SyncFrame) {
             guard frame.type == .playbackState else { return }
-            guard let envelope = SyncPlaybackStateEnvelope.decode(from: frame.payload) else { return }
+            guard let envelope = SyncPlaybackStateEnvelope.decode(from: frame.payload) else {
+                AppLog.warn(.sync, "🎛️ remote playback state decode failed")
+                return
+            }
             if let error = envelope.error {
+                AppLog.warn(.sync, "🎛️ remote playback error received code=\(error)")
                 apply(errorCode: error)
                 return
             }
             remoteControlDisabledOnMac = false
             lastErrorKey = nil
-            if let state = envelope.state, revisionGate.accept(envelope.revision) {
-                snapshot = state.preservingArtwork(from: snapshot)
+            if let state = envelope.state {
+                if revisionGate.accept(envelope.revision) {
+                    AppLog.debug(.sync, "🎛️ remote playback state accepted revision=\(envelope.revision) playing=\(state.isPlaying)")
+                    snapshot = state.preservingArtwork(from: snapshot)
+                } else {
+                    AppLog.debug(.sync, "🎛️ remote playback state rejected revision=\(envelope.revision) last=\(revisionGate.lastRevision)")
+                }
+            } else {
+                AppLog.debug(.sync, "🎛️ remote playback ack received requestID=\(envelope.requestID ?? 0)")
             }
             if let results = envelope.searchResults {
                 searchResults = results
@@ -369,11 +387,32 @@
         }
 
         private func send(_ command: SyncPlaybackCommand) {
-            guard let session, session.isReady else { return }
+            guard let session else {
+                AppLog.warn(.sync, "🎛️ remote playback send dropped: no session command=\(command.kind)")
+                return
+            }
+            guard session.isReady else {
+                AppLog.warn(.sync, "🎛️ remote playback send dropped: session not ready command=\(command.kind)")
+                return
+            }
             requestCounter &+= 1
             let envelope = SyncPlaybackCommand.envelope(for: command, requestID: requestCounter)
-            guard let payload = try? envelope.encoded() else { return }
-            try? session.sendApplicationFrame(type: .playbackCommand, payload: payload)
+            do {
+                let payload = try envelope.encoded()
+                try session.sendApplicationFrame(type: .playbackCommand, payload: payload)
+                AppLog.debug(.sync, "🎛️ remote playback sent command=\(command.kind) requestID=\(requestCounter)")
+            } catch {
+                AppLog.warn(.sync, "🎛️ remote playback send failed command=\(command.kind) error=\(error)")
+            }
+        }
+
+        private static func describe(_ state: ConnectionState) -> String {
+            switch state {
+            case .disconnected: return "disconnected"
+            case .connecting: return "connecting"
+            case let .connected(hostName): return "connected(\(hostName))"
+            case let .retrying(attempt): return "retrying(\(attempt))"
+            }
         }
     }
 #endif

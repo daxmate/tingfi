@@ -251,7 +251,7 @@ final class SyncHostCenter {
                 AppLog.info(.sync, "↩️ SyncHostCenter: 已有其他设备接线，忽略新会话（peer=\(logPeerID(newPeerID))）")
                 return
             case .supersede:
-                AppLog.info(.sync, "↩️ SyncHostCenter: 旧会话让位给同设备新会话（peer=\(logPeerID(newPeerID))）")
+                AppLog.info(.sync, "↩️ SyncHostCenter: 旧会话让位给同设备新会话（peer=\(logPeerID(newPeerID))），保留各会话遥控宿主")
                 releaseWiringForSupersede()
             case .attach:
                 // 幂等：同一条会话的 ready 再来一次（重放/重入）不得重复接线——
@@ -301,7 +301,8 @@ final class SyncHostCenter {
     /// 只 `detach()`，**不** cancel 旧会话：它多半已经半开（永远等不到 closed），
     /// 取消只会多制造一个关闭因噪声，对本次判定没有帮助（任务包 §3 A）。
     private func releaseWiringForSupersede() {
-        remotePlayback.detachAll()
+        // ⚠️ 遥控宿主不在这里拆（detachAll 会摘掉 .ready 刚给新会话挂的宿主且不再重挂 →
+        // 2026-12-17 真机：iPhone 显示已连接但全部按键失效）；按会话在 closed/stop 定向拆。
         libraryHost?.detach()
         libraryHost = nil
         libraryHostSession = nil
@@ -330,7 +331,6 @@ final class SyncHostCenter {
         libraryHost = nil
         libraryHostSession = nil
     }
-
 
     /// 日志用 peer 短标识：只取前 8 位（日志不落全量 Device ID）。
     private func logPeerID(_ peerID: String?) -> String {

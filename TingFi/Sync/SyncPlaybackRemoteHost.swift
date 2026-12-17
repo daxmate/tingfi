@@ -39,6 +39,8 @@ final class SyncPlaybackRemoteHost {
     private var lastSignature = ""
     private var lastPosition: Double = 0
     private var lastArtworkStableID: String?
+    /// 上次观测到的授权状态（nil = 尚未观测）——只在变化时落一行日志（诊断）。
+    private var lastAccessAllowed: Bool?
 
     init(
         session: SyncPeerSession,
@@ -62,6 +64,7 @@ final class SyncPlaybackRemoteHost {
                 Task { @MainActor in self?.handle(frame) }
             },
             onClosed: { [weak self] _ in
+                AppLog.info(.sync, "🎛️ playback host session closed")
                 Task { @MainActor in self?.stop() }
             }
         )
@@ -85,16 +88,22 @@ final class SyncPlaybackRemoteHost {
             AppLog.warn(.sync, "🎛️ playback command dropped: session not ready/encrypted")
             return
         }
-        let commandName = SyncPlaybackCommandEnvelope.decode(from: frame.payload)?.command ?? "-"
+        let envelope = SyncPlaybackCommandEnvelope.decode(from: frame.payload)
+        let commandName = envelope?.command ?? "-"
+        AppLog.info(.sync, "🎛️ playback command received command=\(commandName) requestID=\(envelope?.requestID ?? 0)")
         Task { @MainActor in
+            let startedAt = Date()
             let reply = await router.route(frame.payload)
+            let elapsedMs = Int(Date().timeIntervalSince(startedAt) * 1000)
             send(reply)
             if reply.error != nil {
-                AppLog.info(.sync, "🎛️ playback command rejected command=\(commandName) code=\(reply.error ?? "-")")
+                AppLog.info(.sync, "🎛️ playback command rejected command=\(commandName) code=\(reply.error ?? "-") elapsedMs=\(elapsedMs)")
                 return
             }
+            AppLog.debug(.sync, "🎛️ playback command handled command=\(commandName) elapsedMs=\(elapsedMs)")
             if commandName == "hello" {
                 subscribed = true
+                AppLog.info(.sync, "🎛️ playback host subscribed")
             }
             if let command = SyncPlaybackCommandEnvelope.decode(from: frame.payload)
                 .flatMap({ try? SyncPlaybackCommandCodec.parse($0) }),
@@ -118,12 +127,20 @@ final class SyncPlaybackRemoteHost {
     }
 
     private func tick() async {
-        guard subscribed, session.isReady, router.access == .allowed else { return }
+        guard subscribed, session.isReady else { return }
+        let allowed = router.access == .allowed
+        if lastAccessAllowed != allowed {
+            lastAccessAllowed = allowed
+            AppLog.info(.sync, "🎛️ playback host access allowed=\(allowed)")
+        }
+        guard allowed else { return }
         guard !isPublishing else { return }
+        let sampleStartedAt = Date()
         let snapshot = await executor.makeSnapshot(
             maxQueueItems: SyncPlaybackLimits.maxQueueItems,
             includeArtwork: true
         )
+        let sampleMs = Int(Date().timeIntervalSince(sampleStartedAt) * 1000)
         let now = Date()
         let elapsed = now.timeIntervalSince(lastTickAt)
         lastTickAt = now
@@ -135,7 +152,9 @@ final class SyncPlaybackRemoteHost {
         let artworkChanged = snapshot.currentTrack?.stableID != lastArtworkStableID
         lastPosition = snapshot.position
 
-        if changed || due {
+        let shouldPublish = changed || due
+        AppLog.debug(.sync, "🎛️ playback tick sampleMs=\(sampleMs) publish=\(shouldPublish) playing=\(snapshot.isPlaying)")
+        if shouldPublish {
             await publish(snapshot, keepArtwork: artworkChanged)
         }
     }
@@ -177,13 +196,17 @@ final class SyncPlaybackRemoteHost {
     }
 
     private func send(_ envelope: SyncPlaybackStateEnvelope) {
-        guard session.isReady, session.sendCipher != nil else { return }
+        guard session.isReady, session.sendCipher != nil else {
+            AppLog.warn(.sync, "🎛️ playback state dropped: session not ready/encrypted requestID=\(envelope.requestID ?? 0)")
+            return
+        }
         guard let payload = try? envelope.encoded() else {
             AppLog.warn(.sync, "🎛️ playback state encode failed")
             return
         }
         do {
             try session.sendApplicationFrame(type: .playbackState, payload: payload)
+            AppLog.debug(.sync, "🎛️ playback state sent revision=\(envelope.revision) requestID=\(envelope.requestID ?? 0)")
         } catch {
             AppLog.warn(.sync, "🎛️ playback state send failed: \(error)")
         }
