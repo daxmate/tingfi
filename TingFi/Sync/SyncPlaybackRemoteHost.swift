@@ -96,13 +96,20 @@ final class SyncPlaybackRemoteHost {
             let reply = await router.route(frame.payload)
             let elapsedMs = Int(Date().timeIntervalSince(startedAt) * 1000)
             send(reply)
+            if commandName == "hello" {
+                // hello 即使因开关关闭被拒也要记住订阅意图：开关打开后由 accessDidChange 立即补推状态，
+                // 无需 iPhone 退出重进。未授权期间 tick/publishCurrentState 的 access 守卫不会推送。
+                subscribed = true
+            }
             if reply.error != nil {
                 AppLog.info(.sync, "🎛️ playback command rejected command=\(commandName) code=\(reply.error ?? "-") elapsedMs=\(elapsedMs)")
+                if commandName == "hello" {
+                    AppLog.info(.sync, "🎛️ playback host subscribed (access pending)")
+                }
                 return
             }
             AppLog.debug(.sync, "🎛️ playback command handled command=\(commandName) elapsedMs=\(elapsedMs)")
             if commandName == "hello" {
-                subscribed = true
                 AppLog.info(.sync, "🎛️ playback host subscribed")
             }
             if let command = SyncPlaybackCommandEnvelope.decode(from: frame.payload)
@@ -159,8 +166,17 @@ final class SyncPlaybackRemoteHost {
         }
     }
 
+    /// 授权开关变化通知（主线程）：已 hello 且授权已打开时立即补推一次当前状态，不等 0.25s 采样 tick。
+    /// 关闭时主动补推没有意义（守卫直接返回）；tick 期间的推送也始终受 access 守卫保护。
+    func accessDidChange() {
+        guard subscribed, session.isReady, router.access == .allowed else { return }
+        Task { @MainActor [weak self] in
+            await self?.publishCurrentState(fullArtwork: true)
+        }
+    }
+
     private func publishCurrentState(fullArtwork: Bool) async {
-        guard subscribed, session.isReady, !isPublishing else { return }
+        guard subscribed, session.isReady, router.access == .allowed, !isPublishing else { return }
         let snapshot = await executor.makeSnapshot(
             maxQueueItems: SyncPlaybackLimits.maxQueueItems,
             includeArtwork: fullArtwork

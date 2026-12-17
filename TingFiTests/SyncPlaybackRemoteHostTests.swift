@@ -172,4 +172,52 @@ struct SyncPlaybackRemoteHostTests {
         try await Task.sleep(nanoseconds: 400_000_000)
         #expect(executor.snapshotCalls >= 1)
     }
+
+    @Test("hello 在开关关闭时被拒后，打开开关即自动推送状态（无需重发 hello）")
+    func hostPushesStateAfterAccessEnabledWithoutSecondHello() async throws {
+        let fixture = SessionFixture.pairedHandshake()
+        let executor = FakeRemotePlaybackExecutor()
+        let enabled = RemotePlaybackFlag(false)
+        let recorder = RemotePlaybackFrameRecorder()
+        fixture.clientSession.onApplicationFrame = { frame in recorder.record(frame) }
+        let host = SyncPlaybackRemoteHost(
+            session: fixture.hostSession,
+            executor: executor,
+            isEnabled: { enabled.value }
+        )
+        defer { host.stop() }
+
+        // 开关关闭：hello 被拒（disabled），保持未订阅可推送前的静默，不推状态。
+        try fixture.clientSession.sendApplicationFrame(
+            type: .playbackCommand,
+            payload: try commandData(.hello, requestID: 1)
+        )
+        await settle()
+        #expect(recorder.envelopes().contains { $0.error == SyncPlaybackErrorCode.disabled.rawValue })
+        #expect(executor.snapshotCalls == 0)
+
+        // 仍关闭时显式通知也不会推送。
+        host.accessDidChange()
+        await settle()
+        #expect(recorder.envelopes().allSatisfy { $0.state == nil })
+        #expect(executor.snapshotCalls == 0)
+
+        // 打开开关后只靠 host.accessDidChange()（等价 Mac 开关 setter 的通知）即补推状态。
+        enabled.value = true
+        host.accessDidChange()
+        await settle()
+        #expect(recorder.envelopes().contains { $0.state != nil })
+        #expect(executor.snapshotCalls >= 1)
+
+        // 让打开状态的首次 tick 完成，避免在途推送干扰关闭断言。
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        // 再关闭后不推送（状态推送始终受授权守卫；跨一次 0.25s tick 也不推）。
+        enabled.value = false
+        host.accessDidChange()
+        await settle()
+        let disabledStateCount = recorder.envelopes().filter { $0.state != nil }.count
+        try await Task.sleep(nanoseconds: 350_000_000)
+        #expect(recorder.envelopes().filter { $0.state != nil }.count == disabledStateCount)
+    }
 }

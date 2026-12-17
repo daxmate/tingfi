@@ -24,6 +24,14 @@ final class SyncPlaybackRemoteWiring {
         }
         set {
             UserDefaults.standard.set(newValue, forKey: Self.allowsRemotePlaybackDefaultsKey)
+            accessDidChange()
+        }
+    }
+
+    /// 开关变化后通知已挂载宿主立即重估授权（从关到开时立即补推当前状态）。
+    func accessDidChange() {
+        for host in hosts.values {
+            host.accessDidChange()
         }
     }
 
