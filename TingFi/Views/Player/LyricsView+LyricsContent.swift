@@ -216,7 +216,7 @@ extension LyricsView {
                 karaoke.seekToLyricLine(index)
             }
         }
-        // 普通模式：长按 0.35s 拾起 → 竖向拖动微调（T3.1）
+        // 普通模式：长按 0.5s 拾起（LyricTimingAdjustGesture.enterHoldDuration）→ 竖向拖动微调（T3.1）
         .modifier(
             LyricTimingDragGestureModifier(
                 index: index,

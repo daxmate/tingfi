@@ -20,10 +20,25 @@ import UIKit
 
 // MARK: - 行手势
 
-/// 长按 0.35s 拾起 + 竖向拖动（上拖提前 / 下拖延后）。
+/// 调整态进入手势的时间常数（唯一事实源，测试与注释同源引用）。
+enum LyricTimingAdjustGesture {
+    /// 长按进入调整态的阈值（秒）。
+    ///
+    /// 必须明显大于页面级双击等待窗口：真机 2026-12-17 反馈，0.35s 时阈值与双击等待
+    /// 窗口（约 0.3s）过于接近，单击歌词行会被误判为长按而进入调整态。
+    static let enterHoldDuration: TimeInterval = 0.5
+    /// 页面级双击跟唱（`TapGesture(count: 2)`）的等待窗口（秒）。
+    ///
+    /// SwiftUI 使用系统判定窗口（约 0.3s，不可直接配置），这里显式记下作为
+    /// `enterHoldDuration` 的下限依据（测试断言严格大于该值）。
+    static let pageDoubleTapWindow: TimeInterval = 0.3
+}
+
+/// 长按 0.5s 拾起 + 竖向拖动（上拖提前 / 下拖延后）。
 ///
 /// 用 `LongPressGesture.sequenced(before: DragGesture)`：先长按进入调整态，再连续拖动，
-/// 与行内的单击（跳播）和页面级双击（跟唱）互不抢占。
+/// 与行内的单击（跳播）和页面级双击（跟唱）互不抢占；阈值取自
+/// `LyricTimingAdjustGesture.enterHoldDuration`。
 struct LyricTimingDragGestureModifier: ViewModifier {
     let index: Int
     let isEnabled: Bool
@@ -35,7 +50,7 @@ struct LyricTimingDragGestureModifier: ViewModifier {
     func body(content: Content) -> some View {
         if isEnabled {
             content.gesture(
-                LongPressGesture(minimumDuration: 0.35)
+                LongPressGesture(minimumDuration: LyricTimingAdjustGesture.enterHoldDuration)
                     .sequenced(before: DragGesture(minimumDistance: 0))
                     .onChanged { value in
                         switch value {

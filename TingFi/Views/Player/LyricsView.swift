@@ -261,6 +261,8 @@ struct LyricsView: View {
         // 页面级双击：跟唱模式开关（挂在最外层 ZStack，全屏任意位置双击都触发）。
         // highPriorityGesture：优先于行单击识别——快速双击行 = 切换模式且不触发行跳转；
         // 单击（等双击窗口判定失败后）落到行的单击 = 跳转。控制条 Button 的触摸不经过本容器，不受影响。
+        // 双击等待窗口约 0.3s（见 LyricTimingAdjustGesture.pageDoubleTapWindow）；行长按阈值
+        // 0.5s 严格大于它，留出余量避免单击被行内长按手势误判为调整态。
         .highPriorityGesture(
             TapGesture(count: 2)
                 .onEnded {

@@ -291,3 +291,384 @@ struct LyricTimingAdjustmentTests {
         #expect(LyricAdjustScope.allCases.count == 2)
     }
 }
+
+// MARK: - 手势阈值契约（2026-12-17：单击歌词行误入调整态）
+
+/// 纯 Foundation 字符串逻辑：扫描前剥注释与字符串，fail-closed（文件缺 / 读不到 = 红）。
+enum LyricTimingGestureContract {
+    static let overlayPath = "TingFi/Views/Player/LyricTimingAdjustOverlay.swift"
+    static let lyricsViewPath = "TingFi/Views/Player/LyricsView.swift"
+    static let lyricsContentPath = "TingFi/Views/Player/LyricsView+LyricsContent.swift"
+
+    /// 唯一阈值常量：0.5s 写死在契约里，调小 / 改回 0.35 即红
+    static let thresholdDeclaration = "static let enterHoldDuration: TimeInterval = 0.5"
+    /// 页面双击等待窗口常量（约 0.3s，供阈值下限比较）
+    static let windowDeclaration = "static let pageDoubleTapWindow: TimeInterval = 0.3"
+    static let gestureUsage = "LongPressGesture(minimumDuration: LyricTimingAdjustGesture.enterHoldDuration)"
+    static let longPressPrefix = "LongPressGesture(minimumDuration:"
+    /// 旧硬编码阈值（禁）：0.35
+    static let hardcodedOldDurationPattern = #"minimumDuration:\s*0?\.35\b"#
+    /// 页面级双击跟唱保留（防被顺手删）
+    static let doubleTapTokens: [String] = [
+        ".highPriorityGesture(",
+        "TapGesture(count: 2)",
+        "karaoke.toggleKaraokeMode()",
+    ]
+    /// 行单击三态语义保留：调整态换目标行 / 跟唱点句 / 普通模式跳播
+    static let singleTapTokens: [String] = [
+        ".onTapGesture {",
+        "adjustTargetIndex = index",
+        "karaoke.clickLine(index: index)",
+        "karaoke.seekToLyricLine(index)",
+    ]
+
+    /// 去掉 // 行注释、/* */ 块注释与字符串字面量（保持换行，便于定位）
+    static func stripCommentsAndStrings(_ source: String) -> String {
+        var result: [Character] = []
+        let chars = Array(source)
+        var index = 0
+        var inBlock = false
+        var inLine = false
+        var inString = false
+        while index < chars.count {
+            let character = chars[index]
+            let next: Character? = index + 1 < chars.count ? chars[index + 1] : nil
+            if inLine {
+                if character == "\n" {
+                    inLine = false
+                    result.append(character)
+                } else {
+                    result.append(" ")
+                }
+                index += 1
+                continue
+            }
+            if inBlock {
+                if character == "*", next == "/" {
+                    inBlock = false
+                    result.append(" ")
+                    result.append(" ")
+                    index += 2
+                    continue
+                }
+                result.append(character == "\n" ? "\n" : " ")
+                index += 1
+                continue
+            }
+            if inString {
+                if character == "\\", next != nil {
+                    result.append(" ")
+                    result.append(" ")
+                    index += 2
+                    continue
+                }
+                if character == "\"" {
+                    inString = false
+                    result.append(" ")
+                } else {
+                    result.append(character == "\n" ? "\n" : " ")
+                }
+                index += 1
+                continue
+            }
+            if character == "/", next == "/" {
+                inLine = true
+                result.append(" ")
+                result.append(" ")
+                index += 2
+                continue
+            }
+            if character == "/", next == "*" {
+                inBlock = true
+                result.append(" ")
+                result.append(" ")
+                index += 2
+                continue
+            }
+            if character == "\"" {
+                inString = true
+                result.append(" ")
+                index += 1
+                continue
+            }
+            result.append(character)
+            index += 1
+        }
+        return String(result)
+    }
+
+    /// 守卫 1：长按阈值只在一个常量定义，手势用它；不得再出现硬编码 0.35
+    static func overlayViolations(sources: [String: String]) -> [String] {
+        guard let source = sources[overlayPath] else {
+            return ["手势文件读不到（fail-closed）：\(overlayPath)"]
+        }
+        let stripped = stripCommentsAndStrings(source)
+        var violations: [String] = []
+        if !stripped.contains(thresholdDeclaration) {
+            violations.append("\(overlayPath) 缺少唯一阈值常量：\(thresholdDeclaration)")
+        }
+        if !stripped.contains(windowDeclaration) {
+            violations.append("\(overlayPath) 缺少双击等待窗口常量：\(windowDeclaration)")
+        }
+        let longPressCount = stripped.components(separatedBy: longPressPrefix).count - 1
+        if longPressCount != 1 {
+            violations.append("\(overlayPath) 长按手势应只有一处（实际 \(longPressCount)）")
+        }
+        if !stripped.contains(gestureUsage) {
+            violations.append("\(overlayPath) 长按手势必须使用唯一常量：\(gestureUsage)")
+        }
+        if stripped.range(of: hardcodedOldDurationPattern, options: .regularExpression) != nil {
+            violations.append("\(overlayPath) 仍硬编码旧的 minimumDuration: 0.35 → 必须使用 enterHoldDuration")
+        }
+        return violations
+    }
+
+    /// 守卫 2：页面级双击跟唱手势仍在 LyricsView
+    static func doubleTapRetainedViolations(sources: [String: String]) -> [String] {
+        guard let source = sources[lyricsViewPath] else {
+            return ["歌词页文件读不到（fail-closed）：\(lyricsViewPath)"]
+        }
+        let stripped = stripCommentsAndStrings(source)
+        return doubleTapTokens.filter { !stripped.contains($0) }
+            .map { "\(lyricsViewPath) 缺少页面级双击跟唱手势 token：\($0)" }
+    }
+
+    /// 守卫 3：行单击三态语义仍在 LyricsView+LyricsContent
+    static func singleTapRetainedViolations(sources: [String: String]) -> [String] {
+        guard let source = sources[lyricsContentPath] else {
+            return ["歌词正文文件读不到（fail-closed）：\(lyricsContentPath)"]
+        }
+        let stripped = stripCommentsAndStrings(source)
+        return singleTapTokens.filter { !stripped.contains($0) }
+            .map { "\(lyricsContentPath) 缺少行单击语义 token：\($0)" }
+    }
+}
+
+private enum LyricTimingGestureFixture {
+    static let repositoryRoot = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+
+    enum FixtureError: Error {
+        case unreadable(String)
+    }
+
+    static let guardedPaths = [
+        LyricTimingGestureContract.overlayPath,
+        LyricTimingGestureContract.lyricsViewPath,
+        LyricTimingGestureContract.lyricsContentPath,
+    ]
+
+    /// 读取三个受护文件（相对仓库根）；任一读不到即抛错（fail-closed）
+    static func loadSources() throws -> [String: String] {
+        var sources: [String: String] = [:]
+        for path in guardedPaths {
+            let url = repositoryRoot.appendingPathComponent(path)
+            guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+                throw FixtureError.unreadable(path)
+            }
+            sources[path] = text
+        }
+        return sources
+    }
+}
+
+// MARK: - 真实源码守卫
+
+struct LyricTimingGestureContractTests {
+    @Test("阈值：长按 0.5s，严格大于双击等待窗口与旧值 0.35s")
+    func thresholdKeepsMargin() {
+        #expect(LyricTimingAdjustGesture.enterHoldDuration == 0.5)
+        #expect(LyricTimingAdjustGesture.pageDoubleTapWindow == 0.3)
+        #expect(LyricTimingAdjustGesture.enterHoldDuration > LyricTimingAdjustGesture.pageDoubleTapWindow)
+        #expect(LyricTimingAdjustGesture.enterHoldDuration > 0.35)
+    }
+
+    @Test("守卫 1：长按手势使用唯一阈值常量，无硬编码 0.35")
+    func overlayUsesSingleConstant() throws {
+        let sources = try LyricTimingGestureFixture.loadSources()
+        let violations = LyricTimingGestureContract.overlayViolations(sources: sources)
+        #expect(violations.isEmpty, Comment(rawValue: violations.joined(separator: "\n")))
+    }
+
+    @Test("守卫 2：页面级双击跟唱手势仍在")
+    func pageDoubleTapRetained() throws {
+        let sources = try LyricTimingGestureFixture.loadSources()
+        let violations = LyricTimingGestureContract.doubleTapRetainedViolations(sources: sources)
+        #expect(violations.isEmpty, Comment(rawValue: violations.joined(separator: "\n")))
+    }
+
+    @Test("守卫 3：行单击三态语义仍在（调整态换行 / 跟唱点句 / 普通跳播）")
+    func lineSingleTapRetained() throws {
+        let sources = try LyricTimingGestureFixture.loadSources()
+        let violations = LyricTimingGestureContract.singleTapRetainedViolations(sources: sources)
+        #expect(violations.isEmpty, Comment(rawValue: violations.joined(separator: "\n")))
+    }
+}
+
+// MARK: - 自证（合成输入必红/必绿）
+
+struct LyricTimingGestureSelfProofTests {
+    private let overlay = LyricTimingGestureContract.overlayPath
+    private let lyricsView = LyricTimingGestureContract.lyricsViewPath
+    private let lyricsContent = LyricTimingGestureContract.lyricsContentPath
+
+    private var goodOverlay: String {
+        """
+        enum LyricTimingAdjustGesture {
+            static let enterHoldDuration: TimeInterval = 0.5
+            static let pageDoubleTapWindow: TimeInterval = 0.3
+        }
+        struct M: ViewModifier {
+            func body(content: Content) -> some View {
+                content.gesture(
+                    LongPressGesture(minimumDuration: LyricTimingAdjustGesture.enterHoldDuration)
+                        .sequenced(before: DragGesture(minimumDistance: 0))
+                )
+            }
+        }
+        """
+    }
+
+    private var goodLyricsView: String {
+        """
+        ZStack { Text("x") }
+            .highPriorityGesture(
+                TapGesture(count: 2)
+                    .onEnded {
+                        karaoke.toggleKaraokeMode()
+                    }
+            )
+        """
+    }
+
+    private var goodLyricsContent: String {
+        """
+        Text("x")
+            .onTapGesture {
+                if adjustTargetIndex != nil {
+                    adjustTargetIndex = index
+                } else if karaoke.isKaraokeOn {
+                    karaoke.clickLine(index: index)
+                } else {
+                    karaoke.seekToLyricLine(index)
+                }
+            }
+        """
+    }
+
+    @Test("自证：阈值常量 + 常量手势 ⇒ 绿；缺常量 / 硬编码 0.35 / 改小 / 仅注释 / 重复 / 文件缺失 ⇒ 红")
+    func syntheticOverlay() {
+        #expect(LyricTimingGestureContract.overlayViolations(sources: [overlay: goodOverlay]).isEmpty)
+
+        let missingWindow = goodOverlay.replacingOccurrences(
+            of: "static let pageDoubleTapWindow: TimeInterval = 0.3",
+            with: ""
+        )
+        #expect(!LyricTimingGestureContract.overlayViolations(sources: [overlay: missingWindow]).isEmpty)
+
+        let regressedValue = goodOverlay.replacingOccurrences(
+            of: "static let enterHoldDuration: TimeInterval = 0.5",
+            with: "static let enterHoldDuration: TimeInterval = 0.35"
+        )
+        #expect(!LyricTimingGestureContract.overlayViolations(sources: [overlay: regressedValue]).isEmpty)
+
+        let hardcoded = goodOverlay.replacingOccurrences(
+            of: "LongPressGesture(minimumDuration: LyricTimingAdjustGesture.enterHoldDuration)",
+            with: "LongPressGesture(minimumDuration: 0.35)"
+        )
+        #expect(!LyricTimingGestureContract.overlayViolations(sources: [overlay: hardcoded]).isEmpty)
+
+        let commentedOnly = goodOverlay.replacingOccurrences(
+            of: "LongPressGesture(minimumDuration: LyricTimingAdjustGesture.enterHoldDuration)",
+            with: "// LongPressGesture(minimumDuration: LyricTimingAdjustGesture.enterHoldDuration)"
+        )
+        #expect(!LyricTimingGestureContract.overlayViolations(sources: [overlay: commentedOnly]).isEmpty)
+
+        let duplicated = goodOverlay + "\n// dup\nlet second = LongPressGesture(" +
+            "minimumDuration: LyricTimingAdjustGesture.enterHoldDuration)"
+        #expect(!LyricTimingGestureContract.overlayViolations(sources: [overlay: duplicated]).isEmpty)
+
+        #expect(!LyricTimingGestureContract.overlayViolations(sources: [:]).isEmpty)
+    }
+
+    @Test("自证：双击跟唱手势齐全 ⇒ 绿；缺任一 token / 仅注释 / 文件缺失 ⇒ 红")
+    func syntheticLyricsView() {
+        #expect(LyricTimingGestureContract.doubleTapRetainedViolations(sources: [lyricsView: goodLyricsView]).isEmpty)
+
+        let noHighPriority = goodLyricsView.replacingOccurrences(
+            of: ".highPriorityGesture(",
+            with: ".gesture("
+        )
+        #expect(!LyricTimingGestureContract.doubleTapRetainedViolations(
+            sources: [lyricsView: noHighPriority]
+        ).isEmpty)
+
+        let singleTap = goodLyricsView.replacingOccurrences(
+            of: "TapGesture(count: 2)",
+            with: "TapGesture(count: 1)"
+        )
+        #expect(!LyricTimingGestureContract.doubleTapRetainedViolations(
+            sources: [lyricsView: singleTap]
+        ).isEmpty)
+
+        let noToggle = goodLyricsView.replacingOccurrences(
+            of: "karaoke.toggleKaraokeMode()",
+            with: ""
+        )
+        #expect(!LyricTimingGestureContract.doubleTapRetainedViolations(
+            sources: [lyricsView: noToggle]
+        ).isEmpty)
+
+        let commentedOut = goodLyricsView.replacingOccurrences(
+            of: ".highPriorityGesture(",
+            with: "// .highPriorityGesture("
+        )
+        #expect(!LyricTimingGestureContract.doubleTapRetainedViolations(
+            sources: [lyricsView: commentedOut]
+        ).isEmpty)
+
+        #expect(!LyricTimingGestureContract.doubleTapRetainedViolations(sources: [:]).isEmpty)
+    }
+
+    @Test("自证：行单击三态齐全 ⇒ 绿；缺任一语义 / 仅注释 / 文件缺失 ⇒ 红")
+    func syntheticLyricsContent() {
+        #expect(LyricTimingGestureContract.singleTapRetainedViolations(
+            sources: [lyricsContent: goodLyricsContent]
+        ).isEmpty)
+
+        let noTargetSwitch = goodLyricsContent.replacingOccurrences(
+            of: "adjustTargetIndex = index",
+            with: ""
+        )
+        #expect(!LyricTimingGestureContract.singleTapRetainedViolations(
+            sources: [lyricsContent: noTargetSwitch]
+        ).isEmpty)
+
+        let noKaraokeClick = goodLyricsContent.replacingOccurrences(
+            of: "karaoke.clickLine(index: index)",
+            with: ""
+        )
+        #expect(!LyricTimingGestureContract.singleTapRetainedViolations(
+            sources: [lyricsContent: noKaraokeClick]
+        ).isEmpty)
+
+        let noSeek = goodLyricsContent.replacingOccurrences(
+            of: "karaoke.seekToLyricLine(index)",
+            with: ""
+        )
+        #expect(!LyricTimingGestureContract.singleTapRetainedViolations(
+            sources: [lyricsContent: noSeek]
+        ).isEmpty)
+
+        let commentedOut = goodLyricsContent.replacingOccurrences(
+            of: ".onTapGesture {",
+            with: "// .onTapGesture {"
+        )
+        #expect(!LyricTimingGestureContract.singleTapRetainedViolations(
+            sources: [lyricsContent: commentedOut]
+        ).isEmpty)
+
+        #expect(!LyricTimingGestureContract.singleTapRetainedViolations(sources: [:]).isEmpty)
+    }
+}
