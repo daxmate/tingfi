@@ -292,8 +292,21 @@ final class MacWidgetContractTests: XCTestCase {
         functionBodies(in: code).first { $0.name == name }?.body
     }
 
-    /// 播放态唯一语义点 = updateNowPlayingInfoEnhanced()；凡 macOS 可达函数调了它，
-    /// 同一函数体必须也调 updateWidgetData()（唯一写侧入口 → MacWidgetSnapshotPublisher.requestUpdate）。
+    /// 逐调用点判据：每个 updateNowPlayingInfoEnhanced() 调用的下一条非空代码行必须是
+    /// updateWidgetData()（同语义点成对；缺任一处都算未配对）。
+    private func unpairedWidgetLines(in code: String) -> [Int] {
+        let lines = code.components(separatedBy: "\n")
+        var result: [Int] = []
+        for (index, line) in lines.enumerated() {
+            guard line.contains("updateNowPlayingInfoEnhanced("), !line.contains("func ") else { continue }
+            let next = lines[(index + 1)...].first { !$0.trimmingCharacters(in: .whitespaces).isEmpty } ?? ""
+            if !next.contains("updateWidgetData(") { result.append(index + 1) }
+        }
+        return result
+    }
+
+    /// 播放态唯一语义点 = updateNowPlayingInfoEnhanced()；每个 macOS 可达调用点之后必须
+    /// 紧跟 updateWidgetData()（唯一写侧入口 → MacWidgetSnapshotPublisher.requestUpdate）。
     func testEveryMacNowPlayingUpdateAlsoUpdatesWidget() throws {
         let files = [
             "TingFi/Services/PlayerEngine+PlaybackControl+Mac.swift",
@@ -310,17 +323,15 @@ final class MacWidgetContractTests: XCTestCase {
             let code = try source(at: file)
             let bodies = functionBodies(in: code)
             XCTAssertFalse(bodies.isEmpty, "\(file) 未解析出任何函数（fail-closed）")
-            for item in bodies where item.body.contains("updateNowPlayingInfoEnhanced(") {
-                checked += 1
-                if !item.body.contains("updateWidgetData(") { unpaired.append("\(file) \(item.name)") }
-            }
+            checked += code.components(separatedBy: "\n").filter { $0.contains("updateNowPlayingInfoEnhanced(") && !$0.contains("func ") }.count
+            unpaired += unpairedWidgetLines(in: code).map { "\(file):\($0)" }
         }
         XCTAssertEqual(
             unpaired,
             [],
-            "以下 macOS 播放态刷新只调了 updateNowPlayingInfoEnhanced、没同步小组件快照：\(unpaired)"
+            "以下 macOS 播放态刷新只调了 updateNowPlayingInfoEnhanced、没紧跟 updateWidgetData：\(unpaired)"
         )
-        XCTAssertGreaterThanOrEqual(checked, 14, "命中函数数低于基线（fail-closed）：\(checked)")
+        XCTAssertGreaterThanOrEqual(checked, 21, "命中调用点数低于基线（fail-closed）：\(checked)")
     }
 
     /// Queue 的 .resumeSFB 分支与 jumpToQueueIndex 的 SFB 分支不经过 play()，
@@ -354,42 +365,34 @@ final class MacWidgetContractTests: XCTestCase {
         XCTAssertTrue(restore.contains("updateWidgetData()"))
     }
 
-    /// 自证：解析器能切出嵌套函数体；缺 updateWidgetData 必被识别；注释里的调用不计入。
+    /// 自证：缺紧跟的 updateWidgetData 必被识别（即使函数别处还有）；注释里的调用不计入。
     func testWidgetPairingScannerSelfProof() {
-        let missing = stripComments("""
-        extension E {
-            func bad() {
-                if flag {
-                    updateNowPlayingInfoEnhanced()
-                }
+        let badCode = stripComments("""
+        func bad() {
+            if flag {
+                updateNowPlayingInfoEnhanced()
+                log("x")
             }
+            updateWidgetData()
         }
         """)
-        let badBody = functionBodies(in: missing).first { $0.name == "bad" }?.body ?? ""
-        XCTAssertTrue(badBody.contains("updateNowPlayingInfoEnhanced("))
-        XCTAssertFalse(badBody.contains("updateWidgetData("), "缺 updateWidgetData 的合成函数必须被识别为未配对")
+        XCTAssertEqual(unpairedWidgetLines(in: badCode), [3], "分支内缺紧跟 updateWidgetData 必须被识别")
 
         let paired = stripComments("""
-        extension E {
-            func good() {
-                if flag { updateNowPlayingInfoEnhanced() }
-                updateWidgetData()
-            }
+        func good() {
+            updateNowPlayingInfoEnhanced()
+            // 中间注释不算调用
+            updateWidgetData()
         }
         """)
-        let goodBody = functionBodies(in: paired).first { $0.name == "good" }?.body ?? ""
-        XCTAssertTrue(goodBody.contains("updateNowPlayingInfoEnhanced("))
-        XCTAssertTrue(goodBody.contains("updateWidgetData("))
+        XCTAssertEqual(unpairedWidgetLines(in: paired), [])
 
         let commented = stripComments("""
-        extension E {
-            func ignored() {
-                // updateNowPlayingInfoEnhanced()
-                updateWidgetData()
-            }
+        func ignored() {
+            // updateNowPlayingInfoEnhanced()
+            updateWidgetData()
         }
         """)
-        let ignoredBody = functionBodies(in: commented).first { $0.name == "ignored" }?.body ?? ""
-        XCTAssertFalse(ignoredBody.contains("updateNowPlayingInfoEnhanced("), "注释里的调用不得计入")
+        XCTAssertEqual(unpairedWidgetLines(in: commented), [], "注释里的调用不得计入")
     }
 }
