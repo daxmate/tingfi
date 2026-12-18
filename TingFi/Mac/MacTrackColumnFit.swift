@@ -81,6 +81,10 @@ enum MacTrackColumnLayout {
 
     /// 列宽收敛的余量：NSTableView 的单元格间距不是 0，留一点点避免「正好卡满」时出横向滚动条
     static let columnFitSlack: CGFloat = 12
+
+    /// 列间距统一口径（2026-12-18）：macOS 27 SwiftUI Table 默认 intercellSpacing 17pt，
+    /// 比旧版 3pt 多占 ~84pt，420 可视宽下 6 列连最小列宽都放不下；渲染时统一改回 3pt。
+    static let cellSpacing: CGFloat = 3
 }
 
 /// 渲染期列宽夹紧（纯逻辑，见 `scripts/mac-column-width-harness`）。

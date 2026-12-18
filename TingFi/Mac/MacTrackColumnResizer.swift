@@ -439,6 +439,7 @@ final class MacTrackColumnResizerView: NSView {
         table = found
         configureColumns(found)
         observeGeometry(of: found)
+        lockHorizontalScroll(of: found)
         return found
     }
 
@@ -453,6 +454,15 @@ final class MacTrackColumnResizerView: NSView {
     /// 最小宽度交给 NSTableColumn 自己兜一层（拖动路径已在 `clampedDelta` 里钳过）。
     private func configureColumns(_ table: NSTableView) {
         guard table.numberOfColumns > MacTrackColumnLayout.albumIndex else { return }
+        // macOS 27 的 SwiftUI Table 默认 intercellSpacing.width = 17（旧版 3）：6 列多占 ~84pt，
+        // 420 可视宽里连最小列宽都放不下 → 列被压得很窄 / 表格横向溢出可滚到透明侧栏下。
+        // 统一回改版前的 3pt 列间距，列宽口径（MacTrackColumnFit）才对得上。
+        if abs(table.intercellSpacing.width - MacTrackColumnLayout.cellSpacing) > 0.01 {
+            table.intercellSpacing = NSSize(
+                width: MacTrackColumnLayout.cellSpacing,
+                height: table.intercellSpacing.height
+            )
+        }
         // 首屏也要按可用宽收敛：持久化宽只是用户意图，直接铺上去会一开就出横向滚动条
         let initial = fittedWidths(for: table)
         let flexibleIndexes = [
@@ -492,15 +502,50 @@ final class MacTrackColumnResizerView: NSView {
         }
     }
 
-    /// 首屏列宽 = 持久化宽按「表格所在滚动容器的可视宽」收敛（与 MacTrackListView 同一算法）
+    /// 首屏列宽 = 持久化宽按「表格实际可用的可视宽」收敛（与 MacTrackListView 同一算法）。
+    ///
+    /// 覆盖式侧栏（macOS 27.0 / NavigationSplitView）下 SwiftUI 把侧栏宽写进
+    /// `NSScrollView.contentInsets.left`（实测 210），滚动容器本身仍铺满整列 pane
+    /// （侧栏 210 + 内容 320/420）。列宽若按 contentSize.width 算就会把侧栏区也算进去，
+    /// 表格比可视区宽 → 出现横向滚动；列表一旦横向滚动，内容就被拖到透明侧栏下面（穿透）。
+    /// 这里按「容器宽 − contentInsets」求可视宽，再扣掉表格真实开销（首尾留白 +
+    /// intercellSpacing × 列数，列间距已先归一到 MacTrackColumnLayout.cellSpacing）
+    /// 和固定列实际宽（封面列实际含内边距，比常量宽），保证表格不超出可视区、不出横向滚动。
     private func fittedWidths(for table: NSTableView) -> MacTrackColumnWidths {
         // 走仓库唯一入口（MacHostScrollView），不自己写第二份 enclosingScrollView（形状契约测试会拦）
-        let available = MacHostScrollView.enclosing(of: table)?.contentSize.width ?? table.bounds.width
-        guard available > 0 else { return preferredWidths }
+        guard let scrollView = MacHostScrollView.enclosing(of: table) else {
+            let fallback = table.bounds.width
+            guard fallback > 0 else { return preferredWidths }
+            return MacTrackColumnFit.fitted(
+                preferredWidths,
+                availableWidth: fallback - MacTrackColumnLayout.columnFitSlack,
+                fixedWidth: MacTrackColumnLayout.fixedColumnsWidth,
+                minimums: MacTrackColumnLayout.minimumWidths
+            )
+        }
+        let insets = scrollView.contentInsets
+        let visibleWidth = scrollView.contentSize.width - insets.left - insets.right
+        let widths = table.tableColumns.map(\.width)
+        let totalColumns = widths.reduce(0, +)
+        let flexibleIndexes = [
+            MacTrackColumnLayout.titleIndex,
+            MacTrackColumnLayout.artistIndex,
+            MacTrackColumnLayout.albumIndex,
+        ]
+        let flexibleTotal = flexibleIndexes.reduce(CGFloat(0)) { sum, index in
+            widths.indices.contains(index) ? sum + widths[index] : sum
+        }
+        let fixedActual = max(0, totalColumns - flexibleTotal)
+        // 列宽之外的表格开销 = 首尾留白（rectOfColumn(0).minX 实测 10，两侧同宽）+ intercellSpacing。
+        // 不用 frame.width − 列宽合计：表格会被 SwiftUI 拉伸到可视宽（frame=max(自然宽, 提议宽)），
+        // 列宽刚写入时 frame 也没重算，量出来会虚高。
+        let edgePadding = table.numberOfColumns > 0 ? table.rect(ofColumn: 0).minX : 0
+        let overhead = edgePadding * 2 + table.intercellSpacing.width * CGFloat(table.numberOfColumns)
+        guard visibleWidth > 0, totalColumns > 0 else { return preferredWidths }
         return MacTrackColumnFit.fitted(
             preferredWidths,
-            availableWidth: available - MacTrackColumnLayout.columnFitSlack,
-            fixedWidth: MacTrackColumnLayout.fixedColumnsWidth,
+            availableWidth: visibleWidth - overhead - MacTrackColumnLayout.columnFitSlack,
+            fixedWidth: fixedActual,
             minimums: MacTrackColumnLayout.minimumWidths
         )
     }
@@ -532,8 +577,26 @@ final class MacTrackColumnResizerView: NSView {
         }
     }
 
+    /// 覆盖式侧栏下滚动容器铺满整列 pane（侧栏 210 + 内容 320/420）：横向滚动任何偏移
+    /// 都会把列表内容拖到透明侧栏下面（穿透）。列宽已按可视宽收敛（见 fittedWidths），
+    /// 这里再把横向滚动位置钉回 contentInsets 静止位并关掉横向回弹，双保险。
+    private func lockHorizontalScroll(of table: NSTableView) {
+        guard let scrollView = MacHostScrollView.enclosing(of: table) else { return }
+        if scrollView.horizontalScrollElasticity != .none {
+            scrollView.horizontalScrollElasticity = .none
+        }
+        let restX = -scrollView.contentInsets.left
+        let clipView = scrollView.contentView
+        guard abs(clipView.bounds.origin.x - restX) > 0.5 else { return }
+        var origin = clipView.bounds.origin
+        origin.x = restX
+        clipView.setBoundsOrigin(origin)
+        scrollView.reflectScrolledClipView(clipView)
+    }
+
     @objc private func geometryDidChange() {
         applyFittedColumnWidthsIfNeeded()
+        if let table { lockHorizontalScroll(of: table) }
         refreshCursorHotZones()
         // 滚动 / 列宽变化会让 AppKit 重算光标矩形，可能把光标改回箭头；
         // 状态没变也按当前鼠标位置补一次（原地不动时并没有 mouseMoved 事件）。
