@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-18T06:40:57Z",
+  "updated_at": "2026-12-18T06:46:56Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -6074,9 +6074,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "594d5687ac9434c35fce4d84f3ed087bea8cb19da926710b5041bb07794c392e",
-      "size": 342657,
-      "normalized_sha256": "594d5687ac9434c35fce4d84f3ed087bea8cb19da926710b5041bb07794c392e"
+      "sha256": "0b089a74c82d47ab4cac5670770d971aa8bf52c99557f1aeee8fd0f66ec6e3a8",
+      "size": 342692,
+      "normalized_sha256": "0b089a74c82d47ab4cac5670770d971aa8bf52c99557f1aeee8fd0f66ec6e3a8"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -7574,21 +7574,21 @@
     },
     "TingFi/Mac/Widget/MacWidgetCommand.swift": {
       "role": "index",
-      "sha256": "1db10153064aa5a9e613575b00852c8a5555740fc273e3d699336a1c606657ea",
-      "size": 5993,
-      "normalized_sha256": "1db10153064aa5a9e613575b00852c8a5555740fc273e3d699336a1c606657ea"
+      "sha256": "6dbcc74343ce2543c21fc1b7344d2e1c9ff6235fa48d2b5835afad1e9846f448",
+      "size": 5799,
+      "normalized_sha256": "6dbcc74343ce2543c21fc1b7344d2e1c9ff6235fa48d2b5835afad1e9846f448"
     },
     "TingFi/Mac/Widget/MacWidgetCommandBridge.swift": {
       "role": "index",
-      "sha256": "f18cb87985886c6037268b54f35eda7b3463a7fd5cebad5909484237a0a05ace",
-      "size": 4673,
-      "normalized_sha256": "f18cb87985886c6037268b54f35eda7b3463a7fd5cebad5909484237a0a05ace"
+      "sha256": "5948c29de46691b4fa67e7ef2f6639910e17f53591783fd8339437ec8beea2c0",
+      "size": 4661,
+      "normalized_sha256": "5948c29de46691b4fa67e7ef2f6639910e17f53591783fd8339437ec8beea2c0"
     },
     "TingFi/Mac/Widget/MacWidgetPlaybackIntents.swift": {
       "role": "index",
-      "sha256": "fa130e527f8a6706e0cfb77e97cd32d373844b952fc355b8bc2718a19d14ad34",
-      "size": 4182,
-      "normalized_sha256": "fa130e527f8a6706e0cfb77e97cd32d373844b952fc355b8bc2718a19d14ad34"
+      "sha256": "448a409b99ad68da5f6b69936c7069a7c917297a9c324c321b49f551b77bb1f8",
+      "size": 4170,
+      "normalized_sha256": "448a409b99ad68da5f6b69936c7069a7c917297a9c324c321b49f551b77bb1f8"
     },
     "TingFi/Mac/Widget/MacWidgetSnapshot.swift": {
       "role": "index",
@@ -7610,9 +7610,9 @@
     },
     "TingFi/Models/AppNotifications.swift": {
       "role": "index",
-      "sha256": "9a3793e15f449276890d7da73109cf10a603d67d93570cc810a8ea0170fb9f29",
-      "size": 7126,
-      "normalized_sha256": "9a3793e15f449276890d7da73109cf10a603d67d93570cc810a8ea0170fb9f29"
+      "sha256": "3a5031830584dd7bd9e175cade3ce0f93453152598a37a98e1447423a5aa9264",
+      "size": 7474,
+      "normalized_sha256": "3a5031830584dd7bd9e175cade3ce0f93453152598a37a98e1447423a5aa9264"
     },
     "TingFi/Models/AppearanceTheme.swift": {
       "role": "index",
@@ -12152,9 +12152,9 @@
     },
     "TingFiTests/AppNotificationContractTests.swift": {
       "role": "index",
-      "sha256": "f5c7f32965756a99ff7de49fd1ef3a003434e18e2ef59eba10e0e1bce0e1a63b",
-      "size": 44076,
-      "normalized_sha256": "f5c7f32965756a99ff7de49fd1ef3a003434e18e2ef59eba10e0e1bce0e1a63b"
+      "sha256": "01e943875946fd9087663de576c4758fb02bfc705577a7f309d726cb7ba983b0",
+      "size": 44263,
+      "normalized_sha256": "01e943875946fd9087663de576c4758fb02bfc705577a7f309d726cb7ba983b0"
     },
     "TingFiTests/AppearanceResolverTests.swift": {
       "role": "index",
@@ -14360,9 +14360,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "f75c17899f35b795c9770555eea2b1bedfe9b4cbe78c6c9a31f2aed71f414056",
-      "size": 784738,
-      "normalized_sha256": "f75c17899f35b795c9770555eea2b1bedfe9b4cbe78c6c9a31f2aed71f414056"
+      "sha256": "abbda99ef9ff8c5f548de8e8fddba12b9fec6cf43584acc52d8fe71586e3ec08",
+      "size": 784909,
+      "normalized_sha256": "abbda99ef9ff8c5f548de8e8fddba12b9fec6cf43584acc52d8fe71586e3ec08"
     },
     "aoci.meta.txt": {
       "role": "index",
