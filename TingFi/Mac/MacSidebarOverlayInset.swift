@@ -13,9 +13,10 @@
 //  方向改为：内容列在覆盖态下让出侧栏宽度（leading inset），侧栏区域自然露出
 //  与别处同一张窗底玻璃。非覆盖态 / 侧栏折叠 / 拖动调宽都按同一几何判据算。
 //
-//  几何判据是纯函数（MacSidebarOverlayInsetPolicy，单测见
-//  TingFiMacTests/MacSidebarOverlayInsetTests.swift）；探针只读 split view 的
-//  pane frame，不用自身 frame 推断（padding 生效后自身 frame 会变 → 反馈振荡）。
+//  几何判据是纯函数（MacSidebarOverlayInsetPolicy，单测见 MacSidebarOverlayInsetTests.swift）；
+//  探针在窗口坐标里取「侧栏 pane 窗口 frame」与「探针自身窗口 frame」判重叠（`.background`
+//  在 `.padding` 外侧，自身 frame 不随 inset 变，无反馈振荡）。⚠️ 禁用 contentPane.frame：
+//  macOS 27 恒报旧覆盖态 0/630（实际 210/420），会误算 210 把列表挤成 210 宽（12-18 回归）。
 //
 
 import AppKit
@@ -35,8 +36,8 @@ enum MacSidebarOverlayInsetPolicy {
     }
 }
 
-/// 探针：挂在内容列的 background（覆盖整列 pane），从最近的 enclosing NSSplitView 读
-/// 侧栏 pane（arrangedSubviews[0]）与内容列 pane（包含探针的 arrangedSubview）的 frame，
+/// 探针：挂在内容列的 background（覆盖整列外框），从最近的 enclosing NSSplitView 读
+/// 侧栏 pane（arrangedSubviews[0]）的窗口坐标 frame，与探针自身的窗口坐标 frame 判重叠，
 /// 算出 inset 后异步回调给 SwiftUI。
 ///
 /// 监听布局变化的路径：
@@ -102,7 +103,7 @@ struct MacSidebarOverlayInsetProbe: NSViewRepresentable {
             refresh()
         }
 
-        /// 读 pane frame → 算 inset → 同值去重后主线程异步回写。
+        /// 读窗口坐标 frame → 算 inset → 同值去重后主线程异步回写。
         func refresh() {
             guard !isRefreshing else { return }
             isRefreshing = true
@@ -123,11 +124,14 @@ struct MacSidebarOverlayInsetProbe: NSViewRepresentable {
                 scheduleInset(0)
                 return
             }
-            guard contentPane.frame.width > 0, contentPane.frame.height > 0 else { return }
+            // 窗口坐标：侧栏从 split view 换算，内容列取探针自身外框（contentPane.frame 是旧几何）。
+            let sidebarFrame = splitView.convert(sidebarPane.frame, to: nil)
+            let contentFrame = convert(bounds, to: nil)
+            guard contentFrame.width > 0, contentFrame.height > 0 else { return }
 
             let inset = MacSidebarOverlayInsetPolicy.leadingInset(
-                sidebarFrame: sidebarPane.frame,
-                contentFrame: contentPane.frame
+                sidebarFrame: sidebarFrame,
+                contentFrame: contentFrame
             )
             scheduleInset(inset)
         }
