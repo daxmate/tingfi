@@ -170,7 +170,6 @@ struct TrackRowView: View, @MainActor Equatable {
         }
         .frame(height: TrackRowLabelLayout.rowHeight)
         .padding(.horizontal, TrackRowLabelLayout.horizontalPadding)
-        .trackRowHighlight(accent: accentColor)
         // 长按 / 右键菜单（T13）：与行内「…」菜单共用 RadioMenuContent。
         .contextMenu {
             RadioMenuContent(track: track)

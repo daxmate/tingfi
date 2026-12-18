@@ -219,6 +219,55 @@ enum LibraryCardStyleContract {
         }
         return violations
     }
+
+    // MARK: - 曲目行单层卡片守卫（2026-12-18）
+
+    /// 曲目行行壳（唯一卡片表面由宿主 .libraryCardSurface() 提供，行壳不得再叠内底）
+    static let trackRowViewPath = "TingFi/Views/Player/TrackRowView.swift"
+    /// 曲目行内容层（标题复用首页分区标题 helper，艺人副标题 subheadline；无行底色扩展）
+    static let trackRowLabelPath = "TingFi/Views/Player/TrackRowLabel.swift"
+    /// 帮助页演示（唯一残留的行底色调用已清理）
+    static let guideDemoPath = "TingFi/Views/Utility/GuideDemoLibraryScreens.swift"
+    /// 行壳/演示禁用的内底扩展名
+    static let forbiddenHighlightToken = "trackRowHighlight"
+    /// TrackRowLabel 不得残留的内底符号
+    static let forbiddenLabelTokens: [String] = ["func trackRowHighlight", "highlightOpacity"]
+    /// TrackRowLabel 必须复用的标题字体与副标题字号 token
+    static let requiredLabelTokens: [String] = ["responsiveSectionTitleFont()", ".font(.subheadline)"]
+
+    /// 守卫 5：曲目行不再叠内层行底色（trackRowHighlight 已删除）、标题/艺人层级与首页一致
+    static func trackRowStyleViolations(sources: [String: String]) -> [String] {
+        var violations: [String] = []
+
+        if let rowView = sources[trackRowViewPath] {
+            if stripCommentsAndStrings(rowView).contains(forbiddenHighlightToken) {
+                violations.append("\(trackRowViewPath) 仍出现 \(forbiddenHighlightToken) → 行壳不得再叠内层行底色")
+            }
+        } else {
+            violations.append("曲目行壳文件读不到（fail-closed）：\(trackRowViewPath)")
+        }
+
+        if let label = sources[trackRowLabelPath] {
+            let stripped = stripCommentsAndStrings(label)
+            for token in forbiddenLabelTokens where stripped.contains(token) {
+                violations.append("\(trackRowLabelPath) 仍残留 \(token) → 行底色扩展须删除")
+            }
+            for token in requiredLabelTokens where !stripped.contains(token) {
+                violations.append("\(trackRowLabelPath) 缺少 \(token) → 标题须复用首页 helper、艺人须用 subheadline")
+            }
+        } else {
+            violations.append("曲目行内容层文件读不到（fail-closed）：\(trackRowLabelPath)")
+        }
+
+        guard let guide = sources[guideDemoPath] else {
+            violations.append("帮助页演示文件读不到（fail-closed）：\(guideDemoPath)")
+            return violations
+        }
+        if stripCommentsAndStrings(guide).contains(forbiddenHighlightToken) {
+            violations.append("\(guideDemoPath) 仍出现 \(forbiddenHighlightToken) → 演示行壳不得再叠内层行底色")
+        }
+        return violations
+    }
 }
 // SCAN-END
 
@@ -283,6 +332,13 @@ struct LibraryCardStyleContractTests {
     func libraryCardMetricsMatchHomeLayout() throws {
         let sources = try LibraryCardStyleFixture.loadSwiftSources()
         let violations = LibraryCardStyleContract.metricsViolations(sources: sources)
+        #expect(violations.isEmpty, Comment(rawValue: violations.joined(separator: "\n")))
+    }
+
+    @Test("守卫 5：曲目行单层卡片、行壳/演示无 trackRowHighlight、标题复用首页字体")
+    func trackRowHasSingleCardSurface() throws {
+        let sources = try LibraryCardStyleFixture.loadSwiftSources()
+        let violations = LibraryCardStyleContract.trackRowStyleViolations(sources: sources)
         #expect(violations.isEmpty, Comment(rawValue: violations.joined(separator: "\n")))
     }
 }
@@ -447,5 +503,66 @@ struct LibraryCardStyleSelfProofTests {
 
         #expect(!LibraryCardStyleContract.metricsViolations(sources: [homePath: goodHome]).isEmpty)
         #expect(!LibraryCardStyleContract.metricsViolations(sources: [sharedPath: goodShared]).isEmpty)
+    }
+
+    @Test("自证：曲目行单层卡片合规 ⇒ 绿；注入 trackRowHighlight / 缺 helper / 用错字号 / 文件缺失 ⇒ 红")
+    func syntheticTrackRowStyle() {
+        let viewPath = LibraryCardStyleContract.trackRowViewPath
+        let labelPath = LibraryCardStyleContract.trackRowLabelPath
+        let guidePath = LibraryCardStyleContract.guideDemoPath
+
+        func goodSources(
+            rowView: String = "struct TrackRowView { var body: some View { TrackRowLabel().libraryCardSurface() } }",
+            label: String = "struct TrackRowLabel { var body: some View { Text(t).responsiveSectionTitleFont(); Text(a).font(.subheadline) } }",
+            guide: String = "struct GuideDemo { var body: some View { TrackRowLabel() } }"
+        ) -> [String: String] {
+            [viewPath: rowView, labelPath: label, guidePath: guide]
+        }
+
+        #expect(LibraryCardStyleContract.trackRowStyleViolations(sources: goodSources()).isEmpty)
+
+        // 行壳叠回内底 ⇒ 红
+        let rowWithHighlight = goodSources(rowView: "struct TrackRowView { var body: some View { TrackRowLabel().trackRowHighlight(accent: .blue) } }")
+        let rowViolations = LibraryCardStyleContract.trackRowStyleViolations(sources: rowWithHighlight)
+        #expect(rowViolations.count == 1)
+        #expect(rowViolations.first?.contains("TrackRowView.swift") == true)
+
+        // 演示叠回内底 ⇒ 红
+        let guideWithHighlight = goodSources(guide: "struct GuideDemo { var body: some View { TrackRowLabel().trackRowHighlight(accent: .blue) } }")
+        let guideViolations = LibraryCardStyleContract.trackRowStyleViolations(sources: guideWithHighlight)
+        #expect(guideViolations.count == 1)
+        #expect(guideViolations.first?.contains("GuideDemoLibraryScreens.swift") == true)
+
+        // 内容层残留扩展 / highlightOpacity，或标题未复用 helper、艺人字号回退 body ⇒ 红
+        let labelLeak = goodSources(label: "struct TrackRowLabel { var body: some View { Text(t).responsiveSectionTitleFont(); Text(a).font(.subheadline) } }; extension View { func trackRowHighlight(accent: Color) {} }; let highlightOpacity = 0.12")
+        let labelLeakViolations = LibraryCardStyleContract.trackRowStyleViolations(sources: labelLeak)
+        #expect(labelLeakViolations.count == 3)
+        #expect(labelLeakViolations.allSatisfy { $0.contains("TrackRowLabel.swift") })
+
+        let labelOldTitle = goodSources(label: "struct TrackRowLabel { var body: some View { Text(t).font(.title3); Text(a).font(.subheadline) } }")
+        #expect(LibraryCardStyleContract.trackRowStyleViolations(sources: labelOldTitle).count == 1)
+
+        let labelOldArtist = goodSources(label: "struct TrackRowLabel { var body: some View { Text(t).responsiveSectionTitleFont(); Text(a).font(.body) } }")
+        #expect(LibraryCardStyleContract.trackRowStyleViolations(sources: labelOldArtist).count == 1)
+
+        // 仅注释/字符串里出现违禁串 ⇒ 绿（剥注释与字符串）
+        let commented = goodSources(
+            rowView: "// .trackRowHighlight(accent: .blue)\nstruct TrackRowView { var body: some View { TrackRowLabel().libraryCardSurface() } }",
+            guide: "struct GuideDemo { var body: some View { Text(\"trackRowHighlight\") } }"
+        )
+        #expect(LibraryCardStyleContract.trackRowStyleViolations(sources: commented).isEmpty)
+
+        // 任一文件缺失 ⇒ 红（fail-closed）
+        var missingRow = goodSources()
+        missingRow.removeValue(forKey: viewPath)
+        #expect(LibraryCardStyleContract.trackRowStyleViolations(sources: missingRow).count == 1)
+
+        var missingLabel = goodSources()
+        missingLabel.removeValue(forKey: labelPath)
+        #expect(LibraryCardStyleContract.trackRowStyleViolations(sources: missingLabel).count == 1)
+
+        var missingGuide = goodSources()
+        missingGuide.removeValue(forKey: guidePath)
+        #expect(LibraryCardStyleContract.trackRowStyleViolations(sources: missingGuide).count == 1)
     }
 }

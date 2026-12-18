@@ -27,8 +27,6 @@ enum TrackRowLabelLayout {
     static let rowHeight: CGFloat = 80
     /// 行左右内边距（真机 12）
     static let horizontalPadding = DesignTokens.space12
-    /// 行底色透明度（真机 0.12；trackRowHighlight 与演示共用）
-    static let highlightOpacity: CGFloat = 0.12
 }
 
 /// 曲目行内容：封面 + 标题 / 艺人 + 播放中均衡器。
@@ -67,14 +65,12 @@ struct TrackRowLabel: View {
 
             VStack(alignment: .leading, spacing: DesignTokens.space4) {
                 Text(track.displayTitle)
-                    .font(.title3)
-                    .fontWeight(.medium)
+                    .responsiveSectionTitleFont()
                     .foregroundColor(isCurrentlyPlaying ? accentColor : .primary)
-                    .lineLimit(1)
 
                 if let artistName, !artistName.isEmpty {
                     Text(artistName)
-                        .font(.body)
+                        .font(.subheadline)
                         .foregroundColor(isCurrentlyPlaying ? accentColor.opacity(0.8) : .secondary)
                         .lineLimit(1)
                 }
@@ -118,15 +114,5 @@ struct TrackRowLabel: View {
                     .frame(width: TrackRowLabelLayout.coverSide, height: TrackRowLabelLayout.coverSide)
             }
         }
-    }
-}
-
-extension View {
-    /// TrackRowView 的行底色（真机与演示共用；PlaylistTrackRowView 没有底色）
-    func trackRowHighlight(accent: Color) -> some View {
-        background(
-            RoundedRectangle(cornerRadius: DesignTokens.radius8)
-                .fill(accent.opacity(TrackRowLabelLayout.highlightOpacity))
-        )
     }
 }

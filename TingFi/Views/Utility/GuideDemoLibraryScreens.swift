@@ -383,7 +383,6 @@ struct GuideDemoImportPage: View {
                     )
                     .frame(height: TrackRowLabelLayout.rowHeight)
                     .padding(.horizontal, TrackRowLabelLayout.horizontalPadding)
-                    .trackRowHighlight(accent: accentColor)
                 }
                 .padding(LibraryHomeLayout.contentPadding)
             }
