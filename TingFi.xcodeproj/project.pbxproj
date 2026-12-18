@@ -453,6 +453,7 @@
 		27E4282832E340BB87B24DC8 /* MacWidgetContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B4731FB053544FEBE7A0182 /* MacWidgetContractTests.swift */; };
 		136CCAEEAC8F40CA83D7B2BB /* MacWidgetSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E9701EB820E46549D0E043E /* MacWidgetSnapshotTests.swift */; };
 		EFB5A58DC21145F69EB3C0B5 /* MacWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30BCC102B1664B06BC49F9BA /* MacWidgetSnapshot.swift */; };
+		C0DE0000000000000000A102 /* MacWidgetCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0000000000000000A101 /* MacWidgetCommand.swift */; };
 		580C71BC1790462F8D3D652D /* RadioMenuContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAF2AE59D76C4B83BD3C03A2 /* RadioMenuContractTests.swift */; };
 		68837A4188E5442CB841BF56 /* RadioSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C4EEECCE004384BEDB59BB /* RadioSessionTests.swift */; };
 		536293064B7F4539BCD35BFD /* RadioSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8623C72640E47F69FF5B151 /* RadioSession.swift */; };
@@ -1016,6 +1017,7 @@
 		6B4731FB053544FEBE7A0182 /* MacWidgetContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacWidgetContractTests.swift; sourceTree = "<group>"; };
 		3E9701EB820E46549D0E043E /* MacWidgetSnapshotTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacWidgetSnapshotTests.swift; sourceTree = "<group>"; };
 		30BCC102B1664B06BC49F9BA /* MacWidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacWidgetSnapshot.swift; path = "TingFi/Mac/Widget/MacWidgetSnapshot.swift"; sourceTree = SOURCE_ROOT; };
+		C0DE0000000000000000A101 /* MacWidgetCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacWidgetCommand.swift; path = "TingFi/Mac/Widget/MacWidgetCommand.swift"; sourceTree = SOURCE_ROOT; };
 		FAF2AE59D76C4B83BD3C03A2 /* RadioMenuContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RadioMenuContractTests.swift; sourceTree = "<group>"; };
 		A0C4EEECCE004384BEDB59BB /* RadioSessionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RadioSessionTests.swift; sourceTree = "<group>"; };
 		A8623C72640E47F69FF5B151 /* RadioSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RadioSession.swift; path = "TingFi/Services/RadioSession.swift"; sourceTree = SOURCE_ROOT; };
@@ -1064,6 +1066,9 @@
 				"Mac/MacPlayerView+LyricsTimeline.swift",
 				Mac/MacSidebarOverlayInset.swift,
 				Mac/SyncPlaybackRemoteWiring.swift,
+				Mac/Widget/MacWidgetCommand.swift,
+				Mac/Widget/MacWidgetCommandBridge.swift,
+				Mac/Widget/MacWidgetPlaybackIntents.swift,
 				Mac/Widget/MacWidgetSnapshot.swift,
 				"Mac/Widget/PlayerEngine+MacWidget.swift",
 				Info.plist,
@@ -1292,6 +1297,9 @@
 				Mac/MacLyricTimingAdjustBar.swift,
 				"Mac/MacPlayerView+LyricsTimeline.swift",
 				Mac/MacSidebarOverlayInset.swift,
+				Mac/Widget/MacWidgetCommand.swift,
+				Mac/Widget/MacWidgetCommandBridge.swift,
+				Mac/Widget/MacWidgetPlaybackIntents.swift,
 				Mac/Widget/MacWidgetSnapshot.swift,
 				"Mac/Widget/PlayerEngine+MacWidget.swift",
 				Assets.xcassets,
@@ -1986,6 +1994,8 @@
 		B3A000000000000000000007 /* Exceptions for "TingFi" folder in "TingFiMacWidget" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Mac/Widget/MacWidgetCommand.swift,
+				Mac/Widget/MacWidgetPlaybackIntents.swift,
 				Mac/Widget/MacWidgetSnapshot.swift,
 			);
 			target = B3A000000000000000000010 /* TingFiMacWidget */;
@@ -2647,6 +2657,7 @@
 				6B4731FB053544FEBE7A0182 /* MacWidgetContractTests.swift */,
 				3E9701EB820E46549D0E043E /* MacWidgetSnapshotTests.swift */,
 				30BCC102B1664B06BC49F9BA /* MacWidgetSnapshot.swift */,
+				C0DE0000000000000000A101 /* MacWidgetCommand.swift */,
 				FAF2AE59D76C4B83BD3C03A2 /* RadioMenuContractTests.swift */,
 				A0C4EEECCE004384BEDB59BB /* RadioSessionTests.swift */,
 				A8623C72640E47F69FF5B151 /* RadioSession.swift */,
@@ -3503,6 +3514,7 @@
 				27E4282832E340BB87B24DC8 /* MacWidgetContractTests.swift in Sources */,
 				136CCAEEAC8F40CA83D7B2BB /* MacWidgetSnapshotTests.swift in Sources */,
 				EFB5A58DC21145F69EB3C0B5 /* MacWidgetSnapshot.swift in Sources */,
+				C0DE0000000000000000A102 /* MacWidgetCommand.swift in Sources */,
 				580C71BC1790462F8D3D652D /* RadioMenuContractTests.swift in Sources */,
 				68837A4188E5442CB841BF56 /* RadioSessionTests.swift in Sources */,
 				536293064B7F4539BCD35BFD /* RadioSession.swift in Sources */,

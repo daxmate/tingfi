@@ -28,6 +28,15 @@ struct MacWidgetUpNextItem: Codable, Equatable, Sendable {
     var title: String
     var artist: String
     var durationSeconds: Double?
+    /// 队列里的稳定标识（小组件点行直接播放用）；旧快照无该字段解码为 nil（不可点）。
+    var stableId: String?
+
+    init(title: String, artist: String, durationSeconds: Double?, stableId: String? = nil) {
+        self.title = title
+        self.artist = artist
+        self.durationSeconds = durationSeconds
+        self.stableId = stableId
+    }
 }
 
 // MARK: - 快照
@@ -43,9 +52,39 @@ struct MacWidgetSnapshot: Codable, Equatable, Sendable {
     var isPlaying: Bool
     var updatedAt: Date
     var artworkFileName: String?
+    /// App 写侧预渲染的封面毛玻璃底图文件名；旧快照无该字段 → nil（回调中性底，不失败）。
+    var backdropFileName: String?
     var upNext: [MacWidgetUpNextItem]
     /// 当前曲目之后队列的**总**长度（用于「还有 N 首」）。
     var upNextTotalCount: Int
+
+    init(
+        trackId: String,
+        title: String,
+        artist: String,
+        album: String?,
+        durationSeconds: Double,
+        positionSeconds: Double,
+        isPlaying: Bool,
+        updatedAt: Date,
+        artworkFileName: String?,
+        backdropFileName: String? = nil,
+        upNext: [MacWidgetUpNextItem],
+        upNextTotalCount: Int
+    ) {
+        self.trackId = trackId
+        self.title = title
+        self.artist = artist
+        self.album = album
+        self.durationSeconds = durationSeconds
+        self.positionSeconds = positionSeconds
+        self.isPlaying = isPlaying
+        self.updatedAt = updatedAt
+        self.artworkFileName = artworkFileName
+        self.backdropFileName = backdropFileName
+        self.upNext = upNext
+        self.upNextTotalCount = upNextTotalCount
+    }
 
     static let empty = MacWidgetSnapshot(
         trackId: "",
@@ -156,14 +195,20 @@ struct MacWidgetStore {
     static let directoryName = "TingFiWidget"
     static let snapshotFileName = "now-playing.json"
     static let artworkFileName = "now-playing.jpg"
+    static let backdropFileName = "now-playing-backdrop.jpg"
 
     let directory: URL
 
     var snapshotURL: URL { directory.appendingPathComponent(Self.snapshotFileName) }
     var artworkURL: URL { directory.appendingPathComponent(Self.artworkFileName) }
+    var backdropURL: URL { directory.appendingPathComponent(Self.backdropFileName) }
 
     var hasArtwork: Bool {
         FileManager.default.fileExists(atPath: artworkURL.path)
+    }
+
+    var hasBackdrop: Bool {
+        FileManager.default.fileExists(atPath: backdropURL.path)
     }
 
     /// 解析（并按需创建）共享目录；两端都拿不到就返回 nil（读侧 → 空态）。
@@ -197,6 +242,11 @@ struct MacWidgetStore {
         return data
     }
 
+    func loadBackdropData() -> Data? {
+        guard let data = try? Data(contentsOf: backdropURL), !data.isEmpty else { return nil }
+        return data
+    }
+
     // MARK: 写（App 侧）
 
     func save(_ snapshot: MacWidgetSnapshot) throws {
@@ -207,13 +257,23 @@ struct MacWidgetStore {
         try data.write(to: artworkURL, options: .atomic)
     }
 
+    func writeBackdrop(_ data: Data) throws {
+        try data.write(to: backdropURL, options: .atomic)
+    }
+
     func removeArtwork() {
         guard hasArtwork else { return }
         try? FileManager.default.removeItem(at: artworkURL)
     }
 
+    func removeBackdrop() {
+        guard hasBackdrop else { return }
+        try? FileManager.default.removeItem(at: backdropURL)
+    }
+
     func removeAll() {
         try? FileManager.default.removeItem(at: snapshotURL)
         removeArtwork()
+        removeBackdrop()
     }
 }

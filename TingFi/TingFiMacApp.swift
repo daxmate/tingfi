@@ -253,6 +253,8 @@ struct TingFiMacApp: App {
         // 生命周期归 SyncHostCenter）。“允许局域网设备连接”关掉时不启动。
         MainActor.assumeIsolated {
             SyncHostCenter.shared.start()
+            // 小组件播控命令桥（上一首/播放暂停/下一首/点接下来某首）：启动即消费积压 + 监听目录。
+            MacWidgetCommandBridge.shared.start()
         }
     }
 

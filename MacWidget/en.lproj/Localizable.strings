@@ -8,3 +8,8 @@
 "mac_widget_up_next" = "Up Next";
 "mac_widget_queue_empty" = "Queue is empty";
 "mac_widget_more" = "%d more";
+"mac_widget_open_tingfi" = "Open TingFi";
+"mac_widget_previous" = "Previous";
+"mac_widget_next" = "Next";
+"mac_widget_play" = "Play";
+"mac_widget_pause" = "Pause";

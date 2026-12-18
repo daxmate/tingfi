@@ -8,3 +8,8 @@
 "mac_widget_up_next" = "Далее";
 "mac_widget_queue_empty" = "Очередь пуста";
 "mac_widget_more" = "Ещё %d";
+"mac_widget_open_tingfi" = "Открыть TingFi";
+"mac_widget_previous" = "Предыдущий";
+"mac_widget_next" = "Следующий";
+"mac_widget_play" = "Воспроизвести";
+"mac_widget_pause" = "Пауза";

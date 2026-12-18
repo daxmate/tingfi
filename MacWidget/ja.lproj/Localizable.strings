@@ -8,3 +8,8 @@
 "mac_widget_up_next" = "次に再生";
 "mac_widget_queue_empty" = "キューは空です";
 "mac_widget_more" = "他 %d 曲";
+"mac_widget_open_tingfi" = "TingFi を開く";
+"mac_widget_previous" = "前へ";
+"mac_widget_next" = "次へ";
+"mac_widget_play" = "再生";
+"mac_widget_pause" = "一時停止";

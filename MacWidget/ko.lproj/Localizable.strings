@@ -8,3 +8,8 @@
 "mac_widget_up_next" = "다음 재생";
 "mac_widget_queue_empty" = "대기열이 비어 있음";
 "mac_widget_more" = "%d곡 더";
+"mac_widget_open_tingfi" = "TingFi 열기";
+"mac_widget_previous" = "이전 곡";
+"mac_widget_next" = "다음 곡";
+"mac_widget_play" = "재생";
+"mac_widget_pause" = "일시 정지";
