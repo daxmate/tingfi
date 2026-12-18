@@ -152,3 +152,35 @@ struct MacTableLocateScroller: NSViewRepresentable {
         init(lastRequest: Int) { self.lastRequest = lastRequest }
     }
 }
+
+/// 覆盖式侧栏下曲目列表的横向几何兜底（Mac 专属，2026-12-18）：
+/// ① macOS 27 SwiftUI Table 默认 `intercellSpacing.width = 17`（旧版 3），列间距归一回 3pt；
+/// ② 滚动容器铺满整列 pane（侧栏 + 内容）时，把横向滚动钉在 contentInsets 静止位并关掉横向回弹，
+///    避免列表被横向拖到透明侧栏下面（穿透）。
+/// 放在本文件（全仓唯一 AppKit 滚动入口）以免在别处另写滚动特征。
+@MainActor
+enum MacTableHorizontalLock {
+    /// 统一回改版前的 3pt 列间距，列宽口径（MacTrackColumnFit）才对得上。
+    static func normalizeColumnSpacing(of table: NSTableView) {
+        guard abs(table.intercellSpacing.width - MacTrackColumnLayout.cellSpacing) > 0.01 else { return }
+        table.intercellSpacing = NSSize(
+            width: MacTrackColumnLayout.cellSpacing,
+            height: table.intercellSpacing.height
+        )
+    }
+
+    /// 列宽已按可视宽收敛（见 MacTrackColumnResizer.fittedWidths），这里再把横向滚动位置
+    /// 钉回 contentInsets 静止位并关掉横向回弹，双保险。
+    static func lockHorizontalScroll(of table: NSTableView) {
+        guard let scrollView = MacHostScrollView.enclosing(of: table) else { return }
+        if scrollView.horizontalScrollElasticity != .none {
+            scrollView.horizontalScrollElasticity = .none
+        }
+        let restX = -scrollView.contentInsets.left
+        let clipView = scrollView.contentView
+        guard abs(clipView.bounds.origin.x - restX) > 0.5 else { return }
+        var origin = clipView.bounds.origin
+        origin.x = restX
+        clipView.setBoundsOrigin(origin)
+    }
+}

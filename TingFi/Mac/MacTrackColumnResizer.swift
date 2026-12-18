@@ -439,7 +439,7 @@ final class MacTrackColumnResizerView: NSView {
         table = found
         configureColumns(found)
         observeGeometry(of: found)
-        lockHorizontalScroll(of: found)
+        MacTableHorizontalLock.lockHorizontalScroll(of: found)
         return found
     }
 
@@ -454,15 +454,7 @@ final class MacTrackColumnResizerView: NSView {
     /// 最小宽度交给 NSTableColumn 自己兜一层（拖动路径已在 `clampedDelta` 里钳过）。
     private func configureColumns(_ table: NSTableView) {
         guard table.numberOfColumns > MacTrackColumnLayout.albumIndex else { return }
-        // macOS 27 的 SwiftUI Table 默认 intercellSpacing.width = 17（旧版 3）：6 列多占 ~84pt，
-        // 420 可视宽里连最小列宽都放不下 → 列被压得很窄 / 表格横向溢出可滚到透明侧栏下。
-        // 统一回改版前的 3pt 列间距，列宽口径（MacTrackColumnFit）才对得上。
-        if abs(table.intercellSpacing.width - MacTrackColumnLayout.cellSpacing) > 0.01 {
-            table.intercellSpacing = NSSize(
-                width: MacTrackColumnLayout.cellSpacing,
-                height: table.intercellSpacing.height
-            )
-        }
+        MacTableHorizontalLock.normalizeColumnSpacing(of: table)
         // 首屏也要按可用宽收敛：持久化宽只是用户意图，直接铺上去会一开就出横向滚动条
         let initial = fittedWidths(for: table)
         let flexibleIndexes = [
@@ -577,26 +569,9 @@ final class MacTrackColumnResizerView: NSView {
         }
     }
 
-    /// 覆盖式侧栏下滚动容器铺满整列 pane（侧栏 210 + 内容 320/420）：横向滚动任何偏移
-    /// 都会把列表内容拖到透明侧栏下面（穿透）。列宽已按可视宽收敛（见 fittedWidths），
-    /// 这里再把横向滚动位置钉回 contentInsets 静止位并关掉横向回弹，双保险。
-    private func lockHorizontalScroll(of table: NSTableView) {
-        guard let scrollView = MacHostScrollView.enclosing(of: table) else { return }
-        if scrollView.horizontalScrollElasticity != .none {
-            scrollView.horizontalScrollElasticity = .none
-        }
-        let restX = -scrollView.contentInsets.left
-        let clipView = scrollView.contentView
-        guard abs(clipView.bounds.origin.x - restX) > 0.5 else { return }
-        var origin = clipView.bounds.origin
-        origin.x = restX
-        clipView.setBoundsOrigin(origin)
-        scrollView.reflectScrolledClipView(clipView)
-    }
-
     @objc private func geometryDidChange() {
         applyFittedColumnWidthsIfNeeded()
-        if let table { lockHorizontalScroll(of: table) }
+        if let table { MacTableHorizontalLock.lockHorizontalScroll(of: table) }
         refreshCursorHotZones()
         // 滚动 / 列宽变化会让 AppKit 重算光标矩形，可能把光标改回箭头；
         // 状态没变也按当前鼠标位置补一次（原地不动时并没有 mouseMoved 事件）。

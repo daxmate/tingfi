@@ -12,3 +12,10 @@ enum MacHostScrollView {
     @MainActor
     static func enclosing(of view: NSView) -> NSScrollView? { nil }
 }
+
+/// 列宽 harness 不碰滚动容器 / 列间距归一：给空实现即可（签名漂移 → 编译失败）。
+@MainActor
+enum MacTableHorizontalLock {
+    static func normalizeColumnSpacing(of table: NSTableView) {}
+    static func lockHorizontalScroll(of table: NSTableView) {}
+}
