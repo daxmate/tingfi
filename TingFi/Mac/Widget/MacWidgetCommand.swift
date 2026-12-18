@@ -37,9 +37,6 @@ struct MacWidgetCommand: Codable, Equatable, Sendable {
     /// 超过这个年龄的待消费命令视为陈旧（App 没运行时点了按钮、很久以后才启动）→ 丢弃。
     static let maxAge: TimeInterval = 120
 
-    /// 同进程内入队后的即时唤醒通知（跨进程靠目录事件 + 定时兜底）。
-    static let didEnqueueNotification = Notification.Name("TingFiMacWidgetCommandDidEnqueue")
-
     static func make(
         _ action: MacWidgetCommandAction,
         upNextStableId: String? = nil,

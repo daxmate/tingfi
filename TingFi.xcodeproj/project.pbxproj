@@ -1997,6 +1997,7 @@
 				Mac/Widget/MacWidgetCommand.swift,
 				Mac/Widget/MacWidgetPlaybackIntents.swift,
 				Mac/Widget/MacWidgetSnapshot.swift,
+				Models/AppNotifications.swift,
 			);
 			target = B3A000000000000000000010 /* TingFiMacWidget */;
 		};

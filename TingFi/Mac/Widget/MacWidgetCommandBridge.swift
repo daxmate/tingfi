@@ -31,7 +31,7 @@ final class MacWidgetCommandBridge {
         started = true
 
         notificationObserver = NotificationCenter.default.addObserver(
-            forName: MacWidgetCommand.didEnqueueNotification,
+            forName: .macWidgetCommandDidEnqueue,
             object: nil,
             queue: .main
         ) { [weak self] _ in

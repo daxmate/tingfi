@@ -110,4 +110,9 @@ extension Notification.Name {
     /// 显示字形方向随之改变，订阅方重推已发布的锁屏 / 控制中心文案即可；
     /// 视图树本身由 @AppStorage(AppLanguage.storageKey) + .id(...) 重建，不靠这条通知。
     static let tingfiLanguageDidChange = Notification.Name("TingFiLanguageDidChange")
+
+    /// macOS 小组件命令入队（同进程唤醒）：object = nil。
+    /// 扩展/主 App 两端共用提交点 `MacWidgetIntentRunner.submit` 在写文件后发；
+    /// 主 App 的 `MacWidgetCommandBridge` 监听后立刻消费命令。
+    static let macWidgetCommandDidEnqueue = Notification.Name("TingFiMacWidgetCommandDidEnqueue")
 }

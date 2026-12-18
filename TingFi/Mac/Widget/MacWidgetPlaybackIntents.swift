@@ -31,7 +31,7 @@ enum MacWidgetIntentRunner {
         } catch {
             return // fail-closed：写不进共享容器就放弃本次点击，不崩。
         }
-        NotificationCenter.default.post(name: MacWidgetCommand.didEnqueueNotification, object: nil)
+        NotificationCenter.default.post(name: .macWidgetCommandDidEnqueue, object: nil)
     }
 }
 
