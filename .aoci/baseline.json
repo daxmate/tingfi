@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-18T06:10:33Z",
+  "updated_at": "2026-12-18T06:40:57Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -7130,9 +7130,9 @@
     },
     "TingFi/Mac/MacSidebarOverlayInset.swift": {
       "role": "index",
-      "sha256": "b72265189c246c7e9b56dfefff5b887e6e54e9e63967296c723396f151d43641",
-      "size": 8028,
-      "normalized_sha256": "b72265189c246c7e9b56dfefff5b887e6e54e9e63967296c723396f151d43641"
+      "sha256": "a643af6525008a0a4c6a70a09b0570c0d93e1bc817c29eac4f695a5deee144a5",
+      "size": 8490,
+      "normalized_sha256": "a643af6525008a0a4c6a70a09b0570c0d93e1bc817c29eac4f695a5deee144a5"
     },
     "TingFi/Mac/MacSidebarSelectionStyle.swift": {
       "role": "index",
@@ -14360,9 +14360,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "5066cfa07d3b105bad987bbe9ce9508bf4e23d4c46d38f3c36582efcf312bd83",
-      "size": 784701,
-      "normalized_sha256": "5066cfa07d3b105bad987bbe9ce9508bf4e23d4c46d38f3c36582efcf312bd83"
+      "sha256": "f75c17899f35b795c9770555eea2b1bedfe9b4cbe78c6c9a31f2aed71f414056",
+      "size": 784738,
+      "normalized_sha256": "f75c17899f35b795c9770555eea2b1bedfe9b4cbe78c6c9a31f2aed71f414056"
     },
     "aoci.meta.txt": {
       "role": "index",
