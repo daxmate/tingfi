@@ -580,6 +580,7 @@
                 stopAllCrossfadeDecks()
             }
             updateNowPlayingInfoEnhanced()
+            updateWidgetData()
         }
     }
 #endif

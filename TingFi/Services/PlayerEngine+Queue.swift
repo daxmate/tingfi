@@ -165,6 +165,8 @@ extension PlayerEngine {
         case .resumeSFB:
             playbackState = .playing
             startPlaybackTimer()
+            updateNowPlayingInfoEnhanced()
+            updateWidgetData()
         case .playNow:
             (queueSeam ?? self).play()
         case .markPausedOnly:
@@ -213,6 +215,8 @@ extension PlayerEngine {
             case .resumeSFB:
                 playbackState = .playing
                 startPlaybackTimer()
+                updateNowPlayingInfoEnhanced()
+                updateWidgetData()
             case .playNow:
                 (queueSeam ?? self).play()
             case .markPausedOnly:
@@ -392,6 +396,8 @@ extension PlayerEngine {
         if usingSFBEngine && isPlaying {
             playbackState = .playing
             startPlaybackTimer()
+            updateNowPlayingInfoEnhanced()
+            updateWidgetData()
         } else {
             (queueSeam ?? self).play()
         }

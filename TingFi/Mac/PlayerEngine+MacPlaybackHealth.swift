@@ -122,6 +122,7 @@
             lastKnownPlaybackPosition = 0
             lastKnownPlaybackPositionUpdatedAt = Date()
             updateNowPlayingInfoEnhanced()
+            updateWidgetData()
             let pathExtension = currentTrack.map { LibraryRoot.absoluteURL(forStoredPath: $0.path).pathExtension } ?? ""
             reportPlaybackFailure(PlaybackFailureMessage.messageKey(pathExtension: pathExtension).localized)
         }

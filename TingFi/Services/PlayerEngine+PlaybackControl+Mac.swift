@@ -212,6 +212,7 @@
                 startPlaybackTimer()
                 PlayHistoryRecorder.shared.playbackBegan(track: currentTrack, at: playbackTime)
                 updateNowPlayingInfoEnhanced()
+                updateWidgetData()
                 AppLog.info(.general, "✅ macOS SFB playback resumed: \(currentTrack?.title ?? "")")
                 return
             }
@@ -254,7 +255,6 @@
             }
 
             ensureMacAudioEngineSetup(with: audioFile.processingFormat)
-
             if !audioEngine.isRunning {
                 do {
                     try audioEngine.start()
@@ -275,7 +275,6 @@
                     return
                 }
             }
-
             // CUE 虚拟曲目：播放位置是曲目内相对时间，帧位置 = start + t。
             let filePosition = fileTime(forTrackTime: playbackTime, track: currentTrack)
             let requestedFrame = AVAudioFramePosition(filePosition * audioFile.processingFormat.sampleRate)
@@ -304,7 +303,6 @@
             nodeTimelineStartSampleTime = 0
             lastKnownPlaybackPosition = timeline.playbackTime
             lastKnownPlaybackPositionUpdatedAt = Date()
-
             // 对齐 iOS play（暂停恢复路径）：cancel + stop 再重新 schedule，避免队列残留旧 segment
             // 与旧 completion 误触发 handleTrackEnd（与 seek 同根因，2026-09-01）
             cancelPendingCompletions()
@@ -317,6 +315,7 @@
                 playbackState = .stopped
                 stopPlaybackTimer()
                 updateNowPlayingInfoEnhanced()
+                updateWidgetData()
                 AppLog.error(.general, "❌ macOS play: scheduleSegment 失败（startFrame=\(startFrame)），保持停止态不置 isPlaying")
                 return
             }
@@ -327,6 +326,7 @@
             startPlaybackTimer()
             PlayHistoryRecorder.shared.playbackBegan(track: currentTrack, at: playbackTime)
             updateNowPlayingInfoEnhanced()
+            updateWidgetData()
             // 起播后武装自动交叉淡化（macOS 无预载链，武装时就地解析下一首）。
             armCrossfadeIfPossible()
             AppLog.info(.general, "✅ macOS playback started: \(currentTrack?.title ?? "")")
@@ -347,19 +347,17 @@
                 stopPlaybackTimer()
                 PlayHistoryRecorder.shared.playbackPaused(track: currentTrack, at: playbackTime)
                 updateNowPlayingInfoEnhanced()
+                updateWidgetData()
                 AppLog.info(.general, "⏸️ macOS SFB paused at \(playbackTime)s")
                 return
             }
 
             guard audioFile != nil else { return }
-
             let currentPosition = currentTimeForCurrentNativeFile()
             playbackTime = currentPosition
             seekTimeOffset = currentPosition
-
             // 淡化中暂停：按状态机回 armed 并恢复出曲 deck 增益；已提交则收尾出曲 deck。
             handlePauseDuringCrossfade()
-
             if audioEngine.isRunning {
                 // 桌面端无 iOS 省电/后台挂起约束：只暂停播放节点，保留引擎运行。
                 // 引擎级 pause() 停掉整个渲染线程，恢复 play() 必须重新 start + 轮询
@@ -373,6 +371,7 @@
             stopPlaybackTimer()
             PlayHistoryRecorder.shared.playbackPaused(track: currentTrack, at: playbackTime)
             updateNowPlayingInfoEnhanced()
+            updateWidgetData()
             AppLog.info(.general, "⏸️ macOS paused at \(playbackTime)s")
         }
 
@@ -408,6 +407,7 @@
                 lastKnownPlaybackPosition = clamped
                 lastKnownPlaybackPositionUpdatedAt = Date()
                 updateNowPlayingInfoEnhanced()
+                updateWidgetData()
                 AppLog.info(.general, "✅ macOS SFB seek to \(clamped)s")
                 return
             }
@@ -415,7 +415,6 @@
             guard let audioFile = audioFile else { return }
             let clamped = min(max(time, 0), duration)
             let wasPlaying = isPlaying
-
             // 对齐 iOS seek：先取消 pending completion 再 stop——playerNode.stop() 会触发
             // 已调度 segment 的 completion 回调，不取消则 generation 仍匹配，handleMacSegmentFinished
             // 误判「播完」→ handleTrackEnd 停播/切歌（2026-09-01 日志实锤：播放中点歌词后
@@ -456,6 +455,7 @@
             lastKnownPlaybackPosition = clamped
             lastKnownPlaybackPositionUpdatedAt = Date()
             updateNowPlayingInfoEnhanced()
+            updateWidgetData()
             AppLog.info(.general, "✅ macOS seek to \(clamped)s")
             // macOS 无预载链：seek 会取消武装，不在这里重算的话，一次 seek 之后整首歌
             // 都不会再淡化（2026-12-03 xhome 实测：每次 seek 后只剩原路径切歌）。

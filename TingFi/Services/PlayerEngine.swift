@@ -340,6 +340,7 @@ class PlayerEngine: NSObject {
         cachedNowPlayingArtistDirection = nil
         guard currentTrack != nil else { return }
         updateNowPlayingInfoEnhanced()
+        updateWidgetData()
     }
 
     /// 清空播放失败提示（载入开始/成功时调用）。
@@ -562,14 +563,12 @@ class PlayerEngine: NSObject {
                 // Set saved position for UI display
                 let savedTime = playerStateDict["playbackTime"] as? TimeInterval ?? 0
                 self.playbackTime = savedTime
-
                 // Set duration from track metadata for UI display
                 if let durationMs = restoredTrack.durationMs {
                     self.duration = Double(durationMs) / 1000.0 // Convert ms to seconds
                 } else {
                     self.duration = 0
                 }
-
                 // Set playback state to stopped so it doesn't show as playing
                 self.playbackState = .stopped
                 self.isPlaying = false
@@ -578,6 +577,7 @@ class PlayerEngine: NSObject {
 
                 // Normalize index and track after restoration
                 self.normalizeIndexAndTrack()
+                self.updateWidgetData()
             }
 
         } catch {

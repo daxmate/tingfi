@@ -10,7 +10,8 @@
 //    4. App Group 两侧一致：widget entitlements = 主 App entitlements = 快照常量；
 //    5. kind 单一真源：字面量只出现在 MacWidgetSnapshot.swift，其余走 MacWidgetKind.player；
 //    6. 写盘后必刷新：App 侧 reloadTimelines(ofKind: MacWidgetKind.player)；
-//    7. 命令通道：App Group 命令文件队列（共享文件双端登记，App 侧按 stableId 找队列项）。
+//    7. 命令通道：App Group 命令文件队列（共享文件双端登记，App 侧按 stableId 找队列项）；
+//    8. 播放态刷新成对：macOS 的 updateNowPlayingInfoEnhanced() 与 updateWidgetData() 同函数成对。
 //
 
 import Foundation
@@ -245,5 +246,150 @@ final class MacWidgetContractTests: XCTestCase {
         XCTAssertTrue(code.contains("MacWidgetStore.resolve()"))
         XCTAssertTrue(code.contains("store.loadSnapshot()"))
         XCTAssertTrue(code.contains("snapshot: .empty"), "读不到容器必须回落空态")
+    }
+
+    // MARK: - 6. 播放态变化 → 小组件快照成对刷新（2026-12-18 回归守卫）
+
+    /// 按函数切分源码：返回 (函数名, 函数定义整段)，大括号配对。
+    /// 只用于本文件的静态契约（目标源码字符串不含大括号/三引号，自证见 testWidgetPairingScannerSelfProof）。
+    private func functionBodies(in code: String) -> [(name: String, body: String)] {
+        let chars = Array(code)
+        func isIdent(_ c: Character) -> Bool { c.isLetter || c.isNumber || c == "_" }
+        var result: [(name: String, body: String)] = []
+        var i = 0
+        while i < chars.count {
+            if chars[i] == "f", i + 5 <= chars.count, String(chars[i ..< i + 5]) == "func ",
+               i == 0 || !isIdent(chars[i - 1]) {
+                var nameEnd = i + 5
+                while nameEnd < chars.count, isIdent(chars[nameEnd]) { nameEnd += 1 }
+                let name = String(chars[(i + 5) ..< nameEnd])
+                var j = nameEnd
+                while j < chars.count, chars[j] != "{" { j += 1 }
+                if j < chars.count {
+                    var depth = 0
+                    var k = j
+                    while k < chars.count {
+                        if chars[k] == "{" { depth += 1 }
+                        if chars[k] == "}" {
+                            depth -= 1
+                            if depth == 0 { break }
+                        }
+                        k += 1
+                    }
+                    if k < chars.count {
+                        result.append((name, String(chars[i ... k])))
+                        i = k + 1
+                        continue
+                    }
+                }
+            }
+            i += 1
+        }
+        return result
+    }
+
+    private func funcBody(named name: String, in code: String) -> String? {
+        functionBodies(in: code).first { $0.name == name }?.body
+    }
+
+    /// 播放态唯一语义点 = updateNowPlayingInfoEnhanced()；凡 macOS 可达函数调了它，
+    /// 同一函数体必须也调 updateWidgetData()（唯一写侧入口 → MacWidgetSnapshotPublisher.requestUpdate）。
+    func testEveryMacNowPlayingUpdateAlsoUpdatesWidget() throws {
+        let files = [
+            "TingFi/Services/PlayerEngine+PlaybackControl+Mac.swift",
+            "TingFi/Mac/PlayerEngine+MacPlaybackHealth.swift",
+            "TingFi/Services/PlayerEngine+SFBGapless+Mac.swift",
+            "TingFi/Services/PlayerEngine+Crossfade.swift",
+            "TingFi/Services/PlayerEngine+Queue.swift",
+            "TingFi/Services/PlayerEngine+AudioScheduling.swift",
+            "TingFi/Services/PlayerEngine.swift",
+        ]
+        var unpaired: [String] = []
+        var checked = 0
+        for file in files {
+            let code = try source(at: file)
+            let bodies = functionBodies(in: code)
+            XCTAssertFalse(bodies.isEmpty, "\(file) 未解析出任何函数（fail-closed）")
+            for item in bodies where item.body.contains("updateNowPlayingInfoEnhanced(") {
+                checked += 1
+                if !item.body.contains("updateWidgetData(") { unpaired.append("\(file) \(item.name)") }
+            }
+        }
+        XCTAssertEqual(
+            unpaired,
+            [],
+            "以下 macOS 播放态刷新只调了 updateNowPlayingInfoEnhanced、没同步小组件快照：\(unpaired)"
+        )
+        XCTAssertGreaterThanOrEqual(checked, 14, "命中函数数低于基线（fail-closed）：\(checked)")
+    }
+
+    /// Queue 的 .resumeSFB 分支与 jumpToQueueIndex 的 SFB 分支不经过 play()，
+    /// 是 macOS SFB 路径切歌/下一首/上一首的真实入口，必须成对刷新。
+    func testMacSFBSkipBranchesRefreshNowPlayingAndWidget() throws {
+        let queue = try source(at: "TingFi/Services/PlayerEngine+Queue.swift")
+        let lines = queue.components(separatedBy: "\n")
+        var resumeBranchCount = 0
+        for (index, line) in lines.enumerated() where line.hasSuffix("case .resumeSFB:") {
+            resumeBranchCount += 1
+            var block = ""
+            for next in lines[(index + 1)...] {
+                if next.contains("case .playNow:") { break }
+                block += next
+            }
+            XCTAssertTrue(block.contains("updateNowPlayingInfoEnhanced()"), "resumeSFB 分支缺 Now Playing 刷新")
+            XCTAssertTrue(block.contains("updateWidgetData()"), "resumeSFB 分支缺小组件快照刷新")
+        }
+        XCTAssertEqual(resumeBranchCount, 3, "预期 playTrack / nextTrack / previousTrack 三处 resumeSFB")
+        let jump = try XCTUnwrap(funcBody(named: "jumpToQueueIndex", in: queue), "缺 jumpToQueueIndex")
+        XCTAssertTrue(jump.contains("updateWidgetData()"), "jumpToQueueIndex 的 SFB 分支不经 play()，必须刷新小组件")
+        XCTAssertTrue(jump.contains("updateNowPlayingInfoEnhanced()"))
+    }
+
+    /// 语言热切换（已推出去的曲名/歌手文案）与启动状态恢复同样改变小组件可见状态。
+    func testMacRestoreAndLanguageChangeRefreshWidget() throws {
+        let engine = try source(at: "TingFi/Services/PlayerEngine.swift")
+        let language = try XCTUnwrap(funcBody(named: "handleLanguageDidChange", in: engine))
+        XCTAssertTrue(language.contains("updateWidgetData()"))
+        let restore = try XCTUnwrap(funcBody(named: "restoreUIStateOnly", in: engine))
+        XCTAssertTrue(restore.contains("updateWidgetData()"))
+    }
+
+    /// 自证：解析器能切出嵌套函数体；缺 updateWidgetData 必被识别；注释里的调用不计入。
+    func testWidgetPairingScannerSelfProof() {
+        let missing = stripComments("""
+        extension E {
+            func bad() {
+                if flag {
+                    updateNowPlayingInfoEnhanced()
+                }
+            }
+        }
+        """)
+        let badBody = functionBodies(in: missing).first { $0.name == "bad" }?.body ?? ""
+        XCTAssertTrue(badBody.contains("updateNowPlayingInfoEnhanced("))
+        XCTAssertFalse(badBody.contains("updateWidgetData("), "缺 updateWidgetData 的合成函数必须被识别为未配对")
+
+        let paired = stripComments("""
+        extension E {
+            func good() {
+                if flag { updateNowPlayingInfoEnhanced() }
+                updateWidgetData()
+            }
+        }
+        """)
+        let goodBody = functionBodies(in: paired).first { $0.name == "good" }?.body ?? ""
+        XCTAssertTrue(goodBody.contains("updateNowPlayingInfoEnhanced("))
+        XCTAssertTrue(goodBody.contains("updateWidgetData("))
+
+        let commented = stripComments("""
+        extension E {
+            func ignored() {
+                // updateNowPlayingInfoEnhanced()
+                updateWidgetData()
+            }
+        }
+        """)
+        let ignoredBody = functionBodies(in: commented).first { $0.name == "ignored" }?.body ?? ""
+        XCTAssertFalse(ignoredBody.contains("updateNowPlayingInfoEnhanced("), "注释里的调用不得计入")
     }
 }

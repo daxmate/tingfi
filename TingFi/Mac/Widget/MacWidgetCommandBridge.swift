@@ -115,7 +115,7 @@ final class MacWidgetCommandBridge {
             AppLog.info(.general, "🖥️ MacWidget 命令: playUpNext \(stableId) @\(index)")
             await engine.jumpToQueueIndex(index)
         }
-        // macOS 的 play()/pause() 不直接调 updateWidgetData：命令执行后这里统一补一次。
+        // 引擎写侧已在各播放态路径内成对刷新；命令执行后再兜一次（发布器按节流去重）。
         engine.updateWidgetData()
     }
 }
