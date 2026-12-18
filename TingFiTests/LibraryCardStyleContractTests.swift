@@ -536,7 +536,7 @@ struct LibraryCardStyleSelfProofTests {
         // 内容层残留扩展 / highlightOpacity，或标题未复用 helper、艺人字号回退 body ⇒ 红
         let labelLeak = goodSources(label: "struct TrackRowLabel { var body: some View { Text(t).responsiveSectionTitleFont(); Text(a).font(.subheadline) } }; extension View { func trackRowHighlight(accent: Color) {} }; let highlightOpacity = 0.12")
         let labelLeakViolations = LibraryCardStyleContract.trackRowStyleViolations(sources: labelLeak)
-        #expect(labelLeakViolations.count == 3)
+        #expect(labelLeakViolations.count == 2) // 两个禁用 token 各一条：func trackRowHighlight / highlightOpacity
         #expect(labelLeakViolations.allSatisfy { $0.contains("TrackRowLabel.swift") })
 
         let labelOldTitle = goodSources(label: "struct TrackRowLabel { var body: some View { Text(t).font(.title3); Text(a).font(.subheadline) } }")
