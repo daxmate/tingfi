@@ -637,6 +637,24 @@ struct PlayerEngineQueueTests {
         #expect(engine.currentIndex == 2)
     }
 
+    @Test("jumpToQueueIndex + SFB 且仍在播：只恢复播放态，不调 play()")
+    func jumpToQueueIndexSFBResumesWithoutPlayCall() async {
+        let engine = makeEngine()
+        let seam = RecordingQueueSeam()
+        engine.queueSeam = seam
+        defer { engine.stopPlaybackTimer() }
+        let a = makeTrack("a")
+        let b = makeTrack("b")
+        let c = makeTrack("c")
+        stage(engine, queue: [a, b, c], index: 0, track: a, playing: true, sfb: true)
+
+        await engine.jumpToQueueIndex(2)
+
+        #expect(seam.calls == [.load("c"), .saveState])
+        #expect(engine.currentIndex == 2)
+        #expect(engine.playbackState == .playing)
+    }
+
     // MARK: - 交叉淡化 / 起播分支（next / previous）
 
     @Test("next 自动播且淡化成功：直接交淡化，不再载入")
@@ -668,6 +686,23 @@ struct PlayerEngineQueueTests {
 
         #expect(seam.calls == [.crossfade(0), .load("a"), .play])
         #expect(engine.currentIndex == 0)
+    }
+
+    @Test("next + SFB 且仍在播：resumeSFB 只恢复播放态，不调 play()")
+    func nextSFBResumesWithoutPlayCall() async {
+        let engine = makeEngine()
+        let seam = RecordingQueueSeam()
+        engine.queueSeam = seam
+        defer { engine.stopPlaybackTimer() }
+        let a = makeTrack("a")
+        let b = makeTrack("b")
+        stage(engine, queue: [a, b], index: 0, track: a, playing: true, sfb: true)
+
+        await engine.nextTrack()
+
+        #expect(seam.calls == [.crossfade(1), .load("b")])
+        #expect(engine.currentIndex == 1)
+        #expect(engine.playbackState == .playing)
     }
 
     @Test("previous <3s 自动播：淡化 → 载入上一首 → MainActor 内 play")

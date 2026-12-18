@@ -620,6 +620,81 @@ struct PlayerEngineNowPlayingTests {
         #expect(h.widget.published.isEmpty)
     }
 
+    // MARK: - 语言热切换 / 状态恢复（updateWidgetData 语义点）
+
+    @Test("语言热切换：清歌手缓存后重发 Now Playing 并刷新小组件快照")
+    func languageChangeRefreshesNowPlayingAndWidget() async {
+        let h = B4Harness()
+        let track = b4Track("b4-lang-\(UUID().uuidString)")
+        h.engine.currentTrack = track
+        h.engine.duration = 200
+        h.engine.playbackTime = 9
+        h.engine.playbackQueue = [track]
+        h.engine.currentIndex = 0
+        h.engine.isPlaying = true
+        h.engine.playbackState = .playing
+        b4SeedArtist(h.engine, track: track)
+        h.engine.cachedArtwork = B4Art.artwork()
+        h.engine.cachedArtworkTrackId = track.stableId
+        h.widget.artwork = B4Art.image()
+
+        h.engine.handleLanguageDidChange()
+        await b4WaitUntil { h.widget.published.count == 1 }
+        await b4DrainMainQueue()
+
+        #expect(h.engine.cachedNowPlayingArtistTrackId == track.stableId)
+        #expect(h.engine.cachedNowPlayingArtistName == nil, "旧语言缓存的歌手名必须作废")
+        #expect(h.center.nowPlayingInfo?[MPMediaItemPropertyTitle] as? String == track.displayTitle)
+        #expect(h.widget.published.first?.0.trackId == track.stableId)
+    }
+
+    @Test("状态恢复：TingFiState 命中后恢复 UI 并刷新小组件快照")
+    func restoreUIStatePublishesWidgetSnapshot() async throws {
+        let h = B4Harness()
+        let defaults = UserDefaults.standard
+        let previousState = defaults.dictionary(forKey: "TingFiState")
+        let stableId = "b4-restore-\(UUID().uuidString)"
+        let track = Track(
+            stableId: stableId,
+            title: "恢复曲",
+            durationMs: 120_000,
+            path: "/tmp/\(stableId).flac"
+        )
+        try DatabaseManager.shared.upsertTrack(track)
+        defaults.set([
+            "currentTrackStableId": stableId,
+            "playbackTime": 42.0,
+            "queueTrackIds": [String](),
+            "originalQueueTrackIds": [String](),
+            "currentIndex": 0,
+            "isRepeating": false,
+            "isShuffled": false,
+            "isLoopingSong": false,
+            "lastSavedAt": Date(),
+        ] as [String: Any], forKey: "TingFiState")
+        defer {
+            if let previousState {
+                defaults.set(previousState, forKey: "TingFiState")
+            } else {
+                defaults.removeObject(forKey: "TingFiState")
+            }
+            try? DatabaseManager.shared.deleteTrack(byStableId: stableId)
+        }
+        h.widget.artwork = B4Art.image()
+
+        await h.engine.restoreUIStateOnly()
+        await b4WaitUntil { h.widget.published.count == 1 }
+
+        #expect(h.engine.currentTrack?.stableId == stableId)
+        #expect(h.engine.playbackQueue.map(\.stableId) == [stableId])
+        #expect(h.engine.currentIndex == 0)
+        #expect(h.engine.playbackTime == 42)
+        #expect(h.engine.duration == 120)
+        #expect(h.engine.playbackState == .stopped)
+        #expect(!h.engine.isPlaying)
+        #expect(h.widget.published.first?.0.trackId == stableId)
+    }
+
     // MARK: - 生产实现（真文件解析 / 构造）
 
     @Test("生产封面解析：普通音频文件（.wav）无内嵌封面 → nil")
