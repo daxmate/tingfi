@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-18T07:31:55Z",
+  "updated_at": "2026-12-18T07:46:28Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -13436,15 +13436,15 @@
     },
     "TingFiTests/PlayerEngineNowPlayingTests.swift": {
       "role": "index",
-      "sha256": "d5e45d1c826dfe3e180c495e75a3c53296fb905cda5602f16d57b879c49f43b8",
-      "size": 24249,
-      "normalized_sha256": "d5e45d1c826dfe3e180c495e75a3c53296fb905cda5602f16d57b879c49f43b8"
+      "sha256": "1ce8493a430ad029418b2c1835d51458f0131729ebcbbd79bad844bfbdf43eca",
+      "size": 27370,
+      "normalized_sha256": "1ce8493a430ad029418b2c1835d51458f0131729ebcbbd79bad844bfbdf43eca"
     },
     "TingFiTests/PlayerEngineQueueTests.swift": {
       "role": "index",
-      "sha256": "55ca3555fdbb30fd05eea65bc9bfd3b80bc8ac1de82ca47182b95f1090b377fd",
-      "size": 26390,
-      "normalized_sha256": "55ca3555fdbb30fd05eea65bc9bfd3b80bc8ac1de82ca47182b95f1090b377fd"
+      "sha256": "11ea890bf28ba71430dcf316c93ce120f6904a58ca44b13d75ea40c61ff2bb7a",
+      "size": 27687,
+      "normalized_sha256": "11ea890bf28ba71430dcf316c93ce120f6904a58ca44b13d75ea40c61ff2bb7a"
     },
     "TingFiTests/PlayerEngineTransportPauseStopTests.swift": {
       "role": "index",
@@ -14360,9 +14360,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "3e62abb6b39dc6280c35a7f1f1aba6a8b92c0f082aab53856818cddd5e760d5e",
-      "size": 785506,
-      "normalized_sha256": "3e62abb6b39dc6280c35a7f1f1aba6a8b92c0f082aab53856818cddd5e760d5e"
+      "sha256": "6e1e23215429ba84137784afc5a63ddfe2b89a94737d4dca73898d8a19a139e8",
+      "size": 785817,
+      "normalized_sha256": "6e1e23215429ba84137784afc5a63ddfe2b89a94737d4dca73898d8a19a139e8"
     },
     "aoci.meta.txt": {
       "role": "index",
