@@ -131,6 +131,8 @@ struct MacLibraryView: View {
     /// 歌词覆盖层显隐（主窗内浮层；开关不重建 NavigationSplitView）
     /// 分片：跨文件可见（原 private）
     @State var isLyricsOverlayPresented = false
+    /// 覆盖式侧栏下内容列需让出的 leading inset（几何探针回写，见 MacSidebarOverlayInset.swift）
+    @State var sidebarOverlayInset: CGFloat = 0
 
     // MARK: - 整窗玻璃（最小实现：只铺窗口底 + 让底色透出）
 

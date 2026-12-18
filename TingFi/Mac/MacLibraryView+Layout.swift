@@ -107,6 +107,13 @@ extension MacLibraryView {
         contentList
             .scrollContentBackground(isWindowGlassActive ? .hidden : .automatic)
             .alternatingRowBackgrounds(isWindowGlassActive ? .disabled : .automatic)
+            // 覆盖式侧栏（全屏等）下内容列 pane 从 x=0 铺在侧栏下面 → 让出侧栏宽度，
+            // 列表不再从透明侧栏下透出；非覆盖态 / 侧栏折叠 / 玻璃关闭时 inset=0，行为不变。
+            .padding(.leading, sidebarOverlayInset)
+            .background {
+                MacSidebarOverlayInsetProbe { inset in sidebarOverlayInset = inset }
+                    .allowsHitTesting(false)
+            }
     }
 
     /// 三栏版式内容列右侧的 1pt 细线：只在玻璃生效时画（非玻璃模式系统自带分隔线正常）。
