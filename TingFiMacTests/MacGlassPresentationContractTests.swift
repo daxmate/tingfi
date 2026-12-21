@@ -370,6 +370,10 @@ enum MacGlassPresentationContract {
         for token in ["MacWindowGlass(", "GlassArtworkSeed.resolve", "PlayerGlassBackground.isActive", "MacSettingsWindowGlass("] where !settingsGlass.contains(token) {
             violations.append("\(macSettingsGlassPath) 缺少 \(token)：独立窗口复用的设置窗配方被改路")
         }
+        // 设置窗谱系同时用作设置窗内 sheet 的内容根：不清 presentation 背景时 sheet 默认不透明底会盖住玻璃（纯白）
+        if !settingsGlass.contains(".presentationBackground(") {
+            violations.append("\(macSettingsGlassPath) 缺少 .presentationBackground(…)：设置窗谱系 sheet 的不透明底会盖住毛玻璃")
+        }
 
         // ⑥ 输入框必须走统一入口（单行 TextField/SecureField + 多行 TextEditor）
         violations.append(contentsOf: whitelistHealthProblems(fieldInputWhitelist))

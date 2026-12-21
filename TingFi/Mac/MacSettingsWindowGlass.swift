@@ -101,6 +101,12 @@ struct MacSettingsGlassScene: ViewModifier {
             }
             // 窗口 chrome（标题栏透明 + 内容铺满整窗）：与玻璃同条件生效，关闭逐项还原
             .background { MacSettingsWindowGlass(active: isActive) }
+            // 本场景同时用作设置窗内 sheet（EQ 设置及其子面板等）的内容根：sheet 在 macOS 上是独立窗口，
+            // 不清 presentation 背景时 SwiftUI 的 sheet 默认不透明底会盖住 MacWindowGlass → 纯白。
+            // 与 MacSheetGlass 同一写法（生效 clear / 不生效 .background 等价不覆盖）。
+            .presentationBackground(
+                isActive ? AnyShapeStyle(Color.clear) : AnyShapeStyle(.background)
+            )
             .environment(\.macSettingsGlassActive, isActive)
             // 跟随曲目切歌拉封面（切歌后旧结果丢弃，见 `loadArtwork`）
             .task(id: player.currentTrack?.stableId) {
