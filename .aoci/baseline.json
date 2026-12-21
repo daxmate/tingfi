@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-21T12:16:55Z",
+  "updated_at": "2026-12-21T23:07:22Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -6074,9 +6074,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "0048d9701a8d93d6a642b649afe53d7682b1aca8eb7c744697cbf154c70e8b18",
-      "size": 345113,
-      "normalized_sha256": "0048d9701a8d93d6a642b649afe53d7682b1aca8eb7c744697cbf154c70e8b18"
+      "sha256": "9e093eb0a05730746f762daeae46296b70adcdd0ad6a03f4ad36f5d80ba77984",
+      "size": 346235,
+      "normalized_sha256": "9e093eb0a05730746f762daeae46296b70adcdd0ad6a03f4ad36f5d80ba77984"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -6594,6 +6594,12 @@
       "size": 10614,
       "normalized_sha256": "2b502752bfcd015ecc809653b37c9dc4460049a7ae0146058dfa8c2dea112d8e"
     },
+    "TingFi/Mac/MacEQGraphBackdrop.swift": {
+      "role": "index",
+      "sha256": "b1f47e20ed2633c9d889f3c464cf8c83dbd39bb54efd8a2761129a687649bea7",
+      "size": 1495,
+      "normalized_sha256": "b1f47e20ed2633c9d889f3c464cf8c83dbd39bb54efd8a2761129a687649bea7"
+    },
     "TingFi/Mac/MacEQImportView.swift": {
       "role": "index",
       "sha256": "535848ae462ea47504df7f118ff75597e28e85ada6577c557bbc28a6d2382c4e",
@@ -6626,9 +6632,9 @@
     },
     "TingFi/Mac/MacGraphicEQ10BandEditorView.swift": {
       "role": "index",
-      "sha256": "ec33287ea0ae26e0c10947939ddf3db59a96f1b0bbb5335be12a827986abed96",
-      "size": 2010,
-      "normalized_sha256": "ec33287ea0ae26e0c10947939ddf3db59a96f1b0bbb5335be12a827986abed96"
+      "sha256": "b4b3077f7f78ca55ed744d56535e60d453edf5e391f6a46593601382cb65e950",
+      "size": 2328,
+      "normalized_sha256": "b4b3077f7f78ca55ed744d56535e60d453edf5e391f6a46593601382cb65e950"
     },
     "TingFi/Mac/MacHandoffReceive.swift": {
       "role": "index",
@@ -6818,9 +6824,9 @@
     },
     "TingFi/Mac/MacManualEQEditorView.swift": {
       "role": "index",
-      "sha256": "dd2c4e054c4eead143d064adc0589d50776777392ef9c60cd0c420c184f9b955",
-      "size": 7036,
-      "normalized_sha256": "dd2c4e054c4eead143d064adc0589d50776777392ef9c60cd0c420c184f9b955"
+      "sha256": "1fd6ac27bcb22c51a755f44b01b289f447944a2f4dd5d091d0590f28a462c954",
+      "size": 7330,
+      "normalized_sha256": "1fd6ac27bcb22c51a755f44b01b289f447944a2f4dd5d091d0590f28a462c954"
     },
     "TingFi/Mac/MacMemoryRelief.swift": {
       "role": "index",
@@ -10928,15 +10934,15 @@
     },
     "TingFi/Views/EQShared/EQCurveGraph.swift": {
       "role": "index",
-      "sha256": "c3f5d11fec3a6806a5303454d91ee17639dca852a7e8880467cfcd7eba20b5dd",
-      "size": 9255,
-      "normalized_sha256": "c3f5d11fec3a6806a5303454d91ee17639dca852a7e8880467cfcd7eba20b5dd"
+      "sha256": "15515d01bee319ced8064b46edf4d02c6bc714fff2de1968cbd34715abd4fe09",
+      "size": 9276,
+      "normalized_sha256": "15515d01bee319ced8064b46edf4d02c6bc714fff2de1968cbd34715abd4fe09"
     },
     "TingFi/Views/EQShared/EQEditorSections.swift": {
       "role": "index",
-      "sha256": "d3e4e09f556f02ccb411642a95fd337dbb8340b685516da0a443beeba39bd3e4",
-      "size": 6434,
-      "normalized_sha256": "d3e4e09f556f02ccb411642a95fd337dbb8340b685516da0a443beeba39bd3e4"
+      "sha256": "6c41ba896c3fb471bc03626117fd049a79f9d565722a5bcb433d5fa5e8874f0f",
+      "size": 6450,
+      "normalized_sha256": "6c41ba896c3fb471bc03626117fd049a79f9d565722a5bcb433d5fa5e8874f0f"
     },
     "TingFi/Views/EQShared/EQSettingsComponents.swift": {
       "role": "index",
@@ -11564,9 +11570,9 @@
     },
     "TingFi/Views/Utility/GraphicEQ10BandEditorView.swift": {
       "role": "index",
-      "sha256": "25006e65f5a13543eb461e6951c2029a87c545ca23d454da7d4797a86d1695f9",
-      "size": 1897,
-      "normalized_sha256": "25006e65f5a13543eb461e6951c2029a87c545ca23d454da7d4797a86d1695f9"
+      "sha256": "6355c55db8969288bf78d9c89559ab923225e2ff4c18f77184275f76ef9a28ce",
+      "size": 1912,
+      "normalized_sha256": "6355c55db8969288bf78d9c89559ab923225e2ff4c18f77184275f76ef9a28ce"
     },
     "TingFi/Views/Utility/GuideContextSheet.swift": {
       "role": "index",
@@ -11660,9 +11666,9 @@
     },
     "TingFi/Views/Utility/GuideDemoSettingsScreens.swift": {
       "role": "index",
-      "sha256": "60d46b55f2d90a3892096473dcdbffd392d9465751d2bc404e690ed910061b0c",
-      "size": 17315,
-      "normalized_sha256": "60d46b55f2d90a3892096473dcdbffd392d9465751d2bc404e690ed910061b0c"
+      "sha256": "86ebdf6b8cb3f02c02b5034ac42d56212c738718ffcd12cf8b3b042606975a04",
+      "size": 17330,
+      "normalized_sha256": "86ebdf6b8cb3f02c02b5034ac42d56212c738718ffcd12cf8b3b042606975a04"
     },
     "TingFi/Views/Utility/GuideDemoSongs.swift": {
       "role": "index",
@@ -11714,9 +11720,9 @@
     },
     "TingFi/Views/Utility/ManualEQEditorView.swift": {
       "role": "index",
-      "sha256": "8079aa4ecea144d64c803b19bc315cc6b030b9a8744aa64acd7c8aef03e2b39b",
-      "size": 7042,
-      "normalized_sha256": "8079aa4ecea144d64c803b19bc315cc6b030b9a8744aa64acd7c8aef03e2b39b"
+      "sha256": "0a209aea56f4e1e4c8a700b3c997974078004651131f93bbda296407a6ed6d5a",
+      "size": 7057,
+      "normalized_sha256": "0a209aea56f4e1e4c8a700b3c997974078004651131f93bbda296407a6ed6d5a"
     },
     "TingFi/Views/Utility/PlayerSurfaceStyle.swift": {
       "role": "index",
@@ -11909,6 +11915,12 @@
       "sha256": "02a963293c973529a47808c14b7c980dfc5715f6e0ae51a8431c1ec6c4c0dea6",
       "size": 5904,
       "normalized_sha256": "02a963293c973529a47808c14b7c980dfc5715f6e0ae51a8431c1ec6c4c0dea6"
+    },
+    "TingFiMacTests/MacEQGraphBackdropTests.swift": {
+      "role": "index",
+      "sha256": "35ce33274b6cccb3e88dd6052b0149bbd5e29ebda769d0f4d322f37f726d7512",
+      "size": 3295,
+      "normalized_sha256": "35ce33274b6cccb3e88dd6052b0149bbd5e29ebda769d0f4d322f37f726d7512"
     },
     "TingFiMacTests/MacGlassBackdropTests.swift": {
       "role": "index",
@@ -14390,9 +14402,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "f3a12e9cd4fe51bf0cec343df122e50635514d2d10bd449867e00aa562844b13",
-      "size": 792196,
-      "normalized_sha256": "f3a12e9cd4fe51bf0cec343df122e50635514d2d10bd449867e00aa562844b13"
+      "sha256": "e486e7bf4be5dc9d79652e91a30ac623974da440ed2ab0021fc4fda95800949d",
+      "size": 794103,
+      "normalized_sha256": "e486e7bf4be5dc9d79652e91a30ac623974da440ed2ab0021fc4fda95800949d"
     },
     "aoci.meta.txt": {
       "role": "index",
