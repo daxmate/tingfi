@@ -7,12 +7,17 @@
 //  - 密码输入是 `SecureField`；编辑既有服务器时留空 = 保持原密码（不改 Keychain）。
 //  - 保存前走唯一校验 `WebDAVSettingsValidator`；http:// 必须在页面上显式打开开关。
 //  - 「测试连接」= PROPFIND 根目录（Depth:0），只报成功 / 失败，不改设置。
+//  - macOS 表单行统一走 MacFormRow（左标签 + 右控件，规范见 docs/mac-form-spec.md）；
+//    地址示例只做 placeholder，不再充当 label。iOS 保持原生 Form / 导航栏语义。
 //
 
 import SwiftUI
 
 struct WebDAVServerEditorView: View {
     @Environment(\.dismiss) private var dismiss
+
+    /// 服务器地址示例：只做 placeholder（prompt），不作行标签。
+    static let exampleServerURL = "http://192.168.1.100:8081"
 
     let original: WebDAVServer?
     /// 保存：候选服务器 + 新密码（空串 = 保持原密码 / 无密码）。
@@ -47,129 +52,198 @@ struct WebDAVServerEditorView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
+        #if os(macOS)
+            macBody
+        #else
+            iosBody
+        #endif
+    }
+
+    // MARK: - macOS（自制 header，无 NavigationStack 白条）
+
+    #if os(macOS)
+        private var macBody: some View {
+            VStack(spacing: DesignTokens.space0) {
+                macHeader
+                formContent
+                    .formStyle(.grouped)
+            }
+        }
+
+        private var macHeader: some View {
+            HStack(spacing: DesignTokens.space12) {
+                Text(original == nil ? WebDAVStrings.addServer : WebDAVStrings.editServer)
+                    .font(.title2)
+                    .fontWeight(.bold)
+                Spacer()
+                Button(WebDAVStrings.cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button(WebDAVStrings.save) { save() }
+                    .keyboardShortcut(.defaultAction)
+            }
+            .padding()
+        }
+    #else
+        // MARK: - iOS（保留 NavigationStack / navigationTitle / toolbar）
+
+        private var iosBody: some View {
+            NavigationStack {
+                formContent
+                    .navigationTitle(original == nil ? WebDAVStrings.addServer : WebDAVStrings.editServer)
+                    // 真透明导航栏（与库页面同款：背景让路给封面玻璃）
+                    .toolbarBackground(.clear, for: .navigationBar)
+                    .toolbarBackground(.clear, for: .automatic)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(WebDAVStrings.cancel) { dismiss() }
+                        }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(WebDAVStrings.save) { save() }
+                        }
+                    }
+            }
+        }
+    #endif
+
+    // MARK: - 表单内容（双端共用）
+
+    private var formContent: some View {
+        Form {
+            Section {
+                #if os(macOS)
+                    MacFormRow(WebDAVStrings.serverName) {
+                        TextField("", text: $displayName)
+                            .macSettingsGlassField()
+                    }
+                    MacFormRow(WebDAVStrings.serverURL) {
+                        HStack(spacing: DesignTokens.space8) {
+                            TextField("", text: $serverURL, prompt: Text(Self.exampleServerURL))
+                                .webDAVNoAutocapitalization()
+                                .macSettingsGlassField()
+                            addressHelpButton
+                        }
+                    }
+                    MacFormRow(WebDAVStrings.username) {
+                        TextField("", text: $username)
+                            .webDAVNoAutocapitalization()
+                            .macSettingsGlassField()
+                    }
+                #else
                     TextField(WebDAVStrings.serverName, text: $displayName)
                         .macSettingsGlassField()
                     HStack(spacing: DesignTokens.space8) {
-                        TextField("http://192.168.1.100:8081", text: $serverURL)
+                        TextField(WebDAVStrings.serverURL, text: $serverURL, prompt: Text(Self.exampleServerURL))
                             .webDAVNoAutocapitalization()
                             .macSettingsGlassField()
-                        Button {
-                            showingAddressHelp = true
-                        } label: {
-                            Image(systemName: "questionmark.circle")
-                        }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel(WebDAVStrings.addressHelpTitle)
-                        #if os(macOS)
-                            .help(WebDAVStrings.addressHelpTitle)
-                        #endif
+                        addressHelpButton
                     }
                     TextField(WebDAVStrings.username, text: $username)
                         .webDAVNoAutocapitalization()
                         .macSettingsGlassField()
-                }
-                #if os(iOS)
-                .glassClearRowBackground()
                 #endif
+            }
+            #if os(iOS)
+            .glassClearRowBackground()
+            #endif
 
-                Section {
+            Section {
+                #if os(macOS)
+                    MacFormRow(WebDAVStrings.password) {
+                        SecureField("", text: $password)
+                            .macSettingsGlassField()
+                    }
+                #else
                     SecureField(WebDAVStrings.password, text: $password)
                         .macSettingsGlassField()
+                #endif
+            } footer: {
+                Text(WebDAVStrings.passwordHint)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            #if os(iOS)
+            .glassClearRowBackground()
+            #endif
+
+            Section {
+                Toggle(WebDAVStrings.allowInsecureHTTP, isOn: $allowInsecureHTTP)
+            } footer: {
+                Text(WebDAVStrings.allowInsecureHTTPFooter)
+                    .font(.caption)
+                    .foregroundColor(allowInsecureHTTP ? .orange : .secondary)
+            }
+            #if os(iOS)
+            .glassClearRowBackground()
+            #endif
+
+            if showsTrustSelfSignedCertificate {
+                Section {
+                    Toggle(WebDAVStrings.trustSelfSignedCertificate, isOn: $trustSelfSignedCertificate)
                 } footer: {
-                    Text(WebDAVStrings.passwordHint)
+                    Text(WebDAVStrings.trustSelfSignedCertificateFooter)
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
                 #if os(iOS)
                 .glassClearRowBackground()
                 #endif
-
-                Section {
-                    Toggle(WebDAVStrings.allowInsecureHTTP, isOn: $allowInsecureHTTP)
-                } footer: {
-                    Text(WebDAVStrings.allowInsecureHTTPFooter)
-                        .font(.caption)
-                        .foregroundColor(allowInsecureHTTP ? .orange : .secondary)
-                }
-                #if os(iOS)
-                .glassClearRowBackground()
-                #endif
-
-                if showsTrustSelfSignedCertificate {
-                    Section {
-                        Toggle(WebDAVStrings.trustSelfSignedCertificate, isOn: $trustSelfSignedCertificate)
-                    } footer: {
-                        Text(WebDAVStrings.trustSelfSignedCertificateFooter)
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                    #if os(iOS)
-                    .glassClearRowBackground()
-                    #endif
-                }
-
-                Section {
-                    Button {
-                        runTest()
-                    } label: {
-                        HStack(spacing: DesignTokens.space8) {
-                            if isTesting {
-                                ProgressView()
-                            }
-                            Text(isTesting ? WebDAVStrings.testing : WebDAVStrings.testConnection)
-                        }
-                    }
-                    .disabled(isTesting)
-
-                    if let testResultKey {
-                        Text(WebDAVStrings.message(for: testResultKey))
-                            .font(.caption)
-                            .foregroundColor(testResultKey == "webdav_test_success" ? .green : .red)
-                    }
-                    if let validationKey {
-                        Text(WebDAVStrings.message(for: validationKey))
-                            .font(.caption)
-                            .foregroundColor(.red)
-                    }
-                }
-                #if os(iOS)
-                .glassClearRowBackground()
-                #endif
             }
-            .macSheetGlassListBackground()
-            #if os(macOS)
-                .macGlassPopover(isPresented: $showingAddressHelp) {
-                    WebDAVAddressHelpView()
+
+            Section {
+                Button {
+                    runTest()
+                } label: {
+                    HStack(spacing: DesignTokens.space8) {
+                        if isTesting {
+                            ProgressView()
+                        }
+                        Text(isTesting ? WebDAVStrings.testing : WebDAVStrings.testConnection)
+                    }
                 }
-            #else
-                .macGlassSheet(isPresented: $showingAddressHelp) {
-                    WebDAVAddressHelpView()
+                .disabled(isTesting)
+
+                if let testResultKey {
+                    Text(WebDAVStrings.message(for: testResultKey))
+                        .font(.caption)
+                        .foregroundColor(testResultKey == "webdav_test_success" ? .green : .red)
                 }
-            #endif
+                if let validationKey {
+                    Text(WebDAVStrings.message(for: validationKey))
+                        .font(.caption)
+                        .foregroundColor(.red)
+                }
+            }
             #if os(iOS)
+            .glassClearRowBackground()
+            #endif
+        }
+        .macSheetGlassListBackground()
+        #if os(macOS)
+            .macGlassPopover(isPresented: $showingAddressHelp) {
+                WebDAVAddressHelpView()
+            }
+        #else
+            .macGlassSheet(isPresented: $showingAddressHelp) {
+                WebDAVAddressHelpView()
+            }
             // 封面毛玻璃底（分组底在玻璃生效时隐藏、未生效回落 .automatic，见 ArtworkGlassGroupedListModifier）
             .artworkGlassGroupedList {
                 ScreenSpecificBackgroundView(screen: .library)
             }
-            #endif
-            .navigationTitle(original == nil ? WebDAVStrings.addServer : WebDAVStrings.editServer)
-            #if os(iOS)
-                // 真透明导航栏（与库页面同款：背景让路给封面玻璃）
-                .toolbarBackground(.clear, for: .navigationBar)
-                .toolbarBackground(.clear, for: .automatic)
-            #endif
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(WebDAVStrings.cancel) { dismiss() }
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(WebDAVStrings.save) { save() }
-                    }
-                }
+        #endif
+    }
+
+    private var addressHelpButton: some View {
+        Button {
+            showingAddressHelp = true
+        } label: {
+            Image(systemName: "questionmark.circle")
         }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(WebDAVStrings.addressHelpTitle)
+        #if os(macOS)
+            .help(WebDAVStrings.addressHelpTitle)
+        #endif
     }
 
     private func candidate() -> WebDAVServer {

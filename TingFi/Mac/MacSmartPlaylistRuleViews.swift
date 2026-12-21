@@ -223,8 +223,10 @@ struct MacSmartPlaylistRuleEditorSheet: View {
                 .font(.title3)
                 .fontWeight(.semibold)
 
-            TextField(Localized.smartRuleNamePlaceholder, text: $name)
-                .macSettingsGlassField()
+            MacFormRow(Localized.smartRuleNamePlaceholder) {
+                TextField("", text: $name)
+                    .macSettingsGlassField()
+            }
 
             Picker(Localized.smartRuleEditorTitle, selection: $matchMode) {
                 ForEach(SmartPlaylistRuleMatchMode.allCases) { mode in
@@ -308,8 +310,9 @@ private struct MacSmartPlaylistRuleConditionRow: View {
                 if condition.field.isNumeric {
                     numericEditors
                 } else {
-                    TextField(Localized.smartRuleValuePlaceholder, text: $condition.text)
+                    TextField("", text: $condition.text, prompt: Text(Localized.smartRuleValuePlaceholder))
                         .macSettingsGlassField()
+                        .accessibilityLabel(Localized.smartRuleValuePlaceholder)
                 }
 
                 Button(role: .destructive, action: onDelete) {
@@ -343,16 +346,31 @@ private struct MacSmartPlaylistRuleConditionRow: View {
     @ViewBuilder
     private var numericEditors: some View {
         if condition.matchOperator == .between {
-            TextField(Localized.smartRuleLowerPlaceholder, text: numberBinding(isUpper: false))
-                .macSettingsGlassField()
-                .frame(width: 90)
-            TextField(Localized.smartRuleUpperPlaceholder, text: numberBinding(isUpper: true))
-                .macSettingsGlassField()
-                .frame(width: 90)
+            TextField(
+                "",
+                text: numberBinding(isUpper: false),
+                prompt: Text(Localized.smartRuleLowerPlaceholder)
+            )
+            .macSettingsGlassField()
+            .accessibilityLabel(Localized.smartRuleLowerPlaceholder)
+            .frame(width: 90)
+            TextField(
+                "",
+                text: numberBinding(isUpper: true),
+                prompt: Text(Localized.smartRuleUpperPlaceholder)
+            )
+            .macSettingsGlassField()
+            .accessibilityLabel(Localized.smartRuleUpperPlaceholder)
+            .frame(width: 90)
         } else {
-            TextField(Localized.smartRuleValuePlaceholder, text: numberBinding(isUpper: false))
-                .macSettingsGlassField()
-                .frame(width: 110)
+            TextField(
+                "",
+                text: numberBinding(isUpper: false),
+                prompt: Text(Localized.smartRuleValuePlaceholder)
+            )
+            .macSettingsGlassField()
+            .accessibilityLabel(Localized.smartRuleValuePlaceholder)
+            .frame(width: 110)
         }
     }
 

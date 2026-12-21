@@ -180,9 +180,10 @@ struct MacOnlineSearchView: View {
         HStack(spacing: DesignTokens.space6) {
             Image(systemName: "magnifyingglass")
                 .foregroundColor(.secondary)
-            TextField("online_search_placeholder".localized, text: $query)
+            TextField("", text: $query, prompt: Text("online_search_placeholder".localized))
                 // 与设置窗 / 推荐页同一个输入框实现；不生效时该修饰器自身回落 .roundedBorder
                 .macSettingsGlassField()
+                .accessibilityLabel("online_search_placeholder".localized)
                 .accessibilityIdentifier(MacEditFind.onlineFieldIdentifier)
                 .onSubmit {
                     startSearch()

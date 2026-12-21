@@ -77,22 +77,16 @@ extension MacTagEditorView {
             field("title".localized, text: $formTitle, disabled: saving)
             field("artist".localized, text: $formArtist, disabled: saving)
             field("album".localized, text: $formAlbum, disabled: saving)
-            HStack(spacing: DesignTokens.space10) {
-                field("tag_editor_field_year".localized, text: $formYear, disabled: saving)
-                field("tag_editor_field_genre".localized, text: $formGenre, disabled: saving)
-            }
-            HStack(spacing: DesignTokens.space10) {
-                field("tag_editor_field_track".localized, text: $formTrack, disabled: saving)
-                field("tag_editor_field_album_artist".localized, text: $formAlbumArtist, disabled: saving)
-            }
+            field("tag_editor_field_year".localized, text: $formYear, disabled: saving)
+            field("tag_editor_field_genre".localized, text: $formGenre, disabled: saving)
+            field("tag_editor_field_track".localized, text: $formTrack, disabled: saving)
+            field("tag_editor_field_album_artist".localized, text: $formAlbumArtist, disabled: saving)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func field(_ label: String, text: Binding<String>, disabled: Bool) -> some View {
-        VStack(alignment: .leading, spacing: DesignTokens.space4) {
-            Text(label)
-                .font(.caption2)
-                .foregroundColor(.secondary)
+        MacFormRow(label) {
             TextField("", text: text)
                 .macSettingsGlassField()
                 .disabled(disabled)

@@ -110,10 +110,12 @@ struct MacRecommendationSettingsView: View {
             if !lastFMModel.isConnected {
                 HStack {
                     SecureField(
-                        "lastfm_api_secret_placeholder".localized,
-                        text: $lastFMModel.apiSecretDraft
+                        "",
+                        text: $lastFMModel.apiSecretDraft,
+                        prompt: Text("lastfm_api_secret_placeholder".localized)
                     )
                     .macSettingsGlassField()
+                    .accessibilityLabel("lastfm_api_secret_placeholder".localized)
                     Button("lastfm_save".localized) {
                         lastFMModel.saveSecret()
                     }
@@ -174,8 +176,13 @@ struct MacRecommendationSettingsView: View {
                 settings.save()
             }
             HStack {
-                SecureField("recommendation_lastfm_placeholder".localized, text: $lastFMKeyDraft)
-                    .macSettingsGlassField()
+                SecureField(
+                    "",
+                    text: $lastFMKeyDraft,
+                    prompt: Text("recommendation_lastfm_placeholder".localized)
+                )
+                .macSettingsGlassField()
+                .accessibilityLabel("recommendation_lastfm_placeholder".localized)
                 Button("recommendation_lastfm_save".localized) {
                     saveLastFMKey()
                 }

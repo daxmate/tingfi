@@ -155,13 +155,23 @@ struct MacLyricsSearchView: View {
 
     private var searchBar: some View {
         HStack(spacing: DesignTokens.space10) {
-            TextField("lyrics_search_song_title".localized, text: $searchTitle)
-                .macSettingsGlassField()
-                .onSubmit { doSearch() }
+            TextField(
+                "",
+                text: $searchTitle,
+                prompt: Text("lyrics_search_song_title".localized)
+            )
+            .macSettingsGlassField()
+            .accessibilityLabel("lyrics_search_song_title".localized)
+            .onSubmit { doSearch() }
 
-            TextField("lyrics_search_artist".localized, text: $searchArtist)
-                .macSettingsGlassField()
-                .onSubmit { doSearch() }
+            TextField(
+                "",
+                text: $searchArtist,
+                prompt: Text("lyrics_search_artist".localized)
+            )
+            .macSettingsGlassField()
+            .accessibilityLabel("lyrics_search_artist".localized)
+            .onSubmit { doSearch() }
 
             // 搜索 / 自制歌词做成一对按钮组：与字段之间保持 10pt，两按钮间距 8pt。
             HStack(spacing: DesignTokens.space8) {

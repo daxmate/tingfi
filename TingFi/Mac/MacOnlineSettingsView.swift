@@ -66,34 +66,36 @@ struct MacOnlineSettingsView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
                 if deleteSettings.downloadEngine == "aria2" {
-                    TextField(
-                        "settings_download_aria2_rpc".localized,
-                        text: $deleteSettings.aria2Rpc,
-                        prompt: Text("http://localhost:6800/jsonrpc")
-                    )
-                    .macSettingsGlassField()
-                    .onChange(of: deleteSettings.aria2Rpc) { _, _ in
-                        deleteSettings.save()
+                    MacFormRow("settings_download_aria2_rpc".localized) {
+                        TextField("", text: $deleteSettings.aria2Rpc, prompt: Text("http://localhost:6800/jsonrpc"))
+                            .macSettingsGlassField()
+                            .onChange(of: deleteSettings.aria2Rpc) { _, _ in
+                                deleteSettings.save()
+                            }
                     }
-                    SecureField(
-                        "settings_download_aria2_secret".localized,
-                        text: $deleteSettings.aria2Secret,
-                        prompt: Text("settings_download_aria2_secret_placeholder".localized)
-                    )
-                    .macSettingsGlassField()
-                    .onChange(of: deleteSettings.aria2Secret) { _, _ in
-                        deleteSettings.save()
+                    MacFormRow("settings_download_aria2_secret".localized) {
+                        SecureField(
+                            "",
+                            text: $deleteSettings.aria2Secret,
+                            prompt: Text("settings_download_aria2_secret_placeholder".localized)
+                        )
+                        .macSettingsGlassField()
+                        .onChange(of: deleteSettings.aria2Secret) { _, _ in
+                            deleteSettings.save()
+                        }
                     }
                 }
 
-                TextField(
-                    "settings_download_max_speed".localized,
-                    value: $deleteSettings.downloadMaxSpeed,
-                    format: .number
-                )
-                .macSettingsGlassField()
-                .onChange(of: deleteSettings.downloadMaxSpeed) { _, _ in
-                    deleteSettings.save()
+                MacFormRow("settings_download_max_speed".localized) {
+                    TextField(
+                        "",
+                        value: $deleteSettings.downloadMaxSpeed,
+                        format: .number
+                    )
+                    .macSettingsGlassField()
+                    .onChange(of: deleteSettings.downloadMaxSpeed) { _, _ in
+                        deleteSettings.save()
+                    }
                 }
                 .settingsAnchor(MacSettingsCatalog.downloadMaxSpeed)
             } header: {

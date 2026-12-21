@@ -152,9 +152,17 @@ struct TrackSortPresetSheet: View {
 
     private var saveForm: some View {
         VStack(alignment: .leading, spacing: DesignTokens.space8) {
-            TextField("sort_preset_name".localized, text: $newName)
-                .macSettingsGlassField()
-                .onSubmit { commitSave() }
+            #if os(macOS)
+                MacFormRow("sort_preset_name".localized) {
+                    TextField("", text: $newName)
+                        .macSettingsGlassField()
+                        .onSubmit { commitSave() }
+                }
+            #else
+                TextField("sort_preset_name".localized, text: $newName)
+                    .macSettingsGlassField()
+                    .onSubmit { commitSave() }
+            #endif
             Text("sort_preset_saved".localized)
                 .font(.caption)
                 .foregroundColor(.secondary)
@@ -184,14 +192,27 @@ struct TrackSortPresetSheet: View {
                 List {
                     ForEach(items) { preset in
                         HStack(spacing: DesignTokens.space8) {
-                            TextField(
-                                "sort_preset_name".localized,
-                                text: Binding(
-                                    get: { drafts[preset.id] ?? preset.name },
-                                    set: { drafts[preset.id] = $0 }
+                            #if os(macOS)
+                                TextField(
+                                    "",
+                                    text: Binding(
+                                        get: { drafts[preset.id] ?? preset.name },
+                                        set: { drafts[preset.id] = $0 }
+                                    ),
+                                    prompt: Text("sort_preset_name".localized)
                                 )
-                            )
-                            .macSettingsGlassField()
+                                .macSettingsGlassField()
+                                .accessibilityLabel("sort_preset_name".localized)
+                            #else
+                                TextField(
+                                    "sort_preset_name".localized,
+                                    text: Binding(
+                                        get: { drafts[preset.id] ?? preset.name },
+                                        set: { drafts[preset.id] = $0 }
+                                    )
+                                )
+                                .macSettingsGlassField()
+                            #endif
                             Text(preset.displayDetail)
                                 .font(.caption)
                                 .foregroundColor(.secondary)

@@ -21,9 +21,11 @@ struct MacEQImportView: View {
         VStack(spacing: DesignTokens.space0) {
             header
             Form {
-                Section(Localized.presetName) {
-                    TextField(Localized.enterPresetName, text: $presetName)
-                        .macSettingsGlassField()
+                Section {
+                    MacFormRow(Localized.presetName) {
+                        TextField("", text: $presetName, prompt: Text(Localized.enterPresetName))
+                            .macSettingsGlassField()
+                    }
                 }
 
                 Section(Localized.pasteGraphicEQTextSection) {

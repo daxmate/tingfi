@@ -497,6 +497,7 @@
 		96AC3D63D85A4ECB9E899E10 /* AppNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B9FD5FE9964CD396B196E0 /* AppNotifications.swift */; };
 		AB4CC9E68D744ABCAE0366A0 /* MacEQGraphBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EC5F227EA504EED997CC0E2 /* MacEQGraphBackdrop.swift */; };
 		DEEE8EC12F3F408681E88BBA /* MacEQGraphBackdropTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 893CD56956964DC8AD3D5F12 /* MacEQGraphBackdropTests.swift */; };
+		DBB7224009644CCE87384ECF /* MacFormSpecContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4CC36C1D260495BAA885BD5 /* MacFormSpecContractTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1067,6 +1068,7 @@
 		C1B9FD5FE9964CD396B196E0 /* AppNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppNotifications.swift; path = "TingFi/Models/AppNotifications.swift"; sourceTree = SOURCE_ROOT; };
 		6EC5F227EA504EED997CC0E2 /* MacEQGraphBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacEQGraphBackdrop.swift; path = "TingFi/Mac/MacEQGraphBackdrop.swift"; sourceTree = SOURCE_ROOT; };
 		893CD56956964DC8AD3D5F12 /* MacEQGraphBackdropTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacEQGraphBackdropTests.swift; sourceTree = "<group>"; };
+		C4CC36C1D260495BAA885BD5 /* MacFormSpecContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacFormSpecContractTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1074,6 +1076,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Mac/MacEQGraphBackdrop.swift,
+				Mac/MacFormRow.swift,
 				Mac/MacHandoffReceive.swift,
 				Mac/MacLyricTimingAdjustBar.swift,
 				"Mac/MacPlayerView+LyricsTimeline.swift",
@@ -1309,6 +1312,7 @@
 			membershipExceptions = (
 				"Helpers/Localized+Handoff.swift",
 				Mac/MacEQGraphBackdrop.swift,
+				Mac/MacFormRow.swift,
 				Mac/MacHandoffReceive.swift,
 				Mac/MacLyricTimingAdjustBar.swift,
 				"Mac/MacPlayerView+LyricsTimeline.swift",
@@ -2706,6 +2710,7 @@
 				C1B9FD5FE9964CD396B196E0 /* AppNotifications.swift */,
 				6EC5F227EA504EED997CC0E2 /* MacEQGraphBackdrop.swift */,
 				893CD56956964DC8AD3D5F12 /* MacEQGraphBackdropTests.swift */,
+				C4CC36C1D260495BAA885BD5 /* MacFormSpecContractTests.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3578,6 +3583,7 @@
 				96AC3D63D85A4ECB9E899E10 /* AppNotifications.swift in Sources */,
 				AB4CC9E68D744ABCAE0366A0 /* MacEQGraphBackdrop.swift in Sources */,
 				DEEE8EC12F3F408681E88BBA /* MacEQGraphBackdropTests.swift in Sources */,
+				DBB7224009644CCE87384ECF /* MacFormSpecContractTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

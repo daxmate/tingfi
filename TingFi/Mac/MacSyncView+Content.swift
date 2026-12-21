@@ -379,16 +379,21 @@ extension MacSyncRunSection {
     private var trackList: some View {
         VStack(alignment: .leading, spacing: DesignTokens.space6) {
             sourcePicker
-            TextField("sync_run_track_search_placeholder".localized, text: $content.trackQuery)
-                .macSettingsGlassField()
-                .onChange(of: content.trackQuery) { _, _ in
-                    searchTask?.cancel()
-                    searchTask = Task { @MainActor in
-                        try? await Task.sleep(nanoseconds: SyncUIContentLimits.searchDebounceNanoseconds)
-                        guard !Task.isCancelled else { return }
-                        content.applySearch()
-                    }
+            TextField(
+                "",
+                text: $content.trackQuery,
+                prompt: Text("sync_run_track_search_placeholder".localized)
+            )
+            .macSettingsGlassField()
+            .accessibilityLabel("sync_run_track_search_placeholder".localized)
+            .onChange(of: content.trackQuery) { _, _ in
+                searchTask?.cancel()
+                searchTask = Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: SyncUIContentLimits.searchDebounceNanoseconds)
+                    guard !Task.isCancelled else { return }
+                    content.applySearch()
                 }
+            }
 
             if content.trackOptions.isEmpty {
                 Text(

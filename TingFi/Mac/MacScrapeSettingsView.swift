@@ -32,11 +32,13 @@ struct MacScrapeSettingsView: View {
         Form {
             // 重命名模板（web「重命名规则」组：输入 + 占位符提示 + 实时预览）
             Section {
-                TextField("", text: renameTemplateBinding, prompt: Text("{artist} - {title}"))
-                    .macSettingsGlassField()
-                Text("scraping_rename_template_hint".localized)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                MacFormRow(
+                    "scraping_rename_template".localized,
+                    hint: "scraping_rename_template_hint".localized
+                ) {
+                    TextField("", text: renameTemplateBinding, prompt: Text("{artist} - {title}"))
+                        .macSettingsGlassField()
+                }
                 HStack(spacing: DesignTokens.space8) {
                     Text("scraping_rename_preview".localized)
                         .font(.caption)
