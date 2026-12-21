@@ -26,10 +26,22 @@ enum WebDAVStrings {
     static var passwordHint: String { "webdav_password_hint".localized }
     static var allowInsecureHTTP: String { "webdav_allow_insecure_http".localized }
     static var allowInsecureHTTPFooter: String { "webdav_allow_insecure_http_footer".localized }
+    static var trustSelfSignedCertificate: String { "webdav_trust_self_signed".localized }
+    static var trustSelfSignedCertificateFooter: String { "webdav_trust_self_signed_footer".localized }
     static var testConnection: String { "webdav_test_connection".localized }
     static var testing: String { "webdav_testing".localized }
     static var testSuccess: String { "webdav_test_success".localized }
     static var testFailed: String { "webdav_test_failed".localized }
+
+    // 地址填写说明
+    static var addressHelpTitle: String { "webdav_address_help_title".localized }
+    static var addressHelpIntro: String { "webdav_address_help_intro".localized }
+    static var addressHelpPorts: String { "webdav_address_help_ports".localized }
+    static var addressHelpPath: String { "webdav_address_help_path".localized }
+    static var addressHelpTransport: String { "webdav_address_help_transport".localized }
+    static var addressHelpNAS: String { "webdav_address_help_nas".localized }
+    static var addressHelpSelfTest: String { "webdav_address_help_selftest".localized }
+    static var addressHelpClose: String { "webdav_address_help_close".localized }
 
     // 缓存
     static var cacheSection: String { "webdav_cache_section".localized }
@@ -50,6 +62,7 @@ enum WebDAVStrings {
     static var downloading: String { "webdav_downloading".localized }
     static var cancelDownload: String { "webdav_cancel_download".localized }
     static var deleteServerConfirm: String { "webdav_delete_server_confirm".localized }
+    static var serverMissing: String { "webdav_server_missing".localized }
 
     // 通用
     static var save: String { "webdav_save".localized }
@@ -61,6 +74,7 @@ enum WebDAVStrings {
     static var errorEmptyName: String { "webdav_error_empty_name".localized }
     static var errorInvalidURL: String { "webdav_error_invalid_url".localized }
     static var errorInsecureHTTP: String { "webdav_error_insecure_http".localized }
+    static var errorCertificateUntrusted: String { "webdav_error_certificate_untrusted".localized }
 
     static func message(for key: String) -> String {
         key.localized

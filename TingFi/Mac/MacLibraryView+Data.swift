@@ -71,7 +71,9 @@ extension MacLibraryView {
                     selection,
                     availableUserPlaylistIds: Set(snapshot.playlists.compactMap(\.id)),
                     // 自定义智能歌单同样按规则 id 校验：规则被删 → 回退（P1-B6 补漏）
-                    availableSmartRuleIds: Set(smartRules.map(\.id))
+                    availableSmartRuleIds: Set(smartRules.map(\.id)),
+                    // 网络曲库服务器被删 → 回退（不崩、不留空白）
+                    availableWebDAVServerIds: Set(webDAVServers.map(\.id))
                 )
                 loadError = nil
             case .failure(let error):
@@ -80,6 +82,19 @@ extension MacLibraryView {
             }
             reloadLikedTracks()
         }
+    }
+
+    /// 重载网络曲库服务器列表（设置保存后经 .webdavSettingsChanged 触发；纯读 WebDAVSettingsStore）。
+    /// 分片：跨文件可见（侧栏 .onReceive / .onAppear 调用）
+    func reloadWebDAVServers() {
+        let servers = WebDAVSettingsStore().load().servers
+        webDAVServers = servers
+        selection = MacLibrarySelection.resolved(
+            selection,
+            availableUserPlaylistIds: Set(playlists.compactMap(\.id)),
+            availableSmartRuleIds: Set(smartRules.map(\.id)),
+            availableWebDAVServerIds: Set(servers.map(\.id))
+        )
     }
 
     /// 加载失败弹窗开关（审计 M6）

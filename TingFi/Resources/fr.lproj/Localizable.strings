@@ -1917,3 +1917,16 @@
 "webdav_error_write" = "Impossible d'écrire dans le cache de téléchargement.";
 "webdav_error_invalid" = "L'adresse du serveur ou la réponse n'est pas valide.";
 "webdav_cancelled" = "Téléchargement annulé.";
+"webdav_trust_self_signed" = "Faire confiance au certificat auto-signé";
+"webdav_trust_self_signed_footer" = "S’applique uniquement à ce serveur. Lorsque cette option est activée, le certificat du serveur n’est pas vérifié. À utiliser seulement avec un NAS local fiable utilisant un certificat auto-signé.";
+"webdav_address_help_title" = "Comment saisir l’adresse du serveur";
+"webdav_address_help_intro" = "L’adresse correspond à l’IP locale du NAS et à son port WebDAV, par exemple http://192.168.1.100:8081. N’utilisez pas le port de la page d’administration du NAS (par ex. Synology DSM 5000/5001 ou QNAP QTS 8080/443).";
+"webdav_address_help_ports" = "Ports WebDAV par défaut courants : Synology 5005 (HTTP) / 5006 (HTTPS) ; QNAP 8081 (HTTP) / 8082 (HTTPS). Utilisez toujours le port réellement configuré dans le service WebDAV du NAS (les ports personnalisés, comme 5007, sont possibles).";
+"webdav_address_help_path" = "Au besoin, l’adresse peut inclure le chemin d’un dossier partagé, par exemple http://192.168.1.100:8081/Musique.";
+"webdav_address_help_transport" = "Pour http://, activez « Autoriser HTTP non sécurisé » (réseaux locaux fiables uniquement). Pour https:// avec un certificat auto-signé sur le NAS, activez « Faire confiance au certificat auto-signé ».";
+"webdav_address_help_nas" = "Activez d’abord WebDAV / les services de fichiers sur le NAS, autorisez le port dans le pare-feu et donnez au compte l’accès aux dossiers partagés.";
+"webdav_address_help_selftest" = "Vérification dans le terminal : curl -i -u utilisateur -X PROPFIND -H 'Depth: 0' http://NAS-IP:port/ — une réponse 401 ou 207 signifie que le service fonctionne.";
+"webdav_address_help_close" = "OK";
+"webdav_error_certificate_untrusted" = "Le certificat du serveur n’est pas approuvé. Si le NAS utilise un certificat auto-signé, activez « Faire confiance au certificat auto-signé ».";
+"webdav_server_missing" = "Ce serveur n’est plus disponible.";
+"mac_sidebar_webdav" = "Bibliothèque réseau";

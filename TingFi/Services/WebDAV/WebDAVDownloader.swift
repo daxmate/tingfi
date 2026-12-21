@@ -29,8 +29,10 @@ enum WebDAVDownloadError: Error, Equatable, Sendable {
     case notFound
     /// 超时（含请求超时 / 网络超时）
     case timeout
-    /// 其它传输层失败（断网 / DNS / 证书）
+    /// 其它传输层失败（断网 / DNS 等）
     case network
+    /// 服务器证书不受信任（自签名 / 过期 / 根证书未知等）
+    case certificateUntrusted
     /// 服务端 5xx / 其它 4xx
     case serverError(Int)
     /// 磁盘剩余空间不足
@@ -47,7 +49,7 @@ enum WebDAVDownloadError: Error, Equatable, Sendable {
             return true
         case .serverError(let status):
             return status >= 500 || status == 408 || status == 429
-        case .unauthorized, .forbidden, .notFound, .insufficientSpace, .writeFailed:
+        case .unauthorized, .forbidden, .notFound, .insufficientSpace, .writeFailed, .certificateUntrusted:
             return false
         }
     }
@@ -116,6 +118,7 @@ enum WebDAVErrorPresentation {
             case .notFound: return "webdav_error_not_found"
             case .timeout: return "webdav_error_timeout"
             case .network: return "webdav_error_network"
+            case .certificateUntrusted: return "webdav_error_certificate_untrusted"
             case .serverError: return "webdav_error_server"
             case .insufficientSpace: return "webdav_error_space"
             case .incomplete: return "webdav_error_incomplete"
@@ -128,6 +131,7 @@ enum WebDAVErrorPresentation {
             case .forbidden: return "webdav_error_forbidden"
             case .notFound: return "webdav_error_not_found"
             case .network: return "webdav_error_network"
+            case .certificateUntrusted: return "webdav_error_certificate_untrusted"
             case .serverError: return "webdav_error_server"
             case .parse, .invalidURL: return "webdav_error_invalid"
             }
@@ -155,7 +159,7 @@ actor WebDAVDownloader {
     init(
         config: WebDAVConfig,
         password: String,
-        session: URLSession = .shared,
+        session: URLSession? = nil,
         cache: WebDAVCacheStore,
         gate: WebDAVDownloadGate,
         sleep: @escaping @Sendable (TimeInterval) async throws -> Void = { seconds in
@@ -167,7 +171,9 @@ actor WebDAVDownloader {
             username: config.username,
             password: password
         )
-        self.session = session
+        self.session = session ?? WebDAVSessionFactory.makeSession(
+            trustSelfSignedCertificate: config.trustSelfSignedCertificate
+        )
         self.cache = cache
         self.gate = gate
         self.sleep = sleep
@@ -417,7 +423,8 @@ actor WebDAVDownloader {
         if free < bytes { throw WebDAVDownloadError.insufficientSpace }
     }
 
-    private static func transportError(_ error: any Error) -> WebDAVDownloadError {
+    nonisolated static func transportError(_ error: any Error) -> WebDAVDownloadError {
+        if WebDAVError.isCertificateFailure(error) { return .certificateUntrusted }
         if let urlError = error as? URLError {
             switch urlError.code {
             case .timedOut: return .timeout

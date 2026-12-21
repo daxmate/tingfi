@@ -1919,3 +1919,16 @@
 "webdav_error_write" = "Could not write to the download cache.";
 "webdav_error_invalid" = "The server address or response is not valid.";
 "webdav_cancelled" = "Download cancelled.";
+"webdav_trust_self_signed" = "Trust Self-Signed Certificate";
+"webdav_trust_self_signed_footer" = "Applies to this server only. When on, the server certificate is not verified. Use only with a trusted local NAS that uses a self-signed certificate.";
+"webdav_address_help_title" = "How to fill in the server address";
+"webdav_address_help_intro" = "The address is the NAS’s local IP plus its WebDAV port, for example http://192.168.1.100:8081. Do not use the port of the NAS management page (such as Synology DSM 5000/5001 or QNAP QTS 8080/443).";
+"webdav_address_help_ports" = "Common WebDAV default ports: Synology 5005 (HTTP) / 5006 (HTTPS); QNAP 8081 (HTTP) / 8082 (HTTPS). Always use the port actually configured in the WebDAV service on your NAS (custom ports such as 5007 are allowed).";
+"webdav_address_help_path" = "You can include a shared folder path when needed, for example http://192.168.1.100:8081/Music.";
+"webdav_address_help_transport" = "For http://, turn on “Allow insecure HTTP” (trusted local networks only). For https:// with a self-signed certificate on the NAS, turn on “Trust Self-Signed Certificate”.";
+"webdav_address_help_nas" = "First enable WebDAV / file services on the NAS, allow the port through the firewall, and give the account permission to the shared folders.";
+"webdav_address_help_selftest" = "Terminal check: curl -i -u username -X PROPFIND -H 'Depth: 0' http://NAS-IP:port/ — a 401 or 207 response means the service is working.";
+"webdav_address_help_close" = "Done";
+"webdav_error_certificate_untrusted" = "The server certificate is not trusted. If the NAS uses a self-signed certificate, turn on “Trust Self-Signed Certificate”.";
+"webdav_server_missing" = "This server is no longer available.";
+"mac_sidebar_webdav" = "Network Library";

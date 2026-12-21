@@ -1923,3 +1923,16 @@
 "webdav_error_write" = "无法写入下载缓存。";
 "webdav_error_invalid" = "服务器地址或响应无效。";
 "webdav_cancelled" = "下载已取消。";
+"webdav_trust_self_signed" = "信任自签名证书";
+"webdav_trust_self_signed_footer" = "仅对这一台服务器生效；开启后不校验服务器证书，仅用于使用自签名证书的可信局域网 NAS。";
+"webdav_address_help_title" = "如何填写服务器地址";
+"webdav_address_help_intro" = "地址 = NAS 的局域网 IP + WebDAV 端口，例如 http://192.168.1.100:8081。不要填 NAS 管理页面的端口（如群晖 DSM 5000/5001、威联通 QTS 8080/443 等）。";
+"webdav_address_help_ports" = "常见 WebDAV 默认端口：群晖 5005（HTTP）/ 5006（HTTPS）；威联通 8081（HTTP）/ 8082（HTTPS）。请以 NAS 上 WebDAV 服务里实际设置的端口为准（可自定义端口，如 5007）。";
+"webdav_address_help_path" = "需要时地址可带共享文件夹路径，例如 http://192.168.1.100:8081/音乐。";
+"webdav_address_help_transport" = "使用 http:// 需打开「允许不安全的 HTTP」（仅限可信局域网）；使用 https:// 且 NAS 为自签名证书时需打开「信任自签名证书」。";
+"webdav_address_help_nas" = "请先在 NAS 上启用 WebDAV / 文件服务，放行防火墙端口，并给账号对应的共享文件夹权限。";
+"webdav_address_help_selftest" = "终端自检：curl -i -u 用户名 -X PROPFIND -H 'Depth: 0' http://NAS-IP:端口/，返回 401 或 207 即服务正常。";
+"webdav_address_help_close" = "知道了";
+"webdav_error_certificate_untrusted" = "服务器证书不受信任。若 NAS 使用自签名证书，请开启「信任自签名证书」。";
+"webdav_server_missing" = "这台服务器已不存在。";
+"mac_sidebar_webdav" = "网络曲库";

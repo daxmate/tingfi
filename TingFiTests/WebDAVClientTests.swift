@@ -481,3 +481,142 @@ struct WebDAVClientTransportTests {
         #expect(request.value(forHTTPHeaderField: "Depth") == "0")
     }
 }
+
+// MARK: - ⑤ 服务器设置 / 证书错误 / 本地化
+
+@Suite("WebDAV 服务器设置与证书错误")
+struct WebDAVServerSettingsAndCertificateTests {
+    @Test("旧 JSON 无 trustSelfSignedCertificate → 默认 false")
+    func legacyJSONDecodesTrustFalse() throws {
+        let json = """
+        {"servers":[{"id":"11111111-1111-1111-1111-111111111111","displayName":"NAS","serverURL":"https://nas.local/dav","username":"a","allowInsecureHTTP":true}],"cacheLimitBytes":1073741824,"offlineRetain":false}
+        """
+        let settings = try JSONDecoder().decode(WebDAVSettings.self, from: Data(json.utf8))
+        let server = try #require(settings.servers.first)
+        #expect(server.trustSelfSignedCertificate == false)
+        #expect(server.allowInsecureHTTP == true)
+        #expect(server.displayName == "NAS")
+    }
+
+    @Test("trustSelfSignedCertificate 新值 roundtrip")
+    func trustRoundTrips() throws {
+        let server = WebDAVServer(
+            id: UUID(uuidString: "22222222-2222-2222-2222-222222222222")!,
+            displayName: "NAS",
+            serverURL: "https://nas.local:5006",
+            username: "a",
+            allowInsecureHTTP: false,
+            trustSelfSignedCertificate: true
+        )
+        let data = try JSONEncoder().encode(WebDAVSettings(servers: [server]))
+        let decoded = try JSONDecoder().decode(WebDAVSettings.self, from: data)
+        #expect(decoded.servers.first?.trustSelfSignedCertificate == true)
+        #expect(decoded == WebDAVSettings(servers: [server]))
+    }
+
+    @Test("makeConfig 传递 trustSelfSignedCertificate")
+    func makeConfigPassesTrust() throws {
+        let server = WebDAVServer(
+            displayName: "NAS",
+            serverURL: "https://nas.local:5006",
+            username: "a",
+            trustSelfSignedCertificate: true
+        )
+        let config = try WebDAVSettingsValidator.makeConfig(server)
+        #expect(config.trustSelfSignedCertificate)
+        #expect(config.baseURL.absoluteString == "https://nas.local:5006/")
+        let plain = WebDAVServer(displayName: "NAS", serverURL: "https://nas.local:5006", username: "a")
+        #expect(try WebDAVSettingsValidator.makeConfig(plain).trustSelfSignedCertificate == false)
+    }
+
+    @Test("证书类 URLError → certificateUntrusted；超时仍 network；取消仍 CancellationError")
+    func transportErrorMapsCertificates() {
+        let codes: [URLError.Code] = [
+            .serverCertificateUntrusted,
+            .serverCertificateHasBadDate,
+            .serverCertificateNotYetValid,
+            .serverCertificateHasUnknownRoot,
+            .clientCertificateRejected,
+            .clientCertificateRequired,
+        ]
+        for code in codes {
+            #expect(WebDAVClient.transportError(from: URLError(code)) as? WebDAVError == .certificateUntrusted)
+        }
+        #expect(WebDAVClient.transportError(from: URLError(.timedOut)) as? WebDAVError == .network)
+        #expect(WebDAVClient.transportError(from: URLError(.cancelled)) is CancellationError)
+    }
+
+    @Test("WebDAVDownloader：证书错误 → .certificateUntrusted（不重试）")
+    func downloaderMapsCertificates() {
+        #expect(WebDAVDownloader.transportError(URLError(.serverCertificateUntrusted)) == .certificateUntrusted)
+        #expect(WebDAVDownloadError.certificateUntrusted.isRetryable == false)
+        #expect(WebDAVDownloader.transportError(URLError(.timedOut)) == .timeout)
+    }
+
+    @Test("WebDAVErrorPresentation：证书错误 → webdav_error_certificate_untrusted")
+    func presentationMapsCertificateError() {
+        #expect(
+            WebDAVErrorPresentation.messageKey(for: WebDAVError.certificateUntrusted)
+                == "webdav_error_certificate_untrusted"
+        )
+        #expect(
+            WebDAVErrorPresentation.messageKey(for: WebDAVDownloadError.certificateUntrusted)
+                == "webdav_error_certificate_untrusted"
+        )
+    }
+
+    @Test("信任质询策略：仅显式开启 + serverTrust 才 useCredential")
+    func trustPolicy() {
+        #expect(WebDAVServerTrustPolicy.disposition(
+            trustSelfSignedCertificate: true,
+            authenticationMethod: NSURLAuthenticationMethodServerTrust,
+            hasServerTrust: true
+        ) == .useCredential)
+        #expect(WebDAVServerTrustPolicy.disposition(
+            trustSelfSignedCertificate: false,
+            authenticationMethod: NSURLAuthenticationMethodServerTrust,
+            hasServerTrust: true
+        ) == .performDefaultHandling)
+        #expect(WebDAVServerTrustPolicy.disposition(
+            trustSelfSignedCertificate: true,
+            authenticationMethod: NSURLAuthenticationMethodHTTPBasic,
+            hasServerTrust: true
+        ) == .performDefaultHandling)
+        #expect(WebDAVServerTrustPolicy.disposition(
+            trustSelfSignedCertificate: true,
+            authenticationMethod: NSURLAuthenticationMethodServerTrust,
+            hasServerTrust: false
+        ) == .performDefaultHandling)
+    }
+}
+
+@Suite("WebDAV 新增文案 8 语言齐全")
+struct WebDAVLocalizationCoverageTests {
+    private static let keys = [
+        "webdav_trust_self_signed",
+        "webdav_trust_self_signed_footer",
+        "webdav_address_help_title",
+        "webdav_address_help_intro",
+        "webdav_address_help_ports",
+        "webdav_address_help_path",
+        "webdav_address_help_transport",
+        "webdav_address_help_nas",
+        "webdav_address_help_selftest",
+        "webdav_address_help_close",
+        "webdav_error_certificate_untrusted",
+        "webdav_server_missing",
+        "mac_sidebar_webdav",
+    ]
+    private static let codes = ["en", "zh-Hans", "zh-Hant", "fr", "ru", "ja", "ko", "es"]
+
+    @Test("8 个 lproj 都有新增 key")
+    func allLocalesContainNewKeys() {
+        var missing: [String] = []
+        for code in Self.codes {
+            for key in Self.keys where AppLanguageResources.localizedString(forKey: key, languageCode: code) == nil {
+                missing.append("\(code):\(key)")
+            }
+        }
+        #expect(missing.isEmpty, "缺文案：\(missing)")
+    }
+}

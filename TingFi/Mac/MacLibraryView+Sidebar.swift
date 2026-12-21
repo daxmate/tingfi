@@ -151,6 +151,21 @@ extension MacLibraryView {
                         .accessibilityLabel(Localized.createNewPlaylist)
                     }
                 }
+                // 网络曲库（WebDAV 服务器）：有已配置服务器时才显示整个分区
+                if !webDAVServers.isEmpty {
+                    Section {
+                        ForEach(webDAVServers) { server in
+                            sidebarRow(
+                                server.displayName,
+                                systemImage: "externaldrive.connected.to.line.below",
+                                isSelected: selection == .webDAVServer(server.id)
+                            )
+                            .tag(MacLibrarySelection.webDAVServer(server.id))
+                        }
+                    } header: {
+                        Text("mac_sidebar_webdav".localized)
+                    }
+                }
             }
             .listStyle(.sidebar)
             // 玻璃生效时让窗底透出（关闭时恢复系统列表底色）；选中 / 悬停态不变
@@ -213,7 +228,14 @@ extension MacLibraryView {
                 smartRulePendingDelete = nil
             }
         }
-        .onAppear { reloadSmartRules() }
+        .onAppear {
+            reloadSmartRules()
+            reloadWebDAVServers()
+        }
+        // 设置窗保存 WebDAV 设置后重载「网络曲库」分区并校验当前选中项
+        .onReceive(NotificationCenter.default.publisher(for: .webdavSettingsChanged)) { _ in
+            reloadWebDAVServers()
+        }
         // 玻璃生效时剥离侧栏列自带的系统背板（见 MacSidebarMaterialStripper）：
         // macOS 26+ 整列由 `NSGlassEffectView` 包住内容（盖在整窗玻璃上就是米白面板 + 圆角硬边），
         // 隐藏无效、删了会带走内容 → 做法是「**摘玻璃、不换列**」：把内容搬进铺满列的普通容器，
@@ -273,7 +295,8 @@ extension MacLibraryView {
         selection = MacLibrarySelection.resolved(
             selection,
             availableUserPlaylistIds: Set(playlists.compactMap { $0.id }),
-            availableSmartRuleIds: Set(rules.map { $0.id })
+            availableSmartRuleIds: Set(rules.map { $0.id }),
+            availableWebDAVServerIds: Set(webDAVServers.map(\.id))
         )
     }
 

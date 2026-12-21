@@ -32,19 +32,46 @@ struct WebDAVServer: Codable, Equatable, Identifiable, Sendable {
     var username: String
     /// 允许 http://（默认 false；UI 必须显式打开并展示警告）
     var allowInsecureHTTP: Bool
+    /// 信任自签名证书（仅对这一台服务器生效；默认 false）
+    var trustSelfSignedCertificate: Bool
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case displayName
+        case serverURL
+        case username
+        case allowInsecureHTTP
+        case trustSelfSignedCertificate
+    }
 
     init(
         id: UUID = UUID(),
         displayName: String,
         serverURL: String,
         username: String,
-        allowInsecureHTTP: Bool = false
+        allowInsecureHTTP: Bool = false,
+        trustSelfSignedCertificate: Bool = false
     ) {
         self.id = id
         self.displayName = displayName
         self.serverURL = serverURL
         self.username = username
         self.allowInsecureHTTP = allowInsecureHTTP
+        self.trustSelfSignedCertificate = trustSelfSignedCertificate
+    }
+
+    /// 旧版本 JSON 没有 trustSelfSignedCertificate 字段 → 默认 false（向后兼容）。
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        displayName = try container.decode(String.self, forKey: .displayName)
+        serverURL = try container.decode(String.self, forKey: .serverURL)
+        username = try container.decode(String.self, forKey: .username)
+        allowInsecureHTTP = try container.decodeIfPresent(Bool.self, forKey: .allowInsecureHTTP) ?? false
+        trustSelfSignedCertificate = try container.decodeIfPresent(
+            Bool.self,
+            forKey: .trustSelfSignedCertificate
+        ) ?? false
     }
 }
 
@@ -125,7 +152,11 @@ enum WebDAVSettingsValidator {
     /// 校验通过后交给客户端 / 下载器的规范化配置。
     static func makeConfig(_ server: WebDAVServer) throws -> WebDAVConfig {
         if let error = validate(server) { throw error }
-        return try WebDAVConfig(rawBaseURL: server.serverURL, username: server.username)
+        return try WebDAVConfig(
+            rawBaseURL: server.serverURL,
+            username: server.username,
+            trustSelfSignedCertificate: server.trustSelfSignedCertificate
+        )
     }
 }
 
@@ -154,6 +185,7 @@ struct WebDAVSettingsStore {
     func save(_ settings: WebDAVSettings) throws {
         let data = try JSONEncoder().encode(settings)
         defaults.set(data, forKey: Self.defaultsKey)
+        NotificationCenter.default.post(name: .webdavSettingsChanged, object: nil)
     }
 
     /// 契约测试用：当前持久化载荷原文（证明不含密码）。

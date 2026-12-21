@@ -1919,3 +1919,16 @@
 "webdav_error_write" = "ダウンロードキャッシュに書き込めません。";
 "webdav_error_invalid" = "サーバーアドレスまたは応答が無効です。";
 "webdav_cancelled" = "ダウンロードをキャンセルしました。";
+"webdav_trust_self_signed" = "自己署名証明書を信頼";
+"webdav_trust_self_signed_footer" = "このサーバーにのみ適用されます。オンにするとサーバー証明書を検証しません。自己署名証明書を使う信頼できるローカル NAS にのみ使用してください。";
+"webdav_address_help_title" = "サーバーアドレスの入力方法";
+"webdav_address_help_intro" = "アドレスは NAS のローカル IP と WebDAV ポートを組み合わせたものです（例：http://192.168.1.100:8081）。NAS の管理ページのポート（Synology DSM の 5000/5001、QNAP QTS の 8080/443 など）は入力しないでください。";
+"webdav_address_help_ports" = "一般的な WebDAV の既定ポート：Synology 5005（HTTP）/ 5006（HTTPS）、QNAP 8081（HTTP）/ 8082（HTTPS）。必ず NAS の WebDAV サービスで実際に設定したポートを使用してください（5007 などのカスタムポートも可）。";
+"webdav_address_help_path" = "必要に応じて共有フォルダーのパスを付けられます（例：http://192.168.1.100:8081/音楽）。";
+"webdav_address_help_transport" = "http:// を使う場合は「安全でない HTTP を許可」をオンにします（信頼できるローカルネットワークのみ）。https:// で NAS が自己署名証明書の場合は「自己署名証明書を信頼」をオンにします。";
+"webdav_address_help_nas" = "まず NAS で WebDAV / ファイルサービスを有効にし、ファイアウォールでポートを許可し、アカウントに共有フォルダーの権限を付与してください。";
+"webdav_address_help_selftest" = "ターミナルでの確認：curl -i -u ユーザー名 -X PROPFIND -H 'Depth: 0' http://NAS-IP:ポート/ — 401 または 207 が返ればサービスは正常です。";
+"webdav_address_help_close" = "閉じる";
+"webdav_error_certificate_untrusted" = "サーバーの証明書が信頼されていません。NAS が自己署名証明書を使用している場合は、「自己署名証明書を信頼」をオンにしてください。";
+"webdav_server_missing" = "このサーバーは存在しません。";
+"mac_sidebar_webdav" = "ネットワークライブラリ";

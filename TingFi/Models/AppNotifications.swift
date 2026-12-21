@@ -115,4 +115,8 @@ extension Notification.Name {
     /// 扩展/主 App 两端共用提交点 `MacWidgetIntentRunner.submit` 在写文件后发；
     /// 主 App 的 `MacWidgetCommandBridge` 监听后立刻消费命令。
     static let macWidgetCommandDidEnqueue = Notification.Name("TingFiMacWidgetCommandDidEnqueue")
+
+    /// WebDAV 设置保存成功（服务器新增 / 编辑 / 删除 / 缓存设置变更）：object = nil。
+    /// 主窗左侧栏「网络曲库」分区据此重载服务器列表并校验当前选中项。
+    static let webdavSettingsChanged = Notification.Name("TingFiWebDAVSettingsChanged")
 }

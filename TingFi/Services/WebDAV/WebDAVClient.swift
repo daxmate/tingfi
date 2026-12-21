@@ -38,11 +38,13 @@ actor WebDAVClient {
     /// - Parameters:
     ///   - config: 连接配置（baseURL 会再规范化一次，保证 actor 内部不变式）
     ///   - password: 明文密码（本批不落盘 / 不入 Keychain）
-    ///   - session: 注入的会话（测试用 URLProtocol mock；默认真实网络）
-    init(config: WebDAVConfig, password: String, session: URLSession = .shared) throws {
+    ///   - session: 注入的会话（测试用 URLProtocol mock；nil = 由 WebDAVSessionFactory 按配置创建）
+    init(config: WebDAVConfig, password: String, session: URLSession? = nil) throws {
         baseURL = try WebDAVPath.normalizeBaseURL(config.baseURL.absoluteString)
         authorizationHeader = Self.basicAuthorizationHeader(username: config.username, password: password)
-        self.session = session
+        self.session = session ?? WebDAVSessionFactory.makeSession(
+            trustSelfSignedCertificate: config.trustSelfSignedCertificate
+        )
     }
 
     /// Basic 认证头的**唯一实现**（列表 / 下载共用；别处不得再拼一次）。
@@ -126,6 +128,9 @@ actor WebDAVClient {
         if error is CancellationError { return error }
         if let urlError = error as? URLError, urlError.code == .cancelled {
             return CancellationError()
+        }
+        if WebDAVError.isCertificateFailure(error) {
+            return WebDAVError.certificateUntrusted
         }
         return WebDAVError.network
     }

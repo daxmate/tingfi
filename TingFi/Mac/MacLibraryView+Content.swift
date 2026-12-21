@@ -63,6 +63,18 @@ extension MacLibraryView {
                 } else {
                     MacSmartPlaylistEmptyView(message: "playlist_manage_empty".localized, retry: nil)
                 }
+            case let .webDAVServer(id):
+                // 网络曲库：服务器仍存在 → 复用既有远程浏览页；被删（如设置窗移除）→ 空态 + 返回。
+                if let server = webDAVServers.first(where: { $0.id == id }) {
+                    WebDAVLibraryView(
+                        server: server,
+                        settings: WebDAVSettingsStore().load(),
+                        cache: WebDAVCacheStore(rootURL: WebDAVCacheStore.defaultRootURL())
+                    )
+                    .id(server.id)
+                } else {
+                    webDAVServerMissingView
+                }
             }
         }
     }
@@ -74,6 +86,21 @@ extension MacLibraryView {
                 .font(.system(size: DesignTokens.font40))
                 .foregroundColor(.secondary)
             Text(Localized.smartRuleMissing)
+                .font(.callout)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+            Button(Localized.back) { selection = .section(.tracks) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// 网络曲库服务器已不存在（如设置窗删除）：空态 + 返回按钮，不崩不空白。
+    private var webDAVServerMissingView: some View {
+        VStack(spacing: DesignTokens.space12) {
+            Image(systemName: "questionmark.circle")
+                .font(.system(size: DesignTokens.font40))
+                .foregroundColor(.secondary)
+            Text(WebDAVStrings.serverMissing)
                 .font(.callout)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)

@@ -2251,3 +2251,16 @@
 "webdav_error_write" = "無法寫入下載快取。";
 "webdav_error_invalid" = "伺服器位址或回應無效。";
 "webdav_cancelled" = "下載已取消。";
+"webdav_trust_self_signed" = "信任自簽憑證";
+"webdav_trust_self_signed_footer" = "僅對這一台伺服器生效；開啟後不驗證伺服器憑證，僅用於使用自簽憑證的可信區域網路 NAS。";
+"webdav_address_help_title" = "如何填寫伺服器位址";
+"webdav_address_help_intro" = "位址 = NAS 的區域網路 IP + WebDAV 連接埠，例如 http://192.168.1.100:8081。不要填 NAS 管理頁面的連接埠（如群暉 DSM 5000/5001、威聯通 QTS 8080/443 等）。";
+"webdav_address_help_ports" = "常見 WebDAV 預設連接埠：群暉 5005（HTTP）/ 5006（HTTPS）；威聯通 8081（HTTP）/ 8082（HTTPS）。請以 NAS 上 WebDAV 服務裡實際設定的連接埠為準（可自訂連接埠，如 5007）。";
+"webdav_address_help_path" = "需要時位址可帶共享資料夾路徑，例如 http://192.168.1.100:8081/音樂。";
+"webdav_address_help_transport" = "使用 http:// 需開啟「允許不安全的 HTTP」（僅限可信區域網路）；使用 https:// 且 NAS 為自簽憑證時需開啟「信任自簽憑證」。";
+"webdav_address_help_nas" = "請先在 NAS 上啟用 WebDAV / 檔案服務，放行防火牆連接埠，並給帳號對應的共享資料夾權限。";
+"webdav_address_help_selftest" = "終端機自檢：curl -i -u 使用者名稱 -X PROPFIND -H 'Depth: 0' http://NAS-IP:連接埠/，傳回 401 或 207 即服務正常。";
+"webdav_address_help_close" = "知道了";
+"webdav_error_certificate_untrusted" = "伺服器憑證不受信任。若 NAS 使用自簽憑證，請開啟「信任自簽憑證」。";
+"webdav_server_missing" = "這台伺服器已不存在。";
+"mac_sidebar_webdav" = "網路曲庫";

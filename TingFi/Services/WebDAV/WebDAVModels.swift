@@ -50,17 +50,21 @@ struct WebDAVConfig: Sendable, Equatable {
     /// 已规范化的根地址（保证 http(s)、以 `/` 结尾、无 query/fragment）
     let baseURL: URL
     let username: String
+    /// 是否信任自签名证书（仅对这台服务器生效；默认 false）
+    let trustSelfSignedCertificate: Bool
 
     /// 直接给已规范化的 URL（调用方自负规范化责任）。
-    init(baseURL: URL, username: String) {
+    init(baseURL: URL, username: String, trustSelfSignedCertificate: Bool = false) {
         self.baseURL = baseURL
         self.username = username
+        self.trustSelfSignedCertificate = trustSelfSignedCertificate
     }
 
     /// 从用户输入的原始地址构造：补尾斜杠、拒绝非 http(s)。
-    init(rawBaseURL: String, username: String) throws {
+    init(rawBaseURL: String, username: String, trustSelfSignedCertificate: Bool = false) throws {
         self.baseURL = try WebDAVPath.normalizeBaseURL(rawBaseURL)
         self.username = username
+        self.trustSelfSignedCertificate = trustSelfSignedCertificate
     }
 }
 
@@ -76,8 +80,10 @@ enum WebDAVError: Error, Equatable, Sendable {
     case notFound
     /// 其它 4xx/5xx（携带 HTTP 状态码）
     case serverError(Int)
-    /// 传输层失败（断网 / DNS / 超时 / 证书等）
+    /// 传输层失败（断网 / DNS / 超时等）
     case network
+    /// 服务器证书不受信任（自签名 / 过期 / 根证书未知等）
+    case certificateUntrusted
     /// 响应不是合法的 WebDAV multistatus（非 XML / 结构不符）
     case parse
     /// 地址本身不合法（非 http(s)、缺主机等）
@@ -97,10 +103,30 @@ extension WebDAVError: LocalizedError {
             return "The server returned an error (HTTP \(status))."
         case .network:
             return "Could not reach the server. Check the address and your network."
+        case .certificateUntrusted:
+            return "The server certificate is not trusted. If the NAS uses a self-signed certificate, enable Trust Self-Signed Certificate."
         case .parse:
             return "The server response was not understood. Check that the address points to a WebDAV folder."
         case .invalidURL:
             return "The server address is not a valid http or https URL."
+        }
+    }
+}
+
+extension WebDAVError {
+    /// 传输层错误是否是证书类失败（客户端与下载器共用的唯一判据）。
+    static func isCertificateFailure(_ error: any Error) -> Bool {
+        guard let urlError = error as? URLError else { return false }
+        switch urlError.code {
+        case .serverCertificateUntrusted,
+             .serverCertificateHasBadDate,
+             .serverCertificateNotYetValid,
+             .serverCertificateHasUnknownRoot,
+             .clientCertificateRejected,
+             .clientCertificateRequired:
+            return true
+        default:
+            return false
         }
     }
 }

@@ -48,6 +48,8 @@ enum MacLibrarySelection: Hashable {
     /// 用户自定义智能歌单（P1-B6）：规则 id 与 `SmartPlaylistRule.id` 同源（`UUID`）。
     case smartPlaylistRule(UUID)
     case userPlaylist(Int64)
+    /// 网络曲库（WebDAV 服务器）：按服务器 id 选中
+    case webDAVServer(UUID)
 
     /// 选中项失效时的落点。
     static let fallback = MacLibrarySelection.section(.tracks)
@@ -59,10 +61,12 @@ enum MacLibrarySelection: Hashable {
     /// - Parameters:
     ///   - availableUserPlaylistIds: 当前曲库快照里的用户歌单 id 集合。
     ///   - availableSmartRuleIds: 当前规则集 id 集合；缺省 `nil` = 不校验（兼容老调用点）。
+    ///   - availableWebDAVServerIds: 当前已配置的 WebDAV 服务器 id 集合；缺省 `nil` = 不校验（兼容老调用点）。
     static func resolved(
         _ selection: MacLibrarySelection,
         availableUserPlaylistIds: Set<Int64>,
-        availableSmartRuleIds: Set<UUID>? = nil
+        availableSmartRuleIds: Set<UUID>? = nil,
+        availableWebDAVServerIds: Set<UUID>? = nil
     ) -> MacLibrarySelection {
         switch selection {
         case .section, .recommendations, .smartPlaylist:
@@ -72,6 +76,9 @@ enum MacLibrarySelection: Hashable {
             return availableSmartRuleIds.contains(id) ? selection : fallback
         case let .userPlaylist(id):
             return availableUserPlaylistIds.contains(id) ? selection : fallback
+        case let .webDAVServer(id):
+            guard let availableWebDAVServerIds else { return selection }
+            return availableWebDAVServerIds.contains(id) ? selection : fallback
         }
     }
 }

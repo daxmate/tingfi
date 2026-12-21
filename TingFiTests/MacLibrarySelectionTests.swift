@@ -69,4 +69,35 @@ struct MacLibrarySelectionTests {
         let selection = MacLibrarySelection.smartPlaylistRule(UUID())
         #expect(MacLibrarySelection.resolved(selection, availableUserPlaylistIds: []) == selection)
     }
+
+    @Test("网络曲库：服务器仍存在 → 原样返回")
+    func existingWebDAVServerStays() {
+        let id = UUID()
+        let selection = MacLibrarySelection.webDAVServer(id)
+        #expect(
+            MacLibrarySelection.resolved(
+                selection,
+                availableUserPlaylistIds: [],
+                availableWebDAVServerIds: [id]
+            ) == selection
+        )
+    }
+
+    @Test("网络曲库：服务器被删 → 回退到一级分区（歌曲）")
+    func missingWebDAVServerFallsBack() {
+        let selection = MacLibrarySelection.webDAVServer(UUID())
+        #expect(
+            MacLibrarySelection.resolved(
+                selection,
+                availableUserPlaylistIds: [],
+                availableWebDAVServerIds: []
+            ) == .section(.tracks)
+        )
+    }
+
+    @Test("网络曲库：未提供服务器集合 → 不校验（兼容老调用点）")
+    func webDAVUncheckedWithoutServerIds() {
+        let selection = MacLibrarySelection.webDAVServer(UUID())
+        #expect(MacLibrarySelection.resolved(selection, availableUserPlaylistIds: []) == selection)
+    }
 }

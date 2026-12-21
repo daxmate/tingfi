@@ -1919,3 +1919,16 @@
 "webdav_error_write" = "No se pudo escribir en la caché de descargas.";
 "webdav_error_invalid" = "La dirección del servidor o la respuesta no es válida.";
 "webdav_cancelled" = "Descarga cancelada.";
+"webdav_trust_self_signed" = "Confiar en certificado autofirmado";
+"webdav_trust_self_signed_footer" = "Solo se aplica a este servidor. Si está activado, no se verifica el certificado del servidor. Úsalo solo con un NAS local de confianza que use un certificado autofirmado.";
+"webdav_address_help_title" = "Cómo rellenar la dirección del servidor";
+"webdav_address_help_intro" = "La dirección es la IP local del NAS más su puerto WebDAV, por ejemplo http://192.168.1.100:8081. No uses el puerto de la página de administración del NAS (como Synology DSM 5000/5001 o QNAP QTS 8080/443).";
+"webdav_address_help_ports" = "Puertos WebDAV predeterminados habituales: Synology 5005 (HTTP) / 5006 (HTTPS); QNAP 8081 (HTTP) / 8082 (HTTPS). Usa siempre el puerto configurado realmente en el servicio WebDAV del NAS (se permiten puertos personalizados, como 5007).";
+"webdav_address_help_path" = "Si es necesario, la dirección puede incluir la ruta de una carpeta compartida, por ejemplo http://192.168.1.100:8081/Música.";
+"webdav_address_help_transport" = "Para http://, activa «Permitir HTTP no seguro» (solo en redes locales de confianza). Para https:// con un certificado autofirmado en el NAS, activa «Confiar en certificado autofirmado».";
+"webdav_address_help_nas" = "Primero activa WebDAV / servicios de archivos en el NAS, permite el puerto en el firewall y da a la cuenta permiso sobre las carpetas compartidas.";
+"webdav_address_help_selftest" = "Comprobación en terminal: curl -i -u usuario -X PROPFIND -H 'Depth: 0' http://NAS-IP:puerto/ — una respuesta 401 o 207 indica que el servicio funciona.";
+"webdav_address_help_close" = "Listo";
+"webdav_error_certificate_untrusted" = "El certificado del servidor no es de confianza. Si el NAS usa un certificado autofirmado, activa «Confiar en certificado autofirmado».";
+"webdav_server_missing" = "Este servidor ya no está disponible.";
+"mac_sidebar_webdav" = "Biblioteca de red";

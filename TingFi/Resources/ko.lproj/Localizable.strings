@@ -1919,3 +1919,16 @@
 "webdav_error_write" = "다운로드 캐시에 쓸 수 없습니다.";
 "webdav_error_invalid" = "서버 주소 또는 응답이 유효하지 않습니다.";
 "webdav_cancelled" = "다운로드를 취소했습니다.";
+"webdav_trust_self_signed" = "자체 서명 인증서 신뢰";
+"webdav_trust_self_signed_footer" = "이 서버에만 적용됩니다. 켜면 서버 인증서를 검증하지 않습니다. 자체 서명 인증서를 사용하는 신뢰할 수 있는 로컬 NAS에만 사용하세요.";
+"webdav_address_help_title" = "서버 주소 입력 방법";
+"webdav_address_help_intro" = "주소는 NAS의 로컬 IP와 WebDAV 포트를 합친 것입니다(예: http://192.168.1.100:8081). NAS 관리 페이지의 포트(Synology DSM 5000/5001, QNAP QTS 8080/443 등)는 입력하지 마세요.";
+"webdav_address_help_ports" = "일반적인 WebDAV 기본 포트: Synology 5005(HTTP) / 5006(HTTPS), QNAP 8081(HTTP) / 8082(HTTPS). NAS의 WebDAV 서비스에 실제로 설정한 포트를 사용하세요(5007 같은 사용자 지정 포트 가능).";
+"webdav_address_help_path" = "필요하면 주소에 공유 폴더 경로를 포함할 수 있습니다(예: http://192.168.1.100:8081/음악).";
+"webdav_address_help_transport" = "http://를 사용하려면 ‘안전하지 않은 HTTP 허용’을 켜세요(신뢰할 수 있는 로컬 네트워크만). https://이고 NAS가 자체 서명 인증서를 사용하면 ‘자체 서명 인증서 신뢰’를 켜세요.";
+"webdav_address_help_nas" = "먼저 NAS에서 WebDAV / 파일 서비스를 활성화하고 방화벽에서 포트를 허용한 뒤, 계정에 공유 폴더 권한을 부여하세요.";
+"webdav_address_help_selftest" = "터미널 확인: curl -i -u 사용자명 -X PROPFIND -H 'Depth: 0' http://NAS-IP:포트/ — 401 또는 207이 반환되면 서비스가 정상입니다.";
+"webdav_address_help_close" = "확인";
+"webdav_error_certificate_untrusted" = "서버 인증서를 신뢰할 수 없습니다. NAS가 자체 서명 인증서를 사용하는 경우 ‘자체 서명 인증서 신뢰’를 켜세요.";
+"webdav_server_missing" = "이 서버는 더 이상 존재하지 않습니다.";
+"mac_sidebar_webdav" = "네트워크 라이브러리";

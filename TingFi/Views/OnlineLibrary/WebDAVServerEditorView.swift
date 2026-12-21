@@ -25,6 +25,8 @@ struct WebDAVServerEditorView: View {
     @State private var username: String
     @State private var password = ""
     @State private var allowInsecureHTTP: Bool
+    @State private var trustSelfSignedCertificate: Bool
+    @State private var showingAddressHelp = false
     @State private var validationKey: String?
     @State private var isTesting = false
     @State private var testResultKey: String?
@@ -41,6 +43,7 @@ struct WebDAVServerEditorView: View {
         _serverURL = State(initialValue: original?.serverURL ?? "")
         _username = State(initialValue: original?.username ?? "")
         _allowInsecureHTTP = State(initialValue: original?.allowInsecureHTTP ?? false)
+        _trustSelfSignedCertificate = State(initialValue: original?.trustSelfSignedCertificate ?? false)
     }
 
     var body: some View {
@@ -49,9 +52,21 @@ struct WebDAVServerEditorView: View {
                 Section {
                     TextField(WebDAVStrings.serverName, text: $displayName)
                         .macSettingsGlassField()
-                    TextField("https://example.com/dav/", text: $serverURL)
-                        .webDAVNoAutocapitalization()
-                        .macSettingsGlassField()
+                    HStack(spacing: DesignTokens.space8) {
+                        TextField("http://192.168.1.100:8081", text: $serverURL)
+                            .webDAVNoAutocapitalization()
+                            .macSettingsGlassField()
+                        Button {
+                            showingAddressHelp = true
+                        } label: {
+                            Image(systemName: "questionmark.circle")
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(WebDAVStrings.addressHelpTitle)
+                        #if os(macOS)
+                            .help(WebDAVStrings.addressHelpTitle)
+                        #endif
+                    }
                     TextField(WebDAVStrings.username, text: $username)
                         .webDAVNoAutocapitalization()
                         .macSettingsGlassField()
@@ -83,6 +98,19 @@ struct WebDAVServerEditorView: View {
                 .glassClearRowBackground()
                 #endif
 
+                if showsTrustSelfSignedCertificate {
+                    Section {
+                        Toggle(WebDAVStrings.trustSelfSignedCertificate, isOn: $trustSelfSignedCertificate)
+                    } footer: {
+                        Text(WebDAVStrings.trustSelfSignedCertificateFooter)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    #if os(iOS)
+                    .glassClearRowBackground()
+                    #endif
+                }
+
                 Section {
                     Button {
                         runTest()
@@ -112,13 +140,22 @@ struct WebDAVServerEditorView: View {
                 #endif
             }
             .macSheetGlassListBackground()
-            #if os(iOS)
-                // 封面毛玻璃底（分组底在玻璃生效时隐藏、未生效回落 .automatic，见 ArtworkGlassGroupedListModifier）
-                .artworkGlassGroupedList {
-                    ScreenSpecificBackgroundView(screen: .library)
+            #if os(macOS)
+                .macGlassPopover(isPresented: $showingAddressHelp) {
+                    WebDAVAddressHelpView()
+                }
+            #else
+                .macGlassSheet(isPresented: $showingAddressHelp) {
+                    WebDAVAddressHelpView()
                 }
             #endif
-                .navigationTitle(original == nil ? WebDAVStrings.addServer : WebDAVStrings.editServer)
+            #if os(iOS)
+            // 封面毛玻璃底（分组底在玻璃生效时隐藏、未生效回落 .automatic，见 ArtworkGlassGroupedListModifier）
+            .artworkGlassGroupedList {
+                ScreenSpecificBackgroundView(screen: .library)
+            }
+            #endif
+            .navigationTitle(original == nil ? WebDAVStrings.addServer : WebDAVStrings.editServer)
             #if os(iOS)
                 // 真透明导航栏（与库页面同款：背景让路给封面玻璃）
                 .toolbarBackground(.clear, for: .navigationBar)
@@ -141,8 +178,14 @@ struct WebDAVServerEditorView: View {
             displayName: displayName.trimmingCharacters(in: .whitespacesAndNewlines),
             serverURL: serverURL.trimmingCharacters(in: .whitespacesAndNewlines),
             username: username,
-            allowInsecureHTTP: allowInsecureHTTP
+            allowInsecureHTTP: allowInsecureHTTP,
+            trustSelfSignedCertificate: trustSelfSignedCertificate
         )
+    }
+
+    /// 规范化后的地址 scheme 为 https 时才显示「信任自签名证书」（http 时隐藏，状态仍保存在 candidate）。
+    private var showsTrustSelfSignedCertificate: Bool {
+        (try? WebDAVPath.normalizeBaseURL(serverURL))?.scheme?.lowercased() == "https"
     }
 
     private func save() {
