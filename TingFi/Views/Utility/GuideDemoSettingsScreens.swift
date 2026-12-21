@@ -392,7 +392,7 @@ struct GuideDemoEQPage: View {
                         EQGraphicBandsSection(
                             model: editorModel,
                             accentColor: accentColor,
-                            graphBackground: Color(.secondarySystemBackground),
+                            graphBackground: AnyShapeStyle(Color(.secondarySystemBackground)),
                             graphHeight: GuideDemoSettingsLayout.eqGraphHeight,
                             onGainsChanged: {}
                         )

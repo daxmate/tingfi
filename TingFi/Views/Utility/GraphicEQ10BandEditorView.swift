@@ -21,7 +21,7 @@ struct GraphicEQ10BandEditorView: View {
                 EQGraphicBandsSection(
                     model: model,
                     accentColor: appAccentColor,
-                    graphBackground: Color(.secondarySystemBackground),
+                    graphBackground: AnyShapeStyle(Color(.secondarySystemBackground)),
                     graphHeight: 200,
                     onGainsChanged: applyChanges
                 )

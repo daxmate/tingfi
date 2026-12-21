@@ -5,7 +5,7 @@
 //  EQ 曲线绘制（iOS / macOS 共用）。
 //  - EQCurveGraph：参数式曲线，可交互（拖节点改频率/增益）
 //  - EQ10BandCurveGraph：10 段图形 EQ 的只读曲线
-//  背景/强调色由平台视图注入（iOS .secondarySystemBackground / macOS controlBackgroundColor）——
+//  背景/强调色由平台视图注入（iOS .secondarySystemBackground / macOS 系统色或毛玻璃材质）——
 //  平台只保留容器、控件与材质，绘制与命中计算只有一份。
 //
 
@@ -64,7 +64,7 @@ struct EQCurveGraph: View {
     let maxFrequency: Double
     let minGain: Double
     let maxGain: Double
-    let background: Color
+    let background: AnyShapeStyle
     let accentColor: Color
     let onSelect: (Int) -> Void
     let onDrag: (_ index: Int, _ frequency: Double, _ gain: Double) -> Void
@@ -162,7 +162,7 @@ struct EQ10BandCurveGraph: View {
     let gains: [Double]
     let minGain: Double
     let maxGain: Double
-    let background: Color
+    let background: AnyShapeStyle
     let accentColor: Color
 
     var body: some View {

@@ -4,7 +4,7 @@
 //
 //  macOS 10 段图形 EQ 自定义编辑器壳（对齐 iOS）：
 //  状态在 GraphicEQEditorModel，表单/曲线在 EQGraphicBandsSection（与 iOS 同一份）。
-//  曲线背景用 controlBackgroundColor 替代 iOS 的 secondarySystemBackground。
+//  曲线背景走统一入口 MacEQGraphBackdrop（玻璃生效 .ultraThinMaterial，否则 controlBackgroundColor）。
 //  TingFiMac target only。
 //
 
@@ -14,6 +14,8 @@ struct MacGraphicEQ10BandEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(EQManager.self) private var eqManager
     @Environment(\.appAccentColor) private var appAccentColor
+    @Environment(\.macSettingsGlassActive) private var settingsGlassActive
+    @Environment(\.macWindowGlassActive) private var windowGlassActive
 
     @State private var model = GraphicEQEditorModel(frequencies: BuiltinEQPresets.bands10)
 
@@ -24,7 +26,10 @@ struct MacGraphicEQ10BandEditorView: View {
                 EQGraphicBandsSection(
                     model: model,
                     accentColor: appAccentColor,
-                    graphBackground: Color(nsColor: .controlBackgroundColor),
+                    graphBackground: MacEQGraphBackdrop.resolve(
+                        settingsGlass: settingsGlassActive,
+                        windowGlass: windowGlassActive
+                    ).shapeStyle,
                     graphHeight: 200,
                     onGainsChanged: applyChanges
                 )

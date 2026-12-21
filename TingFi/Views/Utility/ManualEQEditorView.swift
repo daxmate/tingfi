@@ -125,7 +125,7 @@ struct ManualEQEditorView: View {
                     EQParametricEditorSection(
                         model: model,
                         accentColor: appAccentColor,
-                        graphBackground: Color(.secondarySystemBackground),
+                        graphBackground: AnyShapeStyle(Color(.secondarySystemBackground)),
                         graphHeight: 260,
                         usesBorderedButtons: true
                     )

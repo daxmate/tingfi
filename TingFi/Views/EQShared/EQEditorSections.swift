@@ -12,7 +12,7 @@ import SwiftUI
 struct EQParametricEditorSection: View {
     @Bindable var model: ManualEQEditorModel
     let accentColor: Color
-    let graphBackground: Color
+    let graphBackground: AnyShapeStyle
     let graphHeight: CGFloat
     let usesBorderedButtons: Bool
 
@@ -138,7 +138,7 @@ struct EQSelectedBandSection: View {
 struct EQGraphicBandsSection: View {
     @Bindable var model: GraphicEQEditorModel
     let accentColor: Color
-    let graphBackground: Color
+    let graphBackground: AnyShapeStyle
     let graphHeight: CGFloat
     let onGainsChanged: () -> Void
 

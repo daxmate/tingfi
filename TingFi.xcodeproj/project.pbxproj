@@ -495,6 +495,8 @@
 		7042AA4BCDFD4BF6BD57EE67 /* TrackScopedResultGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 089E2FE9B7284F0DB958882E /* TrackScopedResultGate.swift */; };
 		9551AFAA313D43AD816349E2 /* WebDAVSessionFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2F78DEF4BBD45D9A0B5CCBA /* WebDAVSessionFactory.swift */; };
 		96AC3D63D85A4ECB9E899E10 /* AppNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B9FD5FE9964CD396B196E0 /* AppNotifications.swift */; };
+		AB4CC9E68D744ABCAE0366A0 /* MacEQGraphBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EC5F227EA504EED997CC0E2 /* MacEQGraphBackdrop.swift */; };
+		DEEE8EC12F3F408681E88BBA /* MacEQGraphBackdropTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 893CD56956964DC8AD3D5F12 /* MacEQGraphBackdropTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1063,12 +1065,15 @@
 		089E2FE9B7284F0DB958882E /* TrackScopedResultGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TrackScopedResultGate.swift; path = "TingFi/Mac/TrackScopedResultGate.swift"; sourceTree = SOURCE_ROOT; };
 		E2F78DEF4BBD45D9A0B5CCBA /* WebDAVSessionFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WebDAVSessionFactory.swift; path = "TingFi/Services/WebDAV/WebDAVSessionFactory.swift"; sourceTree = SOURCE_ROOT; };
 		C1B9FD5FE9964CD396B196E0 /* AppNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppNotifications.swift; path = "TingFi/Models/AppNotifications.swift"; sourceTree = SOURCE_ROOT; };
+		6EC5F227EA504EED997CC0E2 /* MacEQGraphBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacEQGraphBackdrop.swift; path = "TingFi/Mac/MacEQGraphBackdrop.swift"; sourceTree = SOURCE_ROOT; };
+		893CD56956964DC8AD3D5F12 /* MacEQGraphBackdropTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacEQGraphBackdropTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
 		2312D6502E6090E2007F756D /* Exceptions for "TingFi" folder in "TingFi" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Mac/MacEQGraphBackdrop.swift,
 				Mac/MacHandoffReceive.swift,
 				Mac/MacLyricTimingAdjustBar.swift,
 				"Mac/MacPlayerView+LyricsTimeline.swift",
@@ -1303,6 +1308,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				"Helpers/Localized+Handoff.swift",
+				Mac/MacEQGraphBackdrop.swift,
 				Mac/MacHandoffReceive.swift,
 				Mac/MacLyricTimingAdjustBar.swift,
 				"Mac/MacPlayerView+LyricsTimeline.swift",
@@ -2698,6 +2704,8 @@
 				089E2FE9B7284F0DB958882E /* TrackScopedResultGate.swift */,
 				E2F78DEF4BBD45D9A0B5CCBA /* WebDAVSessionFactory.swift */,
 				C1B9FD5FE9964CD396B196E0 /* AppNotifications.swift */,
+				6EC5F227EA504EED997CC0E2 /* MacEQGraphBackdrop.swift */,
+				893CD56956964DC8AD3D5F12 /* MacEQGraphBackdropTests.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3568,6 +3576,8 @@
 				7042AA4BCDFD4BF6BD57EE67 /* TrackScopedResultGate.swift in Sources */,
 				9551AFAA313D43AD816349E2 /* WebDAVSessionFactory.swift in Sources */,
 				96AC3D63D85A4ECB9E899E10 /* AppNotifications.swift in Sources */,
+				AB4CC9E68D744ABCAE0366A0 /* MacEQGraphBackdrop.swift in Sources */,
+				DEEE8EC12F3F408681E88BBA /* MacEQGraphBackdropTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

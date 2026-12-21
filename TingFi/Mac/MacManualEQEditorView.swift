@@ -103,6 +103,8 @@ struct MacManualEQEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(EQManager.self) private var eqManager
     @Environment(\.appAccentColor) private var appAccentColor
+    @Environment(\.macSettingsGlassActive) private var settingsGlassActive
+    @Environment(\.macWindowGlassActive) private var windowGlassActive
 
     let preset: EQPreset
     @State private var model = ManualEQEditorModel(gainRange: -18.0 ... 18.0)
@@ -132,7 +134,10 @@ struct MacManualEQEditorView: View {
                     EQParametricEditorSection(
                         model: model,
                         accentColor: appAccentColor,
-                        graphBackground: Color(nsColor: .controlBackgroundColor),
+                        graphBackground: MacEQGraphBackdrop.resolve(
+                            settingsGlass: settingsGlassActive,
+                            windowGlass: windowGlassActive
+                        ).shapeStyle,
                         graphHeight: 240,
                         usesBorderedButtons: false
                     )
