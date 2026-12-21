@@ -56,14 +56,15 @@ final class MacIdlePlaceholderStore {
 struct MacPlayerView: View {
     /// 分片：跨文件可见（原 private）
     @Environment(AppCoordinator.self) var appCoordinator
-    /// 歌词逐行偏移（默认值在非视图文件；见 LyricLineOffsetStore）。
-    @Environment(\.lyricLineOffsetStore) private var lineOffsetStore
-    /// 歌词整首偏移（按歌曲存；见 LyricSongOffsetStore）。
-    @Environment(\.lyricSongOffsetStore) private var songOffsetStore
+    /// 歌词逐行偏移（默认值在非视图文件；见 LyricLineOffsetStore）。分片：跨文件可见（原 private）
+    @Environment(\.lyricLineOffsetStore) var lineOffsetStore
+    /// 歌词整首偏移（按歌曲存；见 LyricSongOffsetStore）。分片：跨文件可见（原 private）
+    @Environment(\.lyricSongOffsetStore) var songOffsetStore
     /// App 强调色（macOS 上 Color.accentColor 跟随系统而非 App tint，统一读环境值）
     /// 分片：跨文件可见（原 private）
     @Environment(\.appAccentColor) var appAccentColor
-    @Environment(AppServices.self) private var services
+    /// 分片：跨文件可见（原 private）
+    @Environment(AppServices.self) var services
     let track: Track?
     let artistName: String?
     let isPlaying: Bool
@@ -76,13 +77,16 @@ struct MacPlayerView: View {
 
     /// 分片：跨文件可见（原 private）
     @State var artwork: ArtworkImage?
-    @State private var artworkTrackId: String?
+    /// 分片：跨文件可见（原 private）
+    @State var artworkTrackId: String?
     /// 分片：跨文件可见（原 private）
     @State var dragTime: TimeInterval?
     /// 分片：跨文件可见（原 private）
     @State var isDragging = false
-    @State private var lyrics: Lyrics?
-    @State private var lyricsLoading = false
+    /// 分片：跨文件可见（原 private）
+    @State var lyrics: Lyrics?
+    /// 分片：跨文件可见（原 private）
+    @State var lyricsLoading = false
     /// 分片：跨文件可见（原 private）
     @State var favoriteIds: Set<String> = []
     /// 分片：跨文件可见（原 private）
@@ -346,35 +350,7 @@ struct MacPlayerView: View {
         // 展示曲目（真实播放曲目 / 空闲“上次播放”）决定封面与歌词：
         // 占位解析完成会改 displayTrack 的 id，从而重新触发本任务加载封面/歌词。
         .task(id: displayTrack?.stableId) {
-            let track = displayTrack
-            guard let track else {
-                artwork = nil
-                artworkTrackId = nil
-                lyrics = nil
-                favoriteIds = []
-                // 跟唱：无曲目时清空歌词注入 + 清 AB（对齐 iOS PlayerView 切歌语义）
-                karaoke.setLyrics([])
-                karaoke.resetForNewTrack()
-                return
-            }
-            let art = await services.artworkManager.getArtwork(for: track)
-            artwork = art
-            artworkTrackId = track.stableId
-            if art == nil {
-                // 封面为空的现场日志：区分「取不到图」与「图来晚了」时看这一行
-                // （2026-12-09 用户反馈：明明有刮削封面，偶尔显示不出来）。
-                AppLog.warn(.general, "⚠️ macOS 播放页封面为空: \(track.displayTitle)（\(track.path))")
-            }
-            // 切歌时刷新当前曲目的收藏状态
-            favoriteIds = Set((try? appCoordinator.getFavorites()) ?? [])
-
-            // 歌词：优先缓存/本地，在线搜索失败不阻塞 UI（跟 iOS 语义一致）
-            lyricsLoading = true
-            lyrics = await services.lyricsManager.getLyrics(for: track)
-            // 跟唱：歌词行注入（句末自动停/单句循环/AB/上一句下一句依赖；对齐 iOS PlayerView:829）
-            // 空闲占位不注入：静态歌词不得被 karaoke tick 驱动（无高亮、不滚动）。
-            karaoke.setLyrics(isIdlePlaceholder ? [] : karaokeLines(lyrics))
-            lyricsLoading = false
+            await loadDisplayTrack()
         }
         // 占位态点播放：stableId 不变 → 上面的 task(id:) 不会重跑，跟唱行要在这里补注入；
         // 占位出现时清空注入（静态歌词不得被 karaoke tick 驱动）。正常切歌仍由 task 负责。
@@ -394,14 +370,7 @@ struct MacPlayerView: View {
         .onReceive(NotificationCenter.default.publisher(
             for: .tingfiArtworkRefreshed
         )) { notification in
-            guard let stableId = track?.stableId,
-                  (notification.object as? String) == stableId else { return }
-            Task {
-                if let track {
-                    artwork = await services.artworkManager.getArtwork(for: track)
-                    artworkTrackId = track.stableId
-                }
-            }
+            handleArtworkRefreshed(notification)
         }
         // Handoff（T12）：播放页可见（含空闲占位）→ 参与接力发布。
         .handoffSurface(.macPlayer, isActive: true)
@@ -413,25 +382,8 @@ struct MacPlayerView: View {
     // 对齐入口的判据 / 动作已外移到 MacPlayerView+LyricsTimeline.swift
     // （本文件 600 行结构预算，T3.1 新增调整条接线需要腾空间；纯搬家，无行为变化）。
 
-    /// 跟唱行注入的唯一取数口：先套逐行偏移（T3），再套整首偏移（T3.1），交给 KaraokeController。
-    /// （歌词面板、控制条、句末判定共用同一条时间轴。）
-    private func karaokeLines(_ lyrics: Lyrics?) -> [LyricsLine] {
-        let lineAdjusted = lineOffsetStore.adjustedLines(
-            lyrics?.syncedLyrics ?? [],
-            trackKey: track?.stableId
-        )
-        return songOffsetStore.adjustedLines(lineAdjusted, trackKey: track?.stableId)
-    }
-
-    /// 重取当前曲目歌词（对齐 / 恢复后由 .lyricsDidChange 触发）。
-    private func reloadLyrics() {
-        guard let track else { return }
-        Task {
-            let updated = await services.lyricsManager.getLyrics(for: track)
-            lyrics = updated
-            karaoke.setLyrics(karaokeLines(updated))
-        }
-    }
+    // karaokeLines / reloadLyrics / loadDisplayTrack / handleArtworkRefreshed
+    // 已外移到 MacPlayerView+TrackFollow.swift（切歌异步写回守卫 + 结构预算）。
 
     // MARK: - 歌词大画面交互（2026-09-06 用户拍板：双击=放大；跟唱经 🎤 按钮）
 

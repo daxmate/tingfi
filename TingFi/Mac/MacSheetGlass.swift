@@ -128,11 +128,11 @@ struct MacSheetGlass: ViewModifier {
             artworkTrackId = nil
             return
         }
-        let trackId = track.stableId
+        let gate = TrackScopedResultGate(trackId: track.stableId)
         let image = await services.artworkManager.getArtwork(for: track)
-        guard player.currentTrack?.stableId == trackId else { return }
+        guard gate.accepts(currentTrackId: player.currentTrack?.stableId) else { return }
         artwork = image
-        artworkTrackId = trackId
+        artworkTrackId = gate.trackId
     }
 }
 

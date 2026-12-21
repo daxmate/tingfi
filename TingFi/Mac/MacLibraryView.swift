@@ -230,15 +230,15 @@ struct MacLibraryView: View {
             return
         }
         let track = selection.track
-        let trackId = track.stableId
+        let gate = TrackScopedResultGate(trackId: track.stableId)
         let image = await services.artworkManager.getArtwork(for: track)
         // 陈旧结果守卫：发起后展示曲目已变（切歌 / 占位解析结果变化）→ 丢弃
-        guard glassArtwork?.track.stableId == trackId else { return }
-        if windowArtworkTrackId != trackId {
+        guard gate.accepts(currentTrackId: glassArtwork?.track.stableId) else { return }
+        if windowArtworkTrackId != gate.trackId {
             AppLog.info(.ui, "[glass] artwork track=\(track.displayTitle) source=\(selection.source.rawValue)")
         }
         windowArtwork = image
-        windowArtworkTrackId = trackId
+        windowArtworkTrackId = gate.trackId
     }
 
     var body: some View {

@@ -491,6 +491,8 @@
 		ECF81D8475AA47669530E3A9 /* LibraryCardStyleContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 728715D586F94AC4AA31517F /* LibraryCardStyleContractTests.swift */; };
 		D70633690EDC4BC5862B8EEF /* MacSidebarOverlayInsetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5C421CFFE02404F9E559052 /* MacSidebarOverlayInsetTests.swift */; };
 		783F599CD3C946E4AF2019C0 /* MacSidebarOverlayInset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91D148F4913A46CD8B01E008 /* MacSidebarOverlayInset.swift */; };
+		A29B8F4F2C2E4C16BAE5C0E6 /* TrackScopedResultGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CE2E20913484E3F97EA932C /* TrackScopedResultGateTests.swift */; };
+		7042AA4BCDFD4BF6BD57EE67 /* TrackScopedResultGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 089E2FE9B7284F0DB958882E /* TrackScopedResultGate.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1055,6 +1057,8 @@
 		728715D586F94AC4AA31517F /* LibraryCardStyleContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryCardStyleContractTests.swift; sourceTree = "<group>"; };
 		E5C421CFFE02404F9E559052 /* MacSidebarOverlayInsetTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacSidebarOverlayInsetTests.swift; sourceTree = "<group>"; };
 		91D148F4913A46CD8B01E008 /* MacSidebarOverlayInset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacSidebarOverlayInset.swift; path = "TingFi/Mac/MacSidebarOverlayInset.swift"; sourceTree = SOURCE_ROOT; };
+		4CE2E20913484E3F97EA932C /* TrackScopedResultGateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrackScopedResultGateTests.swift; sourceTree = "<group>"; };
+		089E2FE9B7284F0DB958882E /* TrackScopedResultGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TrackScopedResultGate.swift; path = "TingFi/Mac/TrackScopedResultGate.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1064,8 +1068,10 @@
 				Mac/MacHandoffReceive.swift,
 				Mac/MacLyricTimingAdjustBar.swift,
 				"Mac/MacPlayerView+LyricsTimeline.swift",
+				"Mac/MacPlayerView+TrackFollow.swift",
 				Mac/MacSidebarOverlayInset.swift,
 				Mac/SyncPlaybackRemoteWiring.swift,
+				Mac/TrackScopedResultGate.swift,
 				Mac/Widget/MacWidgetCommand.swift,
 				Mac/Widget/MacWidgetCommandBridge.swift,
 				Mac/Widget/MacWidgetPlaybackIntents.swift,
@@ -1296,7 +1302,9 @@
 				Mac/MacHandoffReceive.swift,
 				Mac/MacLyricTimingAdjustBar.swift,
 				"Mac/MacPlayerView+LyricsTimeline.swift",
+				"Mac/MacPlayerView+TrackFollow.swift",
 				Mac/MacSidebarOverlayInset.swift,
+				Mac/TrackScopedResultGate.swift,
 				Mac/Widget/MacWidgetCommand.swift,
 				Mac/Widget/MacWidgetCommandBridge.swift,
 				Mac/Widget/MacWidgetPlaybackIntents.swift,
@@ -2680,6 +2688,8 @@
 				C4B08640411D4B60B16FA0E4 /* MacGlassPresentationContractTests.swift */,
 				E5C421CFFE02404F9E559052 /* MacSidebarOverlayInsetTests.swift */,
 				91D148F4913A46CD8B01E008 /* MacSidebarOverlayInset.swift */,
+				4CE2E20913484E3F97EA932C /* TrackScopedResultGateTests.swift */,
+				089E2FE9B7284F0DB958882E /* TrackScopedResultGate.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3546,6 +3556,8 @@
 				A8349ADFA3234A7285E250B9 /* MacGlassPresentationContractTests.swift in Sources */,
 				D70633690EDC4BC5862B8EEF /* MacSidebarOverlayInsetTests.swift in Sources */,
 				783F599CD3C946E4AF2019C0 /* MacSidebarOverlayInset.swift in Sources */,
+				A29B8F4F2C2E4C16BAE5C0E6 /* TrackScopedResultGateTests.swift in Sources */,
+				7042AA4BCDFD4BF6BD57EE67 /* TrackScopedResultGate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

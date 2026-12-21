@@ -251,11 +251,11 @@ struct MacMiniPlayerCard: View {
 
     /// 拉取曲目封面（切歌后旧结果丢弃）——与设置窗 / sheet 同一路径。
     private func loadArtwork(for track: Track) async {
-        let trackId = track.stableId
+        let gate = TrackScopedResultGate(trackId: track.stableId)
         let image = await services.artworkManager.getArtwork(for: track)
-        guard player.currentTrack?.stableId == trackId else { return }
+        guard gate.accepts(currentTrackId: player.currentTrack?.stableId) else { return }
         artwork = image
-        artworkTrackId = trackId
+        artworkTrackId = gate.trackId
     }
 
     /// hover 手型光标（审计 L2）：用标志记录栈上是否有本视图压入的一项，
