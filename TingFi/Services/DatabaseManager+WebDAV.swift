@@ -14,7 +14,7 @@
 //
 
 import Foundation
-@preconcurrency import GRDB
+import GRDB
 
 struct WebDAVLibraryApplyReport: Equatable, Sendable {
     var inserted = 0
