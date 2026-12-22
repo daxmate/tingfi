@@ -32,6 +32,7 @@ struct WebDAVServerEditorView: View {
     @State private var allowInsecureHTTP: Bool
     @State private var trustSelfSignedCertificate: Bool
     @State private var libraryRootPath: String
+    @State private var rootPath: String
     @State private var showingAddressHelp = false
     @State private var validationKey: String?
     @State private var isTesting = false
@@ -51,6 +52,7 @@ struct WebDAVServerEditorView: View {
         _allowInsecureHTTP = State(initialValue: original?.allowInsecureHTTP ?? false)
         _trustSelfSignedCertificate = State(initialValue: original?.trustSelfSignedCertificate ?? false)
         _libraryRootPath = State(initialValue: original?.libraryRootPath ?? "")
+        _rootPath = State(initialValue: original?.rootPath ?? "")
     }
 
     var body: some View {
@@ -189,6 +191,27 @@ struct WebDAVServerEditorView: View {
             #endif
 
             Section {
+                #if os(macOS)
+                    MacFormRow(WebDAVStrings.musicRoot) {
+                        TextField("", text: $rootPath, prompt: Text("musics"))
+                            .webDAVNoAutocapitalization()
+                            .macSettingsGlassField()
+                    }
+                #else
+                    TextField(WebDAVStrings.musicRoot, text: $rootPath, prompt: Text("musics"))
+                        .webDAVNoAutocapitalization()
+                        .macSettingsGlassField()
+                #endif
+            } footer: {
+                Text(WebDAVStrings.musicRootFooter)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            #if os(iOS)
+            .glassClearRowBackground()
+            #endif
+
+            Section {
                 Toggle(WebDAVStrings.allowInsecureHTTP, isOn: $allowInsecureHTTP)
             } footer: {
                 Text(WebDAVStrings.allowInsecureHTTPFooter)
@@ -277,7 +300,8 @@ struct WebDAVServerEditorView: View {
             username: username,
             allowInsecureHTTP: allowInsecureHTTP,
             trustSelfSignedCertificate: trustSelfSignedCertificate,
-            libraryRootPath: WebDAVLibraryRoot.normalizedForStorage(libraryRootPath)
+            libraryRootPath: WebDAVLibraryRoot.normalizedForStorage(libraryRootPath),
+            rootPath: RemoteLibraryRootPath.normalizedForStorage(rootPath)
         )
     }
 
@@ -291,6 +315,10 @@ struct WebDAVServerEditorView: View {
             validationKey = "webdav_error_invalid_library_root"
             return
         }
+        if RemoteLibraryRootPath.normalize(rootPath) == nil {
+            validationKey = "webdav_error_invalid_root_path"
+            return
+        }
         let server = candidate()
         switch WebDAVSettingsValidator.validate(server) {
         case .emptyDisplayName:
@@ -301,6 +329,8 @@ struct WebDAVServerEditorView: View {
             validationKey = "webdav_error_insecure_http"
         case .invalidLibraryRootPath:
             validationKey = "webdav_error_invalid_library_root"
+        case .invalidRootPath:
+            validationKey = "webdav_error_invalid_root_path"
         case nil:
             validationKey = nil
             onSave(server, password)
@@ -334,6 +364,7 @@ struct WebDAVServerEditorView: View {
         case .invalidURL: return "webdav_error_invalid_url"
         case .insecureHTTPNotAllowed: return "webdav_error_insecure_http"
         case .invalidLibraryRootPath: return "webdav_error_invalid_library_root"
+        case .invalidRootPath: return "webdav_error_invalid_root_path"
         }
     }
 }

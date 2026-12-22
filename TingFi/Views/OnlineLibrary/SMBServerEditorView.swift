@@ -10,6 +10,8 @@
 //    本表单的 SecureField 状态，保存时由调用方写入 Keychain，绝不进 SMBServer / UserDefaults。
 //  - 「列出共享」走注入的 onListShares（SMBClient.listShares）：加载中 / 错误文案；
 //    点共享名即填入「共享名」。
+//  - 「音乐目录（可选）」= 侧栏点开直达的相对共享根路径；可用内置目录选择 sheet
+//    （onListDirectory 注入）选择，也可手输。
 //  - 保存前走唯一校验 SMBSettingsValidator；编辑既有服务器时密码留空 = 保持原密码。
 //  - macOS 表单行统一走 MacFormRow（规范见 docs/mac-form-spec.md）；iOS 保持原生 Form。
 //
@@ -28,6 +30,8 @@ struct SMBServerEditorView: View {
     let onSave: (SMBServer, String) -> Void
     /// 列出共享：服务器 + 当前输入密码（空串时由调用方回退到已存凭据）。
     let onListShares: (SMBServer, String) async throws -> [SMBShare]
+    /// 列出目录：服务器 + 当前输入密码（空串时由调用方回退到已存凭据）+ 相对共享根的路径。
+    let onListDirectory: (SMBServer, String, String) async throws -> [SMBEntry]
 
     @State private var addressInput = ""
     @State private var displayName: String
@@ -39,6 +43,8 @@ struct SMBServerEditorView: View {
     @State private var domain: String
     @State private var isGuest: Bool
     @State private var requiresEncryption: Bool
+    @State private var rootPath: String
+    @State private var pickerServer: SMBServer?
     @State private var message: String?
     @State private var shareList: [SMBShare] = []
     @State private var listMessage: String?
@@ -47,11 +53,13 @@ struct SMBServerEditorView: View {
     init(
         original: SMBServer?,
         onSave: @escaping (SMBServer, String) -> Void,
-        onListShares: @escaping (SMBServer, String) async throws -> [SMBShare]
+        onListShares: @escaping (SMBServer, String) async throws -> [SMBShare],
+        onListDirectory: @escaping (SMBServer, String, String) async throws -> [SMBEntry]
     ) {
         self.original = original
         self.onSave = onSave
         self.onListShares = onListShares
+        self.onListDirectory = onListDirectory
         _displayName = State(initialValue: original?.displayName ?? "")
         _host = State(initialValue: original?.host ?? "")
         _portText = State(initialValue: String(original?.port ?? SMBAddress.defaultPort))
@@ -60,6 +68,7 @@ struct SMBServerEditorView: View {
         _domain = State(initialValue: original?.domain ?? "")
         _isGuest = State(initialValue: original?.isGuest ?? false)
         _requiresEncryption = State(initialValue: original?.requiresEncryption ?? true)
+        _rootPath = State(initialValue: original?.rootPath ?? "")
     }
 
     var body: some View {
@@ -131,6 +140,7 @@ struct SMBServerEditorView: View {
                 #endif
             }
             serverSection
+            musicDirectorySection
             accountSection
             encryptionSection
 
@@ -160,10 +170,22 @@ struct SMBServerEditorView: View {
             #endif
         }
         .macSheetGlassListBackground()
+        .macGlassSheet(item: $pickerServer) { server in
+            SMBDirectoryPickerView(
+                share: server.share,
+                initialPath: rootPath,
+                listDirectory: { path in
+                    try await onListDirectory(server, isGuest ? "" : password, path)
+                },
+                onSelect: { path in
+                    rootPath = path
+                }
+            )
+        }
         #if os(iOS)
-            .artworkGlassGroupedList {
-                ScreenSpecificBackgroundView(screen: .library)
-            }
+        .artworkGlassGroupedList {
+            ScreenSpecificBackgroundView(screen: .library)
+        }
         #endif
     }
 
@@ -318,6 +340,35 @@ struct SMBServerEditorView: View {
         #endif
     }
 
+    // MARK: - 音乐目录
+
+    private var musicDirectorySection: some View {
+        Section {
+            #if os(macOS)
+                MacFormRow(SMBStrings.musicDirectory) {
+                    HStack(spacing: DesignTokens.space8) {
+                        TextField("", text: $rootPath, prompt: Text("musics"))
+                            .smbNoAutocapitalization()
+                            .macSettingsGlassField()
+                        Button(SMBStrings.chooseDirectory) { openDirectoryPicker() }
+                    }
+                }
+            #else
+                TextField(SMBStrings.musicDirectory, text: $rootPath, prompt: Text("musics"))
+                    .smbNoAutocapitalization()
+                    .macSettingsGlassField()
+                Button(SMBStrings.chooseDirectory) { openDirectoryPicker() }
+            #endif
+        } footer: {
+            Text(SMBStrings.musicDirectoryFooter)
+                .font(.caption)
+                .foregroundColor(.secondary)
+        }
+        #if os(iOS)
+        .glassClearRowBackground()
+        #endif
+    }
+
     // MARK: - 加密
 
     private var encryptionSection: some View {
@@ -357,8 +408,28 @@ struct SMBServerEditorView: View {
             username: isGuest ? "" : username.trimmingCharacters(in: .whitespacesAndNewlines),
             domain: isGuest ? "" : domain.trimmingCharacters(in: .whitespacesAndNewlines),
             isGuest: isGuest,
-            requiresEncryption: requiresEncryption
+            requiresEncryption: requiresEncryption,
+            rootPath: RemoteLibraryRootPath.normalizedForStorage(rootPath)
         )
+    }
+
+    private func openDirectoryPicker() {
+        guard let server = makeCandidate() else { return }
+        if let error = SMBSettingsValidator.validateConnection(server) {
+            message = SMBStrings.validationMessage(for: error)
+            return
+        }
+        let trimmedShare = server.share.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmedShare.isEmpty {
+            message = SMBStrings.validationMessage(for: .emptyShare)
+            return
+        }
+        if !SMBShareName.isValid(trimmedShare) {
+            message = SMBStrings.validationMessage(for: .invalidShare)
+            return
+        }
+        message = nil
+        pickerServer = server
     }
 
     private func parseAddress() {
@@ -422,6 +493,10 @@ struct SMBServerEditorView: View {
     }
 
     private func save() {
+        if RemoteLibraryRootPath.normalize(rootPath) == nil {
+            message = SMBStrings.validationMessage(for: .invalidRootPath)
+            return
+        }
         guard let server = makeCandidate() else { return }
         if let error = SMBSettingsValidator.validate(server) {
             message = SMBStrings.validationMessage(for: error)

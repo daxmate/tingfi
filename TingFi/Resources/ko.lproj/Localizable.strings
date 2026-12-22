@@ -2050,3 +2050,11 @@
 "smb_view_list" = "목록";
 "smb_view_grid" = "그리드";
 "smb_open_menu" = "열기";
+"smb_music_directory" = "음악 폴더(선택 사항)";
+"smb_music_directory_footer" = "공유 루트 기준 상대 경로(예: musics 또는 Parent/musics). 비워 두면 공유 루트부터 표시합니다.";
+"smb_choose_directory" = "이 폴더 선택";
+"smb_directory_picker_title" = "음악 폴더 선택";
+"smb_error_invalid_root_path" = "음악 폴더 경로가 올바르지 않습니다. 공유 루트 기준 상대 경로를 사용하고 \"..\"를 포함하지 마세요.";
+"webdav_music_root" = "음악 폴더(선택 사항)";
+"webdav_music_root_footer" = "서버 루트 기준 상대 경로입니다. 사이드바에서 열면 이 폴더로 바로 이동합니다. 비워 두면 서버 루트부터 표시합니다.";
+"webdav_error_invalid_root_path" = "음악 폴더 경로가 올바르지 않습니다. 서버 루트 기준 상대 경로를 사용하고 \"..\"를 포함하지 마세요.";

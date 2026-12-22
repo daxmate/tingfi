@@ -2050,3 +2050,11 @@
 "smb_view_list" = "Lista";
 "smb_view_grid" = "Cuadrícula";
 "smb_open_menu" = "Abrir";
+"smb_music_directory" = "Carpeta de música (opcional)";
+"smb_music_directory_footer" = "Ruta relativa a la raíz del recurso compartido, p. ej. musics o Parent/musics. Déjalo vacío para empezar desde la raíz del recurso.";
+"smb_choose_directory" = "Elegir esta carpeta";
+"smb_directory_picker_title" = "Elegir carpeta de música";
+"smb_error_invalid_root_path" = "Ruta de música no válida. Usa una ruta relativa a la raíz del recurso y sin \"..\".";
+"webdav_music_root" = "Carpeta de música (opcional)";
+"webdav_music_root_footer" = "Ruta relativa a la raíz del servidor; al abrir desde la barra lateral entra directamente en esta carpeta. Déjalo vacío para empezar desde la raíz del servidor.";
+"webdav_error_invalid_root_path" = "Ruta de música no válida. Usa una ruta relativa a la raíz del servidor y sin \"..\".";

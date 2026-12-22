@@ -56,6 +56,7 @@ struct SMBServerDefaultsTests {
         #expect(server.domain.isEmpty)
         #expect(!server.isGuest)
         #expect(server.requiresEncryption)
+        #expect(server.rootPath.isEmpty)
         #expect(server.addressSummary == "nas.local:445/Music")
     }
 }
@@ -85,7 +86,8 @@ struct SMBSettingsStoreTests {
             username: "alice",
             domain: "WORKGROUP",
             isGuest: false,
-            requiresEncryption: true
+            requiresEncryption: true,
+            rootPath: "musics"
         )
         let second = SMBServer(
             displayName: "Guest Share",
@@ -113,6 +115,7 @@ struct SMBSettingsStoreTests {
         #expect(storedFirst["domain"] as? String == "WORKGROUP")
         #expect(storedFirst["isGuest"] as? Bool == false)
         #expect(storedFirst["requiresEncryption"] as? Bool == true)
+        #expect(storedFirst["rootPath"] as? String == "musics")
 
         let storedSecond = try #require(servers.last)
         #expect(storedSecond["isGuest"] as? Bool == true)
@@ -120,6 +123,7 @@ struct SMBSettingsStoreTests {
 
         let expectedKeys: Set<String> = [
             "id", "displayName", "host", "port", "share", "username", "domain", "isGuest", "requiresEncryption",
+            "rootPath",
         ]
         for server in servers {
             #expect(Set(server.keys) == expectedKeys)
@@ -163,6 +167,7 @@ struct SMBSettingsStoreTests {
         #expect(server.domain.isEmpty)
         #expect(!server.isGuest)
         #expect(server.requiresEncryption)
+        #expect(server.rootPath.isEmpty)
 
         #expect(try JSONDecoder().decode(SMBSettings.self, from: Data("{}".utf8)) == .empty)
 
@@ -301,7 +306,8 @@ struct SMBSettingsValidatorTests {
         port: Int = 445,
         share: String = "Music",
         username: String = "alice",
-        isGuest: Bool = false
+        isGuest: Bool = false,
+        rootPath: String = ""
     ) -> SMBServer {
         SMBServer(
             displayName: displayName,
@@ -309,7 +315,8 @@ struct SMBSettingsValidatorTests {
             port: port,
             share: share,
             username: username,
-            isGuest: isGuest
+            isGuest: isGuest,
+            rootPath: rootPath
         )
     }
 
@@ -329,6 +336,16 @@ struct SMBSettingsValidatorTests {
         #expect(SMBSettingsValidator.validate(server(share: "")) == .emptyShare)
         #expect(SMBSettingsValidator.validate(server(share: "bad/share")) == .invalidShare)
         #expect(SMBSettingsValidator.validate(server(username: "")) == .emptyUsername)
+        #expect(SMBSettingsValidator.validate(server(rootPath: "../etc")) == .invalidRootPath)
+        #expect(SMBSettingsValidator.validate(server(rootPath: "a/../b")) == .invalidRootPath)
+        #expect(SMBSettingsValidator.validate(server(rootPath: "\\\\server\\share")) == .invalidRootPath)
+        #expect(SMBSettingsValidator.validate(server(rootPath: "smb://nas/musics")) == .invalidRootPath)
+    }
+
+    @Test("音乐目录允许相对路径（首尾斜杠归一后通过校验）")
+    func relativeRootPathPasses() {
+        #expect(SMBSettingsValidator.validate(server(rootPath: "/musics/")) == nil)
+        #expect(SMBSettingsValidator.validate(server(rootPath: "Parent/musics")) == nil)
     }
 
     @Test("guest 例外：空用户名通过校验")

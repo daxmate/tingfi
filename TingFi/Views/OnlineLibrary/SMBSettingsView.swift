@@ -91,6 +91,9 @@ struct SMBSettingsView: View {
                 },
                 onListShares: { server, password in
                     try await listShares(server: server, password: password)
+                },
+                onListDirectory: { server, password, path in
+                    try await listDirectory(server: server, password: password, path: path)
                 }
             )
         }
@@ -102,6 +105,9 @@ struct SMBSettingsView: View {
                 },
                 onListShares: { candidate, password in
                     try await listShares(server: candidate, password: password)
+                },
+                onListDirectory: { candidate, password, path in
+                    try await listDirectory(server: candidate, password: password, path: path)
                 }
             )
         }
@@ -122,6 +128,13 @@ struct SMBSettingsView: View {
         let configuration = try server.makeConnectionConfiguration()
         let client = SMBClient(configuration: configuration, password: secret)
         return try await client.listShares()
+    }
+
+    private func listDirectory(server: SMBServer, password: String, path: String) async throws -> [SMBEntry] {
+        let secret = credentials.resolvedPassword(input: password, for: server)
+        let configuration = try server.makeConnectionConfiguration()
+        let client = SMBClient(configuration: configuration, password: secret)
+        return try await client.listDirectory(path: path)
     }
 
     private func persist(_ server: SMBServer, password: String) {

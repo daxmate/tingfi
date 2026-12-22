@@ -39,17 +39,20 @@ enum TrackSourceRules {
     }
 }
 
-// MARK: - 入库根目录（服务器配置）
+// MARK: - 相对目录路径（服务器配置共用）
 
-/// 服务器「入库根目录」路径规则（相对服务器根的规范路径；空 = 未启用入库）。
-enum WebDAVLibraryRoot {
+/// 远端服务器「相对根目录」路径规则（WebDAV 入库根目录 / 音乐目录与 SMB 音乐目录共用同一实现）。
+enum RemoteLibraryRootPath {
     /// 规范化用户输入 / 持久化值：去首尾与重复斜杠、丢弃 `.`、NFC 归一。
-    /// 含 `..`（可能逃出根）、或含 NUL → nil（调用方按非法拒绝，不「顺手修正」）。
-    /// 空串 = 未启用（返回 ""，不是 nil）。
+    /// 含 `..`（可能逃出根）、NUL、绝对地址（UNC / URL scheme / 盘符）→ nil（调用方按非法拒绝，不「顺手修正」）。
+    /// 空串 = 未设置（返回 ""，不是 nil）。
     static func normalize(_ raw: String) -> String? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return "" }
         guard !trimmed.contains("\0") else { return nil }
+        guard !trimmed.hasPrefix("//"), !trimmed.contains("\\"), !trimmed.contains("://") else { return nil }
+        if trimmed.count >= 2, trimmed[trimmed.index(trimmed.startIndex, offsetBy: 1)] == ":",
+           trimmed.first?.isLetter == true { return nil }
         var segments: [String] = []
         for part in trimmed.split(separator: "/", omittingEmptySubsequences: true) {
             switch part {
@@ -64,9 +67,34 @@ enum WebDAVLibraryRoot {
         return segments.joined(separator: "/").precomposedStringWithCanonicalMapping
     }
 
-    /// 持久化 / 展示用的规范形；非法输入回落空串（= 未启用，最保守）。
+    /// 持久化 / 展示用的规范形；非法输入回落空串（最保守）。
     static func normalizedForStorage(_ raw: String) -> String {
         normalize(raw) ?? ""
+    }
+
+    /// 目录路径 → 浏览状态机的逐级 pathStack（每项都从根起算；空路径 = []）。
+    static func pathStack(_ raw: String) -> [String] {
+        guard let normalized = normalize(raw), !normalized.isEmpty else { return [] }
+        var parts: [String] = []
+        return normalized.split(separator: "/").map { part in
+            parts.append(String(part))
+            return parts.joined(separator: "/")
+        }
+    }
+}
+
+// MARK: - 入库根目录（服务器配置）
+
+/// 服务器「入库根目录」路径规则（相对服务器根的规范路径；空 = 未启用入库）。
+enum WebDAVLibraryRoot {
+    /// 规范化用户输入 / 持久化值：委托 `RemoteLibraryRootPath.normalize`（唯一实现）。
+    static func normalize(_ raw: String) -> String? {
+        RemoteLibraryRootPath.normalize(raw)
+    }
+
+    /// 持久化 / 展示用的规范形；非法输入回落空串（= 未启用，最保守）。
+    static func normalizedForStorage(_ raw: String) -> String {
+        RemoteLibraryRootPath.normalizedForStorage(raw)
     }
 
     /// 该远端路径（已规范化的相对路径）是否落在入库根目录之内。

@@ -1541,6 +1541,7 @@
 				"Views/OnlineLibrary/SMBLibraryView+MacList.swift",
 				"Views/OnlineLibrary/SMBLibraryView+MacToolbar.swift",
 				Views/OnlineLibrary/SMBLibraryView.swift,
+				Views/OnlineLibrary/SMBDirectoryPickerView.swift,
 				Views/OnlineLibrary/SMBServerEditorView.swift,
 				Views/OnlineLibrary/SMBStrings.swift,
 				Views/OnlineLibrary/WebDAVAddressHelpView.swift,

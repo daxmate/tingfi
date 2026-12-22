@@ -36,6 +36,8 @@ struct SMBServer: Codable, Equatable, Identifiable, Sendable {
     var isGuest: Bool
     /// 要求 SMB3 加密（默认 true；服务器不支持则连接失败）
     var requiresEncryption: Bool
+    /// 音乐目录（相对共享根的规范路径；空 = 共享根）
+    var rootPath: String
 
     private enum CodingKeys: String, CodingKey {
         case id
@@ -47,6 +49,7 @@ struct SMBServer: Codable, Equatable, Identifiable, Sendable {
         case domain
         case isGuest
         case requiresEncryption
+        case rootPath
     }
 
     init(
@@ -58,7 +61,8 @@ struct SMBServer: Codable, Equatable, Identifiable, Sendable {
         username: String,
         domain: String = "",
         isGuest: Bool = false,
-        requiresEncryption: Bool = true
+        requiresEncryption: Bool = true,
+        rootPath: String = ""
     ) {
         self.id = id
         self.displayName = displayName
@@ -69,6 +73,7 @@ struct SMBServer: Codable, Equatable, Identifiable, Sendable {
         self.domain = domain
         self.isGuest = isGuest
         self.requiresEncryption = requiresEncryption
+        self.rootPath = rootPath
     }
 
     /// 兼容解码：旧版本 JSON 缺的字段回默认值（不把老数据读崩）。
@@ -83,6 +88,7 @@ struct SMBServer: Codable, Equatable, Identifiable, Sendable {
         domain = try container.decodeIfPresent(String.self, forKey: .domain) ?? ""
         isGuest = try container.decodeIfPresent(Bool.self, forKey: .isGuest) ?? false
         requiresEncryption = try container.decodeIfPresent(Bool.self, forKey: .requiresEncryption) ?? true
+        rootPath = try container.decodeIfPresent(String.self, forKey: .rootPath) ?? ""
     }
 
     /// 列表副标题：host:port/share。
@@ -123,6 +129,7 @@ enum SMBSettingsError: Error, Equatable, Sendable {
     case emptyShare
     case invalidShare
     case emptyUsername
+    case invalidRootPath
 }
 
 enum SMBSettingsValidator {
@@ -147,6 +154,7 @@ enum SMBSettingsValidator {
         let share = server.share.trimmingCharacters(in: .whitespacesAndNewlines)
         if share.isEmpty { return .emptyShare }
         if !SMBShareName.isValid(share) { return .invalidShare }
+        if RemoteLibraryRootPath.normalize(server.rootPath) == nil { return .invalidRootPath }
         return nil
     }
 }

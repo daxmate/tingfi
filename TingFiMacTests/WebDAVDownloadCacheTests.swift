@@ -284,6 +284,26 @@ struct WebDAVSettingsTests {
         #expect(decoded.servers.isEmpty)
     }
 
+    @Test("音乐目录 rootPath：旧 JSON 缺字段默认空、校验拒绝非法、与入库根目录分开")
+    func musicRootPath() throws {
+        let legacy = Data(#"{"id":"11111111-1111-1111-1111-111111111111","displayName":"NAS","serverURL":"https://nas.local/dav","username":"a"}"#.utf8)
+        let decoded = try JSONDecoder().decode(WebDAVServer.self, from: legacy)
+        #expect(decoded.rootPath.isEmpty)
+        #expect(decoded.libraryRootPath.isEmpty)
+
+        var server = WebDAVServer(displayName: "NAS", serverURL: "https://nas.local/dav", username: "a")
+        #expect(WebDAVSettingsValidator.validate(server) == nil)
+        server.rootPath = "Parent/musics"
+        server.libraryRootPath = "music"
+        #expect(server.rootPath == "Parent/musics")
+        #expect(WebDAVSettingsValidator.validate(server) == nil)
+        server.rootPath = "a/../b"
+        #expect(WebDAVSettingsValidator.validate(server) == .invalidRootPath)
+
+        let roundTrip = try JSONDecoder().decode(WebDAVServer.self, from: try JSONEncoder().encode(server))
+        #expect(roundTrip.rootPath == "a/../b")
+    }
+
     @Test("http 必须显式允许；https 直接通过")
     func validatesInsecureHTTP() {
         let insecure = WebDAVServer(displayName: "NAS", serverURL: "http://nas.local/dav", username: "a")

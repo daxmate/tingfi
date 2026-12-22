@@ -68,6 +68,7 @@ final class WebDAVBrowserModel {
         self.cache = cache
         self.credentials = credentials
         baseURL = try? WebDAVPath.normalizeBaseURL(server.serverURL)
+        pathStack = RemoteLibraryRootPath.pathStack(server.rootPath)
     }
 
     var currentPath: String {

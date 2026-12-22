@@ -139,6 +139,9 @@ enum WebDAVStrings {
     static var errorInvalidURL: String { "webdav_error_invalid_url".localized }
     static var errorInsecureHTTP: String { "webdav_error_insecure_http".localized }
     static var errorInvalidLibraryRoot: String { "webdav_error_invalid_library_root".localized }
+    static var musicRoot: String { "webdav_music_root".localized }
+    static var musicRootFooter: String { "webdav_music_root_footer".localized }
+    static var errorInvalidRoot: String { "webdav_error_invalid_root_path".localized }
     static var errorCertificateUntrusted: String { "webdav_error_certificate_untrusted".localized }
 
     static func message(for key: String) -> String {

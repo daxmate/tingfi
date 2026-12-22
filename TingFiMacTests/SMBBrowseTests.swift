@@ -89,6 +89,29 @@ struct SMBIdentityTests {
     }
 }
 
+struct SMBRootPathTests {
+    @Test("rootPath → pathStack：空 = 共享根；逐级累积；非法回落空")
+    func rootPathStack() {
+        #expect(RemoteLibraryRootPath.pathStack("") == [])
+        #expect(RemoteLibraryRootPath.pathStack("/musics/") == ["musics"])
+        #expect(RemoteLibraryRootPath.pathStack("Parent/musics") == ["Parent", "Parent/musics"])
+        #expect(RemoteLibraryRootPath.pathStack("a/../b") == [])
+        #expect(RemoteLibraryRootPath.pathStack("//nas/Public/musics") == [])
+    }
+
+    @Test("rootPath 规范化：去首尾与重复斜杠、丢弃 .、拒绝 .. 与绝对地址")
+    func rootPathNormalize() {
+        #expect(RemoteLibraryRootPath.normalize("") == "")
+        #expect(RemoteLibraryRootPath.normalize("  /music//rock/  ") == "music/rock")
+        #expect(RemoteLibraryRootPath.normalize("./music/./a") == "music/a")
+        #expect(RemoteLibraryRootPath.normalize("music/../etc") == nil)
+        #expect(RemoteLibraryRootPath.normalize("//nas/Public/musics") == nil)
+        #expect(RemoteLibraryRootPath.normalize("C:/musics") == nil)
+        #expect(RemoteLibraryRootPath.normalize("smb://nas/Public") == nil)
+        #expect(RemoteLibraryRootPath.normalizedForStorage("music/../etc").isEmpty)
+    }
+}
+
 struct SMBCacheLayoutTests {
     @Test("SMB 缓存根 = Caches/SMB，与 WebDAV 分目录")
     func cacheRoot() {

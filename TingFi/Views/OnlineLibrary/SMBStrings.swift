@@ -34,6 +34,10 @@ enum SMBStrings {
     static var guestFooter: String { "smb_guest_footer".localized }
     static var requiresEncryption: String { "smb_requires_encryption".localized }
     static var requiresEncryptionFooter: String { "smb_requires_encryption_footer".localized }
+    static var musicDirectory: String { "smb_music_directory".localized }
+    static var musicDirectoryFooter: String { "smb_music_directory_footer".localized }
+    static var chooseDirectory: String { "smb_choose_directory".localized }
+    static var directoryPickerTitle: String { "smb_directory_picker_title".localized }
 
     // 地址解析
     static var addressSection: String { "smb_address_section".localized }
@@ -102,6 +106,7 @@ enum SMBStrings {
         case .emptyShare: return "smb_error_empty_share".localized
         case .invalidShare: return "smb_error_invalid_share".localized
         case .emptyUsername: return "smb_error_empty_username".localized
+        case .invalidRootPath: return "smb_error_invalid_root_path".localized
         }
     }
 

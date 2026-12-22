@@ -2050,3 +2050,11 @@
 "smb_view_list" = "List";
 "smb_view_grid" = "Grid";
 "smb_open_menu" = "Open";
+"smb_music_directory" = "Music Directory (Optional)";
+"smb_music_directory_footer" = "Relative to the share root, e.g. musics or Parent/musics. Leave empty to start from the share root.";
+"smb_choose_directory" = "Choose Directory";
+"smb_directory_picker_title" = "Choose Music Directory";
+"smb_error_invalid_root_path" = "Invalid music directory path. Use a path relative to the share root without \"..\".";
+"webdav_music_root" = "Music Directory (Optional)";
+"webdav_music_root_footer" = "Relative to the server root; opens the browser directly at this folder. Leave empty to start at the server root.";
+"webdav_error_invalid_root_path" = "Invalid music directory path. Use a path relative to the server root without \"..\".";

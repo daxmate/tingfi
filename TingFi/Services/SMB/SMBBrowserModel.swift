@@ -56,6 +56,7 @@ final class SMBBrowserModel {
         self.server = server
         self.cache = cache
         self.credentials = credentials
+        pathStack = RemoteLibraryRootPath.pathStack(server.rootPath)
     }
 
     // MARK: - 路径状态

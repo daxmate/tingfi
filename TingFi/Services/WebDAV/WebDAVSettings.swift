@@ -38,6 +38,8 @@ struct WebDAVServer: Codable, Equatable, Identifiable, Sendable {
     var trustSelfSignedCertificate: Bool
     /// 入库根目录（相对服务器根的规范路径；空 = 未启用入库）
     var libraryRootPath: String
+    /// 音乐目录（侧栏点开直达的起始目录；相对服务器根的规范路径；空 = 服务器根）
+    var rootPath: String
 
     private enum CodingKeys: String, CodingKey {
         case id
@@ -47,6 +49,7 @@ struct WebDAVServer: Codable, Equatable, Identifiable, Sendable {
         case allowInsecureHTTP
         case trustSelfSignedCertificate
         case libraryRootPath
+        case rootPath
     }
 
     init(
@@ -56,7 +59,8 @@ struct WebDAVServer: Codable, Equatable, Identifiable, Sendable {
         username: String,
         allowInsecureHTTP: Bool = false,
         trustSelfSignedCertificate: Bool = false,
-        libraryRootPath: String = ""
+        libraryRootPath: String = "",
+        rootPath: String = ""
     ) {
         self.id = id
         self.displayName = displayName
@@ -65,6 +69,7 @@ struct WebDAVServer: Codable, Equatable, Identifiable, Sendable {
         self.allowInsecureHTTP = allowInsecureHTTP
         self.trustSelfSignedCertificate = trustSelfSignedCertificate
         self.libraryRootPath = libraryRootPath
+        self.rootPath = rootPath
     }
 
     /// 旧版本 JSON 没有 trustSelfSignedCertificate 字段 → 默认 false（向后兼容）。
@@ -80,6 +85,7 @@ struct WebDAVServer: Codable, Equatable, Identifiable, Sendable {
             forKey: .trustSelfSignedCertificate
         ) ?? false
         libraryRootPath = try container.decodeIfPresent(String.self, forKey: .libraryRootPath) ?? ""
+        rootPath = try container.decodeIfPresent(String.self, forKey: .rootPath) ?? ""
     }
 }
 
@@ -141,6 +147,7 @@ enum WebDAVSettingsError: Error, Equatable, Sendable {
     case invalidURL
     case insecureHTTPNotAllowed
     case invalidLibraryRootPath
+    case invalidRootPath
 }
 
 enum WebDAVSettingsValidator {
@@ -157,6 +164,9 @@ enum WebDAVSettingsValidator {
         }
         if WebDAVLibraryRoot.normalize(server.libraryRootPath) == nil {
             return .invalidLibraryRootPath
+        }
+        if RemoteLibraryRootPath.normalize(server.rootPath) == nil {
+            return .invalidRootPath
         }
         return nil
     }
