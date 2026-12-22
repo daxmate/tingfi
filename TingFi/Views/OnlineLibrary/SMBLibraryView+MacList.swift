@@ -2,11 +2,13 @@
 //  SMBLibraryView+MacList.swift
 //  TingFi
 //
-//  网络曲库 SMB 批次 SMB-2 · macOS 列表（2026-12-22）。
+//  网络曲库 SMB 批次 SMB-2 / SMB-3 · macOS 列表 / 网格（2026-12-22）。
 //  - Table 原生交互：单击选中、双击播放/进入目录（primaryAction），隐藏表头；
+//  - 工具条（定位 / 筛选 / 排序 / 列表·网格）在 SMBLibraryView+MacToolbar.swift；
 //  - 当前播放行：标题强调色 + semibold，首列挂 MacTableRowHighlight（复用唯一实现）；
-//  - 背景与本地列表同一条 .macGlassListBackground() + MacGlassTableBackdropStripper() 链；
-//  - 工具条（定位 / 筛选 / 排序 / 视图 / 右键菜单）留到 SMB-3，本批不做。
+//  - 网格：LazyVGrid 单击选中 / 双击激活；当前播放高亮 / 进度 / 错误可见；
+//  - 右键菜单：音频行「播放 / 下一首播放」、目录行「打开」，判据唯一入口 SMBEntryMenuPolicy；
+//  - 背景与本地列表同一条 .macGlassListBackground() + MacGlassTableBackdropStripper() 链。
 //
 //  TingFiMac 专属；iOS 分支不编译（文件整体 #if os(macOS)）。
 //
@@ -15,6 +17,8 @@
     import SwiftUI
 
     extension SMBLibraryView {
+        // MARK: - 页面骨架
+
         var macBody: some View {
             VStack(spacing: DesignTokens.space0) {
                 VStack(alignment: .leading, spacing: DesignTokens.space8) {
@@ -26,19 +30,70 @@
                 .padding(.horizontal, DesignTokens.space12)
                 .padding(.vertical, DesignTokens.space8)
                 Divider()
-                macTable
+                macToolbarRow
+                Divider()
+                if viewMode == .list {
+                    macTable
+                } else {
+                    macGrid
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .macGlassSheet(isPresented: $showFilterNamePrompt) {
+                filterNameSheet
+            }
             .onChange(of: model.entries) { _, newEntries in
+                // 目录切换后清掉不在当前目录的选中（Table selection 不保留幽灵 id）
                 let valid = Set(newEntries.map(\.id))
                 selectedEntries.formIntersection(valid)
             }
         }
 
+        /// 名称包含筛选的小 sheet（避免 alert 内嵌 TextField 的样式/识别限制）
+        private var filterNameSheet: some View {
+            VStack(alignment: .leading, spacing: DesignTokens.space12) {
+                Text(SMBStrings.filterNameTitle)
+                    .font(.headline)
+                TextField(
+                    "",
+                    text: $filterNameDraft,
+                    prompt: Text(SMBStrings.filterNamePlaceholder)
+                )
+                .macSettingsGlassField()
+                .accessibilityLabel(SMBStrings.filterNameTitle)
+                .onSubmit { applyFilterName() }
+                HStack(spacing: DesignTokens.space8) {
+                    Button(SMBStrings.filterClear) {
+                        filterNameDraft = ""
+                        filter.nameContains = ""
+                        showFilterNamePrompt = false
+                    }
+                    Spacer()
+                    Button(SMBStrings.cancel) {
+                        showFilterNamePrompt = false
+                    }
+                    Button(SMBStrings.filterApply) {
+                        applyFilterName()
+                    }
+                    .keyboardShortcut(.defaultAction)
+                }
+            }
+            .padding(DesignTokens.space16)
+            .frame(minWidth: SMBListMetrics.filterSheetMinWidth)
+        }
+
+        private func applyFilterName() {
+            filter.nameContains = filterNameDraft
+            showFilterNamePrompt = false
+        }
+
+        // MARK: - Table（单击选中 / 双击播放）
+
         private var macTable: some View {
-            Table(model.entries, selection: $selectedEntries) {
+            Table(displayedEntries, selection: $selectedEntries) {
                 TableColumn("") { entry in
                     macNameCell(entry)
+                        // 行选中块写到所在 NSTableRowView（跨列连续，与本地曲库同一实现）
                         .background(
                             MacTableRowHighlight(
                                 isActive: isActiveEntry(entry),
@@ -67,17 +122,26 @@
                 )
             }
             .tableColumnHeaders(.hidden)
-            // 右键菜单留到 SMB-3；这里只借 contextMenu 的 primaryAction 挂双击（空菜单不显示）
-            .contextMenu(forSelectionType: String.self) { _ in
-                EmptyView()
+            .contextMenu(forSelectionType: String.self) { selectedIDs in
+                macContextMenu(for: selectedIDs)
             } primaryAction: { selectedIDs in
                 guard let id = selectedIDs.first,
-                      let entry = model.entries.first(where: { $0.id == id })
+                      let entry = displayedEntries.first(where: { $0.id == id })
                 else { return }
                 activateEntry(entry)
             }
+            .background(
+                MacTableLocateScroller(request: locateRequestID, row: locateRow)
+                    .allowsHitTesting(false)
+            )
+            // 与本地列表同一条背景链：不能去掉，否则列表内容区会透出背后窗口底
             .macGlassListBackground()
             .background(MacGlassTableBackdropStripper())
+            .onChange(of: locateRequestID) { _, _ in
+                if let activeEntryID {
+                    selectedEntries = [activeEntryID]
+                }
+            }
             .overlay { macEmptyOverlay }
         }
 
@@ -142,50 +206,76 @@
 
         @ViewBuilder
         private var macEmptyOverlay: some View {
-            if model.entries.isEmpty, !model.isLoading {
+            if displayedEntries.isEmpty, !model.isLoading {
                 VStack(spacing: DesignTokens.space12) {
-                    Image(systemName: "folder")
+                    Image(systemName: filter.isEmpty ? "folder" : "line.3.horizontal.decrease.circle")
                         .font(.system(size: DesignTokens.font32))
                         .foregroundColor(.secondary)
-                    Text(SMBStrings.emptyFolder)
+                    Text(filter.isEmpty ? SMBStrings.emptyFolder : SMBStrings.filterEmptyTitle)
                         .foregroundColor(.secondary)
+                    if !filter.isEmpty {
+                        Button(SMBStrings.filterClear) {
+                            filter = RemoteEntryFilter()
+                        }
+                    }
                 }
             }
         }
 
-        private func activateEntry(_ entry: SMBEntry) {
-            if entry.isDirectory {
-                Task { await model.open(entry) }
-            } else if WebDAVPath.isPlayableAudio(name: entry.name, isDirectory: entry.isDirectory) {
-                model.play(entry, engine: playerEngine)
+        // MARK: - 网格（单击选中 / 双击激活）
+
+        private var macGrid: some View {
+            ScrollView {
+                if displayedEntries.isEmpty, !model.isLoading {
+                    macEmptyOverlay
+                        .frame(maxWidth: .infinity, minHeight: SMBListMetrics.gridEmptyMinHeight)
+                } else {
+                    LazyVGrid(
+                        columns: [
+                            GridItem(.adaptive(minimum: SMBListMetrics.gridMinWidth), spacing: DesignTokens.space12),
+                        ],
+                        spacing: DesignTokens.space12
+                    ) {
+                        ForEach(displayedEntries) { entry in
+                            macGridCell(entry)
+                        }
+                    }
+                    .padding(DesignTokens.space12)
+                }
             }
         }
 
-        private func iconName(for entry: SMBEntry) -> String {
-            if entry.isDirectory { return "folder.fill" }
-            return WebDAVPath.isPlayableAudio(name: entry.name, isDirectory: false) ? "music.note" : "doc"
+        @ViewBuilder
+        private func macGridCell(_ entry: SMBEntry) -> some View {
+            let cell = smbGridCellContent(entry, isSelected: selectedEntries.contains(entry.id))
+                .gesture(
+                    TapGesture(count: 2).onEnded {
+                        activateEntry(entry)
+                    }
+                    .exclusively(before: TapGesture(count: 1).onEnded {
+                        selectedEntries = [entry.id]
+                    })
+                )
+            if SMBEntryMenuPolicy.actions(for: entry).isEmpty {
+                cell
+            } else {
+                cell.contextMenu {
+                    smbMenu(for: entry)
+                }
+            }
         }
 
-        private func iconColor(for entry: SMBEntry) -> Color {
-            if entry.isDirectory { return .blue }
-            return WebDAVPath.isPlayableAudio(name: entry.name, isDirectory: false) ? appAccentColor : .secondary
-        }
+        // MARK: - 右键菜单
 
-        private func titleColor(for entry: SMBEntry, isActive: Bool) -> Color {
-            if isActive { return appAccentColor }
-            return WebDAVPath.isPlayableAudio(name: entry.name, isDirectory: false) ? .primary : .secondary
+        @ViewBuilder
+        private func macContextMenu(for selectedIDs: Set<String>) -> some View {
+            if selectedIDs.count == 1,
+               let id = selectedIDs.first,
+               let entry = displayedEntries.first(where: { $0.id == id }),
+               !SMBEntryMenuPolicy.actions(for: entry).isEmpty {
+                smbMenu(for: entry)
+            }
         }
-    }
-
-    enum SMBListMetrics {
-        static let nameMinWidth: CGFloat = 220
-        static let nameIdealWidth: CGFloat = 340
-        static let sizeMinWidth: CGFloat = 72
-        static let sizeIdealWidth: CGFloat = 88
-        static let sizeMaxWidth: CGFloat = 110
-        static let modifiedMinWidth: CGFloat = 120
-        static let modifiedIdealWidth: CGFloat = 150
-        static let modifiedMaxWidth: CGFloat = 190
     }
 
 #endif

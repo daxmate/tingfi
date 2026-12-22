@@ -2032,3 +2032,21 @@
 "smb_up" = "上へ";
 "smb_empty_folder" = "このフォルダは空です";
 "smb_cancel_download" = "ダウンロードをキャンセル";
+
+"smb_filter_name_title" = "名前で絞り込む";
+"smb_filter_name_placeholder" = "名前を含む…";
+"smb_filter_type_title" = "種類";
+"smb_filter_type_all" = "すべて";
+"smb_filter_type_audio" = "オーディオ";
+"smb_filter_type_directory" = "フォルダ";
+"smb_filter_type_other" = "その他";
+"smb_filter_apply" = "適用";
+"smb_filter_result_count" = "%d 件";
+"smb_filter_empty_title" = "一致する項目はありません";
+"smb_sort_name" = "名前";
+"smb_sort_size" = "サイズ";
+"smb_sort_modified" = "更新日時";
+"smb_sort_type" = "種類";
+"smb_view_list" = "リスト";
+"smb_view_grid" = "グリッド";
+"smb_open_menu" = "開く";

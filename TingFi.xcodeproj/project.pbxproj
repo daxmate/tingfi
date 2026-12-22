@@ -518,6 +518,9 @@
 		FC59389F130D423D8615C0F5 /* SMBBrowseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83F171FDEACF473983A949AD /* SMBBrowseTests.swift */; };
 		F141E84B010D4C928874C280 /* SMBIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6320D968A279423C8973D477 /* SMBIdentity.swift */; };
 		9A452B996B0849B18987A6D2 /* WebDAVPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAF2C6707ABB47349E2C7370 /* WebDAVPlayback.swift */; };
+		6536336E8B36495F944AE42C /* SMBEntryListModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CA6CE7B37584BBA80ECDBF4 /* SMBEntryListModelTests.swift */; };
+		A8ADD0F1D39D4D24BFA2C64E /* RemoteEntryListModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D95F1FD46A894338958D8AC7 /* RemoteEntryListModel.swift */; };
+		47505E91D93B40F6953AE6EA /* SMBEntryListModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26FC699F4418474EAEE44907 /* SMBEntryListModel.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1127,6 +1130,9 @@
 		83F171FDEACF473983A949AD /* SMBBrowseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SMBBrowseTests.swift; sourceTree = "<group>"; };
 		6320D968A279423C8973D477 /* SMBIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SMBIdentity.swift; path = "TingFi/Services/SMB/SMBIdentity.swift"; sourceTree = SOURCE_ROOT; };
 		DAF2C6707ABB47349E2C7370 /* WebDAVPlayback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WebDAVPlayback.swift; path = "TingFi/Services/WebDAV/WebDAVPlayback.swift"; sourceTree = SOURCE_ROOT; };
+		2CA6CE7B37584BBA80ECDBF4 /* SMBEntryListModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SMBEntryListModelTests.swift; sourceTree = "<group>"; };
+		D95F1FD46A894338958D8AC7 /* RemoteEntryListModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RemoteEntryListModel.swift; path = "TingFi/Views/OnlineLibrary/RemoteEntryListModel.swift"; sourceTree = SOURCE_ROOT; };
+		26FC699F4418474EAEE44907 /* SMBEntryListModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SMBEntryListModel.swift; path = "TingFi/Views/OnlineLibrary/SMBEntryListModel.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1523,7 +1529,10 @@
 				Views/EQShared/EQEditorSections.swift,
 				"Services/EQ/EQManager+BandStore.swift",
 				Views/EQShared/EQSettingsComponents.swift,
+				Views/OnlineLibrary/RemoteEntryListModel.swift,
+				Views/OnlineLibrary/SMBEntryListModel.swift,
 				"Views/OnlineLibrary/SMBLibraryView+MacList.swift",
+				"Views/OnlineLibrary/SMBLibraryView+MacToolbar.swift",
 				Views/OnlineLibrary/SMBLibraryView.swift,
 				Views/OnlineLibrary/SMBServerEditorView.swift,
 				Views/OnlineLibrary/SMBStrings.swift,
@@ -2811,6 +2820,9 @@
 				83F171FDEACF473983A949AD /* SMBBrowseTests.swift */,
 				6320D968A279423C8973D477 /* SMBIdentity.swift */,
 				DAF2C6707ABB47349E2C7370 /* WebDAVPlayback.swift */,
+				2CA6CE7B37584BBA80ECDBF4 /* SMBEntryListModelTests.swift */,
+				D95F1FD46A894338958D8AC7 /* RemoteEntryListModel.swift */,
+				26FC699F4418474EAEE44907 /* SMBEntryListModel.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3705,6 +3717,9 @@
 				FC59389F130D423D8615C0F5 /* SMBBrowseTests.swift in Sources */,
 				F141E84B010D4C928874C280 /* SMBIdentity.swift in Sources */,
 				9A452B996B0849B18987A6D2 /* WebDAVPlayback.swift in Sources */,
+				6536336E8B36495F944AE42C /* SMBEntryListModelTests.swift in Sources */,
+				A8ADD0F1D39D4D24BFA2C64E /* RemoteEntryListModel.swift in Sources */,
+				47505E91D93B40F6953AE6EA /* SMBEntryListModel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

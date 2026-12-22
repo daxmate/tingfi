@@ -54,6 +54,39 @@ enum SMBStrings {
     static var emptyFolder: String { "smb_empty_folder".localized }
     static var cancelDownload: String { "smb_cancel_download".localized }
 
+    // 浏览页列表体验（SMB-3）：工具条 / 筛选 / 排序 / 视图 / 菜单
+    static var filterNameTitle: String { "smb_filter_name_title".localized }
+    static var filterNamePlaceholder: String { "smb_filter_name_placeholder".localized }
+    static var filterTypeTitle: String { "smb_filter_type_title".localized }
+    static var filterTypeAll: String { "smb_filter_type_all".localized }
+    static var filterTypeAudio: String { "smb_filter_type_audio".localized }
+    static var filterTypeDirectory: String { "smb_filter_type_directory".localized }
+    static var filterTypeOther: String { "smb_filter_type_other".localized }
+    static var filterApply: String { "smb_filter_apply".localized }
+    static var filterResultCount: String { "smb_filter_result_count".localized }
+    static var filterEmptyTitle: String { "smb_filter_empty_title".localized }
+    static var sortName: String { "smb_sort_name".localized }
+    static var sortSize: String { "smb_sort_size".localized }
+    static var sortModified: String { "smb_sort_modified".localized }
+    static var sortType: String { "smb_sort_type".localized }
+    static var viewList: String { "smb_view_list".localized }
+    static var viewGrid: String { "smb_view_grid".localized }
+    static var openMenu: String { "smb_open_menu".localized }
+
+    // 复用既有通用文案（8 语言齐全，不另起第二份文案）
+    static var filterMenu: String { "filter".localized }
+    static var sortMenu: String { "sort".localized }
+    static var filterClear: String { "filter_clear".localized }
+    static var sortAscending: String { "sort_ascending".localized }
+    static var sortDescending: String { "sort_descending".localized }
+    static var locatePlayingTrack: String { "locate_playing_track".localized }
+    static var playMenu: String { "play".localized }
+    static var playNextMenu: String { "play_next".localized }
+
+    static func filterResultCountText(count: Int) -> String {
+        String(format: filterResultCount, count)
+    }
+
     // 通用
     static var save: String { "smb_save".localized }
     static var cancel: String { "smb_cancel".localized }

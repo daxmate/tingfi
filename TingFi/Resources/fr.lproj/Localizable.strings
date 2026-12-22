@@ -2030,3 +2030,21 @@
 "smb_up" = "Niveau supérieur";
 "smb_empty_folder" = "Ce dossier est vide";
 "smb_cancel_download" = "Annuler le téléchargement";
+
+"smb_filter_name_title" = "Filtrer par nom";
+"smb_filter_name_placeholder" = "Le nom contient…";
+"smb_filter_type_title" = "Type";
+"smb_filter_type_all" = "Tous";
+"smb_filter_type_audio" = "Audio";
+"smb_filter_type_directory" = "Dossiers";
+"smb_filter_type_other" = "Autres";
+"smb_filter_apply" = "Appliquer";
+"smb_filter_result_count" = "%d éléments trouvés";
+"smb_filter_empty_title" = "Aucun élément correspondant";
+"smb_sort_name" = "Nom";
+"smb_sort_size" = "Taille";
+"smb_sort_modified" = "Date de modification";
+"smb_sort_type" = "Type";
+"smb_view_list" = "Liste";
+"smb_view_grid" = "Grille";
+"smb_open_menu" = "Ouvrir";

@@ -2,13 +2,15 @@
 //  SMBLibraryView.swift
 //  TingFi
 //
-//  网络曲库 SMB 批次 SMB-2 · 浏览页（双端最小闭环，2026-12-22）。
+//  网络曲库 SMB 批次 SMB-2 / SMB-3 · 浏览页（双端浏览闭环，2026-12-22）。
 //
 //  - 面包屑 + 上行 + 刷新 + 当前路径；目录点按/双击进入；音频点按/双击下载缓存并播放。
 //  - 行内显示下载进度 / 取消 / 错误；当前播放行强调色（stableId == 播放中 Track.stableId）。
-//  - iOS 走 List（沿用 SMB 设置页毛玻璃背景）；macOS 列表体验在 SMBLibraryView+MacList.swift
-//    （Table 单击选中 / 双击 primaryAction，不引入工具条——SMB-3 再对齐）。
-//  - 队列只含当前曲（见 SMBBrowserModel.play）；不另写播放实现，只调 PlayerEngine。
+//  - iOS 走 List（沿用 SMB 设置页毛玻璃背景）或网格；音频/目录长按菜单「播放 / 下一首播放 / 打开」。
+//  - macOS 列表体验在 SMBLibraryView+MacList.swift / +MacToolbar.swift
+//    （Table 单击选中 / 双击 primaryAction；工具条：定位 / 筛选 / 排序 / 列表·网格；右键菜单）。
+//  - 队列只含当前曲（见 SMBBrowserModel.play）；下一首播放只 engine.insertNext，不另写播放实现。
+//  - 筛选 / 排序 / 视图模式复用 RemoteEntryListModel.swift 共享纯逻辑（目录恒优先、未知值恒末尾）。
 //
 
 import SwiftUI
@@ -18,6 +20,18 @@ struct SMBLibraryView: View {
     @Environment(\.appAccentColor) var appAccentColor
     @State var model: SMBBrowserModel
     @State var selectedEntries = Set<String>()
+
+    // 列表体验（SMB-3）：筛选 / 排序 / 视图 / 定位；排序与视图偏好用 @AppStorage（smb 前缀 key）
+    @State var filter = RemoteEntryFilter()
+    @State var locateRequestID = 0
+    @AppStorage("smbLibraryViewMode") var viewMode: RemoteEntryViewMode = .list
+    @AppStorage("smbLibrarySortField") var sortFieldRaw = RemoteEntrySortField.name.rawValue
+    @AppStorage("smbLibrarySortDirection") var sortDirectionRaw = RemoteEntrySortDirection.ascending.rawValue
+
+    #if os(macOS)
+        @State var showFilterNamePrompt = false
+        @State var filterNameDraft = ""
+    #endif
 
     init(server: SMBServer) {
         _model = State(initialValue: SMBBrowserModel(server: server))
@@ -39,6 +53,9 @@ struct SMBLibraryView: View {
         #endif
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
+                    #if os(iOS)
+                        smbViewModePicker
+                    #endif
                     Button {
                         Task { await model.reload() }
                     } label: {
@@ -55,10 +72,26 @@ struct SMBLibraryView: View {
         #endif
     }
 
-    // MARK: - iOS 列表
+    // MARK: - iOS 列表 / 网格
 
     #if os(iOS)
+        @ViewBuilder
         private var iOSBody: some View {
+            Group {
+                if viewMode == .list {
+                    iOSList
+                } else {
+                    iOSGrid
+                }
+            }
+            .overlay {
+                if model.isLoading, model.entries.isEmpty {
+                    ProgressView()
+                }
+            }
+        }
+
+        private var iOSList: some View {
             List {
                 Section {
                     breadcrumb
@@ -69,12 +102,12 @@ struct SMBLibraryView: View {
                 .glassClearRowBackground()
 
                 Section {
-                    if model.entries.isEmpty, !model.isLoading {
-                        Text(SMBStrings.emptyFolder)
+                    if displayedEntries.isEmpty, !model.isLoading {
+                        Text(filter.isEmpty ? SMBStrings.emptyFolder : SMBStrings.filterEmptyTitle)
                             .foregroundColor(.secondary)
                             .font(.callout)
                     }
-                    ForEach(model.entries) { entry in
+                    ForEach(displayedEntries) { entry in
                         row(for: entry)
                     }
                 }
@@ -85,34 +118,114 @@ struct SMBLibraryView: View {
             .artworkGlassGroupedList {
                 ScreenSpecificBackgroundView(screen: .library)
             }
-            .overlay {
-                if model.isLoading, model.entries.isEmpty {
-                    ProgressView()
+        }
+
+        private var iOSGrid: some View {
+            ScrollView {
+                if displayedEntries.isEmpty, !model.isLoading {
+                    VStack(spacing: DesignTokens.space12) {
+                        Image(systemName: filter.isEmpty ? "folder" : "line.3.horizontal.decrease.circle")
+                            .font(.system(size: DesignTokens.font32))
+                            .foregroundColor(.secondary)
+                        Text(filter.isEmpty ? SMBStrings.emptyFolder : SMBStrings.filterEmptyTitle)
+                            .foregroundColor(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: SMBListMetrics.gridEmptyMinHeight)
+                } else {
+                    LazyVGrid(
+                        columns: [
+                            GridItem(.adaptive(minimum: SMBListMetrics.gridMinWidth), spacing: DesignTokens.space12),
+                        ],
+                        spacing: DesignTokens.space12
+                    ) {
+                        ForEach(displayedEntries) { entry in
+                            iOSGridItem(entry)
+                        }
+                    }
+                    .padding(DesignTokens.space12)
+                }
+            }
+            .background {
+                ArtworkGlassScreenBackground {
+                    ScreenSpecificBackgroundView(screen: .library)
+                }
+            }
+        }
+
+        @ViewBuilder
+        private func iOSGridItem(_ entry: SMBEntry) -> some View {
+            let cell = Button {
+                activateEntry(entry)
+            } label: {
+                smbGridCellContent(entry, isSelected: false)
+            }
+            .buttonStyle(.plain)
+
+            if SMBEntryMenuPolicy.actions(for: entry).isEmpty {
+                cell
+            } else {
+                cell.contextMenu {
+                    smbMenu(for: entry)
                 }
             }
         }
 
         @ViewBuilder
         private func row(for entry: SMBEntry) -> some View {
-            if entry.isDirectory {
+            switch entry.kind {
+            case .directory:
                 Button {
                     Task { await model.open(entry) }
                 } label: {
                     folderRow(entry: entry)
                 }
                 .buttonStyle(.plain)
-            } else if WebDAVPath.isPlayableAudio(name: entry.name, isDirectory: entry.isDirectory) {
+                .contextMenu {
+                    smbMenu(for: entry)
+                }
+            case .audio:
                 Button {
                     model.play(entry, engine: playerEngine)
                 } label: {
                     audioRow(entry: entry, state: model.rowState(for: entry))
                 }
                 .buttonStyle(.plain)
-            } else {
+                .contextMenu {
+                    smbMenu(for: entry)
+                }
+            case .other:
                 otherFileRow(entry: entry)
             }
         }
     #endif
+
+    // MARK: - 右键 / 长按菜单（macOS / iOS 共用判据与文案）
+
+    @ViewBuilder
+    func smbMenu(for entry: SMBEntry) -> some View {
+        let actions = SMBEntryMenuPolicy.actions(for: entry)
+        if actions.contains(.play) {
+            Button {
+                model.play(entry, engine: playerEngine)
+            } label: {
+                Label(SMBStrings.playMenu, systemImage: "play.fill")
+            }
+        }
+        if actions.contains(.playNext) {
+            Button {
+                model.playNext(entry, engine: playerEngine)
+            } label: {
+                Label(SMBStrings.playNextMenu, systemImage: "text.line.first.and.arrowtriangle.forward")
+            }
+        }
+        if actions.contains(.open) {
+            Button {
+                Task { await model.open(entry) }
+            } label: {
+                Label(SMBStrings.openMenu, systemImage: "folder")
+            }
+        }
+    }
 
     // MARK: - 共用部件
 
@@ -154,6 +267,17 @@ struct SMBLibraryView: View {
               let stableID = model.stableID(for: entry)
         else { return false }
         return stableID == activeID
+    }
+
+    func activateEntry(_ entry: SMBEntry) {
+        switch entry.kind {
+        case .directory:
+            Task { await model.open(entry) }
+        case .audio:
+            model.play(entry, engine: playerEngine)
+        case .other:
+            break
+        }
     }
 
     func folderRow(entry: SMBEntry) -> some View {
@@ -235,4 +359,131 @@ struct SMBLibraryView: View {
             .foregroundColor(.secondary)
         }
     }
+
+    // MARK: - 网格单元格（macOS / iOS 共用视觉）
+
+    func smbGridCellContent(_ entry: SMBEntry, isSelected: Bool) -> some View {
+        let isActive = isActiveEntry(entry)
+        let state = model.rowState(for: entry)
+        return VStack(alignment: .leading, spacing: DesignTokens.space6) {
+            ZStack(alignment: .bottomLeading) {
+                RoundedRectangle(cornerRadius: DesignTokens.radius8, style: .continuous)
+                    .fill(Color.secondary.opacity(0.12))
+                Image(systemName: iconName(for: entry))
+                    .font(.system(size: DesignTokens.font32))
+                    .foregroundColor(iconColor(for: entry))
+                if isActive {
+                    Image(systemName: "speaker.wave.2.fill")
+                        .font(.caption2)
+                        .foregroundColor(appAccentColor)
+                        .padding(DesignTokens.space6)
+                }
+            }
+            .aspectRatio(1, contentMode: .fit)
+            .frame(maxWidth: .infinity)
+            Text(entry.name)
+                .font(.callout)
+                .fontWeight(isActive ? .semibold : .regular)
+                .foregroundColor(titleColor(for: entry, isActive: isActive))
+                .lineLimit(2)
+            if let state {
+                if state.isDownloading {
+                    HStack(spacing: DesignTokens.space6) {
+                        ProgressView(
+                            value: Double(state.downloadedBytes),
+                            total: Double(max(state.totalBytes ?? state.downloadedBytes, 1))
+                        )
+                        .controlSize(.small)
+                        Button(SMBStrings.cancelDownload) {
+                            model.cancelPlayback()
+                        }
+                        .buttonStyle(.plain)
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
+                    }
+                } else if let message = state.errorMessage {
+                    Text(message)
+                        .font(.caption2)
+                        .foregroundColor(.red)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .padding(DesignTokens.space8)
+        .background(
+            RoundedRectangle(cornerRadius: DesignTokens.radius10, style: .continuous)
+                .fill(isSelected ? appAccentColor.opacity(0.14) : Color.clear)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: DesignTokens.radius10, style: .continuous)
+                .stroke(isSelected ? appAccentColor.opacity(0.6) : Color.clear, lineWidth: 1)
+        )
+        .contentShape(Rectangle())
+    }
+
+    // MARK: - 行视觉口径（列表 / 网格共用）
+
+    func iconName(for entry: SMBEntry) -> String {
+        switch entry.kind {
+        case .directory: return "folder.fill"
+        case .audio: return "music.note"
+        case .other: return "doc"
+        }
+    }
+
+    func iconColor(for entry: SMBEntry) -> Color {
+        switch entry.kind {
+        case .directory: return .blue
+        case .audio: return appAccentColor
+        case .other: return .secondary
+        }
+    }
+
+    func titleColor(for entry: SMBEntry, isActive: Bool) -> Color {
+        if isActive { return appAccentColor }
+        return entry.kind == .other ? .secondary : .primary
+    }
+
+    // MARK: - 派生列表（筛选 + 排序；与 WebDAV 共用 RemoteEntryListModel 判据）
+
+    var sortSpec: RemoteEntrySortSpec {
+        RemoteEntrySortSpec(
+            field: RemoteEntrySortField(rawValue: sortFieldRaw) ?? .name,
+            direction: RemoteEntrySortDirection(rawValue: sortDirectionRaw) ?? .ascending
+        )
+    }
+
+    var displayedEntries: [SMBEntry] {
+        RemoteEntrySorting.displayed(model.entries, filter: filter, sort: sortSpec)
+    }
+
+    var smbViewModePicker: some View {
+        Picker("", selection: $viewMode) {
+            Image(systemName: "list.bullet")
+                .tag(RemoteEntryViewMode.list)
+                .accessibilityLabel(SMBStrings.viewList)
+            Image(systemName: "square.grid.2x2")
+                .tag(RemoteEntryViewMode.grid)
+                .accessibilityLabel(SMBStrings.viewGrid)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+    }
+}
+
+/// 浏览页列表 / 网格布局量值（集中声明，避免魔法数字散进各列）。
+enum SMBListMetrics {
+    static let nameMinWidth: CGFloat = 220
+    static let nameIdealWidth: CGFloat = 340
+    static let sizeMinWidth: CGFloat = 72
+    static let sizeIdealWidth: CGFloat = 88
+    static let sizeMaxWidth: CGFloat = 110
+    static let modifiedMinWidth: CGFloat = 120
+    static let modifiedIdealWidth: CGFloat = 150
+    static let modifiedMaxWidth: CGFloat = 190
+    static let gridMinWidth: CGFloat = 140
+    static let gridEmptyMinHeight: CGFloat = 240
+    static let filterSheetMinWidth: CGFloat = 320
 }

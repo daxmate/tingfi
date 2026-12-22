@@ -12,16 +12,9 @@
 
 import Foundation
 
-// MARK: - 条目分类
+// MARK: - 条目分类（复用 RemoteEntryListModel 的共享纯逻辑）
 
-/// 浏览页里的条目类型（与行视觉 / 筛选类型共用同一口径）。
-enum WebDAVEntryKind: String, CaseIterable, Identifiable, Sendable {
-    case audio
-    case directory
-    case other
-
-    var id: String { rawValue }
-}
+typealias WebDAVEntryKind = RemoteEntryKind
 
 extension WebDAVEntry {
     /// 目录优先；非目录按「可播放音频扩展名白名单唯一入口」判定音频，其余归其它文件。
@@ -29,6 +22,15 @@ extension WebDAVEntry {
         if isDirectory { return .directory }
         return WebDAVPath.isPlayableAudio(name: displayName, isDirectory: false) ? .audio : .other
     }
+}
+
+extension WebDAVEntry: RemoteEntryListable {
+    var listDisplayName: String { displayName }
+    var listTieBreakID: String { href }
+    var listIsDirectory: Bool { isDirectory }
+    var listContentLength: Int64? { contentLength }
+    var listModifiedDate: Date? { lastModified }
+    var listKind: RemoteEntryKind { kind }
 }
 
 // MARK: - 远端身份（复用唯一实现）
@@ -48,123 +50,36 @@ enum WebDAVEntryIdentity {
 
 // MARK: - 筛选
 
-struct WebDAVEntryFilter: Equatable, Sendable {
-    /// 名称包含（忽略大小写 / 变音符；空白 = 不限）。
-    var nameContains: String = ""
-    /// 类型（nil = 全部）。
-    var kind: WebDAVEntryKind?
-
-    var isEmpty: Bool {
-        nameContains.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && kind == nil
-    }
-}
+typealias WebDAVEntryFilter = RemoteEntryFilter
 
 enum WebDAVEntryFiltering {
     static func filtered(_ entries: [WebDAVEntry], filter: WebDAVEntryFilter) -> [WebDAVEntry] {
-        let needle = filter.nameContains.trimmingCharacters(in: .whitespacesAndNewlines)
-        return entries.filter { entry in
-            if let kind = filter.kind, entry.kind != kind { return false }
-            guard !needle.isEmpty else { return true }
-            return entry.displayName.range(
-                of: needle,
-                options: [.caseInsensitive, .diacriticInsensitive]
-            ) != nil
-        }
+        RemoteEntryFiltering.filtered(entries, filter: filter)
     }
 }
 
 // MARK: - 排序
 
-enum WebDAVEntrySortField: String, CaseIterable, Hashable, Sendable {
-    case name
-    case size
-    case modifiedDate
-    case type
-}
-
-enum WebDAVEntrySortDirection: String, Hashable, Sendable {
-    case ascending
-    case descending
-}
-
-struct WebDAVEntrySortSpec: Equatable, Sendable {
-    var field: WebDAVEntrySortField = .name
-    var direction: WebDAVEntrySortDirection = .ascending
-}
+typealias WebDAVEntrySortField = RemoteEntrySortField
+typealias WebDAVEntrySortDirection = RemoteEntrySortDirection
+typealias WebDAVEntrySortSpec = RemoteEntrySortSpec
 
 enum WebDAVEntrySorting {
-    /// 先筛后排（displayed 的唯一组合入口）。
+    /// 先筛后排（displayed 的唯一组合入口；共享实现见 RemoteEntrySorting）。
     static func displayed(
         _ entries: [WebDAVEntry],
         filter: WebDAVEntryFilter,
         sort: WebDAVEntrySortSpec?
     ) -> [WebDAVEntry] {
-        sorted(WebDAVEntryFiltering.filtered(entries, filter: filter), by: sort)
+        RemoteEntrySorting.displayed(entries, filter: filter, sort: sort)
     }
 
-    /// nil = 保持输入顺序（服务端顺序）；否则按字段 + 方向排序。
-    /// 未知值（nil 大小 / nil 修改时间）恒排末尾，不随方向翻转；同值用 href 兜底，结果可重复。
     static func sorted(_ entries: [WebDAVEntry], by spec: WebDAVEntrySortSpec?) -> [WebDAVEntry] {
-        guard let spec else { return entries }
-        return entries.sorted { lhs, rhs in
-            compare(lhs, rhs, spec: spec)
-        }
+        RemoteEntrySorting.sorted(entries, by: spec)
     }
 
     static func compare(_ lhs: WebDAVEntry, _ rhs: WebDAVEntry, spec: WebDAVEntrySortSpec) -> Bool {
-        // 目录恒优先：先于字段与方向判定，任何排序字段与升/降序下目录都排在最前。
-        if lhs.isDirectory != rhs.isDirectory { return lhs.isDirectory }
-        let ascending = spec.direction == .ascending
-        switch spec.field {
-        case .name:
-            return orderedNames(lhs, rhs, ascending: ascending)
-        case .size:
-            return orderedOptional(lhs.contentLength, rhs.contentLength, ascending: ascending) {
-                orderedNames(lhs, rhs, ascending: true)
-            }
-        case .modifiedDate:
-            return orderedOptional(lhs.lastModified, rhs.lastModified, ascending: ascending) {
-                orderedNames(lhs, rhs, ascending: true)
-            }
-        case .type:
-            // 目录优先在入口统一处理；方向只影响非目录之间的类型先后与同类型名称。
-            let lhsRank = kindRank(lhs.kind)
-            let rhsRank = kindRank(rhs.kind)
-            if lhsRank != rhsRank { return ascending ? lhsRank < rhsRank : lhsRank > rhsRank }
-            return orderedNames(lhs, rhs, ascending: ascending)
-        }
-    }
-
-    private static func kindRank(_ kind: WebDAVEntryKind) -> Int {
-        switch kind {
-        case .directory: return 0
-        case .audio: return 1
-        case .other: return 2
-        }
-    }
-
-    private static func orderedNames(_ lhs: WebDAVEntry, _ rhs: WebDAVEntry, ascending: Bool) -> Bool {
-        let order = lhs.displayName.localizedStandardCompare(rhs.displayName)
-        if order == .orderedSame { return lhs.href < rhs.href }
-        return ascending ? order == .orderedAscending : order == .orderedDescending
-    }
-
-    private static func orderedOptional<T: Comparable>(
-        _ lhs: T?,
-        _ rhs: T?,
-        ascending: Bool,
-        tieBreak: () -> Bool
-    ) -> Bool {
-        switch (lhs, rhs) {
-        case let (left?, right?) where left != right:
-            return ascending ? left < right : left > right
-        case (_?, nil):
-            return true
-        case (nil, _?):
-            return false
-        default:
-            return tieBreak()
-        }
+        RemoteEntrySorting.compare(lhs, rhs, spec: spec)
     }
 }
 
@@ -259,7 +174,4 @@ enum WebDAVEntryFormatting {
 
 // MARK: - 视图模式
 
-enum WebDAVLibraryViewMode: String, CaseIterable, Sendable {
-    case list
-    case grid
-}
+typealias WebDAVLibraryViewMode = RemoteEntryViewMode

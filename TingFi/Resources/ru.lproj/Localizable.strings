@@ -2027,3 +2027,21 @@
 "smb_up" = "Наверх";
 "smb_empty_folder" = "Эта папка пуста";
 "smb_cancel_download" = "Отменить загрузку";
+
+"smb_filter_name_title" = "Фильтр по имени";
+"smb_filter_name_placeholder" = "Имя содержит…";
+"smb_filter_type_title" = "Тип";
+"smb_filter_type_all" = "Все";
+"smb_filter_type_audio" = "Аудио";
+"smb_filter_type_directory" = "Папки";
+"smb_filter_type_other" = "Другое";
+"smb_filter_apply" = "Применить";
+"smb_filter_result_count" = "Найдено элементов: %d";
+"smb_filter_empty_title" = "Нет подходящих элементов";
+"smb_sort_name" = "Имя";
+"smb_sort_size" = "Размер";
+"smb_sort_modified" = "Дата изменения";
+"smb_sort_type" = "Тип";
+"smb_view_list" = "Список";
+"smb_view_grid" = "Сетка";
+"smb_open_menu" = "Открыть";

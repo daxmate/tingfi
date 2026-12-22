@@ -2032,3 +2032,21 @@
 "smb_up" = "Up";
 "smb_empty_folder" = "This folder is empty";
 "smb_cancel_download" = "Cancel Download";
+
+"smb_filter_name_title" = "Filter by Name";
+"smb_filter_name_placeholder" = "Name contains…";
+"smb_filter_type_title" = "Type";
+"smb_filter_type_all" = "All";
+"smb_filter_type_audio" = "Audio";
+"smb_filter_type_directory" = "Folders";
+"smb_filter_type_other" = "Other";
+"smb_filter_apply" = "Apply";
+"smb_filter_result_count" = "%d items found";
+"smb_filter_empty_title" = "No matching items";
+"smb_sort_name" = "Name";
+"smb_sort_size" = "Size";
+"smb_sort_modified" = "Date Modified";
+"smb_sort_type" = "Type";
+"smb_view_list" = "List";
+"smb_view_grid" = "Grid";
+"smb_open_menu" = "Open";

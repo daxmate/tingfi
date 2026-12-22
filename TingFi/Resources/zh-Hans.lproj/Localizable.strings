@@ -2036,3 +2036,21 @@
 "smb_up" = "上一级";
 "smb_empty_folder" = "此文件夹为空";
 "smb_cancel_download" = "取消下载";
+
+"smb_filter_name_title" = "按名称筛选";
+"smb_filter_name_placeholder" = "名称包含…";
+"smb_filter_type_title" = "类型";
+"smb_filter_type_all" = "全部";
+"smb_filter_type_audio" = "音频";
+"smb_filter_type_directory" = "目录";
+"smb_filter_type_other" = "其它";
+"smb_filter_apply" = "应用";
+"smb_filter_result_count" = "筛出 %d 项";
+"smb_filter_empty_title" = "没有符合条件的条目";
+"smb_sort_name" = "名称";
+"smb_sort_size" = "大小";
+"smb_sort_modified" = "修改时间";
+"smb_sort_type" = "类型";
+"smb_view_list" = "列表";
+"smb_view_grid" = "网格";
+"smb_open_menu" = "打开";

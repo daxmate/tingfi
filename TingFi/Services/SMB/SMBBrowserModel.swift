@@ -43,6 +43,10 @@ final class SMBBrowserModel {
     private var playTask: Task<Void, Never>?
     /// 播放/取消代数：防止上一次任务取消后的迟到回调覆盖新状态。
     private var playGeneration = 0
+    /// 下一首播放下载任务（按缓存 remotePath 区分）与每次操作的 token，防止迟到回调覆盖新状态。
+    private var playNextTasks: [String: Task<Void, Never>] = [:]
+    private var playNextTokens: [String: Int] = [:]
+    private var playNextTokenCounter = 0
 
     init(
         server: SMBServer,
@@ -148,6 +152,9 @@ final class SMBBrowserModel {
         }
         let cacheRemote = remotePath(for: entry)
         let smbRemote = SMBIdentity.smbPath(directory: currentPath, name: entry.name)
+        // 同一曲目若正在「下一首播放」下载，先取消，避免同路径并发写同一 .part / 行状态。
+        playNextTasks[cacheRemote]?.cancel()
+        playNextTokens[cacheRemote] = nil
         rowStates[cacheRemote] = RowState(
             downloadedBytes: 0,
             totalBytes: entry.size,
@@ -230,11 +237,120 @@ final class SMBBrowserModel {
         }
     }
 
+    /// 下一首播放：先下载到缓存（沿用单流下载与行内进度），完成后插入当前播放之后（不立刻播放）。
+    /// 队列仍由引擎维护；本批不实现 SMB 队列自动切歌解析器。
+    func playNext(_ entry: SMBEntry, engine: PlayerEngine) {
+        guard !entry.isDirectory,
+              WebDAVPath.isPlayableAudio(name: entry.name, isDirectory: false)
+        else { return }
+        guard let base = baseURL else {
+            error = SMBStrings.message(for: SMBError.invalidAddress)
+            return
+        }
+        let cacheRemote = remotePath(for: entry)
+        let smbRemote = SMBIdentity.smbPath(directory: currentPath, name: entry.name)
+        playNextTasks[cacheRemote]?.cancel()
+        playNextTokenCounter += 1
+        let token = playNextTokenCounter
+        playNextTokens[cacheRemote] = token
+        rowStates[cacheRemote] = RowState(
+            downloadedBytes: 0,
+            totalBytes: entry.size,
+            isDownloading: true,
+            errorMessage: nil
+        )
+        error = nil
+
+        let task = Task { [weak self] in
+            guard let self else { return }
+            defer {
+                if playNextTokens[cacheRemote] == token {
+                    playNextTasks[cacheRemote] = nil
+                }
+            }
+            do {
+                let relativePath = WebDAVCacheLayout.relativePath(baseURL: base, remotePath: cacheRemote)
+                if let cached = await cache.cachedURL(baseURL: base, remotePath: cacheRemote) {
+                    try? await cache.touch(relativePath: relativePath)
+                    let stableID = SMBIdentity.stableID(baseURL: base, remotePath: cacheRemote)
+                    let track = SMBIdentity.makeTrack(entry: entry, stableID: stableID, fileURL: cached)
+                    guard playNextTokens[cacheRemote] == token else { return }
+                    rowStates[cacheRemote] = RowState(
+                        downloadedBytes: entry.size ?? 0,
+                        totalBytes: entry.size,
+                        isDownloading: false,
+                        errorMessage: nil
+                    )
+                    await enforceCacheLimit(protecting: relativePath)
+                    engine.insertNext(track)
+                    return
+                }
+
+                let client = try ensureClient()
+                let settings = webDAVSettingsStore.load()
+                let (partURL, finalURL) = try await cache.prepare(baseURL: base, remotePath: cacheRemote)
+                do {
+                    try await client.download(remotePath: smbRemote, to: partURL) { [weak self] written, total in
+                        Task { @MainActor [weak self] in
+                            guard let self, playNextTokens[cacheRemote] == token else { return }
+                            var state = rowStates[cacheRemote] ?? RowState()
+                            state.downloadedBytes = written
+                            state.totalBytes = total
+                            rowStates[cacheRemote] = state
+                        }
+                        return true
+                    }
+                    try Task.checkCancellation()
+                    let size = entry.size ?? Self.fileSize(at: partURL) ?? 0
+                    try await cache.commit(
+                        part: partURL,
+                        final: finalURL,
+                        relativePath: relativePath,
+                        size: size,
+                        offlineRetained: settings.offlineRetain
+                    )
+                    let stableID = SMBIdentity.stableID(baseURL: base, remotePath: cacheRemote)
+                    let track = SMBIdentity.makeTrack(entry: entry, stableID: stableID, fileURL: finalURL)
+                    guard playNextTokens[cacheRemote] == token else { return }
+                    rowStates[cacheRemote] = RowState(
+                        downloadedBytes: size,
+                        totalBytes: entry.size ?? size,
+                        isDownloading: false,
+                        errorMessage: nil
+                    )
+                    await enforceCacheLimit(protecting: relativePath)
+                    engine.insertNext(track)
+                } catch {
+                    try? FileManager.default.removeItem(at: partURL)
+                    throw error
+                }
+            } catch is CancellationError {
+                finishCancelledPlayNext(key: cacheRemote, token: token)
+            } catch let smbError as SMBError where smbError == .cancelled {
+                finishCancelledPlayNext(key: cacheRemote, token: token)
+            } catch {
+                guard playNextTokens[cacheRemote] == token else { return }
+                rowStates[cacheRemote] = RowState(
+                    downloadedBytes: 0,
+                    totalBytes: entry.size,
+                    isDownloading: false,
+                    errorMessage: SMBStrings.errorMessage(for: error)
+                )
+            }
+        }
+        playNextTasks[cacheRemote] = task
+    }
+
     /// 取消当前下载任务（不停止已在播的曲目）；离开浏览页时调用。
     func cancelPlayback() {
         playGeneration += 1
         playTask?.cancel()
         playTask = nil
+        for task in playNextTasks.values {
+            task.cancel()
+        }
+        playNextTasks.removeAll()
+        playNextTokens.removeAll()
         for (key, var state) in rowStates where state.isDownloading {
             state.isDownloading = false
             rowStates[key] = state
@@ -245,6 +361,12 @@ final class SMBBrowserModel {
 
     private func finishCancelledDownload(key: String, generation: Int) {
         guard playGeneration == generation, var state = rowStates[key] else { return }
+        state.isDownloading = false
+        rowStates[key] = state
+    }
+
+    private func finishCancelledPlayNext(key: String, token: Int) {
+        guard playNextTokens[key] == token, var state = rowStates[key] else { return }
         state.isDownloading = false
         rowStates[key] = state
     }
