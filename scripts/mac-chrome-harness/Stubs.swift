@@ -37,6 +37,7 @@ enum MacWindowGlassDefaultImage {
 
 enum AppLogCategory {
     case ui
+    case scrape
 }
 
 enum AppLog {

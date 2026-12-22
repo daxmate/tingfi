@@ -201,6 +201,92 @@ actor SMBClient {
         }
     }
 
+    // MARK: - 写 / 改名 / 删除（写回用；参数均为相对共享根的明文路径）
+
+    /// 上传本地文件到**不存在的**新路径（AMSMB2 uploadItem 走 O_CREAT|O_EXCL → 目标已存在失败）。
+    /// 取消（Task 取消）→ 抛 SMBError.cancelled；调用方负责清理可能残留的半截临时文件。
+    func upload(remotePath: String, fileURL: URL) async throws {
+        if Task.isCancelled { throw SMBError.cancelled }
+        let path = try Self.remotePath(remotePath)
+        let manager = try await connectedManager()
+        let flag = SMBCancellationFlag()
+        do {
+            try await withTaskCancellationHandler {
+                try await manager.uploadItem(at: fileURL, toPath: path) { _ in
+                    !flag.isCancelled && !Task.isCancelled
+                }
+                if flag.isCancelled || Task.isCancelled { throw SMBError.cancelled }
+            } onCancel: {
+                flag.cancel()
+            }
+        } catch {
+            if flag.isCancelled || Task.isCancelled { throw SMBError.cancelled }
+            if let smbError = error as? SMBError { throw smbError }
+            throw SMBError.map(error)
+        }
+    }
+
+    /// 整文件覆盖已存在的远端文件（降级路径）：先 truncate 到 0，再按块写入。
+    /// AMSMB2 append(offset:) 用 O_WRONLY|O_CREAT（FILE_OPEN_IF）可打开已存在文件。
+    func overwrite(remotePath: String, fileURL: URL) async throws {
+        if Task.isCancelled { throw SMBError.cancelled }
+        let path = try Self.remotePath(remotePath)
+        let manager = try await connectedManager()
+        let handle: FileHandle
+        do {
+            handle = try FileHandle(forReadingFrom: fileURL)
+        } catch {
+            throw SMBError.ioFailure(EIO)
+        }
+        defer { try? handle.close() }
+        var offset: Int64 = 0
+        do {
+            try await manager.truncateFile(atPath: path, atOffset: 0)
+            while true {
+                if Task.isCancelled { throw SMBError.cancelled }
+                let chunk = try handle.read(upToCount: Int(Self.downloadChunkSize)) ?? Data()
+                if chunk.isEmpty { break }
+                do {
+                    try await manager.append(data: chunk, toPath: path, offset: offset) { _ in
+                        !Task.isCancelled
+                    }
+                } catch {
+                    if Task.isCancelled { throw SMBError.cancelled }
+                    throw SMBError.map(error)
+                }
+                offset += Int64(chunk.count)
+            }
+        } catch {
+            if let smbError = error as? SMBError { throw smbError }
+            throw SMBError.map(error)
+        }
+    }
+
+    /// 同共享内改名 / 移动（libsmb2 固定 replace_if_exist = 0 → 目标已存在返回 nameCollision）。
+    func move(from remotePath: String, to newRemotePath: String) async throws {
+        if Task.isCancelled { throw SMBError.cancelled }
+        let fromPath = try Self.remotePath(remotePath)
+        let toPath = try Self.remotePath(newRemotePath)
+        let manager = try await connectedManager()
+        do {
+            try await manager.moveItem(atPath: fromPath, toPath: toPath)
+        } catch {
+            throw SMBError.map(error)
+        }
+    }
+
+    /// 删除远端文件（临时文件 best-effort 清理用）。
+    func delete(remotePath: String) async throws {
+        if Task.isCancelled { throw SMBError.cancelled }
+        let path = try Self.remotePath(remotePath)
+        let manager = try await connectedManager()
+        do {
+            try await manager.removeFile(atPath: path)
+        } catch {
+            throw SMBError.map(error)
+        }
+    }
+
     // MARK: - 私有：连接
 
     private func makeManager() throws -> SMB2Manager {
@@ -333,6 +419,8 @@ actor SMBClient {
         }
     }
 }
+
+extension SMBClient: SMBWriteChannel {}
 
 /// 跨线程取消标记（progress 回调跑在 AMSMB2 自己的队列上，不能直接读 actor 状态）。
 private final class SMBCancellationFlag: Sendable {

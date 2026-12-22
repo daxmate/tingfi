@@ -2060,3 +2060,12 @@
 "smb_library_indexing" = "Индексация…";
 "smb_library_summary" = "Добавлено %d · Обновлено %d · Удалено %d";
 "smb_error_invalid_track" = "Трек или сервер больше недоступны";
+
+"tag_editor_route_unsupported_source" = "Нельзя редактировать теги этой дорожки.";
+"tag_editor_route_invalid_stable_id" = "Недопустимый идентификатор дорожки в библиотеке.";
+"tag_editor_route_missing_server" = "Сервер для этой дорожки больше не настроен.";
+"tag_editor_route_invalid_remote_path" = "Недопустимый путь к файлу на сервере.";
+"smb_write_error_invalid_path" = "Недопустимый путь к файлу на сервере.";
+"smb_scrape_error_target_exists" = "На сервере уже есть файл с таким именем; перезапись не выполнена.";
+"smb_scrape_error_rename_not_supported" = "Сервер не поддерживает переименование, поэтому файл с новым именем нельзя записать. Отключите переименование и повторите попытку.";
+"smb_error_name_collision" = "Файл с таким именем уже существует.";

@@ -2063,3 +2063,12 @@
 "smb_library_indexing" = "Indexation…";
 "smb_library_summary" = "Ajoutées %d · Modifiées %d · Supprimées %d";
 "smb_error_invalid_track" = "Cette piste ou son serveur n’est plus disponible";
+
+"tag_editor_route_unsupported_source" = "Impossible de modifier les étiquettes de cette piste.";
+"tag_editor_route_invalid_stable_id" = "L’identifiant de bibliothèque de cette piste est invalide.";
+"tag_editor_route_missing_server" = "Le serveur de cette piste n’est plus configuré.";
+"tag_editor_route_invalid_remote_path" = "Le chemin du fichier sur le serveur est invalide.";
+"smb_write_error_invalid_path" = "Le chemin du fichier sur le serveur est invalide.";
+"smb_scrape_error_target_exists" = "Un fichier du même nom existe déjà sur le serveur ; rien n’a été remplacé.";
+"smb_scrape_error_rename_not_supported" = "Ce serveur ne prend pas en charge le renommage ; le fichier renommé ne peut pas être renvoyé. Désactivez le renommage et réessayez.";
+"smb_error_name_collision" = "Un fichier du même nom existe déjà.";

@@ -2065,3 +2065,12 @@
 "smb_library_indexing" = "登録中…";
 "smb_library_summary" = "追加 %d · 更新 %d · 削除 %d";
 "smb_error_invalid_track" = "曲目情報が無効か、サーバーが見つかりません";
+
+"tag_editor_route_unsupported_source" = "このトラックはタグを編集できません。";
+"tag_editor_route_invalid_stable_id" = "このトラックのライブラリ ID が無効です。";
+"tag_editor_route_missing_server" = "このトラックのサーバーが設定されていません。";
+"tag_editor_route_invalid_remote_path" = "サーバー上のファイルパスが無効です。";
+"smb_write_error_invalid_path" = "サーバー上のファイルパスが無効です。";
+"smb_scrape_error_target_exists" = "同じ名前のファイルがサーバーに既に存在するため、上書きしませんでした。";
+"smb_scrape_error_rename_not_supported" = "このサーバーは名前変更に対応していないため、変更後の名前で書き戻せません。名前変更をオフにして再試行してください。";
+"smb_error_name_collision" = "同じ名前のファイルが既に存在します。";

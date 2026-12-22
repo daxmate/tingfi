@@ -92,34 +92,58 @@ extension MacTagEditorView {
         guard !saving, canSave else { return }
         saving = true
         saveError = nil
-        let originalPath = track.path
+        let track = self.track
         let request = buildRequest()
         let oldStableId = track.stableId
-
-        // 写标签 + DB 迁移是阻塞 IO → 后台执行，完成后 hop 主线程
-        Task.detached(priority: .userInitiated) {
+        let route = TagEditorSaveRouteResolver.resolve(track: track)
+        activeTasks["save"]?.cancel()
+        // 写标签 + 写回 + DB 迁移是阻塞 IO → 后台执行，完成后 hop 主线程
+        activeTasks["save"] = Task.detached(priority: .userInitiated) {
             do {
-                let result = try TagWriterService.writeTags(
-                    to: URL(fileURLWithPath: originalPath),
-                    request: request
-                )
-                if result.renamed {
-                    // 改名 → moveTrack 迁移引用（幂等；文件已改名但迁移失败 → 提示重扫）
-                    // 写操作唯一入口是 @MainActor 的 AppCoordinator → 从后台 hop 回主线程执行
-                    try await MainActor.run {
-                        try appCoordinator.moveTrack(
-                            from: originalPath,
-                            to: result.finalURL.path
-                        )
+                switch route {
+                case .local:
+                    let result = try TagEditorWriteBack.writeTags(
+                        to: URL(fileURLWithPath: track.path),
+                        request: request
+                    )
+                    if result.renamed {
+                        // 改名 → moveTrack 迁移引用（幂等；文件已改名但迁移失败 → 提示重扫）
+                        // 写操作唯一入口是 @MainActor 的 AppCoordinator → 从后台 hop 回主线程执行
+                        try await MainActor.run {
+                            try appCoordinator.moveTrack(
+                                from: track.path,
+                                to: result.finalURL.path
+                            )
+                        }
+                        let migrated = try LibraryReads.track(path: result.finalURL.path)
+                        await MainActor.run {
+                            finishSaveSuccess(renamed: true, oldStableId: oldStableId, migrated: migrated, finalPath: result.finalURL.path)
+                        }
+                    } else {
+                        await MainActor.run {
+                            finishSaveSuccess(renamed: false, oldStableId: oldStableId, migrated: nil, finalPath: result.finalURL.path)
+                        }
                     }
-                    let migrated = try LibraryReads.track(path: result.finalURL.path)
+                case .webdav(let target):
+                    let outcome = try await TagEditorWriteBack.performWebDAV(
+                        track: track,
+                        target: target,
+                        request: request
+                    )
                     await MainActor.run {
-                        finishSaveSuccess(renamed: true, oldStableId: oldStableId, migrated: migrated, finalPath: result.finalURL.path)
+                        finishNetworkSaveSuccess(outcome)
                     }
-                } else {
+                case .smb(let target):
+                    let outcome = try await TagEditorWriteBack.performSMB(
+                        track: track,
+                        target: target,
+                        request: request
+                    )
                     await MainActor.run {
-                        finishSaveSuccess(renamed: false, oldStableId: oldStableId, migrated: nil, finalPath: result.finalURL.path)
+                        finishNetworkSaveSuccess(outcome)
                     }
+                case .unsupported(let failure):
+                    throw TagEditorSaveRouteError(failure)
                 }
             } catch {
                 await MainActor.run {
@@ -191,8 +215,28 @@ extension MacTagEditorView {
         }
     }
 
+    /// 网络曲目写回成功：刷新列表 + 播放上下文跟随 + 成功 flash（与本地成功同口径）。
+    private func finishNetworkSaveSuccess(_ outcome: TagEditorNetworkWriteBackOutcome) {
+        saving = false
+        if let fresh = try? LibraryReads.track(stableId: outcome.finalStableId) {
+            appCoordinator.followRenamedTrack(oldStableId: outcome.oldStableId, newTrack: fresh)
+        }
+        NotificationCenter.default.post(name: .libraryNeedsRefresh, object: nil)
+        withAnimation { savedFlash = true }
+        activeTasks["savedFlash"] = Task {
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            guard !Task.isCancelled else { return }
+            await MainActor.run {
+                dismiss()
+            }
+        }
+    }
+
     private func finishSaveFailure(_ error: Error) {
         saving = false
+        if error is CancellationError {
+            return
+        }
         if let tagError = error as? TagWriterError,
            case .unsupportedFormat = tagError {
             showUnsupportedAlert = true
@@ -203,8 +247,10 @@ extension MacTagEditorView {
             saveError = "tag_editor_save_failed".localized + ": " + reason
         } else if case TagWriterError.fileNotReadable = error {
             saveError = "tag_editor_save_failed".localized + ": " + (error.localizedDescription)
+        } else if let networkMessage = TagEditorSaveErrorPresentation.message(for: error) {
+            saveError = "tag_editor_save_failed".localized + ": " + networkMessage
         } else {
-            // moveTrack 抛错等：文件可能已改名但 DB 未迁移 → 提示重扫
+            // moveTrack / 库行迁移抛错等：文件可能已改名但 DB 未迁移 → 提示重扫
             let detail = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             saveError = "tag_editor_db_migrate_failed".localized(with: detail)
         }

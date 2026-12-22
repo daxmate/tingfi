@@ -212,6 +212,11 @@ extension DatabaseManager {
 
     /// 远端改名后更新 remote_path（stableId/path 已由 migrateTrackStableIdAndPath 迁移）。
     func updateWebDAVRemotePath(stableId: String, remotePath: String) throws {
+        try updateRemotePath(stableId: stableId, remotePath: remotePath)
+    }
+
+    /// 网络曲库行（WebDAV / SMB）远端路径更新唯一实现（改名迁移后由两个来源共用）。
+    func updateRemotePath(stableId: String, remotePath: String) throws {
         let normalized = WebDAVCacheLayout.normalize(remotePath)
         try write { db in
             guard var track = try Track.filter(Column("stable_id") == stableId).fetchOne(db) else { return }

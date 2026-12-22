@@ -530,6 +530,14 @@
 		F20EB1CDC2434F1C9B4F31AC /* MacWindowGlassFallbackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA228AD8989E4AFFB6761019 /* MacWindowGlassFallbackTests.swift */; };
 		0F4FED182E0040B2A4FE22D4 /* MacWindowGlassArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BBDD215FC7E4EB5BFA5E25E /* MacWindowGlassArtwork.swift */; };
 		52C656DE24344325855BAFD2 /* ReplayGainCurrentGainTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1025C7AAFE04CACB4390956 /* ReplayGainCurrentGainTextTests.swift */; };
+		FA8F56D8AE294D8899DE63A3 /* SMBWriteBackServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D9A5F7BE170413A8EB90381 /* SMBWriteBackServiceTests.swift */; };
+		F250EC40C7E44FB8829E52BA /* TagEditorSaveRouteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E2C42A33D7741B4B3E729B4 /* TagEditorSaveRouteTests.swift */; };
+		B26B56F3D83240D6AD326ABB /* NetworkTagWriteBackContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E4793897D7B4E789C6E6A1F /* NetworkTagWriteBackContractTests.swift */; };
+		94FE0E6D16ED44DE84714107 /* SMBLibraryRenameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D31D44581CCC40F8B55F30F8 /* SMBLibraryRenameTests.swift */; };
+		ACEE9E9769344E6EA586506E /* WebDAVWriteBackPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64A40B2BCAF34CA69A351BFA /* WebDAVWriteBackPlan.swift */; };
+		46BF6E9CA7944D769172207C /* SMBWriteBackPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C941AAB66DC4306BF2FD9E2 /* SMBWriteBackPlan.swift */; };
+		28C76ADC03F640C1B476E53F /* SMBWriteBackService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5883F66C6B4A4DD885354188 /* SMBWriteBackService.swift */; };
+		3615293BFCCA4B51AF782223 /* TagEditorSaveRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4AFB66D61014611AA42A552 /* TagEditorSaveRoute.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1151,6 +1159,14 @@
 		BA228AD8989E4AFFB6761019 /* MacWindowGlassFallbackTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacWindowGlassFallbackTests.swift; sourceTree = "<group>"; };
 		5BBDD215FC7E4EB5BFA5E25E /* MacWindowGlassArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacWindowGlassArtwork.swift; path = "TingFi/Services/MacWindowGlassArtwork.swift"; sourceTree = SOURCE_ROOT; };
 		F1025C7AAFE04CACB4390956 /* ReplayGainCurrentGainTextTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReplayGainCurrentGainTextTests.swift; sourceTree = "<group>"; };
+		5D9A5F7BE170413A8EB90381 /* SMBWriteBackServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SMBWriteBackServiceTests.swift; sourceTree = "<group>"; };
+		9E2C42A33D7741B4B3E729B4 /* TagEditorSaveRouteTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TagEditorSaveRouteTests.swift; sourceTree = "<group>"; };
+		6E4793897D7B4E789C6E6A1F /* NetworkTagWriteBackContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NetworkTagWriteBackContractTests.swift; sourceTree = "<group>"; };
+		D31D44581CCC40F8B55F30F8 /* SMBLibraryRenameTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SMBLibraryRenameTests.swift; sourceTree = "<group>"; };
+		64A40B2BCAF34CA69A351BFA /* WebDAVWriteBackPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WebDAVWriteBackPlan.swift; path = "TingFi/Services/WebDAV/WebDAVWriteBackPlan.swift"; sourceTree = SOURCE_ROOT; };
+		2C941AAB66DC4306BF2FD9E2 /* SMBWriteBackPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SMBWriteBackPlan.swift; path = "TingFi/Services/SMB/SMBWriteBackPlan.swift"; sourceTree = SOURCE_ROOT; };
+		5883F66C6B4A4DD885354188 /* SMBWriteBackService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SMBWriteBackService.swift; path = "TingFi/Services/SMB/SMBWriteBackService.swift"; sourceTree = SOURCE_ROOT; };
+		B4AFB66D61014611AA42A552 /* TagEditorSaveRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TagEditorSaveRoute.swift; path = "TingFi/Services/TagEditorSaveRoute.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1533,6 +1549,9 @@
 				Services/SMB/SMBLibraryPlan.swift,
 				Services/SMB/SMBSettings.swift,
 				Services/SMB/SMBTrackLocator.swift,
+				Services/SMB/SMBWriteBackPlan.swift,
+				Services/SMB/SMBWriteBackService.swift,
+				Services/SMB/SMBLibraryRename.swift,
 				Services/WebDAV/WebDAVBrowserModel.swift,
 				Services/WebDAV/WebDAVCacheStore.swift,
 				"Services/PlayerEngine+WebDAVResolve.swift",
@@ -1971,6 +1990,8 @@
 				Services/SyncUIState.swift,
 				Services/TagRenameLogic.swift,
 				Services/TagWriterService.swift,
+				Services/TagEditorSaveRoute.swift,
+				Services/TagEditorWriteBack.swift,
 				Services/TrackDeletionService.swift,
 				Services/TrackFileRenameService.swift,
 				Services/TrackIdentityMigration.swift,
@@ -2720,6 +2741,7 @@
 				10A18F82350E430DA116D1AA /* SMBLibraryTests.swift */,
 				7A95D5A6F4EA4397ACD91F0C /* NetworkLibraryOrphanCleanupTests.swift */,
 				F1025C7AAFE04CACB4390956 /* ReplayGainCurrentGainTextTests.swift */,
+				D31D44581CCC40F8B55F30F8 /* SMBLibraryRenameTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2862,6 +2884,13 @@
 				15F57982E04C4DFBBC03F260 /* SMBLibraryPlan.swift */,
 				BA228AD8989E4AFFB6761019 /* MacWindowGlassFallbackTests.swift */,
 				5BBDD215FC7E4EB5BFA5E25E /* MacWindowGlassArtwork.swift */,
+				5D9A5F7BE170413A8EB90381 /* SMBWriteBackServiceTests.swift */,
+				9E2C42A33D7741B4B3E729B4 /* TagEditorSaveRouteTests.swift */,
+				6E4793897D7B4E789C6E6A1F /* NetworkTagWriteBackContractTests.swift */,
+				64A40B2BCAF34CA69A351BFA /* WebDAVWriteBackPlan.swift */,
+				2C941AAB66DC4306BF2FD9E2 /* SMBWriteBackPlan.swift */,
+				5883F66C6B4A4DD885354188 /* SMBWriteBackService.swift */,
+				B4AFB66D61014611AA42A552 /* TagEditorSaveRoute.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3620,6 +3649,7 @@
 				F9E2610BD9244E95BD2F61FF /* SMBLibraryTests.swift in Sources */,
 				DB3DFF40A15A4AF9B5238F4C /* NetworkLibraryOrphanCleanupTests.swift in Sources */,
 				52C656DE24344325855BAFD2 /* ReplayGainCurrentGainTextTests.swift in Sources */,
+				94FE0E6D16ED44DE84714107 /* SMBLibraryRenameTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -3768,6 +3798,13 @@
 				1655D8360C2543AD8052D482 /* SMBLibraryPlan.swift in Sources */,
 				F20EB1CDC2434F1C9B4F31AC /* MacWindowGlassFallbackTests.swift in Sources */,
 				0F4FED182E0040B2A4FE22D4 /* MacWindowGlassArtwork.swift in Sources */,
+				FA8F56D8AE294D8899DE63A3 /* SMBWriteBackServiceTests.swift in Sources */,
+				F250EC40C7E44FB8829E52BA /* TagEditorSaveRouteTests.swift in Sources */,
+				B26B56F3D83240D6AD326ABB /* NetworkTagWriteBackContractTests.swift in Sources */,
+				ACEE9E9769344E6EA586506E /* WebDAVWriteBackPlan.swift in Sources */,
+				46BF6E9CA7944D769172207C /* SMBWriteBackPlan.swift in Sources */,
+				28C76ADC03F640C1B476E53F /* SMBWriteBackService.swift in Sources */,
+				3615293BFCCA4B51AF782223 /* TagEditorSaveRoute.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

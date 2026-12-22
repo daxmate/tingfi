@@ -51,7 +51,7 @@ enum TagWriterError: Error, LocalizedError {
 }
 
 /// 标签写入请求。nil 字段 = 不写（保留文件原值）。
-struct TagWriteRequest {
+struct TagWriteRequest: Sendable {
     var title: String?
     var artist: String?
     var album: String?
@@ -67,7 +67,7 @@ struct TagWriteRequest {
     var renameTemplate: String?
 }
 
-struct TagWriteResult {
+struct TagWriteResult: Sendable {
     /// 写完后实际路径（可能因改名变化）
     var finalURL: URL
     var renamed: Bool

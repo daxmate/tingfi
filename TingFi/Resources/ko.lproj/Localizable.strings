@@ -2065,3 +2065,12 @@
 "smb_library_indexing" = "라이브러리에 추가 중…";
 "smb_library_summary" = "추가 %d · 업데이트 %d · 제거 %d";
 "smb_error_invalid_track" = "트랙 정보가 잘못되었거나 서버를 찾을 수 없습니다";
+
+"tag_editor_route_unsupported_source" = "이 트랙은 태그를 편집할 수 없습니다.";
+"tag_editor_route_invalid_stable_id" = "이 트랙의 라이브러리 식별자가 올바르지 않습니다.";
+"tag_editor_route_missing_server" = "이 트랙의 서버가 설정되어 있지 않습니다.";
+"tag_editor_route_invalid_remote_path" = "서버의 파일 경로가 올바르지 않습니다.";
+"smb_write_error_invalid_path" = "서버의 파일 경로가 올바르지 않습니다.";
+"smb_scrape_error_target_exists" = "서버에 같은 이름의 파일이 이미 있어 덮어쓰지 않았습니다.";
+"smb_scrape_error_rename_not_supported" = "이 서버는 이름 바꾸기를 지원하지 않아 새 이름으로 되돌려 쓸 수 없습니다. 이름 바꾸기를 끄고 다시 시도하세요.";
+"smb_error_name_collision" = "같은 이름의 파일이 이미 있습니다.";

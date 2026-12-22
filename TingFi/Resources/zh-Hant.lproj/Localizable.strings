@@ -2397,3 +2397,12 @@
 "smb_library_indexing" = "正在入庫…";
 "smb_library_summary" = "新增 %d · 更新 %d · 移除 %d";
 "smb_error_invalid_track" = "曲目資訊無效或伺服器已不存在";
+
+"tag_editor_route_unsupported_source" = "此曲目來源不支援編輯標籤。";
+"tag_editor_route_invalid_stable_id" = "此曲目的曲庫識別碼無效。";
+"tag_editor_route_missing_server" = "找不到此曲目對應的伺服器（可能已刪除或修改設定）。";
+"tag_editor_route_invalid_remote_path" = "伺服器上的檔案路徑無效。";
+"smb_write_error_invalid_path" = "伺服器上的檔案路徑無效。";
+"smb_scrape_error_target_exists" = "伺服器上已有相同名稱的檔案，未覆寫。";
+"smb_scrape_error_rename_not_supported" = "此伺服器不支援重新命名，無法寫回改名後的檔案。請關閉重新命名後重試。";
+"smb_error_name_collision" = "伺服器上已有相同名稱的檔案。";

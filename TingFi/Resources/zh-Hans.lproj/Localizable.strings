@@ -2069,3 +2069,12 @@
 "smb_library_indexing" = "正在入库…";
 "smb_library_summary" = "新增 %d · 更新 %d · 移除 %d";
 "smb_error_invalid_track" = "曲目信息无效或服务器已不存在";
+
+"tag_editor_route_unsupported_source" = "该曲目来源不支持编辑标签。";
+"tag_editor_route_invalid_stable_id" = "该曲目的曲库标识无效。";
+"tag_editor_route_missing_server" = "找不到该曲目对应的服务器（可能已删除或修改配置）。";
+"tag_editor_route_invalid_remote_path" = "服务器上的文件路径无效。";
+"smb_write_error_invalid_path" = "服务器上的文件路径无效。";
+"smb_scrape_error_target_exists" = "服务器上已存在同名文件，未覆盖。";
+"smb_scrape_error_rename_not_supported" = "该服务器不支持重命名，无法写回改名后的文件。请关闭重命名后重试。";
+"smb_error_name_collision" = "服务器上已存在同名文件。";

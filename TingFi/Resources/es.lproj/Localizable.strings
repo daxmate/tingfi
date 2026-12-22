@@ -2065,3 +2065,12 @@
 "smb_library_indexing" = "Indexando…";
 "smb_library_summary" = "Añadidas %d · Actualizadas %d · Eliminadas %d";
 "smb_error_invalid_track" = "La pista o su servidor ya no están disponibles";
+
+"tag_editor_route_unsupported_source" = "No se pueden editar las etiquetas de esta pista.";
+"tag_editor_route_invalid_stable_id" = "El identificador de biblioteca de esta pista no es válido.";
+"tag_editor_route_missing_server" = "El servidor de esta pista ya no está configurado.";
+"tag_editor_route_invalid_remote_path" = "La ruta del archivo en el servidor no es válida.";
+"smb_write_error_invalid_path" = "La ruta del archivo en el servidor no es válida.";
+"smb_scrape_error_target_exists" = "Ya existe un archivo con el mismo nombre en el servidor; no se sobrescribió.";
+"smb_scrape_error_rename_not_supported" = "Este servidor no admite cambiar el nombre, por lo que no se puede volver a escribir con el nuevo nombre. Desactiva el cambio de nombre e inténtalo de nuevo.";
+"smb_error_name_collision" = "Ya existe un archivo con el mismo nombre.";

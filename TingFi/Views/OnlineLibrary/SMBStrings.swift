@@ -134,6 +134,7 @@ enum SMBStrings {
         case .accessDenied: return "smb_error_access_denied"
         case .shareNotFound: return "smb_error_share_not_found"
         case .notFound: return "smb_error_not_found"
+        case .nameCollision: return "smb_error_name_collision"
         case .timeout: return "smb_error_timeout"
         case .cancelled: return "smb_error_cancelled"
         case .connectionFailed: return "smb_error_connection_failed"

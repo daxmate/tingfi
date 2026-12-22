@@ -393,6 +393,8 @@ enum SMBError: Error, Equatable, Sendable {
     case shareNotFound
     /// 共享内路径不存在
     case notFound
+    /// 目标已存在（改名 / 创建时同名冲突，STATUS_OBJECT_NAME_COLLISION）
+    case nameCollision
     case timeout
     /// 取消（Task 取消 / progress 返回 false）
     case cancelled
@@ -423,6 +425,8 @@ extension SMBError: LocalizedError {
             return "This share does not exist on the server."
         case .notFound:
             return "This folder or file no longer exists on the server."
+        case .nameCollision:
+            return "A file with the same name already exists."
         case .timeout:
             return "The server did not respond in time."
         case .cancelled:
@@ -498,6 +502,8 @@ extension SMBError {
         case 0xC000_0034, // OBJECT_NAME_NOT_FOUND
              0xC000_003A: // OBJECT_PATH_NOT_FOUND
             return .notFound
+        case 0xC000_0035: // OBJECT_NAME_COLLISION
+            return .nameCollision
         case 0xC000_00B5: // IO_TIMEOUT
             return .timeout
         case 0xC000_0120: // CANCELLED
@@ -526,6 +532,8 @@ extension SMBError {
             return .accessDenied
         case .ENOENT:
             return .notFound
+        case .EEXIST:
+            return .nameCollision
         case .ETIMEDOUT:
             return .timeout
         case .ECANCELED:

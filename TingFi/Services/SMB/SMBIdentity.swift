@@ -93,6 +93,19 @@ enum SMBIdentity {
         )
     }
 
+    /// 改名后的 old→new stableId 映射；remotePath 未变（hash 相同）→ nil。
+    static func renameRemapping(
+        baseURL: URL,
+        oldRemotePath: String,
+        newRemotePath: String
+    ) -> (old: String, new: String)? {
+        let host = WebDAVCacheLayout.hostComponent(baseURL: baseURL)
+        let oldID = stableID(hostComponent: host, remotePath: oldRemotePath)
+        let newID = stableID(hostComponent: host, remotePath: newRemotePath)
+        guard oldID != newID else { return nil }
+        return (oldID, newID)
+    }
+
     // MARK: - 条目 → Track
 
     /// SMBEntry → Track（复用 WebDAVPlayback 唯一工厂：标题去扩展名、path=本地缓存 URL、duration nil）。

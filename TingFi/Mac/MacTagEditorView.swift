@@ -203,12 +203,6 @@ struct MacTagEditorView: View {
                 scrapeRow
                 candidatesSection
                 renameSection
-                if let saveError {
-                    Text(saveError)
-                        .font(.caption)
-                        .foregroundColor(.red)
-                        .textSelection(.enabled)
-                }
             }
             .padding(DesignTokens.space16)
         }
@@ -225,8 +219,18 @@ struct MacTagEditorView: View {
     // MARK: - Footer
 
     private var footer: some View {
-        HStack {
-            Spacer()
+        HStack(alignment: .center, spacing: DesignTokens.space12) {
+            if let saveError {
+                Text(saveError)
+                    .font(.caption)
+                    .foregroundColor(.red)
+                    .textSelection(.enabled)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Spacer()
+            }
             Button("cancel".localized) {
                 dismiss()
             }
@@ -261,34 +265,79 @@ struct MacTagEditorView: View {
 
     /// 初始表单值：从文件现读（AudioMetadataParser）；year 缺失 → DB Album.year 兜底
     private func loadInitialValues() async {
-        let url = URL(fileURLWithPath: track.path)
         let metadata: AudioMetadata?
-        do {
-            metadata = try await AudioMetadataParser.parseMetadata(from: url)
-            loadFailed = false
-        } catch {
-            metadata = nil
-            loadFailed = true
+        if track.isNetworkLibrary {
+            // 网络曲目 track.path 是远端路径：只读缓存副本（不把远端路径当本地文件），
+            // 缓存未命中时回退 DB 行字段，绝不因路径不存在清空表单或报错。
+            metadata = await loadNetworkInitialMetadata()
+            loadFailed = metadata == nil
+        } else {
+            let url = URL(fileURLWithPath: track.path)
+            do {
+                metadata = try await AudioMetadataParser.parseMetadata(from: url)
+                loadFailed = false
+            } catch {
+                metadata = nil
+                loadFailed = true
+            }
         }
         initialMetadata = metadata
-        formTitle = metadata?.title ?? ""
-        formArtist = metadata?.artist ?? ""
-        formAlbum = metadata?.album ?? ""
-        formGenre = AudioMetadataParser.normalizedGenre(metadata?.genre) ?? ""
-        if let trackNumber = metadata?.trackNumber {
-            formTrack = String(trackNumber)
-        }
-        formAlbumArtist = metadata?.albumArtist ?? ""
-        if let year = metadata?.year {
-            formYear = String(year)
-        } else if let albumId = track.albumId,
-                  let album = try? LibraryReads.album(id: albumId),
-                  let albumYear = album.year {
-            formYear = String(albumYear) // 专辑 year 兜底（文件解析无 year）
+        if track.isNetworkLibrary {
+            fillInitialValuesFromNetwork(metadata)
+        } else {
+            formTitle = metadata?.title ?? ""
+            formArtist = metadata?.artist ?? ""
+            formAlbum = metadata?.album ?? ""
+            formGenre = AudioMetadataParser.normalizedGenre(metadata?.genre) ?? ""
+            if let trackNumber = metadata?.trackNumber {
+                formTrack = String(trackNumber)
+            }
+            formAlbumArtist = metadata?.albumArtist ?? ""
+            if let year = metadata?.year {
+                formYear = String(year)
+            } else if let albumId = track.albumId,
+                      let album = try? LibraryReads.album(id: albumId),
+                      let albumYear = album.year {
+                formYear = String(albumYear) // 专辑 year 兜底（文件解析无 year）
+            }
         }
         // 重命名开关默认：当前文件名与模板渲染结果一致才 ON，否则 OFF
         renameTemplate = DeleteSettings.load().scrapingRenameTemplate
         renameEnabled = renderedTargetName() == URL(fileURLWithPath: track.path).lastPathComponent
         updateRenamePreview()
+    }
+
+    /// 网络曲目初始表单值：优先读本地缓存副本的标签，失败则回退 DB 行字段（不清空、不报错）。
+    private func loadNetworkInitialMetadata() async -> AudioMetadata? {
+        guard let localURL = await WebDAVTrackLocator.cachedLocalURL(for: track, environment: .live()) else {
+            return nil
+        }
+        return try? await AudioMetadataParser.parseMetadata(from: localURL)
+    }
+
+    private func fillInitialValuesFromNetwork(_ metadata: AudioMetadata?) {
+        let album: Album? = {
+            guard let albumId = track.albumId else { return nil }
+            return (try? LibraryReads.album(id: albumId)) ?? nil
+        }()
+        let artistName: String = {
+            guard let artistId = track.artistId,
+                  let artist = (try? LibraryReads.artist(id: artistId)) ?? nil
+            else { return "" }
+            return artist.name
+        }()
+        formTitle = metadata?.title ?? track.title
+        formArtist = metadata?.artist ?? artistName
+        formAlbum = metadata?.album ?? album?.title ?? ""
+        formGenre = AudioMetadataParser.normalizedGenre(metadata?.genre) ?? track.genre ?? ""
+        formTrack = metadata?.trackNumber.map(String.init) ?? track.trackNo.map(String.init) ?? ""
+        formAlbumArtist = metadata?.albumArtist ?? album?.albumArtist ?? ""
+        if let year = metadata?.year {
+            formYear = String(year)
+        } else if let albumYear = album?.year {
+            formYear = String(albumYear)
+        } else {
+            formYear = ""
+        }
     }
 }
