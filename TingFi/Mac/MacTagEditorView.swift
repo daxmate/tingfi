@@ -326,10 +326,10 @@ struct MacTagEditorView: View {
             else { return "" }
             return artist.name
         }()
-        formTitle = metadata?.title ?? track.title
+        formTitle = metadata?.title ?? track.displayTitle
         formArtist = metadata?.artist ?? artistName
         formAlbum = metadata?.album ?? album?.title ?? ""
-        formGenre = AudioMetadataParser.normalizedGenre(metadata?.genre) ?? track.genre ?? ""
+        formGenre = AudioMetadataParser.normalizedGenre(metadata?.genre) ?? track.displayGenre ?? ""
         formTrack = metadata?.trackNumber.map(String.init) ?? track.trackNo.map(String.init) ?? ""
         formAlbumArtist = metadata?.albumArtist ?? album?.albumArtist ?? ""
         if let year = metadata?.year {
