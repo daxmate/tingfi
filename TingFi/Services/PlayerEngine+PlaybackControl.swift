@@ -185,7 +185,24 @@
             loadGeneration.canCommit(generation)
         }
 
-        private func performLoadTrack(_ track: Track, preservePlaybackTime: Bool, generation: UInt64) async -> Bool {
+        private func performLoadTrack(_ inputTrack: Track, preservePlaybackTime: Bool, generation: UInt64) async -> Bool {
+            // WebDAV 已入库曲目：确保本地缓存命中（缺失则下载）→ track.path 换成本地缓存 → 复用本地路由。
+            var track = inputTrack
+            if track.isWebDAV {
+                let resolved = await WebDAVTrackLocator.resolveForPlayer(track)
+                if resolved.cancelled { return false }
+                if let failureKey = resolved.failureKey {
+                    if isCurrentLoad(generation) {
+                        playbackState = .stopped
+                        isLoadingTrack = false
+                        reportPlaybackFailure(WebDAVStrings.message(for: failureKey))
+                    }
+                    return false
+                }
+                guard isCurrentLoad(generation) else { return false }
+                track = resolved.track
+            }
+
             // Determine actual format from file extension
             // 路径解析唯一入口：track.path 存存储形态（相对 Music 根），此处解回绝对 URL。
             let url = LibraryRoot.absoluteURL(forStoredPath: track.path)

@@ -37,6 +37,7 @@ struct WebDAVLibraryView: View {
         List {
             Section {
                 breadcrumb
+                librarySection
             }
             #if os(iOS)
             .glassClearRowBackground()
@@ -90,6 +91,14 @@ struct WebDAVLibraryView: View {
         #endif
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
+                    if model.libraryIndexEnabled {
+                        Button {
+                            model.refreshLibraryIndex()
+                        } label: {
+                            Label(WebDAVStrings.libraryRefresh, systemImage: "arrow.triangle.2.circlepath")
+                        }
+                        .disabled(model.isIndexing)
+                    }
                     if batchScrapeEnabled, !WebDAVPath.audioFiles(in: model.entries).isEmpty {
                         Button {
                             batchRequest = WebDAVScrapeBatchRequest()
@@ -142,6 +151,63 @@ struct WebDAVLibraryView: View {
                 .truncationMode(.middle)
 
             Spacer()
+        }
+    }
+
+    // MARK: - 入库目录
+
+    /// 当前服务器的入库根目录状态 + 设为入库 / 取消入库 / 刷新进度。
+    private var librarySection: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.space8) {
+            HStack(spacing: DesignTokens.space8) {
+                Image(systemName: "internaldrive")
+                    .foregroundColor(.secondary)
+                if model.libraryIndexEnabled {
+                    Text(WebDAVStrings.libraryRootStatusOn(path: model.server.libraryRootPath))
+                        .font(.caption)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer()
+                    Button(WebDAVStrings.libraryRootClear) {
+                        model.setLibraryRoot(nil)
+                    }
+                    .buttonStyle(.borderless)
+                    .font(.caption)
+                } else {
+                    Text(WebDAVStrings.libraryRootStatusOff)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Spacer()
+                    Button(WebDAVStrings.libraryRootSet) {
+                        model.setLibraryRoot(model.currentPath)
+                    }
+                    .buttonStyle(.borderless)
+                    .font(.caption)
+                }
+            }
+            if model.isIndexing {
+                HStack(spacing: DesignTokens.space8) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text(WebDAVStrings.libraryIndexing)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+            if let summary = model.indexSummary {
+                Text(WebDAVStrings.librarySummary(
+                    inserted: summary.inserted,
+                    updated: summary.updated,
+                    deleted: summary.deleted
+                ))
+                .font(.caption)
+                .foregroundColor(.secondary)
+            }
+            if let key = model.indexErrorKey {
+                Text(WebDAVStrings.message(for: key))
+                    .font(.caption)
+                    .foregroundColor(.red)
+            }
         }
     }
 

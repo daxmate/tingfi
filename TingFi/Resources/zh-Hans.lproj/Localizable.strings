@@ -1944,3 +1944,14 @@
 "webdav_scrape_failed" = "刮削写回失败";
 "webdav_scrape_error_conflict" = "服务器上已存在同名文件，未覆盖。";
 "webdav_scrape_error_rename_not_supported" = "服务器不支持 MOVE，无法写回改名后的文件。请关闭改名或手动在服务器上改名。";
+"webdav_library_root" = "入库根目录";
+"webdav_library_root_footer" = "只把该目录（含子目录）下的音频文件加入曲库；留空表示不启用入库。";
+"webdav_library_root_set" = "设为入库目录";
+"webdav_library_root_clear" = "取消入库";
+"webdav_library_root_status_on" = "入库目录：%@";
+"webdav_library_root_status_off" = "未启用入库";
+"webdav_library_refresh" = "刷新入库目录";
+"webdav_library_indexing" = "正在入库…";
+"webdav_source_badge" = "WebDAV";
+"webdav_library_summary" = "新增 %d · 更新 %d · 移除 %d";
+"webdav_error_invalid_library_root" = "入库目录路径无效（不能包含“..”）。";

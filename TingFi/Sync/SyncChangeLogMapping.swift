@@ -229,6 +229,18 @@ struct SyncContentHashResolver {
         }
     }
 
+    /// WebDAV 入库行永不进入局域网同步（唯一判据 = track.source）。
+    /// 收藏 / 歌单成员 / 播放历史 / 文件清单 / 曲目事实只要指向 WebDAV 行就整条排除。
+    static func isWebDAVTrack(_ db: Database, stableId: String) throws -> Bool {
+        guard !stableId.isEmpty else { return false }
+        let source = try String.fetchOne(
+            db,
+            sql: "SELECT source FROM track WHERE stable_id = ? LIMIT 1",
+            arguments: [stableId]
+        )
+        return TrackSourceRules.isWebDAV(source: source)
+    }
+
     /// 事务内版本（发送侧一批行共用一个读事务时用）。
     static func remoteTrackIdentity(
         _ db: Database,

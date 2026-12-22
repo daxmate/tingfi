@@ -1940,3 +1940,14 @@
 "webdav_scrape_failed" = "No se pudieron escribir los metadatos en el servidor";
 "webdav_scrape_error_conflict" = "Ya existe un archivo con el mismo nombre en el servidor; no se sobrescribió.";
 "webdav_scrape_error_rename_not_supported" = "Este servidor no admite MOVE, por lo que no se puede escribir el archivo renombrado. Desactiva el cambio de nombre o cámbialo en el servidor.";
+"webdav_library_root" = "Carpeta de biblioteca";
+"webdav_library_root_footer" = "Solo se añaden a tu biblioteca los archivos de audio de esta carpeta (incluidas las subcarpetas). Déjalo vacío para desactivarlo.";
+"webdav_library_root_set" = "Usar carpeta actual como carpeta de biblioteca";
+"webdav_library_root_clear" = "Dejar de indexar la biblioteca";
+"webdav_library_root_status_on" = "Carpeta de biblioteca: %@";
+"webdav_library_root_status_off" = "La indexación de la biblioteca está desactivada";
+"webdav_library_refresh" = "Actualizar carpeta de biblioteca";
+"webdav_library_indexing" = "Indexando…";
+"webdav_source_badge" = "WebDAV";
+"webdav_library_summary" = "Añadidos %d · Actualizados %d · Eliminados %d";
+"webdav_error_invalid_library_root" = "La ruta de la carpeta de biblioteca no es válida (no puede contener “..”).";

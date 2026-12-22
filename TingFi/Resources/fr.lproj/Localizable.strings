@@ -1938,3 +1938,14 @@
 "webdav_scrape_failed" = "Impossible d’écrire les métadonnées sur le serveur";
 "webdav_scrape_error_conflict" = "Un fichier du même nom existe déjà sur le serveur ; rien n’a été écrasé.";
 "webdav_scrape_error_rename_not_supported" = "Ce serveur ne prend pas en charge MOVE ; impossible d’écrire le fichier renommé. Désactivez le renommage ou renommez-le sur le serveur.";
+"webdav_library_root" = "Dossier de bibliothèque";
+"webdav_library_root_footer" = "Seuls les fichiers audio de ce dossier (sous-dossiers compris) sont ajoutés à votre bibliothèque. Laissez vide pour désactiver.";
+"webdav_library_root_set" = "Utiliser le dossier actuel comme dossier de bibliothèque";
+"webdav_library_root_clear" = "Arrêter l’indexation de la bibliothèque";
+"webdav_library_root_status_on" = "Dossier de bibliothèque : %@";
+"webdav_library_root_status_off" = "L’indexation de la bibliothèque est désactivée";
+"webdav_library_refresh" = "Actualiser le dossier de bibliothèque";
+"webdav_library_indexing" = "Indexation…";
+"webdav_source_badge" = "WebDAV";
+"webdav_library_summary" = "Ajoutés %d · Mis à jour %d · Supprimés %d";
+"webdav_error_invalid_library_root" = "Le chemin du dossier de bibliothèque est invalide (il ne peut pas contenir « .. »).";

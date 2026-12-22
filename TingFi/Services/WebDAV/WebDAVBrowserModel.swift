@@ -29,11 +29,12 @@ final class WebDAVBrowserModel {
         var errorKey: String?
     }
 
-    let server: WebDAVServer
-    private let settings: WebDAVSettings
+    private(set) var server: WebDAVServer
+    private var settings: WebDAVSettings
     private let credentials: WebDAVCredentialStore
     private let cache: WebDAVCacheStore
     private let baseURL: URL?
+    private let settingsStore = WebDAVSettingsStore()
 
     private var client: WebDAVClient?
     private var downloader: WebDAVDownloader?
@@ -42,6 +43,7 @@ final class WebDAVBrowserModel {
     private var pathStack: [String] = []
     private var playTask: Task<Void, Never>?
     private var prefetchTask: Task<Void, Never>?
+    private var indexTask: Task<Void, Never>?
 
     private(set) var entries: [WebDAVEntry] = []
     private(set) var isLoading = false
@@ -49,6 +51,9 @@ final class WebDAVBrowserModel {
     private(set) var rowStates: [String: RowState] = [:]
     private(set) var cacheBytes: Int64 = 0
     private(set) var connected = false
+    private(set) var isIndexing = false
+    private(set) var indexSummary: WebDAVLibraryScanSummary?
+    private(set) var indexErrorKey: String?
 
     init(
         server: WebDAVServer,
@@ -77,6 +82,59 @@ final class WebDAVBrowserModel {
 
     func connectAndLoad() async {
         await reload()
+        refreshLibraryIndex()
+    }
+
+    // MARK: - 入库（WebDAV 曲目 → 本地曲库）
+
+    /// 是否已配置入库根目录。
+    var libraryIndexEnabled: Bool {
+        !(WebDAVLibraryRoot.normalize(server.libraryRootPath) ?? "").isEmpty
+    }
+
+    /// 以当前浏览目录作为入库根目录（`server.libraryRootPath` 持久化；空 = 取消入库）。
+    func setLibraryRoot(_ path: String?) {
+        let normalized = WebDAVLibraryRoot.normalizedForStorage(path ?? "")
+        var document = settings
+        guard let index = document.servers.firstIndex(where: { $0.id == server.id }) else { return }
+        document.servers[index].libraryRootPath = normalized
+        do {
+            try settingsStore.save(document)
+            settings = document
+            server = document.servers[index]
+        } catch {
+            indexErrorKey = "webdav_error_invalid"
+            return
+        }
+        indexSummary = nil
+        refreshLibraryIndex()
+    }
+
+    /// 手动刷新入库目录（扫描 → 落库 → 广播曲库刷新）。同一时刻只跑一份。
+    func refreshLibraryIndex() {
+        guard libraryIndexEnabled, let base = baseURL else { return }
+        indexTask?.cancel()
+        indexTask = Task { [weak self] in
+            guard let self else { return }
+            isIndexing = true
+            indexErrorKey = nil
+            defer { isIndexing = false }
+            do {
+                let client = try await ensureClient()
+                let indexer = WebDAVLibraryIndexer(
+                    server: server,
+                    baseURL: base,
+                    client: client,
+                    database: .shared
+                )
+                indexSummary = try await indexer.scan()
+                NotificationCenter.default.post(name: .libraryNeedsRefresh, object: nil)
+            } catch is CancellationError {
+                // 新一次刷新或离开页面：保持现状
+            } catch {
+                indexErrorKey = WebDAVErrorPresentation.messageKey(for: error)
+            }
+        }
     }
 
     func reload() async {
@@ -195,6 +253,8 @@ final class WebDAVBrowserModel {
         playTask = nil
         prefetchTask?.cancel()
         prefetchTask = nil
+        indexTask?.cancel()
+        indexTask = nil
         for (key, var state) in rowStates where state.isDownloading {
             state.isDownloading = false
             rowStates[key] = state
@@ -222,7 +282,9 @@ final class WebDAVBrowserModel {
         searchResult: WebDAVScrapeSearchResult
     ) async throws -> WebDAVScrapeWriteResult {
         let service = try await ensureScrapeService()
-        return try await service.writeSelectedCandidate(candidate, searchResult: searchResult)
+        let result = try await service.writeSelectedCandidate(candidate, searchResult: searchResult)
+        migrateLibraryRowAfterSuccessfulWriteBack(result)
+        return result
     }
 
     /// 整批刮削当前目录（不递归）；进度回调在 MainActor 上派发。
@@ -231,12 +293,62 @@ final class WebDAVBrowserModel {
     ) async throws -> [WebDAVScrapeBatchResult] {
         let service = try await ensureScrapeService()
         let batchEnabled = DeleteSettings.load().scrapingBatchEnabled
-        return try await service.runBatch(
+        let results = try await service.runBatch(
             entries: entries,
             currentPath: currentPath,
             batchEnabled: batchEnabled,
             progress: progress
         )
+        for result in results where result.status == "written" {
+            migrateLibraryRowAfterSuccessfulWriteBack(
+                originalRemotePath: result.originalRemotePath,
+                finalRemotePath: result.finalRemotePath,
+                renamed: result.finalRemotePath != nil && result.finalRemotePath != result.originalRemotePath
+            )
+        }
+        return results
+    }
+
+    // MARK: - 刮削改名 → 库行连续性
+
+    /// 写回成功后（仅成功路径）按新 remotePath 迁移库行 stableId / path / remote_path 及
+    /// 关联表；失败 / 回滚路径不迁移（与缓存 rekey 语义一致）。
+    private func migrateLibraryRowAfterSuccessfulWriteBack(_ result: WebDAVScrapeWriteResult) {
+        migrateLibraryRowAfterSuccessfulWriteBack(
+            originalRemotePath: result.originalRemotePath,
+            finalRemotePath: result.finalRemotePath,
+            renamed: result.renamed
+        )
+    }
+
+    private func migrateLibraryRowAfterSuccessfulWriteBack(
+        originalRemotePath: String,
+        finalRemotePath: String?,
+        renamed: Bool
+    ) {
+        guard renamed, let finalRemotePath, let base = baseURL else { return }
+        do {
+            guard let newStableId = try WebDAVLibraryRename.applySuccessfulRename(
+                baseURL: base,
+                oldRemotePath: originalRemotePath,
+                newRemotePath: finalRemotePath
+            ) else { return }
+            Task { [weak self] in
+                guard let self else { return }
+                if let cached = await cache.cachedURL(baseURL: base, remotePath: finalRemotePath),
+                   let row = try? DatabaseManager.shared.getTrack(byStableId: newStableId) {
+                    _ = await WebDAVTrackLocator.refreshMetadataAndReturnPlayableTrack(
+                        row,
+                        localURL: cached,
+                        fileChanged: true,
+                        database: .shared
+                    )
+                }
+                NotificationCenter.default.post(name: .libraryNeedsRefresh, object: nil)
+            }
+        } catch {
+            AppLog.warn(.scrape, "⚠️ [WebDAV 刮削] 库行改名迁移失败: \(error)")
+        }
     }
 
     // MARK: - 队列 / 预取
@@ -369,14 +481,20 @@ final class WebDAVBrowserModel {
 /// 远程条目 → `Track` 的唯一工厂。**不碰路由判据**：扩展名由文件 URL 决定，
 /// 播放引擎照旧走 `PlaybackSourceRoute`。
 enum WebDAVPlayback {
+    /// 文件名（可带路径）→ 曲名：去扩展名（唯一实现：队列 Track 与入库行初始 title 共用）。
+    static func title(fromFileName fileName: String) -> String {
+        let name = (fileName as NSString).lastPathComponent
+        let ext = (name as NSString).pathExtension
+        return ext.isEmpty ? name : String(name.dropLast(ext.count + 1))
+    }
+
     static func makeTrack(
         displayName: String,
         stableID: String,
         fileURL: URL,
         fileSize: Int64?
     ) -> Track {
-        let ext = (displayName as NSString).pathExtension
-        let title = ext.isEmpty ? displayName : String(displayName.dropLast(ext.count + 1))
+        let title = WebDAVPlayback.title(fromFileName: displayName)
         return Track(
             id: nil,
             stableId: stableID,

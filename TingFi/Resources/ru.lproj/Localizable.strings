@@ -1935,3 +1935,14 @@
 "webdav_scrape_failed" = "Не удалось записать метаданные на сервер";
 "webdav_scrape_error_conflict" = "Файл с таким именем уже существует на сервере; перезапись не выполнена.";
 "webdav_scrape_error_rename_not_supported" = "Сервер не поддерживает MOVE, поэтому переименованный файл нельзя записать. Отключите переименование или переименуйте его на сервере.";
+"webdav_library_root" = "Папка библиотеки";
+"webdav_library_root_footer" = "В библиотеку добавляются только аудиофайлы из этой папки (включая вложенные). Оставьте пустым, чтобы отключить.";
+"webdav_library_root_set" = "Сделать текущую папку папкой библиотеки";
+"webdav_library_root_clear" = "Отключить индексацию библиотеки";
+"webdav_library_root_status_on" = "Папка библиотеки: %@";
+"webdav_library_root_status_off" = "Индексация библиотеки отключена";
+"webdav_library_refresh" = "Обновить папку библиотеки";
+"webdav_library_indexing" = "Индексация…";
+"webdav_source_badge" = "WebDAV";
+"webdav_library_summary" = "Добавлено %d · Обновлено %d · Удалено %d";
+"webdav_error_invalid_library_root" = "Недопустимый путь к папке библиотеки (нельзя использовать «..»).";

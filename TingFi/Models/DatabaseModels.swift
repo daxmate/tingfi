@@ -86,6 +86,12 @@ struct Track: Codable, FetchableRecord, PersistableRecord, Equatable, Sendable {
     var startOffset: Double?
     /// 文件内播放终点（秒，同 FILE 下一首起点）；NULL = 到文件末尾。
     var endOffset: Double?
+    /// 曲目来源：`local` = 本地曲库文件；`webdav` = WebDAV 服务器曲目（2026-12-22 入库）。
+    var source: String = TrackSource.local.rawValue
+    /// WebDAV 服务器 UUID 字符串（source == webdav 时必填）。
+    var webdavServerId: String?
+    /// WebDAV 服务器上相对其根的规范远端路径（source == webdav 时必填）。
+    var remotePath: String?
 
     static let databaseTableName = "track"
 
@@ -119,6 +125,49 @@ struct Track: Codable, FetchableRecord, PersistableRecord, Equatable, Sendable {
         case cueTrackNo = "cue_track_no"
         case startOffset = "start_offset"
         case endOffset = "end_offset"
+        case source
+        case webdavServerId = "webdav_server_id"
+        case remotePath = "remote_path"
+    }
+}
+
+extension Track {
+    /// 兼容旧 JSON / 旧库行（无 source 字段 → 视为 local）。
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decodeIfPresent(Int64.self, forKey: .id)
+        stableId = try container.decode(String.self, forKey: .stableId)
+        albumId = try container.decodeIfPresent(Int64.self, forKey: .albumId)
+        artistId = try container.decodeIfPresent(Int64.self, forKey: .artistId)
+        title = try container.decode(String.self, forKey: .title)
+        genre = try container.decodeIfPresent(String.self, forKey: .genre)
+        trackNo = try container.decodeIfPresent(Int.self, forKey: .trackNo)
+        discNo = try container.decodeIfPresent(Int.self, forKey: .discNo)
+        durationMs = try container.decodeIfPresent(Int.self, forKey: .durationMs)
+        sampleRate = try container.decodeIfPresent(Int.self, forKey: .sampleRate)
+        bitDepth = try container.decodeIfPresent(Int.self, forKey: .bitDepth)
+        channels = try container.decodeIfPresent(Int.self, forKey: .channels)
+        path = try container.decode(String.self, forKey: .path)
+        fileSize = try container.decodeIfPresent(Int64.self, forKey: .fileSize)
+        modificationDate = try container.decodeIfPresent(Int64.self, forKey: .modificationDate)
+        contentHash = try container.decodeIfPresent(String.self, forKey: .contentHash)
+        replaygainTrackGain = try container.decodeIfPresent(Double.self, forKey: .replaygainTrackGain)
+        replaygainAlbumGain = try container.decodeIfPresent(Double.self, forKey: .replaygainAlbumGain)
+        replaygainTrackPeak = try container.decodeIfPresent(Double.self, forKey: .replaygainTrackPeak)
+        replaygainAlbumPeak = try container.decodeIfPresent(Double.self, forKey: .replaygainAlbumPeak)
+        hasEmbeddedArt = try container.decodeIfPresent(Bool.self, forKey: .hasEmbeddedArt) ?? false
+        replaygainSource = try container.decodeIfPresent(String.self, forKey: .replaygainSource)
+        replaygainAnalysisState = try container.decodeIfPresent(String.self, forKey: .replaygainAnalysisState)
+        replaygainAnalyzedAt = try container.decodeIfPresent(Int.self, forKey: .replaygainAnalyzedAt)
+        replaygainAlbumAnalysisAt = try container.decodeIfPresent(Int.self, forKey: .replaygainAlbumAnalysisAt)
+        isOffline = try container.decodeIfPresent(Bool.self, forKey: .isOffline)
+        cueSourcePath = try container.decodeIfPresent(String.self, forKey: .cueSourcePath)
+        cueTrackNo = try container.decodeIfPresent(Int.self, forKey: .cueTrackNo)
+        startOffset = try container.decodeIfPresent(Double.self, forKey: .startOffset)
+        endOffset = try container.decodeIfPresent(Double.self, forKey: .endOffset)
+        source = try container.decodeIfPresent(String.self, forKey: .source) ?? TrackSource.local.rawValue
+        webdavServerId = try container.decodeIfPresent(String.self, forKey: .webdavServerId)
+        remotePath = try container.decodeIfPresent(String.self, forKey: .remotePath)
     }
 }
 

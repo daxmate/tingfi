@@ -349,11 +349,19 @@ struct MacTrackGroupedListView: View {
                 }
             }
             VStack(alignment: .leading, spacing: DesignTokens.space2) {
-                Text(track.displayTitle)
-                    .font(.callout)
-                    .fontWeight(isActive ? .semibold : .regular)
-                    .foregroundColor(isActive ? appAccentColor : .primary)
-                    .lineLimit(1)
+                HStack(spacing: DesignTokens.space4) {
+                    if track.isWebDAV {
+                        Image(systemName: "icloud")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                            .accessibilityLabel(WebDAVStrings.sourceBadge)
+                    }
+                    Text(track.displayTitle)
+                        .font(.callout)
+                        .fontWeight(isActive ? .semibold : .regular)
+                        .foregroundColor(isActive ? appAccentColor : .primary)
+                        .lineLimit(1)
+                }
                 Text(artistName(track))
                     .font(.caption)
                     .foregroundColor(.secondary)

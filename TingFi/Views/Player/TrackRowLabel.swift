@@ -64,9 +64,17 @@ struct TrackRowLabel: View {
             artworkSection
 
             VStack(alignment: .leading, spacing: DesignTokens.space4) {
-                Text(track.displayTitle)
-                    .responsiveSectionTitleFont()
-                    .foregroundColor(isCurrentlyPlaying ? accentColor : .primary)
+                HStack(spacing: DesignTokens.space4) {
+                    Text(track.displayTitle)
+                        .responsiveSectionTitleFont()
+                        .foregroundColor(isCurrentlyPlaying ? accentColor : .primary)
+                    if track.isWebDAV {
+                        Image(systemName: "icloud")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                            .accessibilityLabel(WebDAVStrings.sourceBadge)
+                    }
+                }
 
                 if let artistName, !artistName.isEmpty {
                     Text(artistName)

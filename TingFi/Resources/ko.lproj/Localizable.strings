@@ -1940,3 +1940,14 @@
 "webdav_scrape_failed" = "스크래핑 결과를 서버에 쓰지 못했습니다";
 "webdav_scrape_error_conflict" = "서버에 같은 이름의 파일이 이미 있어 덮어쓰지 않았습니다.";
 "webdav_scrape_error_rename_not_supported" = "서버가 MOVE를 지원하지 않아 이름이 변경된 파일을 쓸 수 없습니다. 이름 변경을 끄거나 서버에서 직접 이름을 변경하세요.";
+"webdav_library_root" = "라이브러리 폴더";
+"webdav_library_root_footer" = "이 폴더(하위 폴더 포함) 아래의 오디오 파일만 라이브러리에 추가합니다. 비워 두면 비활성화됩니다.";
+"webdav_library_root_set" = "현재 폴더를 라이브러리 폴더로 설정";
+"webdav_library_root_clear" = "라이브러리 색인 중지";
+"webdav_library_root_status_on" = "라이브러리 폴더: %@";
+"webdav_library_root_status_off" = "라이브러리 색인이 꺼져 있습니다";
+"webdav_library_refresh" = "라이브러리 폴더 새로고침";
+"webdav_library_indexing" = "색인 중…";
+"webdav_source_badge" = "WebDAV";
+"webdav_library_summary" = "추가 %d · 업데이트 %d · 삭제 %d";
+"webdav_error_invalid_library_root" = "라이브러리 폴더 경로가 잘못되었습니다(“..”는 사용할 수 없음).";

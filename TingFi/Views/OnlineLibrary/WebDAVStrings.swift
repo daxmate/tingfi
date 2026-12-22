@@ -33,6 +33,26 @@ enum WebDAVStrings {
     static var testSuccess: String { "webdav_test_success".localized }
     static var testFailed: String { "webdav_test_failed".localized }
 
+    // 入库根目录
+    static var libraryRoot: String { "webdav_library_root".localized }
+    static var libraryRootFooter: String { "webdav_library_root_footer".localized }
+    static var libraryRootSet: String { "webdav_library_root_set".localized }
+    static var libraryRootClear: String { "webdav_library_root_clear".localized }
+    static var libraryRootStatusOn: String { "webdav_library_root_status_on".localized }
+    static var libraryRootStatusOff: String { "webdav_library_root_status_off".localized }
+    static var libraryRefresh: String { "webdav_library_refresh".localized }
+    static var libraryIndexing: String { "webdav_library_indexing".localized }
+    static var sourceBadge: String { "webdav_source_badge".localized }
+    static var librarySummary: String { "webdav_library_summary".localized }
+
+    static func libraryRootStatusOn(path: String) -> String {
+        String(format: libraryRootStatusOn, path)
+    }
+
+    static func librarySummary(inserted: Int, updated: Int, deleted: Int) -> String {
+        String(format: librarySummary, inserted, updated, deleted)
+    }
+
     // 地址填写说明
     static var addressHelpTitle: String { "webdav_address_help_title".localized }
     static var addressHelpIntro: String { "webdav_address_help_intro".localized }
@@ -91,6 +111,7 @@ enum WebDAVStrings {
     static var errorEmptyName: String { "webdav_error_empty_name".localized }
     static var errorInvalidURL: String { "webdav_error_invalid_url".localized }
     static var errorInsecureHTTP: String { "webdav_error_insecure_http".localized }
+    static var errorInvalidLibraryRoot: String { "webdav_error_invalid_library_root".localized }
     static var errorCertificateUntrusted: String { "webdav_error_certificate_untrusted".localized }
 
     static func message(for key: String) -> String {

@@ -62,7 +62,10 @@ extension DatabaseManager {
                     cue_source_path TEXT,
                     cue_track_no INTEGER,
                     start_offset REAL,
-                    end_offset REAL
+                    end_offset REAL,
+                    source TEXT NOT NULL DEFAULT 'local',
+                    webdav_server_id TEXT,
+                    remote_path TEXT
                 )
             """)
 
@@ -349,6 +352,22 @@ extension DatabaseManager {
             ("end_offset", "end_offset REAL"),
         ]
         for addition in additions where !existing.contains(addition.name) {
+            try db.execute(sql: "ALTER TABLE track ADD COLUMN " + addition.ddl)
+            AppLog.info(.db, "✅ Database: Added " + addition.name + " column to track table")
+        }
+    }
+
+    /// 老库补 WebDAV 来源列（2026-12-22 服务器曲目入库）。新库 createTables 已含。
+    /// 幂等：列已存在即跳过；既有本地行由列默认值回填为 `local`（零行为变化）。
+    static func addTrackWebDAVColumnsIfNeeded(_ db: Database) throws {
+        let existing = Set(try db.columns(in: "track").map { $0.name })
+        let additions: [(name: String, ddl: String)] = [
+            ("source", "source TEXT NOT NULL DEFAULT 'local'"),
+            ("webdav_server_id", "webdav_server_id TEXT"),
+            ("remote_path", "remote_path TEXT"),
+        ]
+        for addition in additions where !existing.contains(addition.name) {
+            // SQLite ADD COLUMN 带 NOT NULL 必须给默认值（上面已给 'local'）
             try db.execute(sql: "ALTER TABLE track ADD COLUMN " + addition.ddl)
             AppLog.info(.db, "✅ Database: Added " + addition.name + " column to track table")
         }

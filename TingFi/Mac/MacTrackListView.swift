@@ -264,10 +264,15 @@ struct MacTrackListView: View {
 
             TableColumn("title".localized, value: \.title) { row in
                 cellChrome(row) {
-                    Text(row.track.displayTitle)
-                        .fontWeight(row.track.stableId == activeTrackId ? .semibold : .medium)
-                        .foregroundColor(row.track.stableId == activeTrackId ? appAccentColor : .primary)
-                        .lineLimit(1)
+                    HStack(spacing: DesignTokens.space4) {
+                        if row.track.isWebDAV {
+                            Image(systemName: "icloud").font(.caption2).foregroundColor(.secondary)
+                                .accessibilityLabel(WebDAVStrings.sourceBadge)
+                        }
+                        Text(row.track.displayTitle)
+                            .fontWeight(row.track.stableId == activeTrackId ? .semibold : .medium)
+                            .foregroundColor(row.track.stableId == activeTrackId ? appAccentColor : .primary).lineLimit(1)
+                    }
                 }
             }
             .width(min: MacTrackColumnLayout.titleMinWidth, ideal: columnWidths.title, max: .infinity)

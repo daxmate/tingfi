@@ -89,7 +89,7 @@ struct DatabaseSyncCollectionFacts: SyncCollectionFactsProviding {
 
         if identifier == SyncCollectionSelection.favoritesPlaylistID {
             guard let favorites = try? database.getFavoriteTracks() else { return nil }
-            return favorites.map(fact(forTrack:))
+            return favorites.compactMap(fact(forTrack:))
         }
 
         guard let playlists = try? database.getAllPlaylists(),
@@ -136,8 +136,10 @@ struct DatabaseSyncCollectionFacts: SyncCollectionFactsProviding {
     // MARK: - 内部
 
     /// 一条 track 行 → 曲目事实（相对路径口径 + M4-2a 指纹）。
-    private func fact(forTrack track: Track) -> SyncCollectionTrackFact {
-        SyncCollectionTrackFact(
+    /// WebDAV 入库行返回 nil（永不进入局域网同步）。
+    private func fact(forTrack track: Track) -> SyncCollectionTrackFact? {
+        guard TrackSourceRules.isSyncable(source: track.source) else { return nil }
+        return SyncCollectionTrackFact(
             stableId: track.stableId,
             relativePath: SyncManifestGenerator.relativePath(
                 ofStoredTrackPath: track.path,
@@ -182,8 +184,9 @@ extension DatabaseSyncCollectionFacts {
 
         // 决策 9：收藏视为特殊歌单，走同一套展开规则。
         if let favorites = try? database.getFavoriteTracks() {
+            let localFavorites = favorites.filter { TrackSourceRules.isSyncable(source: $0.source) }
             stableIdsByPlaylist[SyncCollectionSelection.favoritesPlaylistID] =
-                SyncCollectionMembers.includedStableIds(favorites.map(\.stableId))
+                SyncCollectionMembers.includedStableIds(localFavorites.map(\.stableId))
         }
 
         if let playlists = try? database.getAllPlaylists() {
@@ -195,8 +198,12 @@ extension DatabaseSyncCollectionFacts {
                 else {
                     continue
                 }
+                let localStableIds = items.map(\.trackStableId).filter { stableId in
+                    guard let track = (try? database.getTrack(byStableId: stableId)) ?? nil else { return true }
+                    return TrackSourceRules.isSyncable(source: track.source)
+                }
                 stableIdsByPlaylist[slug, default: []].formUnion(
-                    SyncCollectionMembers.includedStableIds(items.map(\.trackStableId))
+                    SyncCollectionMembers.includedStableIds(localStableIds)
                 )
             }
         }

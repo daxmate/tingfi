@@ -151,6 +151,7 @@ enum WebDAVErrorPresentation {
             case .parse, .invalidURL: return "webdav_error_invalid"
             }
         }
+        if error is WebDAVTrackLocatorError { return "webdav_error_invalid" }
         if error is CancellationError { return "webdav_cancelled" }
         return "webdav_error_network"
     }

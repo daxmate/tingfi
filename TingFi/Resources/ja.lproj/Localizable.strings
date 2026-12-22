@@ -1940,3 +1940,14 @@
 "webdav_scrape_failed" = "スクレイプ結果をサーバーに書き戻せませんでした";
 "webdav_scrape_error_conflict" = "同じ名前のファイルがサーバーに既に存在するため、上書きしませんでした。";
 "webdav_scrape_error_rename_not_supported" = "このサーバーは MOVE に対応していないため、名前を変更したファイルを書き戻せません。名前変更をオフにするか、サーバー上で名前を変更してください。";
+"webdav_library_root" = "ライブラリフォルダ";
+"webdav_library_root_footer" = "このフォルダ（サブフォルダを含む）内の音声ファイルだけをライブラリに追加します。空欄にすると無効になります。";
+"webdav_library_root_set" = "現在のフォルダをライブラリフォルダにする";
+"webdav_library_root_clear" = "ライブラリ登録を停止";
+"webdav_library_root_status_on" = "ライブラリフォルダ：%@";
+"webdav_library_root_status_off" = "ライブラリ登録は無効です";
+"webdav_library_refresh" = "ライブラリフォルダを更新";
+"webdav_library_indexing" = "登録中…";
+"webdav_source_badge" = "WebDAV";
+"webdav_library_summary" = "追加 %d · 更新 %d · 削除 %d";
+"webdav_error_invalid_library_root" = "ライブラリフォルダのパスが無効です（「..」は使用できません）。";

@@ -1940,3 +1940,14 @@
 "webdav_scrape_failed" = "Could not write scraped tags back to the server";
 "webdav_scrape_error_conflict" = "A file with the same name already exists on the server; nothing was overwritten.";
 "webdav_scrape_error_rename_not_supported" = "This server does not support MOVE, so the renamed file cannot be written back. Turn off renaming or rename it on the server.";
+"webdav_library_root" = "Library Folder";
+"webdav_library_root_footer" = "Only audio files under this folder (including subfolders) are added to your library. Leave empty to disable.";
+"webdav_library_root_set" = "Use Current Folder as Library Folder";
+"webdav_library_root_clear" = "Stop Library Indexing";
+"webdav_library_root_status_on" = "Library folder: %@";
+"webdav_library_root_status_off" = "Library indexing is off";
+"webdav_library_refresh" = "Refresh Library Folder";
+"webdav_library_indexing" = "Indexing…";
+"webdav_source_badge" = "WebDAV";
+"webdav_library_summary" = "Added %d · Updated %d · Removed %d";
+"webdav_error_invalid_library_root" = "The library folder path is invalid (it cannot contain “..”).";

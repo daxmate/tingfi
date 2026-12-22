@@ -34,7 +34,7 @@
             currentLoadTask?.cancel()
             let task = Task { @MainActor [weak self] in
                 guard let self else { return false }
-                return await self.performMacLoadTrack(track, preservePlaybackTime: preservePlaybackTime, generation: generation)
+                return await self.performMacLoadTrackResolvingWebDAV(track, preservePlaybackTime: preservePlaybackTime, generation: generation)
             }
             currentLoadTask = task
 
@@ -49,7 +49,7 @@
             loadGeneration.canCommit(generation)
         }
 
-        private func performMacLoadTrack(_ track: Track, preservePlaybackTime: Bool, generation: UInt64) async -> Bool {
+        func performMacLoadTrack(_ track: Track, preservePlaybackTime: Bool, generation: UInt64) async -> Bool {
             let url = LibraryRoot.absoluteURL(forStoredPath: track.path)
             AppLog.info(.general, "📀 macOS loadTrack: \(track.title) (\(url.lastPathComponent))")
 

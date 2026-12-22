@@ -8,8 +8,10 @@
 //  - 一期只读浏览，不入库；播放 = 下载到本机缓存再走既有路由。
 //  - 凭据只进 Keychain，绝不进 UserDefaults / 日志。
 //  - 缓冲区上限与「离线保留」是 App 级设置（多服务器共用一份缓存额度）；
-//    服务器条目只放「地址 / 显示名 / 用户名 / 是否允许不安全 HTTP」。
+//    服务器条目只放「地址 / 显示名 / 用户名 / 是否允许不安全 HTTP / 入库根目录」。
 //  - 不安全 HTTP 默认拒绝，必须服务器条目显式打开开关才允许（设置页有警告文案）。
+//  - 入库根目录（libraryRootPath，2026-12-22）：相对服务器根的规范路径；空 = 未启用入库。
+//    只纳入该目录（含子目录）下的音频文件，避免把整个服务器根都扫进曲库。
 //
 //  形状约束：
 //  - 本文件没有任何 password 字段：密码只经 WebDAVCredentialStore 读写 Keychain，
@@ -34,6 +36,8 @@ struct WebDAVServer: Codable, Equatable, Identifiable, Sendable {
     var allowInsecureHTTP: Bool
     /// 信任自签名证书（仅对这一台服务器生效；默认 false）
     var trustSelfSignedCertificate: Bool
+    /// 入库根目录（相对服务器根的规范路径；空 = 未启用入库）
+    var libraryRootPath: String
 
     private enum CodingKeys: String, CodingKey {
         case id
@@ -42,6 +46,7 @@ struct WebDAVServer: Codable, Equatable, Identifiable, Sendable {
         case username
         case allowInsecureHTTP
         case trustSelfSignedCertificate
+        case libraryRootPath
     }
 
     init(
@@ -50,7 +55,8 @@ struct WebDAVServer: Codable, Equatable, Identifiable, Sendable {
         serverURL: String,
         username: String,
         allowInsecureHTTP: Bool = false,
-        trustSelfSignedCertificate: Bool = false
+        trustSelfSignedCertificate: Bool = false,
+        libraryRootPath: String = ""
     ) {
         self.id = id
         self.displayName = displayName
@@ -58,6 +64,7 @@ struct WebDAVServer: Codable, Equatable, Identifiable, Sendable {
         self.username = username
         self.allowInsecureHTTP = allowInsecureHTTP
         self.trustSelfSignedCertificate = trustSelfSignedCertificate
+        self.libraryRootPath = libraryRootPath
     }
 
     /// 旧版本 JSON 没有 trustSelfSignedCertificate 字段 → 默认 false（向后兼容）。
@@ -72,6 +79,7 @@ struct WebDAVServer: Codable, Equatable, Identifiable, Sendable {
             Bool.self,
             forKey: .trustSelfSignedCertificate
         ) ?? false
+        libraryRootPath = try container.decodeIfPresent(String.self, forKey: .libraryRootPath) ?? ""
     }
 }
 
@@ -132,6 +140,7 @@ enum WebDAVSettingsError: Error, Equatable, Sendable {
     case emptyDisplayName
     case invalidURL
     case insecureHTTPNotAllowed
+    case invalidLibraryRootPath
 }
 
 enum WebDAVSettingsValidator {
@@ -145,6 +154,9 @@ enum WebDAVSettingsValidator {
         }
         if url.scheme?.lowercased() == "http", !server.allowInsecureHTTP {
             return .insecureHTTPNotAllowed
+        }
+        if WebDAVLibraryRoot.normalize(server.libraryRootPath) == nil {
+            return .invalidLibraryRootPath
         }
         return nil
     }
