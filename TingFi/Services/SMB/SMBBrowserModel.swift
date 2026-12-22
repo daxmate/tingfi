@@ -35,6 +35,11 @@ final class SMBBrowserModel {
     private(set) var isLoading = false
     private(set) var error: String?
     private(set) var rowStates: [String: RowState] = [:]
+    private(set) var isLibraryIndexing = false
+    private(set) var indexSummary: SMBLibraryScanSummary?
+    private(set) var indexErrorKey: String?
+    /// 当前目录中「在入库根内且曲库命中」的行（按 entry.id 键）——右键菜单 / 时长列共用。
+    private(set) var libraryTracks: [String: Track] = [:]
 
     private let cache: WebDAVCacheStore
     private let credentials: SMBCredentialStore
@@ -47,6 +52,7 @@ final class SMBBrowserModel {
     private var playNextTasks: [String: Task<Void, Never>] = [:]
     private var playNextTokens: [String: Int] = [:]
     private var playNextTokenCounter = 0
+    private var indexTask: Task<Void, Never>?
 
     init(
         server: SMBServer,
@@ -87,10 +93,70 @@ final class SMBBrowserModel {
         rowStates[remotePath(for: entry)]
     }
 
+    /// 当前目录中入库命中的曲库行（未命中 / 根外 / 未启用入库 → nil）。
+    func libraryTrack(for entry: SMBEntry) -> Track? {
+        libraryTracks[entry.id]
+    }
+
+    /// 重建当前目录的曲库命中缓存（reload / 入库扫描后调用）。
+    func refreshLibraryTrackCache() {
+        var map: [String: Track] = [:]
+        guard libraryIndexEnabled, baseURL != nil else {
+            libraryTracks = map
+            return
+        }
+        for entry in entries where WebDAVPath.isPlayableAudio(name: entry.name, isDirectory: entry.isDirectory) {
+            let remote = remotePath(for: entry)
+            guard SMBLibraryPlan.contains(remotePath: remote, server: server) else { continue }
+            guard let stableID = stableID(for: entry) else { continue }
+            if let track = try? DatabaseManager.shared.getTrack(byStableId: stableID) {
+                map[entry.id] = track
+            }
+        }
+        libraryTracks = map
+    }
+
     // MARK: - 目录
 
     func connectAndLoad() async {
         await reload()
+        refreshLibraryIndex()
+    }
+
+    // MARK: - 入库（SMB 曲目 → 本地曲库）
+
+    /// 是否已启用入库（音乐目录 rootPath 非空；空 = 共享根只浏览）。
+    var libraryIndexEnabled: Bool {
+        SMBLibraryPlan.isEnabled(server)
+    }
+
+    /// 手动刷新入库目录（扫描 → 落库 → 广播曲库刷新）。同一时刻只跑一份。
+    func refreshLibraryIndex() {
+        guard libraryIndexEnabled, baseURL != nil else { return }
+        indexTask?.cancel()
+        indexTask = Task { [weak self] in
+            guard let self else { return }
+            isLibraryIndexing = true
+            indexErrorKey = nil
+            defer { isLibraryIndexing = false }
+            do {
+                let client = try ensureClient()
+                let indexer = SMBLibraryIndexer(
+                    server: server,
+                    client: client,
+                    database: .shared
+                )
+                indexSummary = try await indexer.scan()
+                refreshLibraryTrackCache()
+                NotificationCenter.default.post(name: .libraryNeedsRefresh, object: nil)
+            } catch is CancellationError {
+                // 新一次刷新或离开页面：保持现状
+            } catch let smbError as SMBError where smbError == .cancelled {
+                // 同上：取消不记错误
+            } catch {
+                indexErrorKey = SMBStrings.errorKey(for: error)
+            }
+        }
     }
 
     func reload() async {
@@ -106,6 +172,7 @@ final class SMBBrowserModel {
             let listed = try await client.listDirectory(path: currentPath)
             entries = listed
             await refreshCachedRowStates()
+            refreshLibraryTrackCache()
         } catch is CancellationError {
             return
         } catch let smbError as SMBError where smbError == .cancelled {
@@ -186,42 +253,37 @@ final class SMBBrowserModel {
 
                 let client = try ensureClient()
                 let settings = webDAVSettingsStore.load()
-                let (partURL, finalURL) = try await cache.prepare(baseURL: base, remotePath: cacheRemote)
-                do {
-                    try await client.download(remotePath: smbRemote, to: partURL) { [weak self] written, total in
-                        Task { @MainActor [weak self] in
-                            guard let self, playGeneration == generation else { return }
-                            var state = rowStates[cacheRemote] ?? RowState()
-                            state.downloadedBytes = written
-                            state.totalBytes = total
-                            rowStates[cacheRemote] = state
-                        }
-                        return true
+                let result = try await SMBCacheDownload.downloadToCache(
+                    client: client,
+                    cache: cache,
+                    request: SMBCacheDownload.Request(
+                        baseURL: base,
+                        cacheRemotePath: cacheRemote,
+                        smbRemotePath: smbRemote,
+                        expectedSize: entry.size,
+                        offlineRetain: settings.offlineRetain
+                    )
+                ) { [weak self] written, total in
+                    Task { @MainActor [weak self] in
+                        guard let self, playGeneration == generation else { return }
+                        var state = rowStates[cacheRemote] ?? RowState()
+                        state.downloadedBytes = written
+                        state.totalBytes = total
+                        rowStates[cacheRemote] = state
                     }
-                    try Task.checkCancellation()
-                    let size = entry.size ?? Self.fileSize(at: partURL) ?? 0
-                    try await cache.commit(
-                        part: partURL,
-                        final: finalURL,
-                        relativePath: relativePath,
-                        size: size,
-                        offlineRetained: settings.offlineRetain
-                    )
-                    let stableID = SMBIdentity.stableID(baseURL: base, remotePath: cacheRemote)
-                    let track = SMBIdentity.makeTrack(entry: entry, stableID: stableID, fileURL: finalURL)
-                    guard playGeneration == generation else { return }
-                    rowStates[cacheRemote] = RowState(
-                        downloadedBytes: size,
-                        totalBytes: entry.size ?? size,
-                        isDownloading: false,
-                        errorMessage: nil
-                    )
-                    await enforceCacheLimit(protecting: relativePath)
-                    await engine.playTrack(track, queue: [track])
-                } catch {
-                    try? FileManager.default.removeItem(at: partURL)
-                    throw error
+                    return true
                 }
+                let stableID = SMBIdentity.stableID(baseURL: base, remotePath: cacheRemote)
+                let track = SMBIdentity.makeTrack(entry: entry, stableID: stableID, fileURL: result.url)
+                guard playGeneration == generation else { return }
+                rowStates[cacheRemote] = RowState(
+                    downloadedBytes: result.size,
+                    totalBytes: entry.size ?? result.size,
+                    isDownloading: false,
+                    errorMessage: nil
+                )
+                await enforceCacheLimit(protecting: relativePath)
+                await engine.playTrack(track, queue: [track])
             } catch is CancellationError {
                 finishCancelledDownload(key: cacheRemote, generation: generation)
             } catch let smbError as SMBError where smbError == .cancelled {
@@ -289,42 +351,37 @@ final class SMBBrowserModel {
 
                 let client = try ensureClient()
                 let settings = webDAVSettingsStore.load()
-                let (partURL, finalURL) = try await cache.prepare(baseURL: base, remotePath: cacheRemote)
-                do {
-                    try await client.download(remotePath: smbRemote, to: partURL) { [weak self] written, total in
-                        Task { @MainActor [weak self] in
-                            guard let self, playNextTokens[cacheRemote] == token else { return }
-                            var state = rowStates[cacheRemote] ?? RowState()
-                            state.downloadedBytes = written
-                            state.totalBytes = total
-                            rowStates[cacheRemote] = state
-                        }
-                        return true
+                let result = try await SMBCacheDownload.downloadToCache(
+                    client: client,
+                    cache: cache,
+                    request: SMBCacheDownload.Request(
+                        baseURL: base,
+                        cacheRemotePath: cacheRemote,
+                        smbRemotePath: smbRemote,
+                        expectedSize: entry.size,
+                        offlineRetain: settings.offlineRetain
+                    )
+                ) { [weak self] written, total in
+                    Task { @MainActor [weak self] in
+                        guard let self, playNextTokens[cacheRemote] == token else { return }
+                        var state = rowStates[cacheRemote] ?? RowState()
+                        state.downloadedBytes = written
+                        state.totalBytes = total
+                        rowStates[cacheRemote] = state
                     }
-                    try Task.checkCancellation()
-                    let size = entry.size ?? Self.fileSize(at: partURL) ?? 0
-                    try await cache.commit(
-                        part: partURL,
-                        final: finalURL,
-                        relativePath: relativePath,
-                        size: size,
-                        offlineRetained: settings.offlineRetain
-                    )
-                    let stableID = SMBIdentity.stableID(baseURL: base, remotePath: cacheRemote)
-                    let track = SMBIdentity.makeTrack(entry: entry, stableID: stableID, fileURL: finalURL)
-                    guard playNextTokens[cacheRemote] == token else { return }
-                    rowStates[cacheRemote] = RowState(
-                        downloadedBytes: size,
-                        totalBytes: entry.size ?? size,
-                        isDownloading: false,
-                        errorMessage: nil
-                    )
-                    await enforceCacheLimit(protecting: relativePath)
-                    engine.insertNext(track)
-                } catch {
-                    try? FileManager.default.removeItem(at: partURL)
-                    throw error
+                    return true
                 }
+                let stableID = SMBIdentity.stableID(baseURL: base, remotePath: cacheRemote)
+                let track = SMBIdentity.makeTrack(entry: entry, stableID: stableID, fileURL: result.url)
+                guard playNextTokens[cacheRemote] == token else { return }
+                rowStates[cacheRemote] = RowState(
+                    downloadedBytes: result.size,
+                    totalBytes: entry.size ?? result.size,
+                    isDownloading: false,
+                    errorMessage: nil
+                )
+                await enforceCacheLimit(protecting: relativePath)
+                engine.insertNext(track)
             } catch is CancellationError {
                 finishCancelledPlayNext(key: cacheRemote, token: token)
             } catch let smbError as SMBError where smbError == .cancelled {
@@ -407,10 +464,4 @@ final class SMBBrowserModel {
         return client
     }
 
-    private nonisolated static func fileSize(at url: URL) -> Int64? {
-        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
-              let size = (attributes[.size] as? NSNumber)?.int64Value
-        else { return nil }
-        return size
-    }
 }

@@ -226,8 +226,8 @@ struct SyncChangeLogDanglingRepair {
             guard existing[entity.rawValue]?.contains(key) != true else { return }
             var missingIdentity = false
             if requiresTrackIdentity {
-                // 守卫：WebDAV 入库行永不进入本地同步（不补发收藏 / 歌单成员 / 播放历史）。
-                if try SyncContentHashResolver.isWebDAVTrack(db, stableId: stableId) { return }
+                // 守卫：网络曲目入库行（WebDAV / SMB）永不进入本地同步（不补发收藏 / 歌单成员 / 播放历史）。
+                if try SyncContentHashResolver.isNetworkTrack(db, stableId: stableId) { return }
                 let identity = try SyncContentHashResolver.trackIdentity(db, forTrackStableId: stableId)
                 if case .noTrackRow = identity {
                     report.skippedLocalDangling += 1

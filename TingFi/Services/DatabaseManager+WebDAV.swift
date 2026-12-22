@@ -47,6 +47,23 @@ extension DatabaseManager {
         hostComponent: String,
         changes: [WebDAVLibraryPlanChange]
     ) throws -> WebDAVLibraryApplyReport {
+        try applyRemoteLibraryChanges(
+            source: .webdav,
+            serverID: serverID,
+            hostComponent: hostComponent,
+            changes: changes
+        )
+    }
+
+    /// 远端曲目入库落库唯一核心（WebDAV / SMB 共用）：insert / update 在一个写事务内；
+    /// delete 复用既有 deleteTrack 口径（连带清引用表）。
+    @discardableResult
+    func applyRemoteLibraryChanges(
+        source: TrackSource,
+        serverID: String,
+        hostComponent: String,
+        changes: [WebDAVLibraryPlanChange]
+    ) throws -> WebDAVLibraryApplyReport {
         var report = WebDAVLibraryApplyReport()
         var deletes: [(stableId: String, remotePath: String)] = []
         let modifications = changes.filter {
@@ -59,19 +76,21 @@ extension DatabaseManager {
                     switch change {
                     case .insert(let file):
                         let path = WebDAVCacheLayout.normalize(file.remotePath)
-                        let stableId = WebDAVLibraryIdentity.stableID(
+                        let stableId = Self.remoteLibraryStableID(
+                            source: source,
                             hostComponent: hostComponent,
                             remotePath: path
                         )
                         if var existing = try Track.filter(Column("stable_id") == stableId).fetchOne(db) {
                             Self.applyRemoteFile(file, path: path, to: &existing)
-                            existing.source = TrackSource.webdav.rawValue
-                            existing.webdavServerId = serverID
+                            Self.applyRemoteSource(source: source, serverID: serverID, to: &existing)
                             existing.remotePath = path
+                            existing.path = path
                             try existing.update(db)
                             report.updated += 1
                         } else {
-                            let track = Self.normalizedTitleTrack(Self.makeWebDAVTrack(
+                            let track = Self.normalizedTitleTrack(Self.makeRemoteLibraryTrack(
+                                source: source,
                                 stableId: stableId,
                                 serverID: serverID,
                                 file: file,
@@ -86,8 +105,7 @@ extension DatabaseManager {
                         }
                         let path = WebDAVCacheLayout.normalize(file.remotePath)
                         Self.applyRemoteFile(file, path: path, to: &existing)
-                        existing.source = TrackSource.webdav.rawValue
-                        existing.webdavServerId = serverID
+                        Self.applyRemoteSource(source: source, serverID: serverID, to: &existing)
                         existing.remotePath = path
                         existing.path = path
                         try existing.update(db)
@@ -132,8 +150,24 @@ extension DatabaseManager {
         metadata: AudioMetadata,
         fileChanged: Bool
     ) throws -> Track? {
+        try backfillNetworkTrackMetadata(
+            stableId: stableId,
+            metadata: metadata,
+            fileChanged: fileChanged
+        )
+    }
+
+    /// 播放 / 下载 / 刮削拿到本地文件后回填网络曲目行（WebDAV + SMB）元数据。
+    /// 规则：只补空字段；title 仅当仍是「文件名派生标题」（未被刮削结果覆盖）或文件变更时更新；
+    /// durationMs 为空或文件变更时更新。返回更新后的行（供调用方构造可播放 Track）。
+    @discardableResult
+    func backfillNetworkTrackMetadata(
+        stableId: String,
+        metadata: AudioMetadata,
+        fileChanged: Bool
+    ) throws -> Track? {
         guard var track = try getTrack(byStableId: stableId),
-              TrackSourceRules.isWebDAV(source: track.source) else {
+              TrackSourceRules.isNetwork(source: track.source) else {
             return nil
         }
         let derivedTitle = WebDAVPlayback.title(fromFileName: track.remotePath ?? track.path)
@@ -189,7 +223,22 @@ extension DatabaseManager {
 
     // MARK: - 内部
 
-    static func makeWebDAVTrack(
+    /// 远端稳定身份唯一分派（webdav → WebDAVLibraryIdentity；smb → SMBIdentity）。
+    static func remoteLibraryStableID(
+        source: TrackSource,
+        hostComponent: String,
+        remotePath: String
+    ) -> String {
+        switch source {
+        case .smb:
+            return SMBIdentity.stableID(hostComponent: hostComponent, remotePath: remotePath)
+        case .local, .webdav:
+            return WebDAVLibraryIdentity.stableID(hostComponent: hostComponent, remotePath: remotePath)
+        }
+    }
+
+    static func makeRemoteLibraryTrack(
+        source: TrackSource,
         stableId: String,
         serverID: String,
         file: WebDAVLibraryRemoteFile,
@@ -227,10 +276,26 @@ extension DatabaseManager {
             startOffset: nil,
             endOffset: nil
         )
-        track.source = TrackSource.webdav.rawValue
-        track.webdavServerId = serverID
+        track.source = source == .smb ? TrackSource.smb.rawValue : TrackSource.webdav.rawValue
+        if source == .smb {
+            track.smbServerId = serverID
+        } else {
+            track.webdavServerId = serverID
+        }
         track.remotePath = path
         return track
+    }
+
+    private static func applyRemoteSource(source: TrackSource, serverID: String, to track: inout Track) {
+        if source == .smb {
+            track.source = TrackSource.smb.rawValue
+            track.smbServerId = serverID
+            track.webdavServerId = nil
+        } else {
+            track.source = TrackSource.webdav.rawValue
+            track.webdavServerId = serverID
+            track.smbServerId = nil
+        }
     }
 
     private static func normalizedTitleTrack(_ track: Track) -> Track {

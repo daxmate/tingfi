@@ -164,7 +164,10 @@ extension DatabaseManager {
 
         // Phase 1: 只读事务取候选（无文件 IO）。走 idx_track_content_hash 索引。
         let candidates = try read { db in
-            try Track.filter(sql: "content_hash IS NULL").fetchAll(db)
+            try Track.filter(sql: "content_hash IS NULL").fetchAll(db).filter {
+                // 网络曲目入库行（WebDAV / SMB）不参与本地文件指纹回填。
+                TrackSourceRules.isSyncable(source: $0.source)
+            }
         }
         guard !candidates.isEmpty else {
             // 零 NULL 行：到此为止（一次索引查询），不写库、不触发重放。

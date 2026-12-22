@@ -85,7 +85,10 @@ struct DatabaseSyncPeerLibraryFacts {
 
     /// 本端内容清单全量事实（歌单 + 曲目 + 歌单成员关系）。
     func catalog() -> SyncPeerLibraryCatalog {
-        let tracks = (try? database.getAllTracks()) ?? []
+        // 网络曲目入库行（WebDAV / SMB）永不进入局域网同步（曲目清单 / 歌单成员一并排除）。
+        let tracks = ((try? database.getAllTracks()) ?? []).filter {
+            TrackSourceRules.isSyncable(source: $0.source)
+        }
         let artistNames = artistDisplayNames(for: tracks)
 
         var trackItems: [SyncPeerTrackItem] = []

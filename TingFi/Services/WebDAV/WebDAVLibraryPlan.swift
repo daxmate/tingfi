@@ -20,6 +20,8 @@ enum TrackSource: String, Sendable, Codable {
     case local
     /// WebDAV 服务器曲目（缓存播放；缓存淘汰后自动重下）。
     case webdav
+    /// SMB 服务器曲目（入库；缓存播放；缓存淘汰后自动重下）。
+    case smb
 }
 
 /// 来源判定的唯一规则入口（纯字符串口径，供模型扩展 / 同步排除 / 测试共用）。
@@ -29,11 +31,21 @@ enum TrackSourceRules {
         (source ?? TrackSource.local.rawValue) == TrackSource.webdav.rawValue
     }
 
-    static func isLocal(source: String?) -> Bool {
-        !isWebDAV(source: source)
+    /// 是否 SMB 来源。
+    static func isSMB(source: String?) -> Bool {
+        (source ?? TrackSource.local.rawValue) == TrackSource.smb.rawValue
     }
 
-    /// 是否允许进入局域网同步（文件 / 元数据 / 对账）——WebDAV 行永不进入本地同步。
+    /// 是否网络曲库来源（WebDAV 或 SMB）——播放解析 / 来源徽标 / 本地路径兜底的统一判据。
+    static func isNetwork(source: String?) -> Bool {
+        isWebDAV(source: source) || isSMB(source: source)
+    }
+
+    static func isLocal(source: String?) -> Bool {
+        !isNetwork(source: source)
+    }
+
+    /// 是否允许进入局域网同步（文件 / 元数据 / 对账）——服务器曲目行永不进入本地同步。
     static func isSyncable(source: String?) -> Bool {
         isLocal(source: source)
     }

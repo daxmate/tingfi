@@ -337,7 +337,7 @@ struct WebDAVLibraryDatabaseTests {
         #expect(items.map(\.trackStableId) == [newId])
     }
 
-    @Test("同步排除守卫：WebDAV 行 isSyncable false / isWebDAVTrack true；本地行相反")
+    @Test("同步排除守卫：WebDAV 行 isSyncable false / isNetworkTrack true；本地行相反")
     func syncExclusionGuard() throws {
         let (manager, queue) = try makeManager()
         let webdavId = "webdav:nas.local-8081:abc"
@@ -346,10 +346,10 @@ struct WebDAVLibraryDatabaseTests {
         #expect(TrackSourceRules.isSyncable(source: TrackSource.local.rawValue))
         #expect(TrackSourceRules.isSyncable(source: nil))
         let webdavFlag = try queue.read { db in
-            try SyncContentHashResolver.isWebDAVTrack(db, stableId: webdavId)
+            try SyncContentHashResolver.isNetworkTrack(db, stableId: webdavId)
         }
         let unknownFlag = try queue.read { db in
-            try SyncContentHashResolver.isWebDAVTrack(db, stableId: "not-a-track")
+            try SyncContentHashResolver.isNetworkTrack(db, stableId: "not-a-track")
         }
         #expect(webdavFlag)
         #expect(!unknownFlag)
@@ -358,8 +358,8 @@ struct WebDAVLibraryDatabaseTests {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
         let markers: [(String, String)] = [
-            ("TingFi/Sync/SyncChangeLogMapper.swift", "isWebDAVTrack"),
-            ("TingFi/Services/SyncChangeLogDanglingRepair.swift", "isWebDAVTrack"),
+            ("TingFi/Sync/SyncChangeLogMapper.swift", "isNetworkTrack"),
+            ("TingFi/Services/SyncChangeLogDanglingRepair.swift", "isNetworkTrack"),
             ("TingFi/Services/DatabaseSyncCollectionFacts.swift", "isSyncable"),
         ]
         for (relative, marker) in markers {

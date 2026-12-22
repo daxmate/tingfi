@@ -186,9 +186,9 @@
         }
 
         private func performLoadTrack(_ inputTrack: Track, preservePlaybackTime: Bool, generation: UInt64) async -> Bool {
-            // WebDAV 已入库曲目：确保本地缓存命中（缺失则下载）→ track.path 换成本地缓存 → 复用本地路由。
+            // 网络曲库已入库曲目（WebDAV / SMB）：确保本地缓存命中（缺失则下载）→ track.path 换成本地缓存 → 复用本地路由。
             var track = inputTrack
-            if track.isWebDAV {
+            if track.isNetworkLibrary {
                 let resolved = await WebDAVTrackLocator.resolveForPlayer(track)
                 if resolved.cancelled { return false }
                 if let failureKey = resolved.failureKey {

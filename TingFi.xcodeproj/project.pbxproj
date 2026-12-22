@@ -523,6 +523,9 @@
 		47505E91D93B40F6953AE6EA /* SMBEntryListModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26FC699F4418474EAEE44907 /* SMBEntryListModel.swift */; };
 		BF89A950713944E79B8C47E6 /* LyricsLoadState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117C09ED0D4A47CB8EC899BD /* LyricsLoadState.swift */; };
 		7314B94A23554BEE9A7B008D /* LyricsLoadStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04326F9BC4FE406D8D97FEAC /* LyricsLoadStateTests.swift */; };
+		F9E2610BD9244E95BD2F61FF /* SMBLibraryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10A18F82350E430DA116D1AA /* SMBLibraryTests.swift */; };
+		A143BE820F5C467BA652ECFB /* SMBLibraryPlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5386BCCBEB44952B8BAAC9A /* SMBLibraryPlanTests.swift */; };
+		1655D8360C2543AD8052D482 /* SMBLibraryPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15F57982E04C4DFBBC03F260 /* SMBLibraryPlan.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1137,6 +1140,9 @@
 		26FC699F4418474EAEE44907 /* SMBEntryListModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SMBEntryListModel.swift; path = "TingFi/Views/OnlineLibrary/SMBEntryListModel.swift"; sourceTree = SOURCE_ROOT; };
 		117C09ED0D4A47CB8EC899BD /* LyricsLoadState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LyricsLoadState.swift; path = "TingFi/Services/LyricsLoadState.swift"; sourceTree = SOURCE_ROOT; };
 		04326F9BC4FE406D8D97FEAC /* LyricsLoadStateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricsLoadStateTests.swift; sourceTree = "<group>"; };
+		10A18F82350E430DA116D1AA /* SMBLibraryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SMBLibraryTests.swift; sourceTree = "<group>"; };
+		A5386BCCBEB44952B8BAAC9A /* SMBLibraryPlanTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SMBLibraryPlanTests.swift; sourceTree = "<group>"; };
+		15F57982E04C4DFBBC03F260 /* SMBLibraryPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SMBLibraryPlan.swift; path = "TingFi/Services/SMB/SMBLibraryPlan.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1474,6 +1480,7 @@
 				Services/AudioMetadata/MP3/MP3TagReader.swift,
 				Services/CrossfadeModels.swift,
 				"Services/DatabaseManager+AlbumMerge.swift",
+				"Services/DatabaseManager+SMB.swift",
 				Services/DecodedTrackSource.swift,
 				Services/EQ/EQActivation.swift,
 				Services/EQ/EQBandMath.swift,
@@ -1511,7 +1518,10 @@
 				Services/SMB/SMBClient.swift,
 				Services/SMB/SMBConfiguration.swift,
 				Services/SMB/SMBIdentity.swift,
+				Services/SMB/SMBLibraryIndexer.swift,
+				Services/SMB/SMBLibraryPlan.swift,
 				Services/SMB/SMBSettings.swift,
+				Services/SMB/SMBTrackLocator.swift,
 				Services/WebDAV/WebDAVBrowserModel.swift,
 				Services/WebDAV/WebDAVCacheStore.swift,
 				"Services/PlayerEngine+WebDAVResolve.swift",
@@ -1536,6 +1546,7 @@
 				Views/EQShared/EQEditorSections.swift,
 				"Services/EQ/EQManager+BandStore.swift",
 				Views/EQShared/EQSettingsComponents.swift,
+				Views/OnlineLibrary/NetworkSourceBadge.swift,
 				Views/OnlineLibrary/RemoteEntryListModel.swift,
 				Views/OnlineLibrary/SMBEntryListModel.swift,
 				"Views/OnlineLibrary/SMBLibraryView+MacList.swift",
@@ -2695,6 +2706,7 @@
 				9C46D1B606D94E4ABA963198 /* WebDAVScrapeServiceTests.swift */,
 				E332F850D3DB48C388FDF212 /* WebDAVLibraryTests.swift */,
 				81B500FA5DD240DFA252A576 /* AppLanguageHotSwitchTests.swift */,
+				10A18F82350E430DA116D1AA /* SMBLibraryTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2833,6 +2845,8 @@
 				26FC699F4418474EAEE44907 /* SMBEntryListModel.swift */,
 				117C09ED0D4A47CB8EC899BD /* LyricsLoadState.swift */,
 				04326F9BC4FE406D8D97FEAC /* LyricsLoadStateTests.swift */,
+				A5386BCCBEB44952B8BAAC9A /* SMBLibraryPlanTests.swift */,
+				15F57982E04C4DFBBC03F260 /* SMBLibraryPlan.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3588,6 +3602,7 @@
 				F23A8A5C07EA4D789D575624 /* WebDAVScrapeServiceTests.swift in Sources */,
 				E6939427F02B40DEB49739C4 /* WebDAVLibraryTests.swift in Sources */,
 				00C73D4B800D4A0FA9EDD5B1 /* AppLanguageHotSwitchTests.swift in Sources */,
+				F9E2610BD9244E95BD2F61FF /* SMBLibraryTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -3732,6 +3747,8 @@
 				47505E91D93B40F6953AE6EA /* SMBEntryListModel.swift in Sources */,
 				BF89A950713944E79B8C47E6 /* LyricsLoadState.swift in Sources */,
 				7314B94A23554BEE9A7B008D /* LyricsLoadStateTests.swift in Sources */,
+				A143BE820F5C467BA652ECFB /* SMBLibraryPlanTests.swift in Sources */,
+				1655D8360C2543AD8052D482 /* SMBLibraryPlan.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

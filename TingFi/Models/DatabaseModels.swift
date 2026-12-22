@@ -86,11 +86,13 @@ struct Track: Codable, FetchableRecord, PersistableRecord, Equatable, Sendable {
     var startOffset: Double?
     /// 文件内播放终点（秒，同 FILE 下一首起点）；NULL = 到文件末尾。
     var endOffset: Double?
-    /// 曲目来源：`local` = 本地曲库文件；`webdav` = WebDAV 服务器曲目（2026-12-22 入库）。
+    /// 曲目来源：`local` = 本地曲库文件；`webdav` = WebDAV 服务器曲目；`smb` = SMB 服务器曲目（服务器曲目 2026-12-22 入库）。
     var source: String = TrackSource.local.rawValue
     /// WebDAV 服务器 UUID 字符串（source == webdav 时必填）。
     var webdavServerId: String?
-    /// WebDAV 服务器上相对其根的规范远端路径（source == webdav 时必填）。
+    /// SMB 服务器 UUID 字符串（source == smb 时必填）。
+    var smbServerId: String?
+    /// 服务器上相对其根的规范远端路径（source 为 webdav / smb 时必填）。
     var remotePath: String?
 
     static let databaseTableName = "track"
@@ -127,6 +129,7 @@ struct Track: Codable, FetchableRecord, PersistableRecord, Equatable, Sendable {
         case endOffset = "end_offset"
         case source
         case webdavServerId = "webdav_server_id"
+        case smbServerId = "smb_server_id"
         case remotePath = "remote_path"
     }
 }
@@ -167,6 +170,7 @@ extension Track {
         endOffset = try container.decodeIfPresent(Double.self, forKey: .endOffset)
         source = try container.decodeIfPresent(String.self, forKey: .source) ?? TrackSource.local.rawValue
         webdavServerId = try container.decodeIfPresent(String.self, forKey: .webdavServerId)
+        smbServerId = try container.decodeIfPresent(String.self, forKey: .smbServerId)
         remotePath = try container.decodeIfPresent(String.self, forKey: .remotePath)
     }
 }

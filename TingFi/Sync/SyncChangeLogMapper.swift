@@ -161,8 +161,8 @@ struct SyncChangeLogMapper {
                        rowKey: row.rowKey,
                        payloadJSON: row.payloadJSON
                    ) {
-                    // 守卫：引用的曲目是 WebDAV 入库行 → 整条不上线（服务器曲目不入本地同步）。
-                    if try SyncContentHashResolver.isWebDAVTrack(db, stableId: trackStableId) {
+                    // 守卫：引用的曲目是网络曲目入库行（WebDAV / SMB）→ 整条不上线。
+                    if try SyncContentHashResolver.isNetworkTrack(db, stableId: trackStableId) {
                         continue
                     }
                     identity = try SyncContentHashResolver.remoteTrackIdentity(

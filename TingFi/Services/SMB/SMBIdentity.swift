@@ -64,10 +64,26 @@ enum SMBIdentity {
         return fileName.isEmpty ? directoryPath : "\(directoryPath)/\(fileName)"
     }
 
+    /// 带共享名前缀的 remotePath → 相对共享根的明文路径（SMBClient 参数口径）。
+    /// 前缀不匹配 / 空 → nil；共享根本身 → ""。
+    static func shareRelativePath(share: String, remotePath: String) -> String? {
+        let normalizedShare = (try? SMBShareName.normalized(share))
+            ?? share.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalizedRemote = WebDAVCacheLayout.normalize(remotePath)
+        if normalizedRemote == normalizedShare { return "" }
+        let prefix = normalizedShare + "/"
+        guard !normalizedShare.isEmpty, normalizedRemote.hasPrefix(prefix) else { return nil }
+        return String(normalizedRemote.dropFirst(prefix.count))
+    }
+
     // MARK: - 身份
 
     static func stableID(baseURL: URL, remotePath: String) -> String {
-        "smb:\(WebDAVCacheLayout.hostComponent(baseURL: baseURL)):\(WebDAVCacheLayout.remotePathHash(remotePath))"
+        stableID(hostComponent: WebDAVCacheLayout.hostComponent(baseURL: baseURL), remotePath: remotePath)
+    }
+
+    static func stableID(hostComponent: String, remotePath: String) -> String {
+        "smb:\(hostComponent):\(WebDAVCacheLayout.remotePathHash(remotePath))"
     }
 
     static func stableID(share: String, directory: String, name: String, baseURL: URL) -> String {

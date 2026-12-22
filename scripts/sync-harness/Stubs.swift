@@ -19,6 +19,15 @@ struct Track {
     var path: String
     var stableId: String
     var contentHash: String?
+    /// 生产 = `source` 列（local / webdav / smb）；harness 行一律本地来源。
+    var source: String = "local"
+}
+
+/// 生产 = WebDAVLibraryPlan.swift 的唯一来源判据；harness 桩 Track 无网络行，恒按本地处理。
+enum TrackSourceRules {
+    static func isSyncable(source: String?) -> Bool {
+        (source ?? "local") == "local"
+    }
 }
 
 final class DatabaseManager: @unchecked Sendable {

@@ -20,6 +20,16 @@ extension Track {
     var isWebDAV: Bool {
         TrackSourceRules.isWebDAV(source: source)
     }
+
+    /// 是否 SMB 来源（唯一判据转发）。
+    var isSMB: Bool {
+        TrackSourceRules.isSMB(source: source)
+    }
+
+    /// 是否网络曲库来源（WebDAV 或 SMB）——播放解析 / 来源徽标 / 本地路径兜底的统一判据。
+    var isNetworkLibrary: Bool {
+        TrackSourceRules.isNetwork(source: source)
+    }
 }
 
 /// 播放解析所需的 App 级环境（设置 / 缓存 / 凭据 / 下载闸门）。
@@ -45,7 +55,8 @@ struct WebDAVPlaybackEnvironment: Sendable {
     /// 且只有一个 WebDAVDownloadGate 统一限流 —— 每次拍脑袋新建会并发写同一索引丢更新、
     /// 下载闸门各算各的导致重复下载）。设置每次现读（用户改缓存上限/离线保留即时生效）。
     private static let sharedCache = WebDAVCacheStore(rootURL: WebDAVCacheStore.defaultRootURL())
-    private static let sharedGate = WebDAVDownloadGate(limit: 3)
+    /// 进程级共享下载闸门（WebDAV / SMB 共用同一限流实例）。
+    static let sharedGate = WebDAVDownloadGate(limit: 3)
     private static let sharedCredentials = WebDAVCredentialStore()
 
     /// 生产装配：当前设置文档 + 进程共享缓存 / 闸门 / 凭据。
@@ -74,6 +85,9 @@ enum WebDAVTrackLocator {
         _ track: Track,
         environment: WebDAVPlaybackEnvironment = .live()
     ) async -> WebDAVPlaybackResolution {
+        if track.isSMB {
+            return await SMBTrackLocator.resolveForPlayer(track)
+        }
         guard track.isWebDAV else {
             return WebDAVPlaybackResolution(track: track, failureKey: nil, cancelled: false)
         }
@@ -99,6 +113,9 @@ enum WebDAVTrackLocator {
         for track: Track,
         environment: WebDAVPlaybackEnvironment = .live()
     ) -> URL? {
+        if track.isSMB {
+            return SMBTrackLocator.auxiliaryLocalURL(for: track)
+        }
         guard track.isWebDAV else {
             return LibraryRoot.absoluteURL(forStoredPath: track.path)
         }
@@ -119,7 +136,7 @@ enum WebDAVTrackLocator {
     ) -> URL? {
         guard !track.path.isEmpty else { return nil }
         let url: URL?
-        if track.isWebDAV {
+        if track.isNetworkLibrary {
             url = auxiliaryLocalURL(for: track, environment: environment ?? .live())
         } else {
             url = LibraryRoot.absoluteURL(forStoredPath: track.path)
@@ -133,6 +150,9 @@ enum WebDAVTrackLocator {
         for track: Track,
         environment: WebDAVPlaybackEnvironment
     ) async -> URL? {
+        if track.isSMB {
+            return await SMBTrackLocator.cachedLocalURL(for: track)
+        }
         guard let located = locate(track, in: environment) else { return nil }
         return await environment.cache.cachedURL(
             baseURL: located.baseURL,
@@ -147,6 +167,9 @@ enum WebDAVTrackLocator {
         environment: WebDAVPlaybackEnvironment,
         database: DatabaseManager = .shared
     ) async throws -> Track {
+        if track.isSMB {
+            return try await SMBTrackLocator.ensurePlayableTrack(track, database: database)
+        }
         guard let located = locate(track, in: environment) else {
             throw WebDAVTrackLocatorError.invalidTrack
         }
@@ -216,7 +239,7 @@ enum WebDAVTrackLocator {
         let stableId = track.stableId
         var updated: Track?
         if let metadata {
-            updated = try? database.backfillWebDAVTrackMetadata(
+            updated = try? database.backfillNetworkTrackMetadata(
                 stableId: stableId,
                 metadata: metadata,
                 fileChanged: fileChanged

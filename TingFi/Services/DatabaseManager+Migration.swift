@@ -86,7 +86,7 @@ extension DatabaseManager {
             // 已含；老库在此补列。全部可空 ⇒ 旧行原样保留（升级不丢数据）。
             try Self.addTrackCueColumnsIfNeeded(db)
 
-            // 2026-12-22 服务器曲目入库：source / webdav_server_id / remote_path。
+            // 2026-12-22 服务器曲目入库：source / webdav_server_id / smb_server_id / remote_path。
             // 幂等；既有本地行默认 'local'（零行为变化）。
             try Self.addTrackWebDAVColumnsIfNeeded(db)
 

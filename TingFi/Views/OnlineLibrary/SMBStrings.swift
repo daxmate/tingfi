@@ -77,6 +77,21 @@ enum SMBStrings {
     static var viewGrid: String { "smb_view_grid".localized }
     static var openMenu: String { "smb_open_menu".localized }
 
+    // 入库（SMB-4）
+    static var libraryRootStatusOn: String { "smb_library_root_status_on".localized }
+    static func libraryRootStatusOn(path: String) -> String {
+        String(format: libraryRootStatusOn, path)
+    }
+    static var libraryRootStatusOff: String { "smb_library_root_status_off".localized }
+    static var libraryRefresh: String { "smb_library_refresh".localized }
+    static var libraryIndexing: String { "smb_library_indexing".localized }
+    static var librarySummary: String { "smb_library_summary".localized }
+    static var sourceBadge: String { "smb_source_badge".localized }
+
+    static func librarySummary(inserted: Int, updated: Int, deleted: Int) -> String {
+        String(format: librarySummary, inserted, updated, deleted)
+    }
+
     // 复用既有通用文案（8 语言齐全，不另起第二份文案）
     static var filterMenu: String { "filter".localized }
     static var sortMenu: String { "sort".localized }
@@ -110,47 +125,77 @@ enum SMBStrings {
         }
     }
 
-    static func message(for error: SMBError) -> String {
+    static func errorKey(for error: SMBError) -> String {
         switch error {
-        case .invalidAddress: return "smb_error_invalid_address".localized
-        case .invalidArgument: return "smb_error_invalid_argument".localized
-        case .missingShare: return "smb_error_missing_share".localized
-        case .authenticationFailed: return "smb_error_authentication_failed".localized
-        case .accessDenied: return "smb_error_access_denied".localized
-        case .shareNotFound: return "smb_error_share_not_found".localized
-        case .notFound: return "smb_error_not_found".localized
-        case .timeout: return "smb_error_timeout".localized
-        case .cancelled: return "smb_error_cancelled".localized
-        case .connectionFailed: return "smb_error_connection_failed".localized
-        case .notConnected: return "smb_error_not_connected".localized
-        case .notSupported: return "smb_error_not_supported".localized
-        case .ioFailure: return "smb_error_io_failure".localized
-        case .unknown: return "smb_error_generic".localized
+        case .invalidAddress: return "smb_error_invalid_address"
+        case .invalidArgument: return "smb_error_invalid_argument"
+        case .missingShare: return "smb_error_missing_share"
+        case .authenticationFailed: return "smb_error_authentication_failed"
+        case .accessDenied: return "smb_error_access_denied"
+        case .shareNotFound: return "smb_error_share_not_found"
+        case .notFound: return "smb_error_not_found"
+        case .timeout: return "smb_error_timeout"
+        case .cancelled: return "smb_error_cancelled"
+        case .connectionFailed: return "smb_error_connection_failed"
+        case .notConnected: return "smb_error_not_connected"
+        case .notSupported: return "smb_error_not_supported"
+        case .ioFailure: return "smb_error_io_failure"
+        case .unknown: return "smb_error_generic"
+        }
+    }
+
+    static func message(for error: SMBError) -> String {
+        errorKey(for: error).localized
+    }
+
+    static func errorKey(for error: SMBAddressError) -> String {
+        switch error {
+        case .emptyHost: return "smb_error_empty_host"
+        case .unsupportedScheme: return "smb_error_unsupported_scheme"
+        case .invalidHost: return "smb_error_invalid_host"
+        case .invalidPort: return "smb_error_invalid_port"
+        case .invalidShareName: return "smb_error_invalid_share"
+        case .invalidPath: return "smb_error_invalid_path"
         }
     }
 
     static func message(for error: SMBAddressError) -> String {
-        switch error {
-        case .emptyHost: return "smb_error_empty_host".localized
-        case .unsupportedScheme: return "smb_error_unsupported_scheme".localized
-        case .invalidHost: return "smb_error_invalid_host".localized
-        case .invalidPort: return "smb_error_invalid_port".localized
-        case .invalidShareName: return "smb_error_invalid_share".localized
-        case .invalidPath: return "smb_error_invalid_path".localized
+        errorKey(for: error).localized
+    }
+
+    /// 文案 key（供播放失败通道等调用方自行 .localized；不返回已翻译文本）。
+    static func errorKey(for error: any Error) -> String {
+        if let settingsError = error as? SMBSettingsError {
+            switch settingsError {
+            case .emptyDisplayName: return "smb_error_empty_display_name"
+            case .emptyHost: return "smb_error_empty_host"
+            case .invalidHost: return "smb_error_invalid_host"
+            case .invalidPort: return "smb_error_invalid_port"
+            case .emptyShare: return "smb_error_empty_share"
+            case .invalidShare: return "smb_error_invalid_share"
+            case .emptyUsername: return "smb_error_empty_username"
+            case .invalidRootPath: return "smb_error_invalid_root_path"
+            }
         }
+        if let smbError = error as? SMBError {
+            return errorKey(for: smbError)
+        }
+        if let addressError = error as? SMBAddressError {
+            return errorKey(for: addressError)
+        }
+        if error is SMBTrackLocatorError {
+            return "smb_error_invalid_track"
+        }
+        return "smb_error_generic"
     }
 
     /// 任意错误（SMBClient / 解析 / 校验）→ 可读文案。
     static func errorMessage(for error: any Error) -> String {
-        if let settingsError = error as? SMBSettingsError {
-            return validationMessage(for: settingsError)
-        }
-        if let smbError = error as? SMBError {
-            return message(for: smbError)
-        }
-        if let addressError = error as? SMBAddressError {
-            return message(for: addressError)
-        }
-        return "smb_error_generic".localized
+        errorKey(for: error).localized
+    }
+
+    /// 文案 key → 本地化文本（与 WebDAVStrings.message(for:) 同口径）。
+    static func message(for key: String) -> String {
+        key.localized
     }
 }
