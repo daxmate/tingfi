@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-22T06:01:37Z",
+  "updated_at": "2026-12-22T07:07:51Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -6074,9 +6074,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "6c5cbe61ed610f861fcb86a8ebf17185af2739be773c512c80597e8188a6753a",
-      "size": 363624,
-      "normalized_sha256": "6c5cbe61ed610f861fcb86a8ebf17185af2739be773c512c80597e8188a6753a"
+      "sha256": "b8241137f40853c4021f98d87f1b6d93d2755d1cdc51113b34c3b63187ee0390",
+      "size": 365382,
+      "normalized_sha256": "b8241137f40853c4021f98d87f1b6d93d2755d1cdc51113b34c3b63187ee0390"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -6752,9 +6752,9 @@
     },
     "TingFi/Mac/MacLibraryView.swift": {
       "role": "index",
-      "sha256": "c720335e599407201ca103f12df611d07cd6aa88a4e9ce0db639240fc31b05da",
-      "size": 30511,
-      "normalized_sha256": "c720335e599407201ca103f12df611d07cd6aa88a4e9ce0db639240fc31b05da"
+      "sha256": "c464fd4095c8af635bdd80a6bc121ca33c6f61bf9b326e23fed1a53ffa302d32",
+      "size": 30549,
+      "normalized_sha256": "c464fd4095c8af635bdd80a6bc121ca33c6f61bf9b326e23fed1a53ffa302d32"
     },
     "TingFi/Mac/MacLyricTimingAdjustBar.swift": {
       "role": "index",
@@ -6854,9 +6854,9 @@
     },
     "TingFi/Mac/MacMiniPlayerCard.swift": {
       "role": "index",
-      "sha256": "9916ac8fdf370c55cd979c9243bd31a7ec22538e3432ad3feff35b50a6f64e36",
-      "size": 13558,
-      "normalized_sha256": "9916ac8fdf370c55cd979c9243bd31a7ec22538e3432ad3feff35b50a6f64e36"
+      "sha256": "0a5668892e0b4ce5e1cfc5a222c5a2e9f20b754f78f0a12c7b14e7ae7edad2b0",
+      "size": 14488,
+      "normalized_sha256": "0a5668892e0b4ce5e1cfc5a222c5a2e9f20b754f78f0a12c7b14e7ae7edad2b0"
     },
     "TingFi/Mac/MacNetworkLibrarySettingsView.swift": {
       "role": "index",
@@ -7142,15 +7142,15 @@
     },
     "TingFi/Mac/MacSettingsWindowGlass.swift": {
       "role": "index",
-      "sha256": "f67e66b94e4098351fa9762cc25f873dbd02c4c71ed9c3eec2d8c3c6db37f275",
-      "size": 25375,
-      "normalized_sha256": "f67e66b94e4098351fa9762cc25f873dbd02c4c71ed9c3eec2d8c3c6db37f275"
+      "sha256": "51f7a88bc8ce6943134538be9d803dfa2e1bec0a88a82640e30267219f500e66",
+      "size": 26446,
+      "normalized_sha256": "51f7a88bc8ce6943134538be9d803dfa2e1bec0a88a82640e30267219f500e66"
     },
     "TingFi/Mac/MacSheetGlass.swift": {
       "role": "index",
-      "sha256": "2cc460df286359df7a6f6d65b86d4a2433747dfeaa18ac8df27c3bc73e6422e1",
-      "size": 12155,
-      "normalized_sha256": "2cc460df286359df7a6f6d65b86d4a2433747dfeaa18ac8df27c3bc73e6422e1"
+      "sha256": "13ef2570b9061f42ff0eb41430b42c0f16d337e5107fb77eb133394612d27532",
+      "size": 13211,
+      "normalized_sha256": "13ef2570b9061f42ff0eb41430b42c0f16d337e5107fb77eb133394612d27532"
     },
     "TingFi/Mac/MacShortcutsSettingsView.swift": {
       "role": "index",
@@ -7442,15 +7442,21 @@
     },
     "TingFi/Mac/MacWindowGlass.swift": {
       "role": "index",
-      "sha256": "6107dfa4036b24d5757aab7322694f37b76cb8a4814607b1fc1049c3c645d089",
-      "size": 25439,
-      "normalized_sha256": "6107dfa4036b24d5757aab7322694f37b76cb8a4814607b1fc1049c3c645d089"
+      "sha256": "94c4d0422dd6ec4057b37295acdfa906af7afcc5973338af665de37107323354",
+      "size": 26748,
+      "normalized_sha256": "94c4d0422dd6ec4057b37295acdfa906af7afcc5973338af665de37107323354"
     },
     "TingFi/Mac/MacWindowGlassChrome.swift": {
       "role": "index",
       "sha256": "4e4c8d3822c99c62155fa97695bebc210db30feaedcae56e914b409efabd39d0",
       "size": 12384,
       "normalized_sha256": "4e4c8d3822c99c62155fa97695bebc210db30feaedcae56e914b409efabd39d0"
+    },
+    "TingFi/Mac/MacWindowGlassDefaultImage.swift": {
+      "role": "index",
+      "sha256": "13570fe5d7763bb4354bf61e7b2f97654196047ecca90cacd05878fbcb718df8",
+      "size": 673,
+      "normalized_sha256": "13570fe5d7763bb4354bf61e7b2f97654196047ecca90cacd05878fbcb718df8"
     },
     "TingFi/Mac/MacWindowRestorationPolicy.swift": {
       "role": "index",
@@ -11978,9 +11984,9 @@
     },
     "TingFi/Views/Utility/Settings/ReplayGainSettingsView.swift": {
       "role": "index",
-      "sha256": "37db6d30947445828c75ec07c4e60dd6842bcf44c3e4d7a756306cce2182d223",
-      "size": 4448,
-      "normalized_sha256": "37db6d30947445828c75ec07c4e60dd6842bcf44c3e4d7a756306cce2182d223"
+      "sha256": "e9daae92681e49a8925c71865a4b5ecb99dcc8441dff0efcab83ca92bdcc1640",
+      "size": 5001,
+      "normalized_sha256": "e9daae92681e49a8925c71865a4b5ecb99dcc8441dff0efcab83ca92bdcc1640"
     },
     "TingFi/Views/Utility/Settings/SettingsAboutView.swift": {
       "role": "index",
@@ -12299,6 +12305,12 @@
       "sha256": "bc619149044faebe902b87aeb7157016a1c06d909cea74ad444d88876b12dd86",
       "size": 5228,
       "normalized_sha256": "bc619149044faebe902b87aeb7157016a1c06d909cea74ad444d88876b12dd86"
+    },
+    "TingFiMacTests/MacWindowGlassFallbackTests.swift": {
+      "role": "index",
+      "sha256": "55d0aa8ae063e16260b98d8aef5f7386aa22f29be95f55fba0f4a2f6bc86606c",
+      "size": 2837,
+      "normalized_sha256": "55d0aa8ae063e16260b98d8aef5f7386aa22f29be95f55fba0f4a2f6bc86606c"
     },
     "TingFiMacTests/MacWindowRestorationPolicyTests.swift": {
       "role": "index",
@@ -13938,6 +13950,12 @@
       "size": 10398,
       "normalized_sha256": "73adb013d53c880517ce2b08ec8c79d7bca8c80f9ff1b0e291c350d44c92746b"
     },
+    "TingFiTests/ReplayGainCurrentGainTextTests.swift": {
+      "role": "index",
+      "sha256": "0355445706f7b129d06be2c1eb5a3d88eb65781cd53073786aaca232239d38d2",
+      "size": 1125,
+      "normalized_sha256": "0355445706f7b129d06be2c1eb5a3d88eb65781cd53073786aaca232239d38d2"
+    },
     "TingFiTests/ReplayGainMathTests.swift": {
       "role": "index",
       "sha256": "aef624a395d3f8b34eb248ea823751654355260f4037598d619363f2043dcf79",
@@ -14714,9 +14732,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "fe72484f6907c22d21279840e710fb9c64ffef08009d8d739e5d3f579339f0a4",
-      "size": 841656,
-      "normalized_sha256": "fe72484f6907c22d21279840e710fb9c64ffef08009d8d739e5d3f579339f0a4"
+      "sha256": "a8d286657414ecf59c65d58461fb1f02825202bd46298878fb649d87099f98b1",
+      "size": 843603,
+      "normalized_sha256": "a8d286657414ecf59c65d58461fb1f02825202bd46298878fb649d87099f98b1"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -15080,9 +15098,9 @@
     },
     "scripts/mac-chrome-harness/Stubs.swift": {
       "role": "index",
-      "sha256": "4e48d437956eb211d719b44042a60eb467d395ca142d6ca3c2f70c89c634e1d5",
-      "size": 1701,
-      "normalized_sha256": "4e48d437956eb211d719b44042a60eb467d395ca142d6ca3c2f70c89c634e1d5"
+      "sha256": "be3d38408213faf1197ed37275c3157b0d3bf8f0a33c932bfba2b27ada8920d0",
+      "size": 1993,
+      "normalized_sha256": "be3d38408213faf1197ed37275c3157b0d3bf8f0a33c932bfba2b27ada8920d0"
     },
     "scripts/mac-chrome-harness/main.swift": {
       "role": "index",

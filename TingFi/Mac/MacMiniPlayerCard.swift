@@ -77,6 +77,8 @@ struct MacMiniPlayerCard: View {
     @Environment(AppServices.self) private var services
     @State private var artwork: ArtworkImage?
     @State private var artworkTrackId: String?
+    /// 空闲态「上次播放」占位（与主窗 / 设置窗 / sheet 同一口径）
+    @State private var idlePlaceholder = MacIdlePlaceholderStore()
     /// 当前曲目歌手名（Track 无 artist 冗余字段，按 stableId 查库解析）
     @State private var artistName = ""
     /// 拖动进度条中的暂存值（松手才 seek）
@@ -89,7 +91,15 @@ struct MacMiniPlayerCard: View {
         player.duration > 0 ? player.duration : 1
     }
 
-    /// 生效判定走唯一实现；浮窗没有「当前曲目封面」这个前置条件 ⇒ hasArtwork 传 true
+    /// 玻璃底图展示曲目：真实播放优先，空闲回退「上次播放」占位（无封面由 MacWindowGlass 默认 logo 兜底）
+    private var glassArtwork: MacWindowGlassArtwork.Selection? {
+        MacWindowGlassArtwork.select(
+            currentTrack: player.currentTrack,
+            idleTrack: idlePlaceholder.display?.track
+        )
+    }
+
+    /// 生效判定走唯一实现；默认 logo 兜底客观存在 ⇒ hasArtwork 传 true
     /// （与主窗 / 设置窗 / sheet 同口径）。
     private var glassActive: Bool {
         PlayerGlassBackground.isActive(
@@ -228,17 +238,21 @@ struct MacMiniPlayerCard: View {
             }
         }
         .task(id: player.currentTrack?.stableId) {
-            guard let track = player.currentTrack else {
+            if let track = player.currentTrack {
+                artistName = (try? LibraryReads.artistDisplayName(
+                    forTrackStableId: track.stableId,
+                    fallbackArtistId: track.artistId
+                )) ?? ""
+            } else {
                 artistName = ""
-                artwork = nil
-                artworkTrackId = nil
-                return
             }
-            artistName = (try? LibraryReads.artistDisplayName(
-                forTrackStableId: track.stableId,
-                fallbackArtistId: track.artistId
-            )) ?? ""
-            await loadArtwork(for: track)
+            await idlePlaceholder.refresh(currentTrack: player.currentTrack)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .libraryNeedsRefresh)) { _ in
+            Task { await idlePlaceholder.refresh(currentTrack: player.currentTrack) }
+        }
+        .task(id: glassArtwork?.track.stableId) {
+            await loadArtwork()
         }
         // 光标栈兜底（审计 L2）：面板 orderOut/视图卸载时 onHover(false) 可能不送达，不弹出则后续任意窗口都显示手型光标
         .onDisappear {
@@ -249,11 +263,17 @@ struct MacMiniPlayerCard: View {
         .handoffNoticeOverlay()
     }
 
-    /// 拉取曲目封面（切歌后旧结果丢弃）——与设置窗 / sheet 同一路径。
-    private func loadArtwork(for track: Track) async {
+    /// 拉取展示曲目封面（切歌 / 占位变化后旧结果丢弃）——与设置窗 / sheet 同一路径。
+    private func loadArtwork() async {
+        guard let selection = glassArtwork else {
+            artwork = nil
+            artworkTrackId = nil
+            return
+        }
+        let track = selection.track
         let gate = TrackScopedResultGate(trackId: track.stableId)
         let image = await services.artworkManager.getArtwork(for: track)
-        guard gate.accepts(currentTrackId: player.currentTrack?.stableId) else { return }
+        guard gate.accepts(currentTrackId: glassArtwork?.track.stableId) else { return }
         artwork = image
         artworkTrackId = gate.trackId
     }

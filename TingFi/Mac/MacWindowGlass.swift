@@ -50,18 +50,47 @@ extension View {
     }
 }
 
+// MARK: - 默认底图（无封面兜底）
+
+/// 无封面时使用 App 图标作底图的纯决策逻辑（单测见 `MacWindowGlassFallbackTests`）。
+/// 真正取图（NSApp.applicationIconImage → AppLogo）在 `MacWindowGlassDefaultImage`，
+/// 走现有 `ArtworkBlurBackground` + `ArtworkBlurCache` 同一条模糊链路。
+enum MacWindowGlassDefaultArtwork {
+    /// 固定稳定缓存键：与曲目 stableId 命名空间分开，避免污染曲目封面缓存。
+    static let cacheKey = "app-logo-default-v1"
+
+    static func usesDefaultLogo(hasArtwork: Bool) -> Bool {
+        !hasArtwork
+    }
+
+    /// 有封面时沿用曲目 key；无封面（走默认 logo）时强制用固定 key，
+    /// 忽略调用方传入的旧曲目 key（切歌后 artwork 还没到 / 曲目无封面）。
+    static func effectiveCacheKey(hasArtwork: Bool, trackKey: String?) -> String? {
+        hasArtwork ? trackKey : cacheKey
+    }
+}
+
 // MARK: - 窗口底
 
-/// 整窗背景：模糊封面 + 外观自适应雾面。调用方负责判定「开关 / 有封面 / 降低透明度」。
+/// 整窗背景：模糊封面 + 外观自适应雾面。调用方负责判定「开关 / 降低透明度」（有封面恒真，
+/// 无封面由本视图用默认 logo 兜底）。
 struct MacWindowGlass: View {
     let artwork: ArtworkImage?
     let cacheKey: String?
 
     @Environment(\.colorScheme) private var colorScheme
 
+    private var resolvedArtwork: ArtworkImage? {
+        artwork ?? MainActor.assumeIsolated { MacWindowGlassDefaultImage.image() }
+    }
+
+    private var resolvedCacheKey: String? {
+        MacWindowGlassDefaultArtwork.effectiveCacheKey(hasArtwork: artwork != nil, trackKey: cacheKey)
+    }
+
     var body: some View {
         ZStack {
-            ArtworkBlurBackground(artwork: artwork, cacheKey: cacheKey)
+            ArtworkBlurBackground(artwork: resolvedArtwork, cacheKey: resolvedCacheKey)
             scrimColor
         }
         // 不铺到安全区外：调用方用 `.background` 贴在两栏内容区上，标题栏保持系统原样

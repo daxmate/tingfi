@@ -150,11 +150,12 @@ struct MacLibraryView: View {
     /// 空闲态「上次播放」占位（与右栏播放页 / 底部条共用同一实现）
     @State private var idlePlaceholder = MacIdlePlaceholderStore()
 
-    /// 整窗玻璃是否生效（开关 / 有封面 / 未开「降低透明度」；判定唯一实现见 `PlayerGlassBackground`）
+    /// 整窗玻璃是否生效（开关 / 未开「降低透明度」；无封面由默认 logo 兜底 ⇒ hasArtwork 恒 true，
+    /// 判定唯一实现见 `PlayerGlassBackground`）
     var isWindowGlassActive: Bool {
         PlayerGlassBackground.isActive(
             isEnabled: glassBackgroundEnabled,
-            hasArtwork: windowArtwork != nil,
+            hasArtwork: true,
             reduceTransparency: reduceTransparency
         )
     }

@@ -68,11 +68,21 @@ struct MacSettingsGlassScene: ViewModifier {
     @Environment(PlayerEngine.self) private var player
     @Environment(AppServices.self) private var services
 
-    /// 当前曲目封面（窗口底的来源）
+    /// 当前展示曲目封面（窗口底的来源；无封面时由 MacWindowGlass 用默认 logo 兜底）
     @State private var artwork: ArtworkImage?
     @State private var artworkTrackId: String?
+    /// 空闲态「上次播放」占位（与主窗 / 播放页 / 底部条共用同一实现）
+    @State private var idlePlaceholder = MacIdlePlaceholderStore()
 
-    /// 生效判定仍走唯一实现；设置窗没有「当前曲目封面」这个前置条件 ⇒ hasArtwork 传 true。
+    /// 玻璃底图展示曲目：真实播放优先，空闲回退「上次播放」占位（与主窗同一口径）
+    private var glassArtwork: MacWindowGlassArtwork.Selection? {
+        MacWindowGlassArtwork.select(
+            currentTrack: player.currentTrack,
+            idleTrack: idlePlaceholder.display?.track
+        )
+    }
+
+    /// 生效判定仍走唯一实现；默认 logo 兜底客观存在 ⇒ hasArtwork 传 true。
     private var isActive: Bool {
         PlayerGlassBackground.isActive(
             isEnabled: glassEnabled,
@@ -87,7 +97,7 @@ struct MacSettingsGlassScene: ViewModifier {
         let seed = GlassArtworkSeed.resolve(
             loaded: artwork,
             loadedTrackId: artworkTrackId,
-            player: player,
+            track: glassArtwork?.track,
             services: services
         )
         return content
@@ -108,22 +118,30 @@ struct MacSettingsGlassScene: ViewModifier {
                 isActive ? AnyShapeStyle(Color.clear) : AnyShapeStyle(.background)
             )
             .environment(\.macSettingsGlassActive, isActive)
-            // 跟随曲目切歌拉封面（切歌后旧结果丢弃，见 `loadArtwork`）
+            // 空闲占位解析（无 currentTrack 时玻璃用「上次播放」封面；与主窗同一 store）
             .task(id: player.currentTrack?.stableId) {
+                await idlePlaceholder.refresh(currentTrack: player.currentTrack)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .libraryNeedsRefresh)) { _ in
+                Task { await idlePlaceholder.refresh(currentTrack: player.currentTrack) }
+            }
+            // 跟随展示曲目切歌拉封面（切歌后旧结果丢弃，见 `loadArtwork`）
+            .task(id: glassArtwork?.track.stableId) {
                 await loadArtwork()
             }
     }
 
-    /// 拉取当前曲目封面（切歌后旧结果丢弃）——与 `MacLibraryView.loadWindowArtwork()` 同一路径。
+    /// 拉取展示曲目封面（切歌 / 占位变化后旧结果丢弃）——与 `MacLibraryView.loadWindowArtwork()` 同一路径。
     private func loadArtwork() async {
-        guard let track = player.currentTrack else {
+        guard let selection = glassArtwork else {
             artwork = nil
             artworkTrackId = nil
             return
         }
+        let track = selection.track
         let gate = TrackScopedResultGate(trackId: track.stableId)
         let image = await services.artworkManager.getArtwork(for: track)
-        guard gate.accepts(currentTrackId: player.currentTrack?.stableId) else { return }
+        guard gate.accepts(currentTrackId: glassArtwork?.track.stableId) else { return }
         artwork = image
         artworkTrackId = gate.trackId
     }

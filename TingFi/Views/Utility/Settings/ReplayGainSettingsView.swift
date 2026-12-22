@@ -13,6 +13,15 @@
 
 import SwiftUI
 
+/// 当前增益行文案（纯逻辑，单测见 `ReplayGainCurrentGainTextTests`）。
+/// 模板（Localizable.strings 的 `replaygain_current_gain`）保留 `%.1f`，这里只把数值带符号代入，
+/// 渲染结果形如「当前增益 +3.2 dB」，不会露出未代入占位符。
+enum ReplayGainCurrentGainText {
+    static func format(gainDB: Double, template: String) -> String {
+        String(format: template.replacingOccurrences(of: "%.1f", with: "%+.1f"), gainDB)
+    }
+}
+
 /// 两端共用的 ReplayGain 设置控件（Section 集合，放在 Form 内使用）。
 struct ReplayGainSettingsControls: View {
     @Environment(ReplayGainManager.self) private var manager
@@ -52,11 +61,13 @@ struct ReplayGainSettingsControls: View {
 
             if manager.isEnabled {
                 HStack {
-                    Text(Localized.replayGainCurrentGain)
-                        .foregroundColor(.secondary)
+                    Text(ReplayGainCurrentGainText.format(
+                        gainDB: manager.currentTrackGainDB,
+                        template: Localized.replayGainCurrentGain
+                    ))
+                    .foregroundColor(.secondary)
+                    .monospacedDigit()
                     Spacer()
-                    Text(String(format: "%+.1f dB", manager.currentTrackGainDB))
-                        .monospacedDigit()
                 }
             }
         } header: {

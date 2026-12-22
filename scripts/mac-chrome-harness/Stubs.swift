@@ -22,6 +22,13 @@ struct ArtworkBlurBackground: View {
     var body: some View { Color.clear }
 }
 
+/// 生产 `MacWindowGlassDefaultImage` 的最小同形桩（TingFiMacTests / harness 只编
+/// MacWindowGlass.swift，不编 AppKit 取图实现；默认 logo 兜底不参与这些断言）。
+@MainActor
+enum MacWindowGlassDefaultImage {
+    static func image() -> ArtworkImage? { nil }
+}
+
 // MARK: - AppLog 桩（只为编译生产源码）
 
 //  生产 `AppLog` 落在 `TingFi/Services/AppLog.swift`（os_log + 落盘 / 轮转 / 上限），

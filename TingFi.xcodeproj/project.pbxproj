@@ -527,6 +527,9 @@
 		A143BE820F5C467BA652ECFB /* SMBLibraryPlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5386BCCBEB44952B8BAAC9A /* SMBLibraryPlanTests.swift */; };
 		1655D8360C2543AD8052D482 /* SMBLibraryPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15F57982E04C4DFBBC03F260 /* SMBLibraryPlan.swift */; };
 		DB3DFF40A15A4AF9B5238F4C /* NetworkLibraryOrphanCleanupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A95D5A6F4EA4397ACD91F0C /* NetworkLibraryOrphanCleanupTests.swift */; };
+		F20EB1CDC2434F1C9B4F31AC /* MacWindowGlassFallbackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA228AD8989E4AFFB6761019 /* MacWindowGlassFallbackTests.swift */; };
+		0F4FED182E0040B2A4FE22D4 /* MacWindowGlassArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BBDD215FC7E4EB5BFA5E25E /* MacWindowGlassArtwork.swift */; };
+		52C656DE24344325855BAFD2 /* ReplayGainCurrentGainTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1025C7AAFE04CACB4390956 /* ReplayGainCurrentGainTextTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1145,6 +1148,9 @@
 		A5386BCCBEB44952B8BAAC9A /* SMBLibraryPlanTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SMBLibraryPlanTests.swift; sourceTree = "<group>"; };
 		15F57982E04C4DFBBC03F260 /* SMBLibraryPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SMBLibraryPlan.swift; path = "TingFi/Services/SMB/SMBLibraryPlan.swift"; sourceTree = SOURCE_ROOT; };
 		7A95D5A6F4EA4397ACD91F0C /* NetworkLibraryOrphanCleanupTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NetworkLibraryOrphanCleanupTests.swift; sourceTree = "<group>"; };
+		BA228AD8989E4AFFB6761019 /* MacWindowGlassFallbackTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacWindowGlassFallbackTests.swift; sourceTree = "<group>"; };
+		5BBDD215FC7E4EB5BFA5E25E /* MacWindowGlassArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacWindowGlassArtwork.swift; path = "TingFi/Services/MacWindowGlassArtwork.swift"; sourceTree = SOURCE_ROOT; };
+		F1025C7AAFE04CACB4390956 /* ReplayGainCurrentGainTextTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReplayGainCurrentGainTextTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1160,6 +1166,7 @@
 				Mac/MacNetworkLibrarySettingsView.swift,
 				Mac/MacSMBSettingsView.swift,
 				Mac/MacSidebarOverlayInset.swift,
+				Mac/MacWindowGlassDefaultImage.swift,
 				Mac/SyncPlaybackRemoteWiring.swift,
 				Mac/TrackScopedResultGate.swift,
 				Mac/Widget/MacWidgetCommand.swift,
@@ -1398,6 +1405,7 @@
 				Mac/MacNetworkLibrarySettingsView.swift,
 				Mac/MacSMBSettingsView.swift,
 				Mac/MacSidebarOverlayInset.swift,
+				Mac/MacWindowGlassDefaultImage.swift,
 				Mac/TrackScopedResultGate.swift,
 				Mac/Widget/MacWidgetCommand.swift,
 				Mac/Widget/MacWidgetCommandBridge.swift,
@@ -2711,6 +2719,7 @@
 				81B500FA5DD240DFA252A576 /* AppLanguageHotSwitchTests.swift */,
 				10A18F82350E430DA116D1AA /* SMBLibraryTests.swift */,
 				7A95D5A6F4EA4397ACD91F0C /* NetworkLibraryOrphanCleanupTests.swift */,
+				F1025C7AAFE04CACB4390956 /* ReplayGainCurrentGainTextTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -2851,6 +2860,8 @@
 				04326F9BC4FE406D8D97FEAC /* LyricsLoadStateTests.swift */,
 				A5386BCCBEB44952B8BAAC9A /* SMBLibraryPlanTests.swift */,
 				15F57982E04C4DFBBC03F260 /* SMBLibraryPlan.swift */,
+				BA228AD8989E4AFFB6761019 /* MacWindowGlassFallbackTests.swift */,
+				5BBDD215FC7E4EB5BFA5E25E /* MacWindowGlassArtwork.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3608,6 +3619,7 @@
 				00C73D4B800D4A0FA9EDD5B1 /* AppLanguageHotSwitchTests.swift in Sources */,
 				F9E2610BD9244E95BD2F61FF /* SMBLibraryTests.swift in Sources */,
 				DB3DFF40A15A4AF9B5238F4C /* NetworkLibraryOrphanCleanupTests.swift in Sources */,
+				52C656DE24344325855BAFD2 /* ReplayGainCurrentGainTextTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -3754,6 +3766,8 @@
 				7314B94A23554BEE9A7B008D /* LyricsLoadStateTests.swift in Sources */,
 				A143BE820F5C467BA652ECFB /* SMBLibraryPlanTests.swift in Sources */,
 				1655D8360C2543AD8052D482 /* SMBLibraryPlan.swift in Sources */,
+				F20EB1CDC2434F1C9B4F31AC /* MacWindowGlassFallbackTests.swift in Sources */,
+				0F4FED182E0040B2A4FE22D4 /* MacWindowGlassArtwork.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
