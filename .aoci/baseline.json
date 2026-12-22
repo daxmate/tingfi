@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-22T01:50:56Z",
+  "updated_at": "2026-12-22T02:08:10Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -6068,15 +6068,15 @@
     },
     "THIRD-PARTY-NOTICES.md": {
       "role": "index",
-      "sha256": "cd560cdcae81972acad4feb997b605aaac7905d0044f251b4c24cf8cb0b77110",
-      "size": 6685,
-      "normalized_sha256": "cd560cdcae81972acad4feb997b605aaac7905d0044f251b4c24cf8cb0b77110"
+      "sha256": "6aa131ca8cb5888856cae8b789a4cc539ceff2956ea5e115aa9683f889727470",
+      "size": 7098,
+      "normalized_sha256": "6aa131ca8cb5888856cae8b789a4cc539ceff2956ea5e115aa9683f889727470"
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "39e87bb49696f59665da8e093b13bced2bba757bc778cfc5151149fd4b97f960",
-      "size": 351729,
-      "normalized_sha256": "39e87bb49696f59665da8e093b13bced2bba757bc778cfc5151149fd4b97f960"
+      "sha256": "be0422140ff29ae3864f821c4525445caed5ba9d7e3f7a7a8c3693d1a9762ec1",
+      "size": 354960,
+      "normalized_sha256": "be0422140ff29ae3864f821c4525445caed5ba9d7e3f7a7a8c3693d1a9762ec1"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -6086,9 +6086,9 @@
     },
     "TingFi.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved": {
       "role": "index",
-      "sha256": "cdd1eff16b7a64eff4872ec50696a072f642ffa682f5a2d8032036feca78b9ea",
-      "size": 6237,
-      "normalized_sha256": "cdd1eff16b7a64eff4872ec50696a072f642ffa682f5a2d8032036feca78b9ea"
+      "sha256": "271ee3f01c741dc36505c4efb7be45cc646cab56485f804019223c8a3203380f",
+      "size": 6494,
+      "normalized_sha256": "271ee3f01c741dc36505c4efb7be45cc646cab56485f804019223c8a3203380f"
     },
     "TingFi.xcodeproj/xcshareddata/xcschemes/Share.xcscheme": {
       "role": "index",
@@ -9972,6 +9972,18 @@
       "size": 3697,
       "normalized_sha256": "0688f137c0ab110b964d9ed3f3c0a1a65bf2ca8b5bbfce9608b7a6d8b64665d0"
     },
+    "TingFi/Services/SMB/SMBClient.swift": {
+      "role": "index",
+      "sha256": "f97ac130bca00826221a79e17f21abec5122dded2c0b21a30a7daf73bf9ff7a9",
+      "size": 15242,
+      "normalized_sha256": "f97ac130bca00826221a79e17f21abec5122dded2c0b21a30a7daf73bf9ff7a9"
+    },
+    "TingFi/Services/SMB/SMBConfiguration.swift": {
+      "role": "index",
+      "sha256": "017480698fc68675d33f40642e9a2fd37db0dcb8905d627b2cbd32dc375038c0",
+      "size": 22203,
+      "normalized_sha256": "017480698fc68675d33f40642e9a2fd37db0dcb8905d627b2cbd32dc375038c0"
+    },
     "TingFi/Services/ScanCoalescingPolicy.swift": {
       "role": "index",
       "sha256": "3c73eff6cff7751cb6e383459e45c23397c032ec1427ef03e8e1d23003756cc3",
@@ -12197,6 +12209,12 @@
       "sha256": "9ae2b6a7f448c20e1234299b89d76da13bfb0222b9b4e3c2f94580033a680b64",
       "size": 11283,
       "normalized_sha256": "9ae2b6a7f448c20e1234299b89d76da13bfb0222b9b4e3c2f94580033a680b64"
+    },
+    "TingFiMacTests/SMBAddressTests.swift": {
+      "role": "index",
+      "sha256": "f6d7b92d7c118dd207baed571559670eed5a5ff88f1aaca3a7373a3c0f8f5094",
+      "size": 14665,
+      "normalized_sha256": "f6d7b92d7c118dd207baed571559670eed5a5ff88f1aaca3a7373a3c0f8f5094"
     },
     "TingFiMacTests/SyncPlaybackRemoteTests.swift": {
       "role": "index",
@@ -14528,9 +14546,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "e40ebca08b52295697a035c70cebb0333a868b84f7da85e5a9e48b6329087d38",
-      "size": 813548,
-      "normalized_sha256": "e40ebca08b52295697a035c70cebb0333a868b84f7da85e5a9e48b6329087d38"
+      "sha256": "d51bfddea2f3ddf45b37b5a4d79a272ca6a36804d2a22ee9f30d86638fba1876",
+      "size": 815900,
+      "normalized_sha256": "d51bfddea2f3ddf45b37b5a4d79a272ca6a36804d2a22ee9f30d86638fba1876"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -14666,9 +14684,9 @@
     },
     "docs/third-party-licenses.json": {
       "role": "index",
-      "sha256": "b6dde49a15bd97a6a95eab06fcc8b94553c44e4eea7aad263bb568145e485bc9",
-      "size": 10354,
-      "normalized_sha256": "b6dde49a15bd97a6a95eab06fcc8b94553c44e4eea7aad263bb568145e485bc9"
+      "sha256": "062ff3cf832a9c9ed85fea6ad6ddb8dede328b4ec97a5fa7a68a7b080ea5a109",
+      "size": 10856,
+      "normalized_sha256": "062ff3cf832a9c9ed85fea6ad6ddb8dede328b4ec97a5fa7a68a7b080ea5a109"
     },
     "docs/ui-design-tokens.md": {
       "role": "index",

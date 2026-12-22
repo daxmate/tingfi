@@ -1,6 +1,15 @@
 {
-  "originHash" : "12363f177d92992c8b1e8cb69d4eac1edff8a9487101536dcb51ade7a843458f",
+  "originHash" : "d729d19227babe31738d09b43b874ff8aa70d74e62a11badc85634cb73421e01",
   "pins" : [
+    {
+      "identity" : "amsmb2",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/amosavian/AMSMB2",
+      "state" : {
+        "revision" : "1726aaaf7adf63d7d1d2a0c5d1b0e635028215c0",
+        "version" : "4.0.3"
+      }
+    },
     {
       "identity" : "avfaudioextensions",
       "kind" : "remoteSourceControl",

@@ -3,6 +3,19 @@
   "description": "TingFi 第三方组件许可清单（机器可读的唯一事实源）。人工维护，供 scripts/check-third-party-licenses.py 校验并渲染 THIRD-PARTY-NOTICES.md。",
   "components": [
     {
+      "name": "AMSMB2",
+      "version": "4.0.3",
+      "license": "LGPL-2.1",
+      "source": "https://github.com/amosavian/AMSMB2",
+      "scope": "spm",
+      "direct": true,
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "requiresLegalReview": true,
+      "notes": "封装 libsmb2（LGPL-2.1-or-later）；SPM dynamic product 动态链接，分发/App Store 需按 LGPL 履行源码提供与可重链接义务；仓库 LICENSE 为 LGPL-2.1（Swift 源文件头另标 MIT）"
+    },
+    {
       "name": "AVFAudioExtensions",
       "version": "0.5.1",
       "license": "MIT",

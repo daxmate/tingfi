@@ -11,14 +11,15 @@
 
 ## 概览
 
-- SPM 依赖：22 个（直接 3 个，传递 19 个）
+- SPM 依赖：23 个（直接 4 个，传递 19 个）
 - 源码内置（vendored）：6 个
-- 需法务确认：7 个
+- 需法务确认：8 个
 
 ## SPM 依赖
 
 | 组件 | 版本 | 许可 | 依赖类型 | 来源 |
 |---|---|---|---|---|
+| AMSMB2 | 4.0.3 | LGPL-2.1 | 直接 | https://github.com/amosavian/AMSMB2 |
 | AVFAudioExtensions | 0.5.1 | MIT | 传递 | https://github.com/sbooth/AVFAudioExtensions |
 | CDUMB | 2.0.3 | NOASSERTION | 传递 | https://github.com/sbooth/CDUMB |
 | CSpeex | 1.2.1 | BSD-3-Clause | 传递 | https://github.com/sbooth/CSpeex |
@@ -57,6 +58,7 @@
 
 以下组件在 JSON 里标记 requiresLegalReview: true。**此处不作任何兼容性结论**，分发前需法务确认：
 
+- **AMSMB2** 4.0.3 — LGPL-2.1 — LGPL 组件的链接 / 分发义务待确认
 - **CDUMB** 2.0.3 — NOASSERTION — 非 SPDX 标准许可，需人工核对原文
 - **CXXTagLib** 2.3.0 — MPL-1.1 — 弱著佐权（按文件）条款与 GPL 组合的适用性待确认
 - **lame-binary-xcframework** 0.1.2 — LGPL-2.0-or-later — LGPL 组件的链接 / 分发义务待确认
@@ -70,6 +72,7 @@
 本 App 的二进制以静态方式链接了下列 **LGPL** 组件（含 XCFramework 包内的上游 C 库）。
 LGPL 对静态链接通常有源码提供 / 可重新链接等义务，**本清单不作结论**，分发前（含 App Store 场景）需法务确认合规路径。
 
+- **AMSMB2** 4.0.3 — LGPL-2.1
 - **lame-binary-xcframework** 0.1.2 — LGPL-2.0-or-later
 - **mpc-binary-xcframework** 0.1.2 — BSD-3-Clause AND LGPL-2.1-or-later
 - **mpg123-binary-xcframework** 0.3.1 — LGPL-2.1-or-later
@@ -78,6 +81,7 @@ LGPL 对静态链接通常有源码提供 / 可重新链接等义务，**本清�
 
 ## 备注
 
+- **AMSMB2**：封装 libsmb2（LGPL-2.1-or-later）；SPM dynamic product 动态链接，分发/App Store 需按 LGPL 履行源码提供与可重链接义务；仓库 LICENSE 为 LGPL-2.1（Swift 源文件头另标 MIT）
 - **bsdiff**：Sparkle 内置 bspatch.c / bsdiff.c（bsdiff 4.3，Colin Percival）
 - **CDUMB**：DUMB 自定义许可（zlib 风格，非 SPDX 标准标识）
 - **ed25519**：Sparkle 内置 orlp/ed25519 可移植实现（有改动，见 Vendor/ed25519-sparkle/alterations.txt）

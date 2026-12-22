@@ -111,6 +111,10 @@
 		B1A000000000000000000002 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = 2312D6192E6090E4007F756D /* GRDB */; };
 		B1A000000000000000000003 /* SFBAudioEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 230D66362E894889007C642A /* SFBAudioEngine */; };
 		B1A0000000000000000000C3 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = B1A0000000000000000000C2 /* Sparkle */; };
+		A5B0000000000000000000A3 /* AMSMB2 in Frameworks */ = {isa = PBXBuildFile; productRef = A5B0000000000000000000A2 /* AMSMB2 */; };
+		A5B0000000000000000000A4 /* AMSMB2 in Embed Frameworks */ = {isa = PBXBuildFile; productRef = A5B0000000000000000000A2 /* AMSMB2 */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		A5B0000000000000000000A5 /* AMSMB2 in Frameworks */ = {isa = PBXBuildFile; productRef = A5B0000000000000000000A2 /* AMSMB2 */; };
+		A5B0000000000000000000A6 /* AMSMB2 in Embed Frameworks */ = {isa = PBXBuildFile; productRef = A5B0000000000000000000A2 /* AMSMB2 */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		B1A000000000000000000016 /* en in Resources */ = {isa = PBXBuildFile; fileRef = B1A000000000000000000010 /* en */; };
 		B1A000000000000000000017 /* zh-Hans in Resources */ = {isa = PBXBuildFile; fileRef = B1A000000000000000000011 /* zh-Hans */; };
 		B1A000000000000000000018 /* zh-Hant in Resources */ = {isa = PBXBuildFile; fileRef = B1A000000000000000000012 /* zh-Hant */; };
@@ -506,6 +510,8 @@
 		A7C1D2E3F4B5465798A9B0C1 /* WebDAVLibraryPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1D2E3F4B5465798A9B0C2 /* WebDAVLibraryPlan.swift */; };
 		6087A7E4EAE44DE3BF6244C2 /* WebDAVEntryListModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A3EF33D0FF24E6188CA3ABB /* WebDAVEntryListModel.swift */; };
 		4B6D23403AE34A64883A3FAC /* WebDAVEntryListModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FD5A25892942149281B45B /* WebDAVEntryListModelTests.swift */; };
+		E7D65737AC8E4BDFA23357B3 /* SMBAddressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9939185FB224617B42E65D8 /* SMBAddressTests.swift */; };
+		A90BCB7A79A74611B530CA02 /* SMBConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 113235968BA44DC7BD172EC6 /* SMBConfiguration.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -583,6 +589,28 @@
 				B3A000000000000000000004 /* TingFiMacWidget.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A5B0000000000000000000A7 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				A5B0000000000000000000A4 /* AMSMB2 in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A5B0000000000000000000A8 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				A5B0000000000000000000A6 /* AMSMB2 in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -1085,6 +1113,8 @@
 		A7C1D2E3F4B5465798A9B0C2 /* WebDAVLibraryPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WebDAVLibraryPlan.swift; path = "TingFi/Services/WebDAV/WebDAVLibraryPlan.swift"; sourceTree = SOURCE_ROOT; };
 		3A3EF33D0FF24E6188CA3ABB /* WebDAVEntryListModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WebDAVEntryListModel.swift; path = "TingFi/Views/OnlineLibrary/WebDAVEntryListModel.swift"; sourceTree = SOURCE_ROOT; };
 		10FD5A25892942149281B45B /* WebDAVEntryListModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WebDAVEntryListModelTests.swift; sourceTree = "<group>"; };
+		B9939185FB224617B42E65D8 /* SMBAddressTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SMBAddressTests.swift; sourceTree = "<group>"; };
+		113235968BA44DC7BD172EC6 /* SMBConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SMBConfiguration.swift; path = "TingFi/Services/SMB/SMBConfiguration.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1450,6 +1480,8 @@
 				Services/RecommendationSeededRandom.swift,
 				Services/SFBEngineServices.swift,
 				Services/SFBGaplessPlans.swift,
+				Services/SMB/SMBClient.swift,
+				Services/SMB/SMBConfiguration.swift,
 				Services/WebDAV/WebDAVBrowserModel.swift,
 				Services/WebDAV/WebDAVCacheStore.swift,
 				"Services/PlayerEngine+WebDAVResolve.swift",
@@ -2123,6 +2155,7 @@
 			files = (
 				2312D61A2E6090E4007F756D /* GRDB in Frameworks */,
 				230D66372E894889007C642A /* SFBAudioEngine in Frameworks */,
+				A5B0000000000000000000A3 /* AMSMB2 in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2165,6 +2198,7 @@
 				B1A000000000000000000002 /* GRDB in Frameworks */,
 				B1A000000000000000000003 /* SFBAudioEngine in Frameworks */,
 				B1A0000000000000000000C3 /* Sparkle in Frameworks */,
+				A5B0000000000000000000A5 /* AMSMB2 in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2748,6 +2782,8 @@
 				C4CC36C1D260495BAA885BD5 /* MacFormSpecContractTests.swift */,
 				3A3EF33D0FF24E6188CA3ABB /* WebDAVEntryListModel.swift */,
 				10FD5A25892942149281B45B /* WebDAVEntryListModelTests.swift */,
+				B9939185FB224617B42E65D8 /* SMBAddressTests.swift */,
+				113235968BA44DC7BD172EC6 /* SMBConfiguration.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -2767,6 +2803,7 @@
 				2312D6092E6090E2007F756D /* Frameworks */,
 				2312D60A2E6090E2007F756D /* Resources */,
 				2350781F2E6CA04400A3B255 /* Embed Foundation Extensions */,
+				A5B0000000000000000000A7 /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
@@ -2782,6 +2819,7 @@
 			packageProductDependencies = (
 				2312D6192E6090E4007F756D /* GRDB */,
 				230D66362E894889007C642A /* SFBAudioEngine */,
+				A5B0000000000000000000A2 /* AMSMB2 */,
 			);
 			productName = TingFi;
 			productReference = 2312D60C2E6090E2007F756D /* TingFi.app */;
@@ -2900,6 +2938,7 @@
 				B1A000000000000000000005 /* Frameworks */,
 				B1A000000000000000000006 /* Resources */,
 				B3A000000000000000000006 /* Embed Foundation Extensions */,
+				A5B0000000000000000000A8 /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
@@ -2911,6 +2950,7 @@
 				2312D6192E6090E4007F756D /* GRDB */,
 				230D66362E894889007C642A /* SFBAudioEngine */,
 				B1A0000000000000000000C2 /* Sparkle */,
+				A5B0000000000000000000A2 /* AMSMB2 */,
 			);
 			productName = TingFiMac;
 			productReference = B1A000000000000000000001 /* TingFi.app */;
@@ -3007,6 +3047,7 @@
 				2312D6182E6090E4007F756D /* XCRemoteSwiftPackageReference "GRDB" */,
 				230D66352E894889007C642A /* XCRemoteSwiftPackageReference "SFBAudioEngine" */,
 				B1A0000000000000000000C1 /* XCRemoteSwiftPackageReference "Sparkle" */,
+				A5B0000000000000000000A1 /* XCRemoteSwiftPackageReference "AMSMB2" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 2312D60D2E6090E2007F756D /* Products */;
@@ -3629,6 +3670,8 @@
 				DBB7224009644CCE87384ECF /* MacFormSpecContractTests.swift in Sources */,
 				6087A7E4EAE44DE3BF6244C2 /* WebDAVEntryListModel.swift in Sources */,
 				4B6D23403AE34A64883A3FAC /* WebDAVEntryListModelTests.swift in Sources */,
+				E7D65737AC8E4BDFA23357B3 /* SMBAddressTests.swift in Sources */,
+				A90BCB7A79A74611B530CA02 /* SMBConfiguration.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -4410,6 +4453,14 @@
 				version = 2.10.1;
 			};
 		};
+		A5B0000000000000000000A1 /* XCRemoteSwiftPackageReference "AMSMB2" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/amosavian/AMSMB2";
+			requirement = {
+				kind = exactVersion;
+				version = 4.0.3;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -4432,6 +4483,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B1A0000000000000000000C1 /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
+		};
+		A5B0000000000000000000A2 /* AMSMB2 */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A5B0000000000000000000A1 /* XCRemoteSwiftPackageReference "AMSMB2" */;
+			productName = AMSMB2;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
