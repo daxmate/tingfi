@@ -31,6 +31,13 @@ protocol SMBFileDownloading: Sendable {
 
 extension SMBClient: SMBFileDownloading {}
 
+/// SMB 浏览客户端能力（生产 = SMBClient actor；测试注入 mock；复用下载与列举协议）。
+protocol SMBBrowserClient: SMBFileDownloading, SMBLibraryListing {
+    func listDirectory(path: String) async throws -> [SMBEntry]
+}
+
+extension SMBClient: SMBBrowserClient {}
+
 /// 缓存下载共享实现（浏览页 SMBBrowserModel 与播放解析共用；禁两份下载落盘实现）。
 enum SMBCacheDownload {
     struct Request: Sendable {

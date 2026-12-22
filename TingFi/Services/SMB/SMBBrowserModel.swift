@@ -46,7 +46,7 @@ final class SMBBrowserModel {
     private let cache: WebDAVCacheStore
     private let credentials: SMBCredentialStore
     private let webDAVSettingsStore = WebDAVSettingsStore()
-    private var client: SMBClient?
+    private var client: (any SMBBrowserClient)?
     private var playTask: Task<Void, Never>?
     /// 播放/取消代数：防止上一次任务取消后的迟到回调覆盖新状态。
     private var playGeneration = 0
@@ -63,11 +63,13 @@ final class SMBBrowserModel {
     init(
         server: SMBServer,
         cache: WebDAVCacheStore = WebDAVCacheStore(rootURL: WebDAVCacheStore.smbDefaultRootURL()),
-        credentials: SMBCredentialStore = SMBCredentialStore()
+        credentials: SMBCredentialStore = SMBCredentialStore(),
+        client: (any SMBBrowserClient)? = nil
     ) {
         self.server = server
         self.cache = cache
         self.credentials = credentials
+        self.client = client
         pathStack = RemoteLibraryRootPath.pathStack(server.rootPath)
     }
 
@@ -467,7 +469,7 @@ final class SMBBrowserModel {
 
     /// 经共享下载闸门执行下载（同 key 串行 + 全局并发上限；与 SMBTrackLocator / WebDAV 共用同一实例）。
     private func gatedDownload(
-        client: SMBClient,
+        client: any SMBFileDownloading,
         request: SMBCacheDownload.Request,
         progress: (@Sendable (Int64, Int64) -> Bool)?
     ) async throws -> SMBCacheDownload.Result {
@@ -585,7 +587,7 @@ final class SMBBrowserModel {
         _ = try? await cache.evictIfNeeded(limit: limit, protecting: protected)
     }
 
-    private func ensureClient() throws -> SMBClient {
+    private func ensureClient() throws -> any SMBBrowserClient {
         if let client { return client }
         let configuration = try server.makeConnectionConfiguration()
         let password = credentials.resolvedPassword(input: "", for: server)

@@ -538,6 +538,7 @@
 		46BF6E9CA7944D769172207C /* SMBWriteBackPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C941AAB66DC4306BF2FD9E2 /* SMBWriteBackPlan.swift */; };
 		28C76ADC03F640C1B476E53F /* SMBWriteBackService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5883F66C6B4A4DD885354188 /* SMBWriteBackService.swift */; };
 		3615293BFCCA4B51AF782223 /* TagEditorSaveRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4AFB66D61014611AA42A552 /* TagEditorSaveRoute.swift */; };
+		6394070698834DE9B272ABBA /* SMBBrowserModelPlaybackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFDE22C5987E461CA403A749 /* SMBBrowserModelPlaybackTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1167,6 +1168,7 @@
 		2C941AAB66DC4306BF2FD9E2 /* SMBWriteBackPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SMBWriteBackPlan.swift; path = "TingFi/Services/SMB/SMBWriteBackPlan.swift"; sourceTree = SOURCE_ROOT; };
 		5883F66C6B4A4DD885354188 /* SMBWriteBackService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SMBWriteBackService.swift; path = "TingFi/Services/SMB/SMBWriteBackService.swift"; sourceTree = SOURCE_ROOT; };
 		B4AFB66D61014611AA42A552 /* TagEditorSaveRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TagEditorSaveRoute.swift; path = "TingFi/Services/TagEditorSaveRoute.swift"; sourceTree = SOURCE_ROOT; };
+		FFDE22C5987E461CA403A749 /* SMBBrowserModelPlaybackTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SMBBrowserModelPlaybackTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2742,6 +2744,7 @@
 				7A95D5A6F4EA4397ACD91F0C /* NetworkLibraryOrphanCleanupTests.swift */,
 				F1025C7AAFE04CACB4390956 /* ReplayGainCurrentGainTextTests.swift */,
 				D31D44581CCC40F8B55F30F8 /* SMBLibraryRenameTests.swift */,
+				FFDE22C5987E461CA403A749 /* SMBBrowserModelPlaybackTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -3650,6 +3653,7 @@
 				DB3DFF40A15A4AF9B5238F4C /* NetworkLibraryOrphanCleanupTests.swift in Sources */,
 				52C656DE24344325855BAFD2 /* ReplayGainCurrentGainTextTests.swift in Sources */,
 				94FE0E6D16ED44DE84714107 /* SMBLibraryRenameTests.swift in Sources */,
+				6394070698834DE9B272ABBA /* SMBBrowserModelPlaybackTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
