@@ -155,7 +155,8 @@ final class CarPlayPlayerPageController {
     private var tickTimer: Timer?
     /// 当前曲目的歌词（加载完成前为 nil）
     private var lyrics: Lyrics?
-    private var isLoadingLyrics = false
+    /// 歌词加载态生命周期（唯一状态机，见 LyricsLoadState；不再手写 Bool）
+    private var lyricsLoad = LyricsLoadState()
     /// 歌词归属的曲目：切歌后旧请求的返回必须丢弃（LyricsManager 取歌词可达数秒）
     private var lyricsTrackId: String?
     /// 当前曲目的歌手名（只在切歌时查库一次，别放到 0.5s tick 里）；带 key 防止旧值贴到新曲目上
@@ -264,7 +265,8 @@ final class CarPlayPlayerPageController {
         lyricsTrackId = trackId
         lyrics = nil
         artistCache = track.map { (key: $0.stableId, name: artistName(for: $0)) }
-        isLoadingLyrics = track != nil
+        // 切歌先结束旧曲目的 loading（无曲目即保持结束；有曲目由 loadLyrics 重新 begin）
+        lyricsLoad.cancelAll()
         // 封面状态随曲目重置：旧曲目的图既不能显示，也不能算「已出结果」
         artwork = nil
         loadedArtworkKey = nil
@@ -274,19 +276,26 @@ final class CarPlayPlayerPageController {
         artworkTask = nil
         // 旧曲目的缩略图既不该复用，也没必要占内存
         thumbnailCache.removeAll()
-        refresh()
 
-        guard let track else { return }
-        loadLyrics(for: track)
+        guard let track else {
+            refresh()
+            return
+        }
+        // 先进入 loading 再 refresh（与改前「切歌即显示加载态」一致）
+        let token = lyricsLoad.begin(trackId: track.stableId)
+        refresh()
+        loadLyrics(for: track, token: token)
         loadArtwork(for: track)
     }
 
-    private func loadLyrics(for track: Track) {
+    private func loadLyrics(for track: Track, token: LyricsLoadToken) {
         Task { @MainActor [weak self] in
+            defer { self?.lyricsLoad.finish(token) }
             let loaded = await LyricsManager.shared.getLyrics(for: track)
-            guard let self, self.lyricsTrackId == track.stableId else { return }
+            guard let self else { return }
+            // 结束本次 loading（仅当仍是当前请求）且曲目未变才写回
+            guard self.lyricsLoad.finish(token), self.lyricsTrackId == track.stableId else { return }
             self.lyrics = loaded
-            self.isLoadingLyrics = false
             self.refresh()
         }
     }
@@ -385,7 +394,7 @@ final class CarPlayPlayerPageController {
                 duration: engine.duration
             ),
             lyrics: lyrics,
-            isLoading: isLoadingLyrics,
+            isLoading: lyricsLoad.isLoading,
             activeLineIndex: activeIndex,
             showRoman: showRoman
         )

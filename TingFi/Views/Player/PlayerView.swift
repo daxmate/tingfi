@@ -78,8 +78,9 @@ struct PlayerView: View {
     @State private var showsLyricsDraft = false
     /// 分片：跨文件可见（原 private）
     @State var currentLyrics: Lyrics?
+    /// 歌词加载态生命周期（唯一状态机，见 LyricsLoadState；视图层不再自己写 Bool）
     /// 分片：跨文件可见（原 private）
-    @State var isLoadingLyrics = false
+    @State var lyricsLoad = LyricsLoadState()
     /// 分片：跨文件可见（原 private）
     /// 当前曲目是否已有对齐产物（按钮「已对齐过」标记；切歌 / 对齐产物变化时刷新）
     @State var hasAlignedLyrics = false
@@ -158,7 +159,7 @@ struct PlayerView: View {
             if showLyricsSheet {
                 LiveLyricsSheet(
                     lyrics: currentLyrics,
-                    isLoading: isLoadingLyrics,
+                    isLoading: lyricsLoad.isLoading,
                     onClose: {
                         withAnimation(.easeOut(duration: 0.26)) {
                             showLyricsSheet = false

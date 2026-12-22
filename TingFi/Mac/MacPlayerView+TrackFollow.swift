@@ -20,6 +20,8 @@ extension MacPlayerView {
     func loadDisplayTrack() async {
         let track = displayTrack
         guard let track else {
+            // 无展示曲目：作废在途歌词请求并立刻结束加载（否则面板会停在「正在加载歌词」）
+            lyricsLoad.cancelAll()
             artwork = nil
             artworkTrackId = nil
             lyrics = nil
@@ -30,8 +32,13 @@ extension MacPlayerView {
             return
         }
         let gate = TrackScopedResultGate(trackId: track.stableId)
+        // 歌词加载态归本次请求所有：任何出口（守卫早退 / 取消 / 切歌）都由 defer 交还，
+        // 不会再出现 lyricsLoading 停在 true 的情况（生命周期唯一实现见 LyricsLoadState）。
+        let token = lyricsLoad.begin(trackId: track.stableId)
+        defer { lyricsLoad.finish(token) }
+
         let art = await services.artworkManager.getArtwork(for: track)
-        guard gate.accepts(currentTrackId: displayTrack?.stableId) else { return }
+        guard gate.accepts(currentTrackId: displayTrack?.stableId), lyricsLoad.isCurrent(token) else { return }
         artwork = art
         artworkTrackId = gate.trackId
         if art == nil {
@@ -43,14 +50,12 @@ extension MacPlayerView {
         favoriteIds = Set((try? appCoordinator.getFavorites()) ?? [])
 
         // 歌词：优先缓存/本地，在线搜索失败不阻塞 UI（跟 iOS 语义一致）
-        lyricsLoading = true
         let loadedLyrics = await services.lyricsManager.getLyrics(for: track)
-        guard gate.accepts(currentTrackId: displayTrack?.stableId) else { return }
+        guard lyricsLoad.finish(token), gate.accepts(currentTrackId: displayTrack?.stableId) else { return }
         lyrics = loadedLyrics
         // 跟唱：歌词行注入（句末自动停/单句循环/AB/上一句下一句依赖；对齐 iOS PlayerView:829）
         // 空闲占位不注入：静态歌词不得被 karaoke tick 驱动（无高亮、不滚动）。
         karaoke.setLyrics(isIdlePlaceholder ? [] : karaokeLines(loadedLyrics))
-        lyricsLoading = false
     }
 
     /// 当前展示曲目标签被刮削保存（封面 forceRefreshArtwork 重写）后重拉封面。
@@ -84,9 +89,12 @@ extension MacPlayerView {
     func reloadLyrics() {
         guard let track else { return }
         let gate = TrackScopedResultGate(trackId: track.stableId)
+        // 已有歌词可显示时静默重取（不把面板遮成加载卡）；无歌词时走同一条加载态生命周期
+        let token = lyricsLoad.begin(trackId: track.stableId, showsLoading: lyrics == nil)
         Task {
+            defer { lyricsLoad.finish(token) }
             let updated = await services.lyricsManager.getLyrics(for: track)
-            guard gate.accepts(currentTrackId: displayTrack?.stableId) else { return }
+            guard lyricsLoad.finish(token), gate.accepts(currentTrackId: displayTrack?.stableId) else { return }
             lyrics = updated
             karaoke.setLyrics(karaokeLines(updated))
         }

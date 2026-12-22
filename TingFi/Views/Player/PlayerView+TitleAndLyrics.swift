@@ -125,7 +125,7 @@ extension PlayerView {
     /// 判据唯一入口 = LyricAlignmentActions.handleEntryTap（不在这里另造一套判定）。
     private func openLyricAlignment() {
         guard let track = playerEngine.currentTrack else { return }
-        LyricAlignmentActions.handleEntryTap(for: track, lyrics: currentLyrics, lyricsLoading: isLoadingLyrics)
+        LyricAlignmentActions.handleEntryTap(for: track, lyrics: currentLyrics, lyricsLoading: lyricsLoad.isLoading)
     }
 
     /// 刷新「已对齐过」标记（判据 = LyricAlignmentFeature.isAligned，经 Actions 收口）。
@@ -143,7 +143,7 @@ extension PlayerView {
     var lyricMiniSection: some View {
         LyricMiniSection(
             lyrics: currentLyrics,
-            isLoading: isLoadingLyrics
+            isLoading: lyricsLoad.isLoading
         )
         .padding(.horizontal, DesignTokens.space8)
         // 点击进全屏歌词页（普通视图 + onTapGesture：与 DragGesture 仲裁标准，
@@ -182,23 +182,29 @@ extension PlayerView {
 
     /// 分片：跨文件可见（原 private）
     func loadLyrics() {
-        guard let currentTrack = playerEngine.currentTrack else { return }
+        guard let currentTrack = playerEngine.currentTrack else {
+            // 无曲目：作废在途请求并立刻结束加载（否则面板会停在「正在加载歌词」）
+            lyricsLoad.cancelAll()
+            return
+        }
 
         // 捕获发起时的歌曲身份：切歌后旧请求完成必须丢弃（网易云歌词耗时 2-10s，
-        // 期间切歌会让旧结果覆盖新歌歌词，跟唱行号也随之错乱），与 loadCurrentArtwork 同款防护
+        // 期间切歌会让旧结果覆盖新歌歌词，跟唱行号也随之错乱），与 loadCurrentArtwork 同款防护。
+        // 加载态生命周期走 LyricsLoadState 唯一状态机（代次令牌）：结果陈旧不写回，
+        // 任何出口都由 defer 交还 loading（旧实现的 guard 早退会把它留在 true）。
         let trackId = currentTrack.stableId
-        isLoadingLyrics = true
+        let token = lyricsLoad.begin(trackId: trackId)
 
         Task {
+            defer { lyricsLoad.finish(token) }
             let lyrics = await services.lyricsManager.getLyrics(for: currentTrack)
 
             await MainActor.run {
-                // 切歌后当前歌曲已变，丢弃旧请求结果，不写任何状态（isLoadingLyrics 由新任务接管）
-                guard playerEngine.currentTrack?.stableId == trackId else { return }
+                // 切歌后当前歌曲已变，丢弃旧请求结果（新任务的令牌已接管 loading）
+                guard lyricsLoad.finish(token), playerEngine.currentTrack?.stableId == trackId else { return }
                 currentLyrics = lyrics
                 // 跟唱模式歌词注入（LyricsView / 控制条共用 PlayerView 的 currentLyrics 数据源）
                 karaoke.setLyrics(lyrics?.syncedLyrics ?? [])
-                isLoadingLyrics = false
             }
         }
     }

@@ -266,7 +266,7 @@ extension PlayerView {
         withAnimation(.easeOut(duration: 0.26)) {
             showLyricsSheet = true
         }
-        if currentLyrics == nil && !isLoadingLyrics {
+        if currentLyrics == nil && !lyricsLoad.isLoading {
             loadLyrics()
         }
     }

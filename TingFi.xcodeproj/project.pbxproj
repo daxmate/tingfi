@@ -521,6 +521,8 @@
 		6536336E8B36495F944AE42C /* SMBEntryListModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CA6CE7B37584BBA80ECDBF4 /* SMBEntryListModelTests.swift */; };
 		A8ADD0F1D39D4D24BFA2C64E /* RemoteEntryListModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D95F1FD46A894338958D8AC7 /* RemoteEntryListModel.swift */; };
 		47505E91D93B40F6953AE6EA /* SMBEntryListModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26FC699F4418474EAEE44907 /* SMBEntryListModel.swift */; };
+		BF89A950713944E79B8C47E6 /* LyricsLoadState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117C09ED0D4A47CB8EC899BD /* LyricsLoadState.swift */; };
+		7314B94A23554BEE9A7B008D /* LyricsLoadStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04326F9BC4FE406D8D97FEAC /* LyricsLoadStateTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1133,6 +1135,8 @@
 		2CA6CE7B37584BBA80ECDBF4 /* SMBEntryListModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SMBEntryListModelTests.swift; sourceTree = "<group>"; };
 		D95F1FD46A894338958D8AC7 /* RemoteEntryListModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RemoteEntryListModel.swift; path = "TingFi/Views/OnlineLibrary/RemoteEntryListModel.swift"; sourceTree = SOURCE_ROOT; };
 		26FC699F4418474EAEE44907 /* SMBEntryListModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SMBEntryListModel.swift; path = "TingFi/Views/OnlineLibrary/SMBEntryListModel.swift"; sourceTree = SOURCE_ROOT; };
+		117C09ED0D4A47CB8EC899BD /* LyricsLoadState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LyricsLoadState.swift; path = "TingFi/Services/LyricsLoadState.swift"; sourceTree = SOURCE_ROOT; };
+		04326F9BC4FE406D8D97FEAC /* LyricsLoadStateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LyricsLoadStateTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1485,6 +1489,7 @@
 				Services/LyricsGeneration/LyricGenerationSplitter.swift,
 				Services/LyricsGeneration/LyricsDraftBuilder.swift,
 				Services/LyricsGeneration/LyricsDraftController.swift,
+				Services/LyricsLoadState.swift,
 				Services/ManualLyricsStore.swift,
 				Services/MemoryReliefPolicy.swift,
 				Services/MultiDiscGrouping.swift,
@@ -2823,6 +2828,8 @@
 				2CA6CE7B37584BBA80ECDBF4 /* SMBEntryListModelTests.swift */,
 				D95F1FD46A894338958D8AC7 /* RemoteEntryListModel.swift */,
 				26FC699F4418474EAEE44907 /* SMBEntryListModel.swift */,
+				117C09ED0D4A47CB8EC899BD /* LyricsLoadState.swift */,
+				04326F9BC4FE406D8D97FEAC /* LyricsLoadStateTests.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3720,6 +3727,8 @@
 				6536336E8B36495F944AE42C /* SMBEntryListModelTests.swift in Sources */,
 				A8ADD0F1D39D4D24BFA2C64E /* RemoteEntryListModel.swift in Sources */,
 				47505E91D93B40F6953AE6EA /* SMBEntryListModel.swift in Sources */,
+				BF89A950713944E79B8C47E6 /* LyricsLoadState.swift in Sources */,
+				7314B94A23554BEE9A7B008D /* LyricsLoadStateTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

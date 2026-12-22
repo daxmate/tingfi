@@ -85,8 +85,9 @@ struct MacPlayerView: View {
     @State var isDragging = false
     /// 分片：跨文件可见（原 private）
     @State var lyrics: Lyrics?
+    /// 歌词加载态生命周期（唯一状态机，见 LyricsLoadState；视图层不再自己写 Bool）
     /// 分片：跨文件可见（原 private）
-    @State var lyricsLoading = false
+    @State var lyricsLoad = LyricsLoadState()
     /// 分片：跨文件可见（原 private）
     @State var favoriteIds: Set<String> = []
     /// 分片：跨文件可见（原 private）
@@ -224,7 +225,7 @@ struct MacPlayerView: View {
                     trackKey: track?.stableId,
                     isStaticDisplay: isIdlePlaceholder,
                     isPlaying: isPlaying,
-                    isLoading: lyricsLoading,
+                    isLoading: lyricsLoad.isLoading,
                     isFullscreen: isLyricsFullscreen,
                     onToggleExpand: handleLyricsDoubleTap,
                     onLyricsSearch: {
