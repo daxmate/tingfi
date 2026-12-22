@@ -247,8 +247,8 @@ struct SMBConnectionConfigurationTests {
         #expect(config.timeout == 30)
         #expect(!config.isGuest)
         #expect(!config.requiresEncryption)
-        #expect(config.username == "")
-        #expect(config.domain == "")
+        #expect(config.username.isEmpty)
+        #expect(config.domain.isEmpty)
     }
 
     @Test("从解析出的 SMBAddress 构造（不带密码）")
