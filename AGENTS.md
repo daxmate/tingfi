@@ -9,6 +9,7 @@
 - 技术栈 / 平台：SwiftUI，Xcode 工程 `TingFi.xcodeproj`（iOS target `TingFi`，macOS target `TingFiMac`；测试 `TingFiTests`、`TingFiMacTests`、`TingFiSiriTests`）；iOS 18.5+ / macOS 15.0+；TingFiMac 使用 Swift 6 + complete 并发检查。
 - 关键入口：`TingFi/`（共享 Core 与 iOS 视图）、`TingFi/Mac/`（macOS 视图）、`TingFiTests/`、`TingFiMacTests/`、`scripts/`、`TingFi.xcodeproj/project.pbxproj`。
 - 细文档：`README.md`、`CHANGELOG.md`、`NOTICE.md`、`PRIVACY.md`、`docs/`（preflight.md、logging.md、sync-contract.md、sync-invariants.md、coverage-gate.md、ui-design-tokens.md、mac-update.md 等）。
+- 跨项目界面 / 内容标准：`~/.openclaw/coding/PROJECT_RULES/app-standards.md`（单一真源、macOS 表单排布、新项目检查表）；本仓库落地见 `docs/mac-form-spec.md` 与 `docs/ui-design-tokens.md`。
 
 ## AOCI 仓库认知
 
