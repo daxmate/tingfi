@@ -526,6 +526,7 @@
 		F9E2610BD9244E95BD2F61FF /* SMBLibraryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10A18F82350E430DA116D1AA /* SMBLibraryTests.swift */; };
 		A143BE820F5C467BA652ECFB /* SMBLibraryPlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5386BCCBEB44952B8BAAC9A /* SMBLibraryPlanTests.swift */; };
 		1655D8360C2543AD8052D482 /* SMBLibraryPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15F57982E04C4DFBBC03F260 /* SMBLibraryPlan.swift */; };
+		DB3DFF40A15A4AF9B5238F4C /* NetworkLibraryOrphanCleanupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A95D5A6F4EA4397ACD91F0C /* NetworkLibraryOrphanCleanupTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1143,6 +1144,7 @@
 		10A18F82350E430DA116D1AA /* SMBLibraryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SMBLibraryTests.swift; sourceTree = "<group>"; };
 		A5386BCCBEB44952B8BAAC9A /* SMBLibraryPlanTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SMBLibraryPlanTests.swift; sourceTree = "<group>"; };
 		15F57982E04C4DFBBC03F260 /* SMBLibraryPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SMBLibraryPlan.swift; path = "TingFi/Services/SMB/SMBLibraryPlan.swift"; sourceTree = SOURCE_ROOT; };
+		7A95D5A6F4EA4397ACD91F0C /* NetworkLibraryOrphanCleanupTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NetworkLibraryOrphanCleanupTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1503,6 +1505,7 @@
 				Services/MemoryReliefPolicy.swift,
 				Services/MultiDiscGrouping.swift,
 				"Services/MusicBrainzClient+AlbumCover.swift",
+				Services/NetworkLibraryOrphanCleanup.swift,
 				Services/PlaybackQueuePlans.swift,
 				"Services/PlayerEngine+TimeABLoop.swift",
 				Services/PlayerEngineDeckServices.swift,
@@ -2707,6 +2710,7 @@
 				E332F850D3DB48C388FDF212 /* WebDAVLibraryTests.swift */,
 				81B500FA5DD240DFA252A576 /* AppLanguageHotSwitchTests.swift */,
 				10A18F82350E430DA116D1AA /* SMBLibraryTests.swift */,
+				7A95D5A6F4EA4397ACD91F0C /* NetworkLibraryOrphanCleanupTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -3603,6 +3607,7 @@
 				E6939427F02B40DEB49739C4 /* WebDAVLibraryTests.swift in Sources */,
 				00C73D4B800D4A0FA9EDD5B1 /* AppLanguageHotSwitchTests.swift in Sources */,
 				F9E2610BD9244E95BD2F61FF /* SMBLibraryTests.swift in Sources */,
+				DB3DFF40A15A4AF9B5238F4C /* NetworkLibraryOrphanCleanupTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

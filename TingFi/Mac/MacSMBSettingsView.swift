@@ -114,6 +114,7 @@ struct MacSMBSettingsView: View {
 
     private func persist(_ server: SMBServer, password: String) {
         var document = settings
+        let original = document.servers.first(where: { $0.id == server.id })
         if let index = document.servers.firstIndex(where: { $0.id == server.id }) {
             document.servers[index] = server
         } else {
@@ -130,6 +131,12 @@ struct MacSMBSettingsView: View {
         } else if !password.isEmpty {
             try? credentials.savePassword(password, for: server.id)
         }
+        if let original,
+           SMBLibraryPlan.normalizedRootPath(original.rootPath)
+           != SMBLibraryPlan.normalizedRootPath(server.rootPath)
+           || original.share != server.share {
+            NetworkLibraryOrphanCleanup.smbLibraryRootChanged(server: server)
+        }
     }
 
     private func delete(_ server: SMBServer) {
@@ -142,5 +149,6 @@ struct MacSMBSettingsView: View {
             return
         }
         try? credentials.deletePassword(for: server.id)
+        NetworkLibraryOrphanCleanup.smbServerDeleted(serverID: server.id.uuidString)
     }
 }

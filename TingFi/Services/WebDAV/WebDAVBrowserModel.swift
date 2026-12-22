@@ -109,6 +109,7 @@ final class WebDAVBrowserModel {
             indexErrorKey = "webdav_error_invalid"
             return
         }
+        NetworkLibraryOrphanCleanup.webDAVLibraryRootChanged(server: server)
         indexSummary = nil
         refreshLibraryTrackCache()
         refreshLibraryIndex()

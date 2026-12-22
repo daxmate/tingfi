@@ -174,6 +174,7 @@ struct MacWebDAVSettingsView: View {
 
     private func persist(_ server: WebDAVServer, password: String) {
         var document = settings
+        let original = document.servers.first(where: { $0.id == server.id })
         if let index = document.servers.firstIndex(where: { $0.id == server.id }) {
             document.servers[index] = server
         } else {
@@ -188,6 +189,11 @@ struct MacWebDAVSettingsView: View {
         if !password.isEmpty {
             try? credentials.savePassword(password, for: server.id)
         }
+        if let original,
+           WebDAVLibraryRoot.normalizedForStorage(original.libraryRootPath)
+           != WebDAVLibraryRoot.normalizedForStorage(server.libraryRootPath) {
+            NetworkLibraryOrphanCleanup.webDAVLibraryRootChanged(server: server)
+        }
     }
 
     private func delete(_ server: WebDAVServer) {
@@ -200,6 +206,7 @@ struct MacWebDAVSettingsView: View {
             return
         }
         try? credentials.deletePassword(for: server.id)
+        NetworkLibraryOrphanCleanup.webDAVServerDeleted(serverID: server.id.uuidString)
     }
 
     private func clearCache() {
