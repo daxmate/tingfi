@@ -59,9 +59,27 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         AppLanguage(rawValue: storedCode) ?? .system
     }
 
-    /// 当前生效的具体语言码（跟随系统 → nil，走系统 `NSLocalizedString`）
+    /// 可用的 lproj 语言码（`AppLanguage.allCases` 中除 `.system` 外的项）
+    static let availableLanguageCodes: [String] = allCases.filter { $0 != .system }.map(\.rawValue)
+
+    /// 当前生效的具体语言码：
+    /// - 选了具体语言 → 该语言码
+    /// - 跟随系统 → 按系统语言偏好**实时**解析出可用的 lproj 语言码（如 zh-Hans）。
+    ///   不能回退 `NSLocalizedString`：`Bundle.main` 的本地化在进程启动时按当时的
+    ///   AppleLanguages 解析并缓存，选过英文后切回跟随系统当轮不会生效。
     static var resolvedCode: String? {
-        storedCode.isEmpty ? nil : storedCode
+        let stored = storedCode
+        return stored.isEmpty ? resolvedLanguageCode() : stored
+    }
+
+    /// 按语言偏好解析可用 lproj 语言码的纯函数（无副作用，可单测）。
+    /// 偏好列表在每次 `String.localized` 求值时现读，系统语言/AppleLanguages 增删立刻生效；
+    /// 仅做字符串数组匹配，Bundle 本身仍由 `AppLanguageResources` 按语言码缓存。
+    static func resolvedLanguageCode(
+        preferredLanguages: [String] = Locale.preferredLanguages,
+        available: [String] = AppLanguage.availableLanguageCodes
+    ) -> String? {
+        Bundle.preferredLocalizations(from: available, forPreferences: preferredLanguages).first
     }
 
     /// 给定持久化值 → Locale（空字符串 = 跟随系统）

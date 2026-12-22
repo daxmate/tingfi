@@ -514,6 +514,7 @@
 		A90BCB7A79A74611B530CA02 /* SMBConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 113235968BA44DC7BD172EC6 /* SMBConfiguration.swift */; };
 		7C85517B0A3F4095B3349D37 /* SMBSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 152AF9F297664062A449B925 /* SMBSettingsTests.swift */; };
 		4DED468AB83042E481C76C4A /* SMBSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A374C78622E74ED6BD10BD1E /* SMBSettings.swift */; };
+		00C73D4B800D4A0FA9EDD5B1 /* AppLanguageHotSwitchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81B500FA5DD240DFA252A576 /* AppLanguageHotSwitchTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1119,6 +1120,7 @@
 		113235968BA44DC7BD172EC6 /* SMBConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SMBConfiguration.swift; path = "TingFi/Services/SMB/SMBConfiguration.swift"; sourceTree = SOURCE_ROOT; };
 		152AF9F297664062A449B925 /* SMBSettingsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SMBSettingsTests.swift; sourceTree = "<group>"; };
 		A374C78622E74ED6BD10BD1E /* SMBSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SMBSettings.swift; path = "TingFi/Services/SMB/SMBSettings.swift"; sourceTree = SOURCE_ROOT; };
+		81B500FA5DD240DFA252A576 /* AppLanguageHotSwitchTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppLanguageHotSwitchTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2665,6 +2667,7 @@
 				2F2328E422BA4592AC2A2DAC /* WebDAVWriteBackServiceTests.swift */,
 				9C46D1B606D94E4ABA963198 /* WebDAVScrapeServiceTests.swift */,
 				E332F850D3DB48C388FDF212 /* WebDAVLibraryTests.swift */,
+				81B500FA5DD240DFA252A576 /* AppLanguageHotSwitchTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -3549,6 +3552,7 @@
 				7D35743605EE433BA96C75A5 /* WebDAVWriteBackServiceTests.swift in Sources */,
 				F23A8A5C07EA4D789D575624 /* WebDAVScrapeServiceTests.swift in Sources */,
 				E6939427F02B40DEB49739C4 /* WebDAVLibraryTests.swift in Sources */,
+				00C73D4B800D4A0FA9EDD5B1 /* AppLanguageHotSwitchTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

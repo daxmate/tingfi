@@ -8,7 +8,8 @@
 //  求值时冻结；但「改了 property 却不查 lproj Bundle」这类回归，单测看不见 UI，
 //  只能把解析路径钉死：
 //  - 选了具体语言 → 文案来自该语言 lproj 的 Bundle（不重启即切换）
-//  - 跟随系统 / 该语言缺 key → 回退 `NSLocalizedString`
+//  - 跟随系统 → 按系统语言偏好实时解析 lproj 语言码（不回退启动期缓存的 `NSLocalizedString`）
+//  - 该语言缺 key → 回退 `NSLocalizedString`
 //  - `Localized` 条目必须保持计算属性（static let 会冻结首次解析的语言）
 //
 //  测试纪律：**不写 `UserDefaults.standard`**（测试宿主 = App 域，其它套件并行跑，
@@ -30,13 +31,30 @@ struct AppLanguageHotSwitchTests {
         #expect(AppLanguageResources.localizedString(forKey: "playlists", languageCode: "zh-Hans") == "播放列表")
         #expect(AppLanguageResources.localizedString(forKey: "language", languageCode: "ja") == "言語")
         #expect(AppLanguageResources.localizedString(forKey: "language", languageCode: "en") == "Language")
-        #expect(AppLanguageResources.localizedString(forKey: "language_follow_system", languageCode: "ko") == "시스템 설정")
+        #expect(AppLanguageResources.localizedString(forKey: "language_follow_system", languageCode: "ko") == "시스템 설정 따르기")
     }
 
-    @Test("跟随系统 / 缺 key 都回退 nil（调用方走 NSLocalizedString）")
+    @Test("无语言码 / 缺 key 都回退 nil（调用方走 NSLocalizedString）")
     func fallbackPaths() {
         #expect(AppLanguageResources.localizedString(forKey: "playlists", languageCode: nil) == nil)
         #expect(AppLanguageResources.localizedString(forKey: "definitely_missing_key_xyz", languageCode: "ja") == nil)
+    }
+
+    @Test("跟随系统：按系统语言偏好实时解析出可用 lproj 语言码（纯函数）")
+    func resolvesSystemLanguageCode() {
+        // 可用码来自 AppLanguage 非 system 项，与 8 个 lproj 一致
+        #expect(AppLanguage.availableLanguageCodes == ["en", "zh-Hans", "zh-Hant", "ja", "ko", "fr", "ru", "es"])
+
+        #expect(AppLanguage.resolvedLanguageCode(preferredLanguages: ["zh-Hans-CN", "zh-Hant-CN", "ja-CN"]) == "zh-Hans")
+        #expect(AppLanguage.resolvedLanguageCode(preferredLanguages: ["zh-Hant-TW"]) == "zh-Hant")
+        #expect(AppLanguage.resolvedLanguageCode(preferredLanguages: ["en-US"]) == "en")
+        #expect(AppLanguage.resolvedLanguageCode(preferredLanguages: ["ja-CN"]) == "ja")
+        // 未知语言：实测 Bundle.preferredLocalizations(from:forPreferences:) 回退到开发语言 en
+        #expect(AppLanguage.resolvedLanguageCode(preferredLanguages: ["de-DE"]) == "en")
+
+        // 解析出的语言码直接喂给 lproj Bundle：简体中文系统 → 中文文案
+        let systemCode = AppLanguage.resolvedLanguageCode(preferredLanguages: ["zh-Hans-CN", "zh-Hant-CN", "ja-CN"])
+        #expect(AppLanguageResources.localizedString(forKey: "playlists", languageCode: systemCode) == "播放列表")
     }
 
     @Test("8 个 lproj 都有新增的 language / language_follow_system 文案，且互不相同")
