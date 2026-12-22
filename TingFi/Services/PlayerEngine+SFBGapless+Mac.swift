@@ -41,7 +41,8 @@
 
             let candidate = playbackQueue[nextIndex]
             guard candidate.cueSourcePath == nil else { return }
-            let url = LibraryRoot.absoluteURL(forStoredPath: candidate.path)
+            // 辅助路径唯一入口：WebDAV 行缓存未命中 → 跳过 gapless 预排（不把 remotePath 当本地路径）。
+            guard let url = WebDAVTrackLocator.auxiliaryLocalURL(for: candidate) else { return }
             sfbPendingGaplessNext = candidate
             sfbAudioManager.onGaplessNextStarted = { [weak self] in
                 self?.handleSFBGaplessNextStarted()

@@ -66,7 +66,8 @@
         /// DSD/DFF 先试 SFBAudioEngine 再二进制搜索，FLAC 先 AVAsset 再 PICTURE 块，
         /// 其余格式走 AVAsset；解析全部在后台队列，不占主线程。
         func extractArtworkFromFile(track: Track) async throws -> MPMediaItemArtwork? {
-            let url = LibraryRoot.absoluteURL(forStoredPath: track.path)
+            // WebDAV 行缓存未命中 → 安全跳过（不触发下载，也不把 remotePath 当本地路径）。
+            guard let url = WebDAVTrackLocator.auxiliaryLocalURL(for: track) else { return nil }
             return try await withCheckedThrowingContinuation { continuation in
                 DispatchQueue.global(qos: .utility).async {
                     let fileExtension = url.pathExtension.lowercased()

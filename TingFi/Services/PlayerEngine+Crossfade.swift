@@ -59,11 +59,11 @@ extension PlayerEngine {
         currentFile: AVAudioFile,
         enabled: Bool
     ) -> CrossfadeEligibilityInput {
-        let url = LibraryRoot.absoluteURL(forStoredPath: track.path)
+        let url = WebDAVTrackLocator.auxiliaryLocalURL(for: track)
         return CrossfadeEligibilityInput(
             enabled: enabled,
             hasNextTrack: true,
-            nextTrackIsNative: !SFBAudioEngineManager.canHandle(url: url),
+            nextTrackIsNative: url.map { !SFBAudioEngineManager.canHandle(url: $0) } ?? false,
             formatCompatible: Self.crossfadeCanSchedule(currentFile, with: file),
             sampleRateMatches: abs(file.processingFormat.sampleRate - currentFile.processingFormat.sampleRate) < 0.1,
             channelCountMatches: file.processingFormat.channelCount == currentFile.processingFormat.channelCount,
@@ -543,8 +543,9 @@ extension PlayerEngine {
         let plan = CrossfadePolicy.manualFade(remainingSeconds: remaining)
         guard plan.actualFadeSeconds > 0 else { return false }
 
-        let url = LibraryRoot.absoluteURL(forStoredPath: target.path)
-        guard !SFBAudioEngineManager.canHandle(url: url) else { return false }
+        // WebDAV 行缓存未命中 → 返回 false（回退普通切换，由 loadTrack 负责下载）。
+        guard let url = WebDAVTrackLocator.auxiliaryLocalURL(for: target),
+              !SFBAudioEngineManager.canHandle(url: url) else { return false }
 
         let file: AVAudioFile
         if nextTrack?.stableId == target.stableId, nextTrackIndex == targetIndex, let preloaded = nextAudioFile {

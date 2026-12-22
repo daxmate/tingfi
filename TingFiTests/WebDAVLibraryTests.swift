@@ -508,6 +508,16 @@ struct WebDAVLibraryIndexerTests {
 
 // MARK: - 播放解析入口（本地 vs WebDAV / 缓存命中）
 
+struct WebDAVPlaybackEnvironmentTests {
+    @Test("live() 共享同一 cache 与 gate 实例（进程内唯一索引写入者）")
+    func liveEnvironmentSharesCacheAndGate() {
+        let first = WebDAVPlaybackEnvironment.live()
+        let second = WebDAVPlaybackEnvironment.live()
+        #expect(first.cache === second.cache)
+        #expect(first.gate === second.gate)
+    }
+}
+
 struct WebDAVTrackLocatorTests {
     @Test("本地行不被误判为 WebDAV；WebDAV 行走缓存 URL 选择")
     func localVersusWebDAVResolution() async throws {
@@ -571,6 +581,10 @@ struct WebDAVTrackLocatorTests {
         let hit = await WebDAVTrackLocator.cachedLocalURL(for: webdav, environment: env)
         #expect(hit?.standardizedFileURL == finalURL.standardizedFileURL)
 
+        // 辅助路径同步入口：命中返回缓存 URL；本地行继续 LibraryRoot（非 nil）
+        let auxiliaryHit = WebDAVTrackLocator.auxiliaryLocalURL(for: webdav, environment: env)
+        #expect(auxiliaryHit?.standardizedFileURL == finalURL.standardizedFileURL)
+
         var local = webdav
         local.source = TrackSource.local.rawValue
         local.webdavServerId = nil
@@ -579,5 +593,59 @@ struct WebDAVTrackLocatorTests {
         #expect(!local.isWebDAV)
         let localMiss = await WebDAVTrackLocator.cachedLocalURL(for: local, environment: env)
         #expect(localMiss == nil)
+        let localAuxiliary = WebDAVTrackLocator.auxiliaryLocalURL(for: local, environment: env)
+        #expect(localAuxiliary != nil)
+        #expect(localAuxiliary?.pathExtension == "mp3")
+    }
+
+    @Test("auxiliaryLocalURL：WebDAV 行缓存未命中返回 nil（不触发下载）")
+    func auxiliaryMissesWhenNotCached() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tingfi-webdav-aux-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let cache = WebDAVCacheStore(rootURL: root)
+        let server = WebDAVServer(
+            displayName: "NAS",
+            serverURL: "http://nas.local:8081/dav",
+            username: "u",
+            libraryRootPath: "music"
+        )
+        let env = WebDAVPlaybackEnvironment(settings: WebDAVSettings(servers: [server]), cache: cache)
+        var webdav = Track(
+            id: nil,
+            stableId: "webdav:nas.local-8081:abc",
+            albumId: nil,
+            artistId: nil,
+            title: "a",
+            genre: nil,
+            trackNo: nil,
+            discNo: nil,
+            durationMs: nil,
+            sampleRate: nil,
+            bitDepth: nil,
+            channels: nil,
+            path: "music/a.mp3",
+            fileSize: 5,
+            modificationDate: nil,
+            contentHash: nil,
+            replaygainTrackGain: nil,
+            replaygainAlbumGain: nil,
+            replaygainTrackPeak: nil,
+            replaygainAlbumPeak: nil,
+            hasEmbeddedArt: false,
+            replaygainSource: nil,
+            replaygainAnalysisState: nil,
+            replaygainAnalyzedAt: nil,
+            replaygainAlbumAnalysisAt: nil,
+            isOffline: nil,
+            cueSourcePath: nil,
+            cueTrackNo: nil,
+            startOffset: nil,
+            endOffset: nil
+        )
+        webdav.source = TrackSource.webdav.rawValue
+        webdav.webdavServerId = server.id.uuidString
+        webdav.remotePath = "music/a.mp3"
+        #expect(WebDAVTrackLocator.auxiliaryLocalURL(for: webdav, environment: env) == nil)
     }
 }

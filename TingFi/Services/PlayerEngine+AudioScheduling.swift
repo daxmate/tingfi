@@ -127,7 +127,11 @@
             isPreloadingNext = true
             preloadNextTask = Task { @MainActor [weak self] in
                 guard let self else { return }
-                let url = LibraryRoot.absoluteURL(forStoredPath: candidate.path)
+                // 辅助路径唯一入口：本地行走 LibraryRoot；WebDAV 行仅缓存命中可用，未命中跳过预载。
+                guard let url = WebDAVTrackLocator.auxiliaryLocalURL(for: candidate) else {
+                    self.isPreloadingNext = false
+                    return
+                }
 
                 guard !SFBAudioEngineManager.canHandle(url: url) else {
                     self.isPreloadingNext = false

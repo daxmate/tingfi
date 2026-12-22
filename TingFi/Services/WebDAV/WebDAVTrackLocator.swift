@@ -41,11 +41,20 @@ struct WebDAVPlaybackEnvironment: Sendable {
         self.credentials = credentials
     }
 
-    /// 生产装配：当前设置文档 + 默认缓存根。
+    /// 进程级共享实例（**不变量**：同进程只有一个 WebDAVCacheStore 负责写 index.json，
+    /// 且只有一个 WebDAVDownloadGate 统一限流 —— 每次拍脑袋新建会并发写同一索引丢更新、
+    /// 下载闸门各算各的导致重复下载）。设置每次现读（用户改缓存上限/离线保留即时生效）。
+    private static let sharedCache = WebDAVCacheStore(rootURL: WebDAVCacheStore.defaultRootURL())
+    private static let sharedGate = WebDAVDownloadGate(limit: 3)
+    private static let sharedCredentials = WebDAVCredentialStore()
+
+    /// 生产装配：当前设置文档 + 进程共享缓存 / 闸门 / 凭据。
     static func live(defaults: UserDefaults = .standard) -> WebDAVPlaybackEnvironment {
         WebDAVPlaybackEnvironment(
             settings: WebDAVSettingsStore(defaults: defaults).load(),
-            cache: WebDAVCacheStore(rootURL: WebDAVCacheStore.defaultRootURL())
+            cache: sharedCache,
+            gate: sharedGate,
+            credentials: sharedCredentials
         )
     }
 }
@@ -88,6 +97,23 @@ enum WebDAVTrackLocator {
                 cancelled: false
             )
         }
+    }
+
+    /// 辅助路径（预载 / 交叉淡化 / gapless / 封面）用的同步本地 URL 唯一入口：
+    /// 本地行 → LibraryRoot（行为零变化）；WebDAV 行 → 仅当缓存已命中返回缓存 URL，
+    /// 未命中返回 nil（调用方优雅跳过/降级，绝不把 remotePath 当本地路径，也不触发下载）。
+    static func auxiliaryLocalURL(
+        for track: Track,
+        environment: WebDAVPlaybackEnvironment = .live()
+    ) -> URL? {
+        guard track.isWebDAV else {
+            return LibraryRoot.absoluteURL(forStoredPath: track.path)
+        }
+        guard let located = locate(track, in: environment) else { return nil }
+        return environment.cache.cachedURLIfPresent(
+            baseURL: located.baseURL,
+            remotePath: located.remotePath
+        )
     }
 
     /// 命中缓存则返回本地文件 URL（不触发网络）。

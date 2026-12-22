@@ -248,13 +248,14 @@ final class WebDAVBrowserModel {
         }
     }
 
+    /// 离开页面 / 换曲时取消播放与预取下载。
+    /// **故意不取消 indexTask**：入库是全局曲库操作，离开浏览页也要跑完（进行中的 task
+    /// 持有 self，模型不会被提前释放）；新一次刷新会在 refreshLibraryIndex 里取消旧扫描。
     func cancelPlayback() {
         playTask?.cancel()
         playTask = nil
         prefetchTask?.cancel()
         prefetchTask = nil
-        indexTask?.cancel()
-        indexTask = nil
         for (key, var state) in rowStates where state.isDownloading {
             state.isDownloading = false
             rowStates[key] = state

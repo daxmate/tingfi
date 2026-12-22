@@ -236,6 +236,17 @@ actor WebDAVCacheStore {
         cachedURL(baseURL: baseURL, remotePath: remotePath) != nil
     }
 
+    /// 同步命中查询（供不能 await 的同步资格判定调用点；口径与 `cachedURL` 相同：
+    /// final 存在且非空，.part 不算命中）。不读也不改索引，无并发风险。
+    nonisolated func cachedURLIfPresent(baseURL: URL, remotePath: String) -> URL? {
+        let url = WebDAVCacheLayout.fileURL(root: rootURL, baseURL: baseURL, remotePath: remotePath)
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
+              let type = attributes[.type] as? FileAttributeType, type == .typeRegular,
+              let size = (attributes[.size] as? NSNumber)?.int64Value, size > 0
+        else { return nil }
+        return url
+    }
+
     func totalSize() -> Int64 {
         ensureIndexLoaded()
         return WebDAVLRUPlanner.totalSize(index ?? [:])
