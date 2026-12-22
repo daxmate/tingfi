@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-22T12:30:00Z",
+  "updated_at": "2026-12-22T12:34:04Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -10010,9 +10010,9 @@
     },
     "TingFi/Services/SMB/SMBBrowserModel.swift": {
       "role": "index",
-      "sha256": "82663142038b9159e7e50481cb70a0c05ecfbe57cb736526428355d4f76c3402",
-      "size": 19644,
-      "normalized_sha256": "82663142038b9159e7e50481cb70a0c05ecfbe57cb736526428355d4f76c3402"
+      "sha256": "acd973be8fee37fe578ce0ca8779f5b64a53c41a02133bdfe97be4bab13ba413",
+      "size": 25412,
+      "normalized_sha256": "acd973be8fee37fe578ce0ca8779f5b64a53c41a02133bdfe97be4bab13ba413"
     },
     "TingFi/Services/SMB/SMBClient.swift": {
       "role": "index",
@@ -10028,9 +10028,9 @@
     },
     "TingFi/Services/SMB/SMBIdentity.swift": {
       "role": "index",
-      "sha256": "43ceb03f2fae1bc5ebb1992d83112628e2e516190d80fc667bac9e5d9ddf87a7",
-      "size": 5407,
-      "normalized_sha256": "43ceb03f2fae1bc5ebb1992d83112628e2e516190d80fc667bac9e5d9ddf87a7"
+      "sha256": "608987acd0e9f056c2688deea9044d60ed270e26705ec3d6d4ac387624cc83f1",
+      "size": 8905,
+      "normalized_sha256": "608987acd0e9f056c2688deea9044d60ed270e26705ec3d6d4ac387624cc83f1"
     },
     "TingFi/Services/SMB/SMBLibraryIndexer.swift": {
       "role": "index",
@@ -12398,9 +12398,9 @@
     },
     "TingFiMacTests/SMBBrowseTests.swift": {
       "role": "index",
-      "sha256": "c571877e8ef49590801c811f5e9abeb818f4dd9e549b17ffa5304ad2a1005bab",
-      "size": 10414,
-      "normalized_sha256": "c571877e8ef49590801c811f5e9abeb818f4dd9e549b17ffa5304ad2a1005bab"
+      "sha256": "2778b9b9c8f1712fc10437c98b66038a3b12b1b8a72db691e712cfcb311f51d6",
+      "size": 17923,
+      "normalized_sha256": "2778b9b9c8f1712fc10437c98b66038a3b12b1b8a72db691e712cfcb311f51d6"
     },
     "TingFiMacTests/SMBEntryListModelTests.swift": {
       "role": "index",
@@ -14036,9 +14036,9 @@
     },
     "TingFiTests/SMBLibraryTests.swift": {
       "role": "index",
-      "sha256": "4d58a843106999c3a6348309e3e775cca1832749f2a9f62d3bb545cf74296a31",
-      "size": 27464,
-      "normalized_sha256": "4d58a843106999c3a6348309e3e775cca1832749f2a9f62d3bb545cf74296a31"
+      "sha256": "3ec027417072edc330cfcf8e7fb0d8aec999b210a3235783f69439bae26067b7",
+      "size": 31947,
+      "normalized_sha256": "3ec027417072edc330cfcf8e7fb0d8aec999b210a3235783f69439bae26067b7"
     },
     "TingFiTests/ScanCoalescingPolicyTests.swift": {
       "role": "index",
@@ -14786,9 +14786,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "82dfba5159f33e510d13d29d2d59a9bed691d42b497ada9bd08a83c176614486",
-      "size": 851780,
-      "normalized_sha256": "82dfba5159f33e510d13d29d2d59a9bed691d42b497ada9bd08a83c176614486"
+      "sha256": "1a1e5db0c8ed4cd007c8e0c7258f805129be38c9cdde9be38879e5daa65a0625",
+      "size": 852116,
+      "normalized_sha256": "1a1e5db0c8ed4cd007c8e0c7258f805129be38c9cdde9be38879e5daa65a0625"
     },
     "aoci.meta.txt": {
       "role": "index",
