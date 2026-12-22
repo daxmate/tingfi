@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-22T00:43:37Z",
+  "updated_at": "2026-12-22T00:50:56Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -8372,9 +8372,9 @@
     },
     "TingFi/Services/DatabaseManager+WebDAV.swift": {
       "role": "index",
-      "sha256": "03e802d12485f85dfaee98396a724deecdc45c118b5048c1d9fc9aa3d43f856f",
-      "size": 10482,
-      "normalized_sha256": "03e802d12485f85dfaee98396a724deecdc45c118b5048c1d9fc9aa3d43f856f"
+      "sha256": "5dc732e9f49312527628fd1a0fff27cd08e92d84dcb305f152ecff122842e815",
+      "size": 10466,
+      "normalized_sha256": "5dc732e9f49312527628fd1a0fff27cd08e92d84dcb305f152ecff122842e815"
     },
     "TingFi/Services/DatabaseManager.swift": {
       "role": "index",
@@ -14498,9 +14498,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "480d8ef55ec17d2770ddcaf5c67b689139045c176d0d074e025caffd1bb8a3f5",
-      "size": 808864,
-      "normalized_sha256": "480d8ef55ec17d2770ddcaf5c67b689139045c176d0d074e025caffd1bb8a3f5"
+      "sha256": "f2c6106df18d7e58ed0084fcf5e3d433abcbacd0ad192f20eb8915326bd6bbe7",
+      "size": 808914,
+      "normalized_sha256": "f2c6106df18d7e58ed0084fcf5e3d433abcbacd0ad192f20eb8915326bd6bbe7"
     },
     "aoci.meta.txt": {
       "role": "index",
