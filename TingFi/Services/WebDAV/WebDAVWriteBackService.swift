@@ -4,8 +4,9 @@
 //
 //  网络曲库 · 刮削写回编排（2026-12-22）。
 //
-//  顺序（用户拍板）：PUT temp → MOVE temp→target(overwrite:false) → 405/501 降级 PUT target
-//  → best-effort DELETE temp（失败忽略，不掩盖主结果）。
+//  顺序（用户拍板）：PUT temp → MOVE temp→target(overwrite:false) → 405/501 且不改名时降级 PUT target
+//  → best-effort DELETE temp（失败忽略，不掩盖主结果）。改名 + MOVE 不支持 = 失败
+//  （不直接 PUT，避免服务器留下新旧两份）。
 //  - 成功：本地缓存按最终 remotePath rekey（改名迁移；不改名更新 size / lastAccess），返回最终 remotePath。
 //  - 失败：缓存保持原 key、不迁移；抛分类错误并写 AppLog。
 //
@@ -85,9 +86,22 @@ struct WebDAVWriteBackService: Sendable {
             case .done:
                 break
             case .fallbackDirectPut:
-                // MOVE 不支持（405/501）：降级直接 PUT 覆盖目标（旧临时文件稍后 best-effort 清掉）
+                // 只有不改名才允许降级直接 PUT 覆盖原目标；改名时直接 PUT 会留下新旧两份 → 失败
+                guard WebDAVWriteBackPlan.allowsDirectPutFallback(
+                    originalRemotePath: originalRemotePath,
+                    targetPath: targetPath
+                ) else {
+                    await cleanupTemp(tempPath)
+                    AppLog.warn(
+                        .scrape,
+                        "⚠️ [WebDAV 写回] MOVE 不支持且已改名，禁止降级直接 PUT target=\(targetPath)"
+                    )
+                    await restoreLocalCacheIfNeeded(localFileURL: localFileURL, originalRemotePath: originalRemotePath)
+                    throw WebDAVWriteError.renameNotSupported
+                }
+                // MOVE 不支持（405/501）且不改名：降级直接 PUT 覆盖目标（旧临时文件稍后 best-effort 清掉）
                 usedFallback = true
-                AppLog.info(.scrape, "🔁 [WebDAV 写回] MOVE 不支持，降级直接 PUT target=\(targetPath)")
+                AppLog.info(.scrape, "🔁 [WebDAV 写回] MOVE 不支持且不改名，降级直接 PUT target=\(targetPath)")
                 do {
                     try await channel.put(remotePath: targetPath, fileURL: localFileURL, contentType: contentType)
                 } catch {

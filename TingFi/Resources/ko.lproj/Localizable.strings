@@ -1939,3 +1939,4 @@
 "webdav_scrape_done" = "완료";
 "webdav_scrape_failed" = "스크래핑 결과를 서버에 쓰지 못했습니다";
 "webdav_scrape_error_conflict" = "서버에 같은 이름의 파일이 이미 있어 덮어쓰지 않았습니다.";
+"webdav_scrape_error_rename_not_supported" = "서버가 MOVE를 지원하지 않아 이름이 변경된 파일을 쓸 수 없습니다. 이름 변경을 끄거나 서버에서 직접 이름을 변경하세요.";

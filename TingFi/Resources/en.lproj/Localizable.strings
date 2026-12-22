@@ -1939,3 +1939,4 @@
 "webdav_scrape_done" = "Done";
 "webdav_scrape_failed" = "Could not write scraped tags back to the server";
 "webdav_scrape_error_conflict" = "A file with the same name already exists on the server; nothing was overwritten.";
+"webdav_scrape_error_rename_not_supported" = "This server does not support MOVE, so the renamed file cannot be written back. Turn off renaming or rename it on the server.";

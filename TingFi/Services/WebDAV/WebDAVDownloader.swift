@@ -135,6 +135,7 @@ enum WebDAVErrorPresentation {
             case .insufficientStorage: return "webdav_error_space"
             case .conflict: return "webdav_scrape_error_conflict"
             case .notSupported: return "webdav_error_server"
+            case .renameNotSupported: return "webdav_scrape_error_rename_not_supported"
             case .serverError: return "webdav_error_server"
             case .cancelled: return "webdav_cancelled"
             }

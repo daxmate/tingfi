@@ -156,6 +156,47 @@ struct WebDAVWriteBackServiceTests {
         #expect(calls[2].remotePath == "music/a.mp3")
     }
 
+    @Test("改名 + MOVE 不支持：失败不向 target 发 PUT，清理临时文件，缓存未迁移且本地归位")
+    func renameWithMoveNotSupportedFailsWithoutDirectPut() async throws {
+        let root = makeTempRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let cache = WebDAVCacheStore(rootURL: root)
+        let oldURL = try await seedCachedFile(
+            cache: cache,
+            remotePath: "music/a.mp3",
+            content: "old",
+            offlineRetained: true
+        )
+        let renamedLocal = oldURL.deletingLastPathComponent().appendingPathComponent("Artist - Title.mp3")
+        try Data("new".utf8).write(to: renamedLocal)
+        try FileManager.default.removeItem(at: oldURL)
+        let channel = WebDAVMockWriteChannel()
+        await channel.setMoveError(.notSupported)
+        let service = makeService(channel: channel, cache: cache)
+
+        await #expect(throws: WebDAVWriteError.renameNotSupported) {
+            _ = try await service.writeBack(
+                originalRemotePath: "music/a.mp3",
+                localFileURL: renamedLocal,
+                renamedFileName: "Artist - Title.mp3"
+            )
+        }
+        let calls = await channel.recordedCalls()
+        let tempPath = WebDAVWriteBackPlan.temporaryPath(for: "music/Artist - Title.mp3", token: "tok")
+        #expect(calls.map(\.method) == [.put, .move, .delete])
+        #expect(calls.filter { $0.method == .put }.count == 1)
+        #expect(calls[0].remotePath == tempPath)
+        #expect(calls.contains { $0.method == .move && $0.targetPath == "music/Artist - Title.mp3" && $0.overwrite == false })
+        #expect(calls.contains { $0.method == .delete && $0.remotePath == tempPath })
+        #expect(!calls.contains { $0.method == .put && $0.remotePath == "music/Artist - Title.mp3" })
+        #expect(FileManager.default.fileExists(atPath: oldURL.path))
+        #expect(!FileManager.default.fileExists(atPath: renamedLocal.path))
+        let oldRel = WebDAVCacheLayout.relativePath(baseURL: baseURL, remotePath: "music/a.mp3")
+        let newRel = WebDAVCacheLayout.relativePath(baseURL: baseURL, remotePath: "music/Artist - Title.mp3")
+        #expect(await cache.record(for: oldRel)?.offlineRetained == true)
+        #expect(await cache.record(for: newRel) == nil)
+    }
+
     @Test("MOVE 冲突（412）：抛 conflict，不降级覆盖目标；临时文件清理；缓存不迁移")
     func moveConflictFailsWithoutOverwriting() async throws {
         let root = makeTempRoot()

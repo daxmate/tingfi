@@ -1937,3 +1937,4 @@
 "webdav_scrape_done" = "Terminé";
 "webdav_scrape_failed" = "Impossible d’écrire les métadonnées sur le serveur";
 "webdav_scrape_error_conflict" = "Un fichier du même nom existe déjà sur le serveur ; rien n’a été écrasé.";
+"webdav_scrape_error_rename_not_supported" = "Ce serveur ne prend pas en charge MOVE ; impossible d’écrire le fichier renommé. Désactivez le renommage ou renommez-le sur le serveur.";

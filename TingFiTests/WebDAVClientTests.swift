@@ -613,6 +613,7 @@ struct WebDAVLocalizationCoverageTests {
         "webdav_scrape_done",
         "webdav_scrape_failed",
         "webdav_scrape_error_conflict",
+        "webdav_scrape_error_rename_not_supported",
     ]
     private static let codes = ["en", "zh-Hans", "zh-Hant", "fr", "ru", "ja", "ko", "es"]
 

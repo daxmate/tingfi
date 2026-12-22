@@ -1939,3 +1939,4 @@
 "webdav_scrape_done" = "完了";
 "webdav_scrape_failed" = "スクレイプ結果をサーバーに書き戻せませんでした";
 "webdav_scrape_error_conflict" = "同じ名前のファイルがサーバーに既に存在するため、上書きしませんでした。";
+"webdav_scrape_error_rename_not_supported" = "このサーバーは MOVE に対応していないため、名前を変更したファイルを書き戻せません。名前変更をオフにするか、サーバー上で名前を変更してください。";

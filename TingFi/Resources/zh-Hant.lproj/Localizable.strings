@@ -2271,3 +2271,4 @@
 "webdav_scrape_done" = "完成";
 "webdav_scrape_failed" = "刮削寫回失敗";
 "webdav_scrape_error_conflict" = "伺服器上已存在同名檔案，未覆蓋。";
+"webdav_scrape_error_rename_not_supported" = "伺服器不支援 MOVE，無法寫回改名後的檔案。請關閉改名或手動在伺服器上改名。";

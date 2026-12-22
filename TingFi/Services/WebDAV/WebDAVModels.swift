@@ -140,6 +140,8 @@ enum WebDAVWriteError: Error, Equatable, Sendable {
     case conflict
     case insufficientStorage
     case notSupported
+    /// MOVE 不被支持且本次请求需要改名：不能降级直接 PUT（会在服务器留下新旧两份）
+    case renameNotSupported
     case serverError(Int)
     case timeout
     case network

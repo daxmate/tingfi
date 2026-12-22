@@ -5,7 +5,8 @@
 //  网络曲库 · 刮削写回纯逻辑（2026-12-22）。
 //
 //  写回协议（用户拍板）：PUT 到同目录临时文件 → MOVE 原子替换目标；
-//  MOVE 不支持（405/501）→ 降级直接 PUT 覆盖目标；临时文件清理 best-effort DELETE。
+//  MOVE 不支持（405/501）且不改名 → 降级直接 PUT 覆盖目标；改名时 MOVE 不支持 = 失败
+//  （不能直接 PUT，否则服务器留下新旧两份）。临时文件清理 best-effort DELETE。
 //  本文件只放路径规则与 MOVE 结果判定（无网络、无 IO），便于单测锚住每条可变红。
 //
 
@@ -43,8 +44,15 @@ enum WebDAVWriteBackPlan {
         return join(directory: parts.directory, name: name)
     }
 
+    /// 降级直接 PUT 的唯一判据：目标路径与原路径相同（不改名）。
+    /// 改名后直接 PUT 目标不会删除旧文件 → 服务器留下新旧两份，禁止降级。
+    static func allowsDirectPutFallback(originalRemotePath: String, targetPath: String) -> Bool {
+        targetPath == originalRemotePath
+    }
+
     /// MOVE 结果 → 处置（nil = 成功）。
-    /// 405/501（`.notSupported`）→ 降级直接 PUT；412/409（`.conflict`）→ 失败（不静默覆盖）。
+    /// 405/501（`.notSupported`）→ fallbackDirectPut（调用方再按是否改名决定能否走）；
+    /// 412/409（`.conflict`）→ 失败（不静默覆盖）。
     static func moveOutcome(forMoveError error: (any Error)?) -> MoveOutcome {
         guard let error else { return .done }
         if error is CancellationError { return .fail(reason: "cancelled") }
@@ -54,6 +62,8 @@ enum WebDAVWriteBackPlan {
         switch writeError {
         case .notSupported:
             return .fallbackDirectPut
+        case .renameNotSupported:
+            return .fail(reason: "rename_not_supported")
         case .conflict:
             return .fail(reason: "target_exists")
         case .unauthorized:

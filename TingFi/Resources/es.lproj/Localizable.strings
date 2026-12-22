@@ -1939,3 +1939,4 @@
 "webdav_scrape_done" = "Listo";
 "webdav_scrape_failed" = "No se pudieron escribir los metadatos en el servidor";
 "webdav_scrape_error_conflict" = "Ya existe un archivo con el mismo nombre en el servidor; no se sobrescribió.";
+"webdav_scrape_error_rename_not_supported" = "Este servidor no admite MOVE, por lo que no se puede escribir el archivo renombrado. Desactiva el cambio de nombre o cámbialo en el servidor.";

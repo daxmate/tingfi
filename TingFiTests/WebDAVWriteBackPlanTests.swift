@@ -54,6 +54,18 @@ struct WebDAVWriteBackPlanTests {
         )
     }
 
+    @Test("降级直接 PUT 判据：仅不改名（target == original）允许")
+    func directPutFallbackOnlyWhenNotRenamed() {
+        #expect(WebDAVWriteBackPlan.allowsDirectPutFallback(
+            originalRemotePath: "music/a.mp3",
+            targetPath: "music/a.mp3"
+        ))
+        #expect(!WebDAVWriteBackPlan.allowsDirectPutFallback(
+            originalRemotePath: "music/a.mp3",
+            targetPath: "music/Artist - Title.mp3"
+        ))
+    }
+
     @Test("MOVE 成功（nil 错误）→ done")
     func moveOutcomeSuccess() {
         #expect(WebDAVWriteBackPlan.moveOutcome(forMoveError: nil) == .done)
@@ -79,6 +91,7 @@ struct WebDAVWriteBackPlanTests {
         #expect(WebDAVWriteBackPlan.moveOutcome(forMoveError: WebDAVWriteError.timeout) == .fail(reason: "timeout"))
         #expect(WebDAVWriteBackPlan.moveOutcome(forMoveError: WebDAVWriteError.network) == .fail(reason: "network"))
         #expect(WebDAVWriteBackPlan.moveOutcome(forMoveError: WebDAVWriteError.cancelled) == .fail(reason: "cancelled"))
+        #expect(WebDAVWriteBackPlan.moveOutcome(forMoveError: WebDAVWriteError.renameNotSupported) == .fail(reason: "rename_not_supported"))
     }
 
     @Test("MOVE 取消 → fail(cancelled)；非写通道错误 → fail(move_failed)")

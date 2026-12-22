@@ -1943,3 +1943,4 @@
 "webdav_scrape_done" = "完成";
 "webdav_scrape_failed" = "刮削写回失败";
 "webdav_scrape_error_conflict" = "服务器上已存在同名文件，未覆盖。";
+"webdav_scrape_error_rename_not_supported" = "服务器不支持 MOVE，无法写回改名后的文件。请关闭改名或手动在服务器上改名。";
