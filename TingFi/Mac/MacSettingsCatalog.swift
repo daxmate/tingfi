@@ -41,7 +41,6 @@ enum MacSettingsCatalog {
         case library
         case download
         case networkLibrary
-        case smb
         case scraping
         case shortcuts
         case sync
@@ -61,7 +60,6 @@ enum MacSettingsCatalog {
             case .library: return "settings_category_library"
             case .download: return "settings_category_download"
             case .networkLibrary: return "settings_category_network_library"
-            case .smb: return "settings_category_smb"
             case .scraping: return "settings_category_scraping"
             case .shortcuts: return "settings_category_shortcuts"
             case .sync: return "settings_category_sync"
@@ -83,7 +81,6 @@ enum MacSettingsCatalog {
             case .library: return "music.note.list"
             case .download: return "arrow.down.circle"
             case .networkLibrary: return "externaldrive.connected.to.line.below"
-            case .smb: return "server.rack"
             case .scraping: return "tag"
             case .shortcuts: return "keyboard"
             case .sync: return "arrow.triangle.2.circlepath"
@@ -102,8 +99,8 @@ enum MacSettingsCatalog {
             case .desktopWindows: return ["桌面歌词", "迷你窗", "迷你模式", "浮窗", "desktop lyric", "mini"]
             case .library: return ["曲库", "音乐库", "媒体库", "library"]
             case .download: return ["下载", "下载设置", "download"]
-            case .networkLibrary: return ["网络曲库", "远程", "WebDAV", "NAS", "服务器", "network library", "remote"]
-            case .smb: return ["SMB", "Samba", "文件共享", "网络共享", "共享", "NAS", "smb", "samba"]
+            case .networkLibrary:
+                return ["网络曲库", "远程", "WebDAV", "SMB", "Samba", "文件共享", "网络共享", "共享", "NAS", "服务器", "network library", "remote", "smb", "samba"]
             case .scraping: return ["刮削", "补全", "标签", "scraping", "scrape", "tag"]
             case .shortcuts: return ["快捷键", "热键", "键位", "shortcut", "hotkey"]
             case .sync: return ["同步", "局域网同步", "配对", "sync", "pair"]

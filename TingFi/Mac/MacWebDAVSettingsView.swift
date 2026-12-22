@@ -5,7 +5,7 @@
 //  网络曲库 T1 一期 · macOS 设置页（设置 → 网络曲库，2026-12-11）。
 //
 //  与 iOS 页共用 `WebDAVServerEditorView` / `WebDAVLibraryView` / 服务层；
-//  本文件只做 macOS 的列表形态（行内 浏览 / 编辑 / 删除）与窗口尺寸。
+//  本文件只做 macOS 的列表形态（行内 编辑 / 删除）与窗口尺寸；浏览入口在主窗口左侧栏。
 //
 //  target: macos-only
 //
@@ -16,7 +16,6 @@ struct MacWebDAVSettingsView: View {
     @State private var settings = WebDAVSettingsStore().load()
     @State private var isAddingServer = false
     @State private var editingServer: WebDAVServer?
-    @State private var browsingServer: WebDAVServer?
     @State private var pendingDelete: WebDAVServer?
     @State private var showDeleteConfirm = false
     @State private var cacheBytes: Int64 = 0
@@ -45,7 +44,6 @@ struct MacWebDAVSettingsView: View {
                                 .lineLimit(1)
                         }
                         Spacer()
-                        Button(WebDAVStrings.browse) { browsingServer = server }
                         Button(WebDAVStrings.edit) { editingServer = server }
                         Button(role: .destructive) {
                             pendingDelete = server
@@ -112,11 +110,6 @@ struct MacWebDAVSettingsView: View {
         }
         .macGlassSheet(item: $editingServer) { server in
             editor(original: server)
-        }
-        .macGlassSheet(item: $browsingServer) { server in
-            NavigationStack {
-                WebDAVLibraryView(server: server, settings: settings, cache: cache)
-            }
         }
         .alert(
             WebDAVStrings.deleteServerConfirm,
