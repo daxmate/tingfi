@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-22T00:50:56Z",
+  "updated_at": "2026-12-22T01:01:42Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -6938,9 +6938,9 @@
     },
     "TingFi/Mac/MacPlayerView+LyricsTimeline.swift": {
       "role": "index",
-      "sha256": "5a43a0f0f1d4ea6afe61a789e4efcd6c5ec1143989bcbaf57228303714642235",
-      "size": 1785,
-      "normalized_sha256": "5a43a0f0f1d4ea6afe61a789e4efcd6c5ec1143989bcbaf57228303714642235"
+      "sha256": "3749bf5abfa28c3d1ceb68c5d848aef6d98b08890a5dc152d5ffc1c20e1438dd",
+      "size": 1708,
+      "normalized_sha256": "3749bf5abfa28c3d1ceb68c5d848aef6d98b08890a5dc152d5ffc1c20e1438dd"
     },
     "TingFi/Mac/MacPlayerView+PlayerSection.swift": {
       "role": "index",
@@ -7334,9 +7334,9 @@
     },
     "TingFi/Mac/MacTrackContextMenu.swift": {
       "role": "index",
-      "sha256": "7bcea031c1e1885d3cdc8086862ab1b6026e4c4ac1b739de589410eabafc3f41",
-      "size": 19404,
-      "normalized_sha256": "7bcea031c1e1885d3cdc8086862ab1b6026e4c4ac1b739de589410eabafc3f41"
+      "sha256": "f023ab593d0adf83836d97ab7874d8fcf0ff3ba3fd0bee74297ab00b2e0ac6e3",
+      "size": 19327,
+      "normalized_sha256": "f023ab593d0adf83836d97ab7874d8fcf0ff3ba3fd0bee74297ab00b2e0ac6e3"
     },
     "TingFi/Mac/MacTrackDetailSheet.swift": {
       "role": "index",
@@ -8978,9 +8978,9 @@
     },
     "TingFi/Services/LyricsAlignment/LyricAlignmentActions.swift": {
       "role": "index",
-      "sha256": "159daadb21a70cab356b80127503fceb9c657264ebefa00ddef6c11506a1f033",
-      "size": 5102,
-      "normalized_sha256": "159daadb21a70cab356b80127503fceb9c657264ebefa00ddef6c11506a1f033"
+      "sha256": "879862100dd80a80d35d627eea4e3e949196cb704eaf29e83890c20056a9ede3",
+      "size": 5741,
+      "normalized_sha256": "879862100dd80a80d35d627eea4e3e949196cb704eaf29e83890c20056a9ede3"
     },
     "TingFi/Services/LyricsAlignment/LyricAlignmentAligner.swift": {
       "role": "index",
@@ -9002,9 +9002,9 @@
     },
     "TingFi/Services/LyricsAlignment/LyricAlignmentService.swift": {
       "role": "index",
-      "sha256": "c7c0d5149f32d614ac9b14d7376d3e017f3c45bf611f09e26709110b82e01d99",
-      "size": 18447,
-      "normalized_sha256": "c7c0d5149f32d614ac9b14d7376d3e017f3c45bf611f09e26709110b82e01d99"
+      "sha256": "926eb8f8cdf22bfb6c68eb3af3445ee1a9bb29c1e306a99029de8ff0c0c70f69",
+      "size": 18865,
+      "normalized_sha256": "926eb8f8cdf22bfb6c68eb3af3445ee1a9bb29c1e306a99029de8ff0c0c70f69"
     },
     "TingFi/Services/LyricsAlignment/LyricAlignmentTextNormalizer.swift": {
       "role": "index",
@@ -10286,9 +10286,9 @@
     },
     "TingFi/Services/WebDAV/WebDAVTrackLocator.swift": {
       "role": "index",
-      "sha256": "355ece79600d8e905c811a6c4e0011bf181bdd05ab30d447e1768696831cc77c",
-      "size": 11664,
-      "normalized_sha256": "355ece79600d8e905c811a6c4e0011bf181bdd05ab30d447e1768696831cc77c"
+      "sha256": "71d7ef5211e9a745cbd79d77a31a6f9ea14af18ff878f7e9199152ff3b811c66",
+      "size": 12605,
+      "normalized_sha256": "71d7ef5211e9a745cbd79d77a31a6f9ea14af18ff878f7e9199152ff3b811c66"
     },
     "TingFi/Services/WebDAV/WebDAVWriteBackPlan.swift": {
       "role": "index",
@@ -11342,9 +11342,9 @@
     },
     "TingFi/Views/Player/TrackRowView.swift": {
       "role": "index",
-      "sha256": "d8a0f606641de3d31be6ed9c2d437c7a5d98557a0dbb5af18ad7c538e2372a28",
-      "size": 10598,
-      "normalized_sha256": "d8a0f606641de3d31be6ed9c2d437c7a5d98557a0dbb5af18ad7c538e2372a28"
+      "sha256": "135fa10ae5352138053a7edf88d1c00d52a9b68d369fe5c0e5714621b854f0c2",
+      "size": 10497,
+      "normalized_sha256": "135fa10ae5352138053a7edf88d1c00d52a9b68d369fe5c0e5714621b854f0c2"
     },
     "TingFi/Views/Playlists/M3UActivityView.swift": {
       "role": "index",
@@ -12956,9 +12956,9 @@
     },
     "TingFiTests/LyricAlignmentActionsTests.swift": {
       "role": "index",
-      "sha256": "d86214662fbbf3977a69fc68ff449661a340798bec20ca8633fc94e18b8b95eb",
-      "size": 3053,
-      "normalized_sha256": "d86214662fbbf3977a69fc68ff449661a340798bec20ca8633fc94e18b8b95eb"
+      "sha256": "1d3edfe2928a585a60a6f57bbf2913c00d2efe311df5d8c9e10a1f8f65e65c35",
+      "size": 9090,
+      "normalized_sha256": "1d3edfe2928a585a60a6f57bbf2913c00d2efe311df5d8c9e10a1f8f65e65c35"
     },
     "TingFiTests/LyricAlignmentAlignerTests.swift": {
       "role": "index",
@@ -12986,9 +12986,9 @@
     },
     "TingFiTests/LyricAlignmentServiceTests.swift": {
       "role": "index",
-      "sha256": "69b6bd6bfde39d7e2b5759f1df1aa0cb2d0000b1b2ab3ea563bde633ca5265b8",
-      "size": 29082,
-      "normalized_sha256": "69b6bd6bfde39d7e2b5759f1df1aa0cb2d0000b1b2ab3ea563bde633ca5265b8"
+      "sha256": "cf4153d9de713d629aa354b53220224ab0596393c65d149e03ce8efcb647a688",
+      "size": 34558,
+      "normalized_sha256": "cf4153d9de713d629aa354b53220224ab0596393c65d149e03ce8efcb647a688"
     },
     "TingFiTests/LyricAlignmentTextNormalizerTests.swift": {
       "role": "index",
@@ -13106,9 +13106,9 @@
     },
     "TingFiTests/LyricsManualAlignedPrecedenceTests.swift": {
       "role": "index",
-      "sha256": "4cb476878d1e455ec99396919128a5a6e513edc6de4917576252f15da5ef604b",
-      "size": 8116,
-      "normalized_sha256": "4cb476878d1e455ec99396919128a5a6e513edc6de4917576252f15da5ef604b"
+      "sha256": "9c95840170052df85afc78341d5033c3e9e8191c9750569891a44c6f7edd8602",
+      "size": 9903,
+      "normalized_sha256": "9c95840170052df85afc78341d5033c3e9e8191c9750569891a44c6f7edd8602"
     },
     "TingFiTests/LyricsParsingEdgeCaseTests.swift": {
       "role": "index",
@@ -14498,9 +14498,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "f2c6106df18d7e58ed0084fcf5e3d433abcbacd0ad192f20eb8915326bd6bbe7",
-      "size": 808914,
-      "normalized_sha256": "f2c6106df18d7e58ed0084fcf5e3d433abcbacd0ad192f20eb8915326bd6bbe7"
+      "sha256": "2c0e709f93c356064866bd2c96536ae7879994b02bb72fae56e874e077235391",
+      "size": 809506,
+      "normalized_sha256": "2c0e709f93c356064866bd2c96536ae7879994b02bb72fae56e874e077235391"
     },
     "aoci.meta.txt": {
       "role": "index",

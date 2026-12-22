@@ -21,8 +21,7 @@ extension MacPlayerView {
     /// 无当前曲目 → nil（入口本身不显示）。
     var alignTimelineUnavailableReason: String? {
         guard let track else { return nil }
-        let audioExists = !track.path.isEmpty
-            && FileManager.default.fileExists(atPath: LibraryRoot.absolutePath(forStoredPath: track.path))
+        let audioExists = LyricAlignmentActions.audioFileExists(for: track)
         return LyricAlignmentFeature.offerUnavailableReason(track: track, fileExists: audioExists)?.message
     }
 

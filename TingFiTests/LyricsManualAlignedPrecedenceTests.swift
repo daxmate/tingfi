@@ -126,6 +126,37 @@ struct LyricsManualAlignedPrecedenceTests {
         #expect(result.syncedLyrics[0].charTimings == nil)
     }
 
+    @Test("WebDAV stableId（含冒号）：aligned 写入/读回/revert 键合法，恢复后回落手动歌词")
+    func webdavStableIdAlignedRoundTrip() async throws {
+        let dirs = try await makeAlignedDir()
+        defer { dirs.restore() }
+        let stableId = "webdav:nas.local-8081:" + String(repeating: "a", count: 64)
+        let texts = ["WebDAV 第一句", "WebDAV 第二句"]
+        let manual = makeLyrics(texts, timestamps: [5, 6])
+        try AlignedLyricsStore.shared.write(
+            makeLyrics(texts, timestamps: [555, 556], charTimings: true),
+            forStableId: stableId
+        )
+        #expect(AlignedLyricsStore.isValidStableId(stableId))
+        #expect(AlignedLyricsStore.shared.fileURL(forStableId: stableId)?.lastPathComponent == "\(stableId).json")
+
+        let manager = LyricsManager(manualOverridesForTesting: [stableId: manual])
+        let track = Track(stableId: stableId, title: "WebDAV 对齐测试", path: "music/a.mp3")
+        let alignedRun = await manager.getLyrics(for: track)
+        #expect(abs((alignedRun?.syncedLyrics[0].timestamp ?? -1) - 555) < 0.001)
+        #expect(alignedRun?.syncedLyrics[0].charTimings != nil)
+
+        // 恢复原时间轴：删除 aligned 产物 + 清缓存 → 回落原歌词。
+        try AlignedLyricsStore.shared.delete(forStableId: stableId)
+        await manager.invalidateLyrics(forStableId: stableId)
+        let reverted = await manager.getLyrics(for: track)
+        let result = try #require(reverted)
+        #expect(result.syncedLyrics.map(\.text) == texts)
+        #expect(abs((result.syncedLyrics[0].timestamp ?? -1) - 5) < 0.001)
+        #expect(result.syncedLyrics[0].charTimings == nil)
+        #expect(try AlignedLyricsStore.shared.read(forStableId: stableId) == nil)
+    }
+
     // MARK: - 测试夹具
 
     private func makeLyrics(

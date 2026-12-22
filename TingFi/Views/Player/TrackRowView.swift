@@ -128,9 +128,8 @@ struct TrackRowView: View, @MainActor Equatable {
                     }
 
                     // 歌词时间轴对齐（iOS 26+）：能力不足时整项隐藏，不是置灰
-                    // track.path 是存储形态（相对 Documents/Music），存在性判断必须经 LibraryRoot 解析。
-                    let audioExists = !track.path.isEmpty
-                        && FileManager.default.fileExists(atPath: LibraryRoot.absolutePath(forStoredPath: track.path))
+                    // 存在性判据唯一入口（本地行 LibraryRoot；WebDAV 行仅本地缓存命中）。
+                    let audioExists = LyricAlignmentActions.audioFileExists(for: track)
                     let canAlignLyrics = LyricAlignmentFeature.canOfferAlignment(
                         track: track,
                         fileExists: audioExists

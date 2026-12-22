@@ -116,6 +116,25 @@ enum WebDAVTrackLocator {
         )
     }
 
+    /// 只读辅助路径的「带存在校验」版本（歌词对齐 / 内嵌读取等不触发下载的场景）：
+    /// 本地行 → LibraryRoot（行为不变）；WebDAV 行 → 仅缓存命中（复用 auxiliaryLocalURL），
+    /// 且本地文件确实存在才返回。
+    /// - Parameter environment: nil = 生产默认（仅 WebDAV 行才解析 .live()，本地行零额外读设置）。
+    static func existingLocalURL(
+        for track: Track,
+        environment: WebDAVPlaybackEnvironment? = nil
+    ) -> URL? {
+        guard !track.path.isEmpty else { return nil }
+        let url: URL?
+        if track.isWebDAV {
+            url = auxiliaryLocalURL(for: track, environment: environment ?? .live())
+        } else {
+            url = LibraryRoot.absoluteURL(forStoredPath: track.path)
+        }
+        guard let url, FileManager.default.fileExists(atPath: url.path) else { return nil }
+        return url
+    }
+
     /// 命中缓存则返回本地文件 URL（不触发网络）。
     static func cachedLocalURL(
         for track: Track,

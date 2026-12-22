@@ -40,6 +40,7 @@ actor LyricAlignmentService {
     private let store: any AlignedLyricsWriting
     private let fileDurationProvider: FileDurationProvider
     private let trackRefresher: TrackRefresher
+    private let webdavEnvironment: WebDAVPlaybackEnvironment
 
     /// 注入引擎工厂（测试用假引擎）。
     init(
@@ -50,19 +51,24 @@ actor LyricAlignmentService {
         },
         trackRefresher: @escaping TrackRefresher = { track in
             LyricAlignmentService.refreshCueTrack(track)
-        }
+        },
+        webdavEnvironment: WebDAVPlaybackEnvironment = .live()
     ) {
         self.engineFactory = engineFactory
         self.store = store
         self.fileDurationProvider = fileDurationProvider
         self.trackRefresher = trackRefresher
+        self.webdavEnvironment = webdavEnvironment
     }
 
     /// 生产实例：用系统引擎（iOS 26 / macOS 26 以下在调用时抛 unsupportedSystem）。
     ///
     /// 工厂写成显式闭包而不是直接传 makeDefaultEngine 函数值：
     /// 直接传会让编译器报「non-Sendable function value → @Sendable」（零警告纪律）。
-    init(store: any AlignedLyricsWriting = AlignedLyricsStore.shared) {
+    init(
+        store: any AlignedLyricsWriting = AlignedLyricsStore.shared,
+        webdavEnvironment: WebDAVPlaybackEnvironment = .live()
+    ) {
         self.engineFactory = { locale in
             try LyricAlignmentService.makeDefaultEngine(for: locale)
         }
@@ -73,6 +79,7 @@ actor LyricAlignmentService {
         self.trackRefresher = { track in
             LyricAlignmentService.refreshCueTrack(track)
         }
+        self.webdavEnvironment = webdavEnvironment
     }
 
     /// 读文件真实时长（秒）；读不到返回 0（有窗口时按「无可用音频」处理）。
@@ -121,13 +128,16 @@ actor LyricAlignmentService {
         let languageCode = LyricAlignmentLanguageDetector.detectLanguageCode(in: lyricsText)
         let locale = Locale(identifier: languageCode)
 
-        // track.path 是存储形态（相对 Documents/Music），存在性判断必须经 LibraryRoot 解析。
-        guard !track.path.isEmpty,
-              FileManager.default.fileExists(atPath: LibraryRoot.absolutePath(forStoredPath: track.path)) else {
+        // 音频文件解析唯一入口：本地行经 LibraryRoot（行为不变）；WebDAV 行经
+        // WebDAVTrackLocator 取本地缓存文件 URL——仅缓存命中，**不触发下载**
+        // （入口已要求正在播放且已缓存；未命中按 audioUnreadable 失败）。
+        guard let fileURL = WebDAVTrackLocator.existingLocalURL(
+            for: track,
+            environment: webdavEnvironment
+        ) else {
             throw LyricAlignmentError.audioUnreadable
         }
 
-        let fileURL = LibraryRoot.absoluteURL(forStoredPath: track.path)
         let audioRange = try await alignmentAudioRange(track: track, fileURL: fileURL)
 
         progress(0.02)

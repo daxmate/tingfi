@@ -682,6 +682,135 @@ struct LyricAlignmentServiceTests {
         #expect(report.didWrite)
         #expect(report.matchedCount == 3)
     }
+
+    // MARK: - WebDAV 行（2026-12-22）
+
+    private func makeWebDAVFixture(
+        stableId: String,
+        cacheRoot: URL,
+        remote: String = "music/a.mp3"
+    ) throws -> (track: Track, environment: WebDAVPlaybackEnvironment, cachedURL: URL) {
+        let server = WebDAVServer(
+            displayName: "NAS",
+            serverURL: "http://nas.local:8081/dav",
+            username: "u",
+            libraryRootPath: "music"
+        )
+        let baseURL = try #require(try? WebDAVPath.normalizeBaseURL(server.serverURL))
+        let cachedURL = WebDAVCacheLayout.fileURL(
+            root: cacheRoot,
+            baseURL: baseURL,
+            remotePath: remote
+        )
+        var track = Track(
+            id: nil,
+            stableId: stableId,
+            albumId: nil,
+            artistId: nil,
+            title: "WebDAV 对齐测试",
+            genre: nil,
+            trackNo: nil,
+            discNo: nil,
+            durationMs: 20_000,
+            sampleRate: nil,
+            bitDepth: nil,
+            channels: nil,
+            path: remote,
+            fileSize: nil,
+            modificationDate: nil,
+            contentHash: nil,
+            replaygainTrackGain: nil,
+            replaygainAlbumGain: nil,
+            replaygainTrackPeak: nil,
+            replaygainAlbumPeak: nil,
+            cueSourcePath: nil,
+            cueTrackNo: nil,
+            startOffset: nil,
+            endOffset: nil
+        )
+        track.source = TrackSource.webdav.rawValue
+        track.webdavServerId = server.id.uuidString
+        track.remotePath = remote
+        let environment = WebDAVPlaybackEnvironment(
+            settings: WebDAVSettings(servers: [server]),
+            cache: WebDAVCacheStore(rootURL: cacheRoot)
+        )
+        return (track, environment, cachedURL)
+    }
+
+    @Test("WebDAV 行：缓存命中走本地缓存文件，aligned 写入/读回/revert 键合法")
+    func webdavCachedTrackWritesAligned() async throws {
+        let stableId = "webdav:nas.local-8081:0123456789abcdef"
+        let fixture = try Fixture(stableId: stableId, durationMs: 20_000)
+        defer { fixture.cleanup() }
+        let cacheRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lyrics-align-webdav-cache-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: cacheRoot) }
+        let webdav = try makeWebDAVFixture(stableId: stableId, cacheRoot: cacheRoot)
+        try FileManager.default.createDirectory(
+            at: webdav.cachedURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try Data([1, 2, 3]).write(to: webdav.cachedURL)
+
+        let engine = FakeLyricsSpeechEngine(tokens: [
+            AsrToken(text: "第一句", start: 0, end: 1),
+            AsrToken(text: "第二句", start: 1, end: 2),
+            AsrToken(text: "第三句", start: 2, end: 3),
+            AsrToken(text: "第四句", start: 3, end: 4),
+        ])
+        let service = LyricAlignmentService(
+            engineFactory: { _ in engine },
+            store: FixtureStore(store: fixture.store),
+            fileDurationProvider: { _ in 30 },
+            trackRefresher: { $0 },
+            webdavEnvironment: webdav.environment
+        )
+
+        let report = try await service.align(
+            track: webdav.track,
+            currentLyrics: plainLyrics("第一句\n第二句\n第三句\n第四句")
+        )
+
+        #expect(report.didWrite)
+        #expect(report.matchedCount == 4)
+        #expect(AlignedLyricsStore.isValidStableId(stableId))
+        let aligned = try #require(try fixture.store.read(forStableId: stableId))
+        #expect(aligned.syncedLyrics.map(\.text) == ["第一句", "第二句", "第三句", "第四句"])
+        #expect(abs((aligned.syncedLyrics[3].timestamp ?? -1) - 3) < 0.02)
+
+        // 恢复原时间轴 = 删除 aligned 产物；webdav stableId（冒号）键合法且幂等。
+        try fixture.store.delete(forStableId: stableId)
+        #expect(try fixture.store.read(forStableId: stableId) == nil)
+        #expect(!fixture.store.contains(forStableId: stableId))
+    }
+
+    @Test("WebDAV 行：缓存未命中 → audioUnreadable，且不触发下载")
+    func webdavUncachedTrackFailsWithoutDownload() async throws {
+        let stableId = "webdav:nas.local-8081:fedcba9876543210"
+        let fixture = try Fixture(stableId: stableId, durationMs: 20_000)
+        defer { fixture.cleanup() }
+        let cacheRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lyrics-align-webdav-miss-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: cacheRoot) }
+        let webdav = try makeWebDAVFixture(stableId: stableId, cacheRoot: cacheRoot)
+        let engine = FakeLyricsSpeechEngine(tokens: [])
+        let service = LyricAlignmentService(
+            engineFactory: { _ in engine },
+            store: FixtureStore(store: fixture.store),
+            fileDurationProvider: { _ in 30 },
+            trackRefresher: { $0 },
+            webdavEnvironment: webdav.environment
+        )
+
+        await #expect(throws: LyricAlignmentError.audioUnreadable) {
+            _ = try await service.align(
+                track: webdav.track,
+                currentLyrics: plainLyrics("第一句\n第二句")
+            )
+        }
+        #expect(!FileManager.default.fileExists(atPath: webdav.cachedURL.path))
+    }
 }
 
 // MARK: - CUE 窗口断言 helper

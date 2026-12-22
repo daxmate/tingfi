@@ -11,6 +11,7 @@
 //  fetch 注入闭包，不碰真实数据库。
 //
 
+import Foundation
 import Testing
 @testable import TingFi
 
@@ -19,7 +20,8 @@ struct LyricAlignmentActionsTests {
     private func makeTrack(
         stableId: String = "lyrics-actions-test",
         startOffset: Double? = 100,
-        endOffset: Double? = 200
+        endOffset: Double? = 200,
+        durationMs: Int? = 20_000
     ) -> Track {
         Track(
             id: nil,
@@ -30,7 +32,7 @@ struct LyricAlignmentActionsTests {
             genre: nil,
             trackNo: nil,
             discNo: nil,
-            durationMs: 20_000,
+            durationMs: durationMs,
             sampleRate: nil,
             bitDepth: nil,
             channels: nil,
@@ -84,5 +86,149 @@ struct LyricAlignmentActionsTests {
 
         #expect(resolved == incoming)
         #expect(resolved.startOffset == nil)
+    }
+
+    // MARK: - WebDAV 准入 / 解析（2026-12-22）
+
+    private func makeWebDAVTrack(
+        stableId: String,
+        serverId: String,
+        remotePath: String,
+        durationMs: Int?
+    ) -> Track {
+        var track = makeTrack(
+            stableId: stableId,
+            startOffset: nil,
+            endOffset: nil,
+            durationMs: durationMs
+        )
+        track.path = remotePath
+        track.source = TrackSource.webdav.rawValue
+        track.webdavServerId = serverId
+        track.remotePath = remotePath
+        return track
+    }
+
+    private func makeWebDAVEnvironment(
+        root: URL
+    ) throws -> (environment: WebDAVPlaybackEnvironment, server: WebDAVServer, baseURL: URL) {
+        let cache = WebDAVCacheStore(rootURL: root)
+        let server = WebDAVServer(
+            displayName: "NAS",
+            serverURL: "http://nas.local:8081/dav",
+            username: "u",
+            libraryRootPath: "music"
+        )
+        let environment = WebDAVPlaybackEnvironment(
+            settings: WebDAVSettings(servers: [server]),
+            cache: cache
+        )
+        let baseURL = try #require(try? WebDAVPath.normalizeBaseURL(server.serverURL))
+        return (environment, server, baseURL)
+    }
+
+    @Test("audioFileExists：本地行走 LibraryRoot（存在 / 缺失 / 空路径）")
+    func localAudioFileExistence() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lyrics-actions-local-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let audio = dir.appendingPathComponent("audio.mp3")
+        try Data([1, 2, 3]).write(to: audio)
+
+        var track = makeTrack(startOffset: nil, endOffset: nil)
+        track.path = audio.path
+        #expect(LyricAlignmentActions.audioFileExists(for: track))
+
+        track.path = dir.appendingPathComponent("missing.mp3").path
+        #expect(!LyricAlignmentActions.audioFileExists(for: track))
+
+        track.path = ""
+        #expect(!LyricAlignmentActions.audioFileExists(for: track))
+    }
+
+    @Test("WebDAV 准入：缓存命中可对齐；未缓存 / 时长未知给对应原因（不触发下载）")
+    func webdavAudioFileExistenceAndAdmission() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lyrics-actions-webdav-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fixture = try makeWebDAVEnvironment(root: root)
+        let remote = "music/a.mp3"
+        let cachedURL = WebDAVCacheLayout.fileURL(
+            root: root,
+            baseURL: fixture.baseURL,
+            remotePath: remote
+        )
+        let track = makeWebDAVTrack(
+            stableId: "webdav:nas.local-8081:abc123",
+            serverId: fixture.server.id.uuidString,
+            remotePath: remote,
+            durationMs: 20_000
+        )
+
+        // cache-miss：未缓存 → 不存在，且辅助入口绝不触发下载（缓存根仍为空）。
+        #expect(!LyricAlignmentActions.audioFileExists(for: track, environment: fixture.environment))
+        #expect(!FileManager.default.fileExists(atPath: cachedURL.path))
+
+        try FileManager.default.createDirectory(
+            at: cachedURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try Data([1, 2, 3]).write(to: cachedURL)
+        #expect(LyricAlignmentActions.audioFileExists(for: track, environment: fixture.environment))
+
+        let lyrics = Lyrics(
+            plainLyrics: "第一句\n第二句",
+            syncedLyrics: [
+                LyricsLine(timestamp: nil, text: "第一句", translation: nil, roman: nil),
+                LyricsLine(timestamp: nil, text: "第二句", translation: nil, roman: nil),
+            ],
+            isInstrumental: false,
+            source: .lrclib
+        )
+        let unsupportedReason: LyricAlignmentFeature.UnavailableReason = .unsupportedSystem
+        if LyricAlignmentFeature.isSupported {
+            #expect(LyricAlignmentActions.canOfferTimelineAnalysis(
+                for: track,
+                lyrics: lyrics,
+                environment: fixture.environment
+            ))
+            var noDuration = track
+            noDuration.durationMs = nil
+            #expect(LyricAlignmentFeature.offerUnavailableReason(
+                track: noDuration,
+                fileExists: LyricAlignmentActions.audioFileExists(
+                    for: noDuration,
+                    environment: fixture.environment
+                )
+            ) == .unknownDuration)
+        } else {
+            #expect(LyricAlignmentFeature.offerUnavailableReason(track: track, fileExists: true) == unsupportedReason)
+        }
+
+        try FileManager.default.removeItem(at: cachedURL)
+        #expect(!LyricAlignmentActions.audioFileExists(for: track, environment: fixture.environment))
+        let missingFileReason = LyricAlignmentFeature.offerUnavailableReason(track: track, fileExists: false)
+        #expect(missingFileReason == (LyricAlignmentFeature.isSupported ? .missingAudioFile : unsupportedReason))
+    }
+
+    @Test("authoritativeTrack：WebDAV 快照缺 durationMs 时回库取到权威时长")
+    func webdavAuthoritativeTrackBringsDuration() {
+        let incoming = makeWebDAVTrack(
+            stableId: "webdav:nas.local-8081:def456",
+            serverId: UUID().uuidString,
+            remotePath: "music/a.mp3",
+            durationMs: nil
+        )
+        var fresh = incoming
+        fresh.durationMs = 20_000
+
+        let resolved = LyricAlignmentActions.authoritativeTrack(for: incoming) { stableId in
+            #expect(stableId == incoming.stableId)
+            return fresh
+        }
+
+        #expect(resolved.durationMs == 20_000)
+        #expect(resolved.isWebDAV)
     }
 }

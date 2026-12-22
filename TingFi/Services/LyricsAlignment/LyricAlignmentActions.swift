@@ -15,19 +15,28 @@ enum LyricAlignmentActions {
 
     /// 视图层按钮可用性（与 startAlignment 的守门同源，视图不再各拼判据）：
     /// 系统能力 + 本地文件 + 时长 + 传入的当前歌词是否有同步行。
-    static func canOfferTimelineAnalysis(for track: Track, lyrics: Lyrics?) -> Bool {
+    static func canOfferTimelineAnalysis(
+        for track: Track,
+        lyrics: Lyrics?,
+        environment: WebDAVPlaybackEnvironment? = nil
+    ) -> Bool {
         LyricAlignmentFeature.canOfferTimelineAnalysis(
             track: track,
-            fileExists: audioFileExists(for: track),
+            fileExists: audioFileExists(for: track, environment: environment),
             lyrics: lyrics
         )
     }
 
-    /// 音频文件是否真实存在。
-    /// track.path 是存储形态（相对 Documents/Music），必须经 LibraryRoot 解析；空串不解析。
-    private static func audioFileExists(for track: Track) -> Bool {
-        !track.path.isEmpty
-            && FileManager.default.fileExists(atPath: LibraryRoot.absolutePath(forStoredPath: track.path))
+    /// 音频文件是否真实存在（对齐入口唯一判据来源）。
+    /// 本地行：track.path 是存储形态（相对 Documents/Music），经 LibraryRoot 解析；
+    /// WebDAV 行：track.path 是远端相对路径，统一经 WebDAVTrackLocator 取本地缓存文件
+    /// （仅缓存命中；**不触发下载**——入口前提是正在播放且已缓存，未命中返回 false）。
+    /// 空串不解析。
+    static func audioFileExists(
+        for track: Track,
+        environment: WebDAVPlaybackEnvironment? = nil
+    ) -> Bool {
+        WebDAVTrackLocator.existingLocalURL(for: track, environment: environment) != nil
     }
 
     /// 入口点击（播放页 / 跟唱条共用）：先给即时反馈，可跑才真的开跑。
@@ -73,6 +82,8 @@ enum LyricAlignmentActions {
 
     /// 回库取权威 Track：窗口列（startOffset / endOffset）丢失会让 ASR 去转整张专辑
     /// （真机 2026-12-09：日志没有「🎯 对齐窗口」）。取不到就沿用入参，交给 Service 兜底告警。
+    /// WebDAV 曲目同理：播放解析会把 durationMs 回填到库行（WebDAVTrackLocator.ensurePlayableTrack
+    /// → backfillWebDAVTrackMetadata），即使播放队列快照仍为 nil，这里回库即可拿到权威时长。
     /// fetch 可注入（单测不碰数据库），生产默认按 stableId 回库读。
     static func authoritativeTrack(
         for track: Track,
