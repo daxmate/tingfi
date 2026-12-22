@@ -101,6 +101,33 @@ enum WebDAVStrings {
         String(format: scrapeBatchSummary, written, skipped, failed)
     }
 
+    // 浏览页列表体验：工具条 / 筛选 / 排序 / 视图 / 右键提示
+    static var filterNameTitle: String { "webdav_filter_name_title".localized }
+    static var filterNamePlaceholder: String { "webdav_filter_name_placeholder".localized }
+    static var filterTypeTitle: String { "webdav_filter_type_title".localized }
+    static var filterTypeAll: String { "webdav_filter_type_all".localized }
+    static var filterTypeAudio: String { "webdav_filter_type_audio".localized }
+    static var filterTypeDirectory: String { "webdav_filter_type_directory".localized }
+    static var filterTypeOther: String { "webdav_filter_type_other".localized }
+    static var filterApply: String { "webdav_filter_apply".localized }
+    static var filterResultCount: String { "webdav_filter_result_count".localized }
+    static var filterEmptyTitle: String { "webdav_filter_empty_title".localized }
+    static var sortName: String { "webdav_sort_name".localized }
+    static var sortSize: String { "webdav_sort_size".localized }
+    static var sortModified: String { "webdav_sort_modified".localized }
+    static var sortType: String { "webdav_sort_type".localized }
+    static var viewList: String { "webdav_view_list".localized }
+    static var viewGrid: String { "webdav_view_grid".localized }
+    static var libraryMenuHint: String { "webdav_library_menu_hint".localized }
+    static var playMenu: String { "play".localized }
+    static var playNextMenu: String { "play_next".localized }
+    static var favoriteMenu: String { "add_to_liked_songs".localized }
+    static var addToPlaylistMenu: String { "add_to_playlist".localized }
+
+    static func filterResultCountText(count: Int) -> String {
+        String(format: filterResultCount, count)
+    }
+
     // 通用
     static var save: String { "webdav_save".localized }
     static var cancel: String { "webdav_cancel".localized }

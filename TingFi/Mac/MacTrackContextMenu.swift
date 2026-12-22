@@ -94,6 +94,10 @@ struct MacTrackContextMenuContent: View {
     /// 「进歌手 / 进专辑」：切到对应分组并打开详情
     var onShowArtist: ((Track) -> Void)?
     var onShowAlbum: ((Track) -> Void)?
+    /// 覆盖「编辑标签」动作（WebDAV 条目改为打开刮削 sheet，不能走本地 tagEditor）。nil = 本地默认。
+    var onEditTags: (() -> Void)?
+    /// 是否提供「移到废纸篓」（WebDAV 本批不做远端 DELETE，传 false 隐藏；默认保持本地行为）。
+    var showsTrash: Bool = true
 
     var body: some View {
         Button("play".localized) {
@@ -201,24 +205,37 @@ struct MacTrackContextMenuContent: View {
             }
         }
 
-        // 编辑标签 / 刮削：单曲编辑弹窗（自动刮削 + 表单 + 保存改名）
+        // 编辑标签 / 刮削：单曲编辑弹窗（自动刮削 + 表单 + 保存改名）；
+        // WebDAV 条目传 onEditTags → 打开刮削写回 sheet（绝不改本地文件）。
         Divider()
-        Button {
-            presentAfterTrackMenuDismisses {
-                model.tagEditorTrack = track
+        if let onEditTags {
+            Button {
+                presentAfterTrackMenuDismisses {
+                    onEditTags()
+                }
+            } label: {
+                Label("context_edit_tags".localized, systemImage: "tag")
             }
-        } label: {
-            Label("context_edit_tags".localized, systemImage: "tag")
+        } else {
+            Button {
+                presentAfterTrackMenuDismisses {
+                    model.tagEditorTrack = track
+                }
+            } label: {
+                Label("context_edit_tags".localized, systemImage: "tag")
+            }
         }
 
-        // 移到废纸篓：send2trash 语义 = 系统废纸篓可恢复（deleteTrack 同时清理歌单/收藏引用）
-        Divider()
-        Button(role: .destructive) {
-            presentAfterTrackMenuDismisses {
-                model.requestTrash([track])
+        if showsTrash {
+            // 移到废纸篓：send2trash 语义 = 系统废纸篓可恢复（deleteTrack 同时清理歌单/收藏引用）
+            Divider()
+            Button(role: .destructive) {
+                presentAfterTrackMenuDismisses {
+                    model.requestTrash([track])
+                }
+            } label: {
+                Label(Localized.moveToTrash, systemImage: "trash")
             }
-        } label: {
-            Label(Localized.moveToTrash, systemImage: "trash")
         }
     }
 }

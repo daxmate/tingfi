@@ -47,18 +47,25 @@ private enum PlaylistMenuShapeContract {
     /// ⌘K search anything 行（曲目菜单调用点，三个调用点之三）。
     static let searchAnythingRows = "TingFi/Mac/MacSearchAnythingLayer+Rows.swift"
 
-    /// 三个宿主都必须调用同一份曲目菜单内容（路径按扫描顺序即字典序排列）。
+    /// 网络曲库浏览页（2026-12-22：已入库 WebDAV 条目复用同一份曲目菜单）。
+    static let webDAVLibraryView = "TingFi/Views/OnlineLibrary/WebDAVLibraryView+MacList.swift"
+    /// 网络曲库浏览页宿主（.macTrackMenu 挂载点在共享主文件，macOS 条件编译内）。
+    static let webDAVLibraryHost = "TingFi/Views/OnlineLibrary/WebDAVLibraryView.swift"
+
+    /// 各宿主都必须调用同一份曲目菜单内容（路径按扫描顺序即字典序排列）。
     static let expectedMenuContentCallers: [String] = [
         searchAnythingRows,
         searchResultsView,
         macTrackListView,
+        webDAVLibraryView,
     ]
 
-    /// 三个宿主都必须挂载同一份弹窗宿主（路径按扫描顺序即字典序排列）。
+    /// 各宿主都必须挂载同一份弹窗宿主（路径按扫描顺序即字典序排列）。
     static let expectedMenuModifierCallers: [String] = [
         searchAnythingLayer,
         searchResultsView,
         macTrackListView,
+        webDAVLibraryHost,
     ]
 
     /// 菜单标题 token（必须按**独立标识符**计数：Localized.addToPlaylistEllipsis 不算）。

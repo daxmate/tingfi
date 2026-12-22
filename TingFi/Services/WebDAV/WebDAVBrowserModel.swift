@@ -54,6 +54,8 @@ final class WebDAVBrowserModel {
     private(set) var isLibraryIndexing = false
     private(set) var indexSummary: WebDAVLibraryScanSummary?
     private(set) var indexErrorKey: String?
+    /// 当前目录中「在入库根目录内且曲库命中」的行（按 entry.href 键）——右键菜单 / 时长列共用。
+    private(set) var libraryTracks: [String: Track] = [:]
 
     init(
         server: WebDAVServer,
@@ -107,6 +109,7 @@ final class WebDAVBrowserModel {
             return
         }
         indexSummary = nil
+        refreshLibraryTrackCache()
         refreshLibraryIndex()
     }
 
@@ -128,6 +131,7 @@ final class WebDAVBrowserModel {
                     database: .shared
                 )
                 indexSummary = try await indexer.scan()
+                refreshLibraryTrackCache()
                 NotificationCenter.default.post(name: .libraryNeedsRefresh, object: nil)
             } catch is CancellationError {
                 // 新一次刷新或离开页面：保持现状
@@ -159,6 +163,7 @@ final class WebDAVBrowserModel {
                 }
             }
             cacheBytes = await cache.totalSize()
+            refreshLibraryTrackCache()
         } catch is CancellationError {
             return
         } catch {
@@ -248,6 +253,60 @@ final class WebDAVBrowserModel {
         }
     }
 
+    /// 下一首播放：先下载到缓存（沿用单流闸门与行内进度），完成后插入当前播放之后（不立刻播放）。
+    func playNext(_ entry: WebDAVEntry, engine: PlayerEngine) {
+        guard entry.kind == .audio else { return }
+        let entryID = entry.id
+        rowStates[entryID] = RowState(
+            downloadedBytes: 0,
+            totalBytes: entry.contentLength,
+            isDownloading: true,
+            errorKey: nil
+        )
+        errorKey = nil
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                let downloader = try await ensureDownloader()
+                let remote = remotePath(for: entry)
+                let downloadedURL = try await downloader.download(
+                    entry: entry,
+                    remotePath: remote,
+                    offlineRetained: settings.offlineRetain
+                ) { [weak self] written, total in
+                    Task { @MainActor [weak self] in
+                        guard let self else { return }
+                        var state = rowStates[entryID] ?? RowState()
+                        state.downloadedBytes = written
+                        state.totalBytes = total ?? state.totalBytes
+                        rowStates[entryID] = state
+                    }
+                }
+                try Task.checkCancellation()
+                guard let track = makeTrack(entry: entry, fileURL: downloadedURL) else { return }
+                rowStates[entryID] = RowState(
+                    downloadedBytes: entry.contentLength ?? 0,
+                    totalBytes: entry.contentLength,
+                    isDownloading: false,
+                    errorKey: nil
+                )
+                await enforceCacheLimit(protecting: remote)
+                engine.insertNext(track)
+            } catch is CancellationError {
+                var state = rowStates[entryID] ?? RowState()
+                state.isDownloading = false
+                rowStates[entryID] = state
+            } catch {
+                rowStates[entryID] = RowState(
+                    downloadedBytes: 0,
+                    totalBytes: entry.contentLength,
+                    isDownloading: false,
+                    errorKey: WebDAVErrorPresentation.messageKey(for: error)
+                )
+            }
+        }
+    }
+
     /// 离开页面 / 换曲时取消播放与预取下载。
     /// **故意不取消 indexTask**：入库是全局曲库操作，离开浏览页也要跑完（进行中的 task
     /// 持有 self，模型不会被提前释放）；新一次刷新会在 refreshLibraryIndex 里取消旧扫描。
@@ -264,6 +323,51 @@ final class WebDAVBrowserModel {
 
     func rowState(for entry: WebDAVEntry) -> RowState? {
         rowStates[entry.id]
+    }
+
+    // MARK: - 条目身份 / 入库状态
+
+    /// 条目稳定身份（复用 WebDAVLibraryIdentity 唯一实现；与入库行 / 播放 Track 同一口径）。
+    func stableID(for entry: WebDAVEntry) -> String? {
+        guard let base = baseURL else { return nil }
+        return WebDAVEntryIdentity.stableID(for: entry, baseURL: base, currentPath: currentPath)
+    }
+
+    /// 当前目录中入库命中的曲库行（未命中 / 根外 / 未启用入库 → nil）。
+    func libraryTrack(for entry: WebDAVEntry) -> Track? {
+        libraryTracks[entry.id]
+    }
+
+    /// 条目入库状态（未启用 / 根外 / 根内未入库 / 已入库）。
+    func libraryState(for entry: WebDAVEntry) -> WebDAVEntryLibraryState {
+        guard let base = baseURL, let root = WebDAVLibraryRoot.normalize(server.libraryRootPath), !root.isEmpty else {
+            return .unavailable
+        }
+        let remote = WebDAVEntryIdentity.remotePath(for: entry, baseURL: base, currentPath: currentPath)
+        return WebDAVEntryLibraryMembership.state(
+            libraryRoot: root,
+            remotePath: remote,
+            hasLibraryTrack: libraryTracks[entry.id] != nil
+        )
+    }
+
+    /// 重建当前目录的曲库命中缓存（reload / 入库扫描 / 刮削改名后调用）。
+    func refreshLibraryTrackCache() {
+        var map: [String: Track] = [:]
+        guard libraryIndexEnabled, let base = baseURL else {
+            libraryTracks = map
+            return
+        }
+        let root = server.libraryRootPath
+        for entry in entries where WebDAVPath.isPlayableAudio(name: entry.displayName, isDirectory: entry.isDirectory) {
+            let remote = WebDAVEntryIdentity.remotePath(for: entry, baseURL: base, currentPath: currentPath)
+            guard WebDAVLibraryRoot.contains(remotePath: remote, root: root) else { continue }
+            let stableID = WebDAVLibraryIdentity.stableID(baseURL: base, remotePath: remote)
+            if let track = try? DatabaseManager.shared.getTrack(byStableId: stableID) {
+                map[entry.id] = track
+            }
+        }
+        libraryTracks = map
     }
 
     // MARK: - 刮削写回
@@ -345,6 +449,7 @@ final class WebDAVBrowserModel {
                         database: .shared
                     )
                 }
+                refreshLibraryTrackCache()
                 NotificationCenter.default.post(name: .libraryNeedsRefresh, object: nil)
             }
         } catch {
@@ -458,7 +563,7 @@ final class WebDAVBrowserModel {
         return downloader
     }
 
-    private func remotePath(for entry: WebDAVEntry) -> String {
+    func remotePath(for entry: WebDAVEntry) -> String {
         guard let base = baseURL else { return entry.displayName }
         return WebDAVPath.remotePath(for: entry, basePath: base.path, currentPath: currentPath)
     }
@@ -466,67 +571,12 @@ final class WebDAVBrowserModel {
     private func makeTrack(entry: WebDAVEntry, fileURL: URL) -> Track? {
         guard let base = baseURL else { return nil }
         let remote = remotePath(for: entry)
-        let stableID = "webdav:\(WebDAVCacheLayout.hostComponent(baseURL: base)):"
-            + WebDAVCacheLayout.remotePathHash(remote)
+        let stableID = WebDAVLibraryIdentity.stableID(baseURL: base, remotePath: remote)
         return WebDAVPlayback.makeTrack(
             displayName: entry.displayName,
             stableID: stableID,
             fileURL: fileURL,
             fileSize: entry.contentLength
-        )
-    }
-}
-
-// MARK: - Track 适配（唯一入口）
-
-/// 远程条目 → `Track` 的唯一工厂。**不碰路由判据**：扩展名由文件 URL 决定，
-/// 播放引擎照旧走 `PlaybackSourceRoute`。
-enum WebDAVPlayback {
-    /// 文件名（可带路径）→ 曲名：去扩展名（唯一实现：队列 Track 与入库行初始 title 共用）。
-    static func title(fromFileName fileName: String) -> String {
-        let name = (fileName as NSString).lastPathComponent
-        let ext = (name as NSString).pathExtension
-        return ext.isEmpty ? name : String(name.dropLast(ext.count + 1))
-    }
-
-    static func makeTrack(
-        displayName: String,
-        stableID: String,
-        fileURL: URL,
-        fileSize: Int64?
-    ) -> Track {
-        let title = WebDAVPlayback.title(fromFileName: displayName)
-        return Track(
-            id: nil,
-            stableId: stableID,
-            albumId: nil,
-            artistId: nil,
-            title: title,
-            genre: nil,
-            trackNo: nil,
-            discNo: nil,
-            durationMs: nil,
-            sampleRate: nil,
-            bitDepth: nil,
-            channels: nil,
-            path: fileURL.path,
-            fileSize: fileSize,
-            modificationDate: nil,
-            contentHash: nil,
-            replaygainTrackGain: nil,
-            replaygainAlbumGain: nil,
-            replaygainTrackPeak: nil,
-            replaygainAlbumPeak: nil,
-            hasEmbeddedArt: false,
-            replaygainSource: nil,
-            replaygainAnalysisState: nil,
-            replaygainAnalyzedAt: nil,
-            replaygainAlbumAnalysisAt: nil,
-            isOffline: nil,
-            cueSourcePath: nil,
-            cueTrackNo: nil,
-            startOffset: nil,
-            endOffset: nil
         )
     }
 }

@@ -504,6 +504,8 @@
 		F23A8A5C07EA4D789D575624 /* WebDAVScrapeServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C46D1B606D94E4ABA963198 /* WebDAVScrapeServiceTests.swift */; };
 		E6939427F02B40DEB49739C4 /* WebDAVLibraryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E332F850D3DB48C388FDF212 /* WebDAVLibraryTests.swift */; };
 		A7C1D2E3F4B5465798A9B0C1 /* WebDAVLibraryPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1D2E3F4B5465798A9B0C2 /* WebDAVLibraryPlan.swift */; };
+		6087A7E4EAE44DE3BF6244C2 /* WebDAVEntryListModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A3EF33D0FF24E6188CA3ABB /* WebDAVEntryListModel.swift */; };
+		4B6D23403AE34A64883A3FAC /* WebDAVEntryListModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FD5A25892942149281B45B /* WebDAVEntryListModelTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1081,6 +1083,8 @@
 		9C46D1B606D94E4ABA963198 /* WebDAVScrapeServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WebDAVScrapeServiceTests.swift; sourceTree = "<group>"; };
 		E332F850D3DB48C388FDF212 /* WebDAVLibraryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WebDAVLibraryTests.swift; sourceTree = "<group>"; };
 		A7C1D2E3F4B5465798A9B0C2 /* WebDAVLibraryPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WebDAVLibraryPlan.swift; path = "TingFi/Services/WebDAV/WebDAVLibraryPlan.swift"; sourceTree = SOURCE_ROOT; };
+		3A3EF33D0FF24E6188CA3ABB /* WebDAVEntryListModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WebDAVEntryListModel.swift; path = "TingFi/Views/OnlineLibrary/WebDAVEntryListModel.swift"; sourceTree = SOURCE_ROOT; };
+		10FD5A25892942149281B45B /* WebDAVEntryListModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WebDAVEntryListModelTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1461,6 +1465,7 @@
 				Services/WebDAV/WebDAVWriteBackService.swift,
 				Services/WebDAV/WebDAVSessionFactory.swift,
 				Services/WebDAV/WebDAVSettings.swift,
+				Services/WebDAV/WebDAVPlayback.swift,
 				Sync/SyncManualLyrics.swift,
 				Sync/SyncManualLyricsOutbox.swift,
 				Sync/SyncManualLyricsReceiver.swift,
@@ -1471,6 +1476,9 @@
 				Views/EQShared/EQSettingsComponents.swift,
 				Views/OnlineLibrary/WebDAVAddressHelpView.swift,
 				Views/OnlineLibrary/WebDAVLibraryView.swift,
+				"Views/OnlineLibrary/WebDAVLibraryView+MacList.swift",
+				"Views/OnlineLibrary/WebDAVLibraryView+MacToolbar.swift",
+				Views/OnlineLibrary/WebDAVEntryListModel.swift,
 				Views/OnlineLibrary/WebDAVScrapeViews.swift,
 				Views/OnlineLibrary/WebDAVServerEditorView.swift,
 				Views/OnlineLibrary/WebDAVStrings.swift,
@@ -2738,6 +2746,8 @@
 				6EC5F227EA504EED997CC0E2 /* MacEQGraphBackdrop.swift */,
 				893CD56956964DC8AD3D5F12 /* MacEQGraphBackdropTests.swift */,
 				C4CC36C1D260495BAA885BD5 /* MacFormSpecContractTests.swift */,
+				3A3EF33D0FF24E6188CA3ABB /* WebDAVEntryListModel.swift */,
+				10FD5A25892942149281B45B /* WebDAVEntryListModelTests.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3617,6 +3627,8 @@
 				AB4CC9E68D744ABCAE0366A0 /* MacEQGraphBackdrop.swift in Sources */,
 				DEEE8EC12F3F408681E88BBA /* MacEQGraphBackdropTests.swift in Sources */,
 				DBB7224009644CCE87384ECF /* MacFormSpecContractTests.swift in Sources */,
+				6087A7E4EAE44DE3BF6244C2 /* WebDAVEntryListModel.swift in Sources */,
+				4B6D23403AE34A64883A3FAC /* WebDAVEntryListModelTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

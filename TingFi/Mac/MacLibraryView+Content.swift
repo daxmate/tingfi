@@ -69,7 +69,9 @@ extension MacLibraryView {
                     WebDAVLibraryView(
                         server: server,
                         settings: WebDAVSettingsStore().load(),
-                        cache: WebDAVCacheStore(rootURL: WebDAVCacheStore.defaultRootURL())
+                        cache: WebDAVCacheStore(rootURL: WebDAVCacheStore.defaultRootURL()),
+                        onShowArtist: showArtist(for:),
+                        onShowAlbum: showAlbum(for:)
                     )
                     .id(server.id)
                 } else {

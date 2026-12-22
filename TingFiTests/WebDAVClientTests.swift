@@ -614,6 +614,23 @@ struct WebDAVLocalizationCoverageTests {
         "webdav_scrape_failed",
         "webdav_scrape_error_conflict",
         "webdav_scrape_error_rename_not_supported",
+        "webdav_filter_name_title",
+        "webdav_filter_name_placeholder",
+        "webdav_filter_type_title",
+        "webdav_filter_type_all",
+        "webdav_filter_type_audio",
+        "webdav_filter_type_directory",
+        "webdav_filter_type_other",
+        "webdav_filter_apply",
+        "webdav_filter_result_count",
+        "webdav_filter_empty_title",
+        "webdav_sort_name",
+        "webdav_sort_size",
+        "webdav_sort_modified",
+        "webdav_sort_type",
+        "webdav_view_list",
+        "webdav_view_grid",
+        "webdav_library_menu_hint",
     ]
     private static let codes = ["en", "zh-Hans", "zh-Hant", "fr", "ru", "ja", "ko", "es"]
 
