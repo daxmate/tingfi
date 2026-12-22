@@ -115,7 +115,7 @@ struct WebDAVEntryListModelTests {
         #expect(WebDAVEntryFilter(nameContains: "x", kind: nil).isEmpty == false)
     }
 
-    @Test("排序：名称 / 大小 / 修改时间 / 类型 + 升/降序 + nil 恒排末尾 + 同值稳定")
+    @Test("排序：名称 / 大小 / 修改时间 / 类型 + 升/降序 + 目录恒优先 + nil 恒排末尾 + 同值稳定")
     func sorting() {
         let a = makeEntry("a.mp3", href: "h/a", size: 100, modified: Date(timeIntervalSince1970: 100))
         let b = makeEntry("b.mp3", href: "h/b", size: 300, modified: Date(timeIntervalSince1970: 300))
@@ -124,22 +124,23 @@ struct WebDAVEntryListModelTests {
         let dir = makeEntry("zdir", isDirectory: true, href: "h/zdir", size: nil, modified: Date(timeIntervalSince1970: 200))
         let entries = [dir, c, b, notes, a]
 
+        // 名称：目录恒在最先（升/降都一样），其余按名称方向
         #expect(names(WebDAVEntrySorting.sorted(entries, by: WebDAVEntrySortSpec(field: .name, direction: .ascending)))
-            == ["a.mp3", "b.mp3", "c.mp3", "notes.txt", "zdir"])
+            == ["zdir", "a.mp3", "b.mp3", "c.mp3", "notes.txt"])
         #expect(names(WebDAVEntrySorting.sorted(entries, by: WebDAVEntrySortSpec(field: .name, direction: .descending)))
             == ["zdir", "notes.txt", "c.mp3", "b.mp3", "a.mp3"])
 
-        // 大小：已知值按方向，nil 恒在末尾（c / zdir 同为 nil → 按名称 a... 稳定兜底）
+        // 大小：目录恒最先；其余已知值按方向，nil 恒在末尾
         #expect(names(WebDAVEntrySorting.sorted(entries, by: WebDAVEntrySortSpec(field: .size, direction: .ascending)))
-            == ["notes.txt", "a.mp3", "b.mp3", "c.mp3", "zdir"])
+            == ["zdir", "notes.txt", "a.mp3", "b.mp3", "c.mp3"])
         #expect(names(WebDAVEntrySorting.sorted(entries, by: WebDAVEntrySortSpec(field: .size, direction: .descending)))
-            == ["b.mp3", "a.mp3", "notes.txt", "c.mp3", "zdir"])
+            == ["zdir", "b.mp3", "a.mp3", "notes.txt", "c.mp3"])
 
-        // 修改时间：nil 恒在末尾
+        // 修改时间：目录恒最先；其余 nil 恒在末尾
         #expect(names(WebDAVEntrySorting.sorted(entries, by: WebDAVEntrySortSpec(field: .modifiedDate, direction: .ascending)))
-            == ["a.mp3", "notes.txt", "zdir", "b.mp3", "c.mp3"])
+            == ["zdir", "a.mp3", "notes.txt", "b.mp3", "c.mp3"])
         #expect(names(WebDAVEntrySorting.sorted(entries, by: WebDAVEntrySortSpec(field: .modifiedDate, direction: .descending)))
-            == ["b.mp3", "zdir", "notes.txt", "a.mp3", "c.mp3"])
+            == ["zdir", "b.mp3", "notes.txt", "a.mp3", "c.mp3"])
 
         // 类型：目录恒在最前；其余按类型 rank（升序 音频→其它，降序 其它→音频），同类型按名称方向
         #expect(names(WebDAVEntrySorting.sorted(entries, by: WebDAVEntrySortSpec(field: .type, direction: .ascending)))
@@ -156,6 +157,39 @@ struct WebDAVEntryListModelTests {
                 sort: WebDAVEntrySortSpec(field: .size, direction: .descending)
             )) == ["b.mp3", "a.mp3", "c.mp3"]
         )
+    }
+
+    @Test("目录恒优先：所有字段 × 升/降序都排最前（含 size / modifiedDate 降序）")
+    func directoryAlwaysFirst() {
+        // 目录故意取最小 size、最早修改时间、名称排最后：非目录逻辑都会把它排到后面。
+        let dir = makeEntry("zdir", isDirectory: true, href: "h/zdir", size: 1, modified: Date(timeIntervalSince1970: 1))
+        let big = makeEntry("big.mp3", href: "h/big", size: 900, modified: Date(timeIntervalSince1970: 900))
+        let small = makeEntry("small.mp3", href: "h/small", size: 10, modified: Date(timeIntervalSince1970: 10))
+        let entries = [big, small, dir]
+
+        for field in WebDAVEntrySortField.allCases {
+            for direction in [WebDAVEntrySortDirection.ascending, .descending] {
+                let sorted = WebDAVEntrySorting.sorted(
+                    entries,
+                    by: WebDAVEntrySortSpec(field: field, direction: direction)
+                )
+                #expect(sorted.first?.isDirectory == true)
+                #expect(sorted.first?.displayName == "zdir")
+            }
+        }
+
+        // 明确断言：降序下目录仍最先
+        let sizeDesc = WebDAVEntrySorting.sorted(
+            entries,
+            by: WebDAVEntrySortSpec(field: .size, direction: .descending)
+        )
+        #expect(names(sizeDesc) == ["zdir", "big.mp3", "small.mp3"])
+
+        let modifiedDesc = WebDAVEntrySorting.sorted(
+            entries,
+            by: WebDAVEntrySortSpec(field: .modifiedDate, direction: .descending)
+        )
+        #expect(names(modifiedDesc) == ["zdir", "big.mp3", "small.mp3"])
     }
 
     @Test("同值排序用 href 兜底（同 size 的名称相同也稳定）")

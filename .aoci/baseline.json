@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-22T01:34:12Z",
+  "updated_at": "2026-12-22T01:39:32Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -11168,9 +11168,9 @@
     },
     "TingFi/Views/OnlineLibrary/WebDAVEntryListModel.swift": {
       "role": "index",
-      "sha256": "9cb878ac896b48831a759afe5868fabbf7ef2611243bc015b1c2c7315bcea58c",
-      "size": 9232,
-      "normalized_sha256": "9cb878ac896b48831a759afe5868fabbf7ef2611243bc015b1c2c7315bcea58c"
+      "sha256": "d5bcc97ac6787243307a4b3fa2c1bb20a7757a76c31350dbf85ad4e7605f8445",
+      "size": 9361,
+      "normalized_sha256": "d5bcc97ac6787243307a4b3fa2c1bb20a7757a76c31350dbf85ad4e7605f8445"
     },
     "TingFi/Views/OnlineLibrary/WebDAVLibraryView+MacList.swift": {
       "role": "index",
@@ -12218,9 +12218,9 @@
     },
     "TingFiMacTests/WebDAVEntryListModelTests.swift": {
       "role": "index",
-      "sha256": "fec040bbaecac7a76f9cf228fb6e356dd8b0e1eb355bc9ce0979ae2cf4916890",
-      "size": 10456,
-      "normalized_sha256": "fec040bbaecac7a76f9cf228fb6e356dd8b0e1eb355bc9ce0979ae2cf4916890"
+      "sha256": "9014858d99a72a745a5698e0c15bab4762b85447df027a24fe18bfc5c1379cac",
+      "size": 12183,
+      "normalized_sha256": "9014858d99a72a745a5698e0c15bab4762b85447df027a24fe18bfc5c1379cac"
     },
     "TingFiSiriTests/BaseTestCase.swift": {
       "role": "index",
@@ -14528,9 +14528,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "84edabf17a8ed9d476dc8ba2acd6495158af29d2d3eb3d2009637b2a4a74b633",
-      "size": 813191,
-      "normalized_sha256": "84edabf17a8ed9d476dc8ba2acd6495158af29d2d3eb3d2009637b2a4a74b633"
+      "sha256": "554debe11eb063fc46cc102f3a552f5b7368617e269e3420c03edecb27bb2298",
+      "size": 813499,
+      "normalized_sha256": "554debe11eb063fc46cc102f3a552f5b7368617e269e3420c03edecb27bb2298"
     },
     "aoci.meta.txt": {
       "role": "index",

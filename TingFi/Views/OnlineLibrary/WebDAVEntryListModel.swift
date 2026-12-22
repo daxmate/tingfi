@@ -112,6 +112,8 @@ enum WebDAVEntrySorting {
     }
 
     static func compare(_ lhs: WebDAVEntry, _ rhs: WebDAVEntry, spec: WebDAVEntrySortSpec) -> Bool {
+        // 目录恒优先：先于字段与方向判定，任何排序字段与升/降序下目录都排在最前。
+        if lhs.isDirectory != rhs.isDirectory { return lhs.isDirectory }
         let ascending = spec.direction == .ascending
         switch spec.field {
         case .name:
@@ -125,8 +127,7 @@ enum WebDAVEntrySorting {
                 orderedNames(lhs, rhs, ascending: true)
             }
         case .type:
-            // 目录优先固定：方向只影响非目录之间的类型先后与同类型名称。
-            if lhs.isDirectory != rhs.isDirectory { return lhs.isDirectory }
+            // 目录优先在入口统一处理；方向只影响非目录之间的类型先后与同类型名称。
             let lhsRank = kindRank(lhs.kind)
             let rhsRank = kindRank(rhs.kind)
             if lhsRank != rhsRank { return ascending ? lhsRank < rhsRank : lhsRank > rhsRank }
