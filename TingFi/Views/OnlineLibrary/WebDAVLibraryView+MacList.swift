@@ -156,7 +156,7 @@
                         .foregroundColor(titleColor(for: entry, isActive: isActive))
                         .lineLimit(1)
                     if entry.isDirectory {
-                        Spacer(minLength: 0)
+                        Spacer()
                         Image(systemName: "chevron.right")
                             .font(.caption)
                             .foregroundColor(.secondary)
