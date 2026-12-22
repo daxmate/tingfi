@@ -351,7 +351,7 @@ struct WebDAVLibraryView: View {
     func folderRow(entry: WebDAVEntry) -> some View {
         HStack(spacing: DesignTokens.space12) {
             Image(systemName: "folder.fill")
-                .foregroundColor(.blue)
+                .foregroundColor(appAccentColor)
                 .font(.system(size: DesignTokens.font20))
                 .frame(width: DesignTokens.space24)
             Text(entry.displayName)

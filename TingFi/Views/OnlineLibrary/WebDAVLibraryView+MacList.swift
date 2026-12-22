@@ -414,7 +414,7 @@
 
         private func iconColor(for entry: WebDAVEntry) -> Color {
             switch entry.kind {
-            case .directory: return .blue
+            case .directory: return appAccentColor
             case .audio: return appAccentColor
             case .other: return .secondary
             }

@@ -283,7 +283,7 @@ struct SMBLibraryView: View {
     func folderRow(entry: SMBEntry) -> some View {
         HStack(spacing: DesignTokens.space12) {
             Image(systemName: "folder.fill")
-                .foregroundColor(.blue)
+                .foregroundColor(appAccentColor)
                 .font(.system(size: DesignTokens.font20))
                 .frame(width: DesignTokens.space24)
             Text(entry.name)
@@ -434,7 +434,7 @@ struct SMBLibraryView: View {
 
     func iconColor(for entry: SMBEntry) -> Color {
         switch entry.kind {
-        case .directory: return .blue
+        case .directory: return appAccentColor
         case .audio: return appAccentColor
         case .other: return .secondary
         }
