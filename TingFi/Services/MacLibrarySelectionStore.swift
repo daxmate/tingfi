@@ -30,7 +30,7 @@ final class MacLibrarySelectionStore {
         switch selection {
         case let .userPlaylist(id):
             selectedUserPlaylistId = id
-        case .section, .recommendations, .smartPlaylist, .smartPlaylistRule, .webDAVServer:
+        case .section, .recommendations, .smartPlaylist, .smartPlaylistRule, .webDAVServer, .smbServer:
             selectedUserPlaylistId = nil
         }
     }

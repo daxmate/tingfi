@@ -66,8 +66,10 @@ struct MacLibraryView: View {
     @State var artists: [Artist] = []
     /// 分片：跨文件可见（原 private）
     @State var playlists: [Playlist] = []
-    /// 网络曲库服务器快照（侧栏「网络曲库」分区；设置保存后经 .webdavSettingsChanged 重载）
+    /// 网络曲库服务器快照（侧栏「网络曲库」分区；设置保存后经 .webdavSettingsChanged / .smbSettingsChanged 重载）
     @State var webDAVServers: [WebDAVServer] = []
+    /// SMB 服务器快照（侧栏「网络曲库」分区；设置保存后经 .smbSettingsChanged 重载）
+    @State var smbServers: [SMBServer] = []
     /// 分片：跨文件可见（原 private）
     @State var loadError: String?
     /// 分片：跨文件可见（原 private）

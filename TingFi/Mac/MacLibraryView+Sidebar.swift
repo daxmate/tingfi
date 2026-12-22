@@ -151,8 +151,8 @@ extension MacLibraryView {
                         .accessibilityLabel(Localized.createNewPlaylist)
                     }
                 }
-                // 网络曲库（WebDAV 服务器）：有已配置服务器时才显示整个分区
-                if !webDAVServers.isEmpty {
+                // 网络曲库（WebDAV / SMB 服务器）：任一非空时才显示整个分区
+                if !webDAVServers.isEmpty || !smbServers.isEmpty {
                     Section {
                         ForEach(webDAVServers) { server in
                             sidebarRow(
@@ -161,6 +161,14 @@ extension MacLibraryView {
                                 isSelected: selection == .webDAVServer(server.id)
                             )
                             .tag(MacLibrarySelection.webDAVServer(server.id))
+                        }
+                        ForEach(smbServers) { server in
+                            sidebarRow(
+                                server.displayName,
+                                systemImage: "server.rack",
+                                isSelected: selection == .smbServer(server.id)
+                            )
+                            .tag(MacLibrarySelection.smbServer(server.id))
                         }
                     } header: {
                         Text("mac_sidebar_webdav".localized)
@@ -230,11 +238,14 @@ extension MacLibraryView {
         }
         .onAppear {
             reloadSmartRules()
-            reloadWebDAVServers()
+            reloadNetworkServers()
         }
-        // 设置窗保存 WebDAV 设置后重载「网络曲库」分区并校验当前选中项
+        // 设置窗保存 WebDAV / SMB 设置后重载「网络曲库」分区并校验当前选中项
         .onReceive(NotificationCenter.default.publisher(for: .webdavSettingsChanged)) { _ in
-            reloadWebDAVServers()
+            reloadNetworkServers()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .smbSettingsChanged)) { _ in
+            reloadNetworkServers()
         }
         // 玻璃生效时剥离侧栏列自带的系统背板（见 MacSidebarMaterialStripper）：
         // macOS 26+ 整列由 `NSGlassEffectView` 包住内容（盖在整窗玻璃上就是米白面板 + 圆角硬边），
@@ -296,7 +307,8 @@ extension MacLibraryView {
             selection,
             availableUserPlaylistIds: Set(playlists.compactMap { $0.id }),
             availableSmartRuleIds: Set(rules.map { $0.id }),
-            availableWebDAVServerIds: Set(webDAVServers.map(\.id))
+            availableWebDAVServerIds: Set(webDAVServers.map(\.id)),
+            availableSMBServerIds: Set(smbServers.map(\.id))
         )
     }
 

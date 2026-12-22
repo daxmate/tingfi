@@ -60,6 +60,7 @@ enum AppNotificationContract {
         ("TingFiLanguageDidChange", "tingfiLanguageDidChange"),
         ("TingFiMacWidgetCommandDidEnqueue", "macWidgetCommandDidEnqueue"),
         ("TingFiWebDAVSettingsChanged", "webdavSettingsChanged"),
+        ("TingFiSMBSettingsChanged", "smbSettingsChanged"),
     ]
 
     /// 收口时**删除的死事件**（0 订阅方，审计核实）：不得再出现在源码里，
@@ -670,6 +671,7 @@ struct AppNotificationContractTests {
             case "lyricSongOffsetDidChange": matched = Notification.Name.lyricSongOffsetDidChange.rawValue
             case "macWidgetCommandDidEnqueue": matched = Notification.Name.macWidgetCommandDidEnqueue.rawValue
             case "webdavSettingsChanged": matched = Notification.Name.webdavSettingsChanged.rawValue
+            case "smbSettingsChanged": matched = Notification.Name.smbSettingsChanged.rawValue
             default:
                 Issue.record("契约清单里出现了未登记的常量：\(property)")
                 continue

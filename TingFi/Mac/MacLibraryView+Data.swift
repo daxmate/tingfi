@@ -73,7 +73,8 @@ extension MacLibraryView {
                     // 自定义智能歌单同样按规则 id 校验：规则被删 → 回退（P1-B6 补漏）
                     availableSmartRuleIds: Set(smartRules.map(\.id)),
                     // 网络曲库服务器被删 → 回退（不崩、不留空白）
-                    availableWebDAVServerIds: Set(webDAVServers.map(\.id))
+                    availableWebDAVServerIds: Set(webDAVServers.map(\.id)),
+                    availableSMBServerIds: Set(smbServers.map(\.id))
                 )
                 loadError = nil
             case .failure(let error):
@@ -84,16 +85,20 @@ extension MacLibraryView {
         }
     }
 
-    /// 重载网络曲库服务器列表（设置保存后经 .webdavSettingsChanged 触发；纯读 WebDAVSettingsStore）。
+    /// 重载网络曲库服务器列表（设置保存后经 .webdavSettingsChanged / .smbSettingsChanged 触发；
+    /// 纯读 WebDAVSettingsStore + SMBSettingsStore）。
     /// 分片：跨文件可见（侧栏 .onReceive / .onAppear 调用）
-    func reloadWebDAVServers() {
-        let servers = WebDAVSettingsStore().load().servers
-        webDAVServers = servers
+    func reloadNetworkServers() {
+        let webDAV = WebDAVSettingsStore().load().servers
+        let smb = SMBSettingsStore().load().servers
+        webDAVServers = webDAV
+        smbServers = smb
         selection = MacLibrarySelection.resolved(
             selection,
             availableUserPlaylistIds: Set(playlists.compactMap(\.id)),
             availableSmartRuleIds: Set(smartRules.map(\.id)),
-            availableWebDAVServerIds: Set(servers.map(\.id))
+            availableWebDAVServerIds: Set(webDAV.map(\.id)),
+            availableSMBServerIds: Set(smb.map(\.id))
         )
     }
 

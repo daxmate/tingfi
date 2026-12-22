@@ -174,6 +174,7 @@ struct SMBSettingsStore {
     func save(_ settings: SMBSettings) throws {
         let data = try JSONEncoder().encode(settings)
         defaults.set(data, forKey: Self.defaultsKey)
+        NotificationCenter.default.post(name: .smbSettingsChanged, object: nil)
     }
 
     /// 契约测试用：当前持久化载荷原文（证明不含密码）。

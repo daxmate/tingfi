@@ -100,4 +100,35 @@ struct MacLibrarySelectionTests {
         let selection = MacLibrarySelection.webDAVServer(UUID())
         #expect(MacLibrarySelection.resolved(selection, availableUserPlaylistIds: []) == selection)
     }
+
+    @Test("SMB 网络曲库：服务器仍存在 → 原样返回")
+    func existingSMBServerStays() {
+        let id = UUID()
+        let selection = MacLibrarySelection.smbServer(id)
+        #expect(
+            MacLibrarySelection.resolved(
+                selection,
+                availableUserPlaylistIds: [],
+                availableSMBServerIds: [id]
+            ) == selection
+        )
+    }
+
+    @Test("SMB 网络曲库：服务器被删 → 回退到一级分区（歌曲）")
+    func missingSMBServerFallsBack() {
+        let selection = MacLibrarySelection.smbServer(UUID())
+        #expect(
+            MacLibrarySelection.resolved(
+                selection,
+                availableUserPlaylistIds: [],
+                availableSMBServerIds: []
+            ) == .section(.tracks)
+        )
+    }
+
+    @Test("SMB 网络曲库：未提供服务器集合 → 不校验（兼容老调用点）")
+    func smbUncheckedWithoutServerIds() {
+        let selection = MacLibrarySelection.smbServer(UUID())
+        #expect(MacLibrarySelection.resolved(selection, availableUserPlaylistIds: []) == selection)
+    }
 }
