@@ -512,6 +512,8 @@
 		4B6D23403AE34A64883A3FAC /* WebDAVEntryListModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FD5A25892942149281B45B /* WebDAVEntryListModelTests.swift */; };
 		E7D65737AC8E4BDFA23357B3 /* SMBAddressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9939185FB224617B42E65D8 /* SMBAddressTests.swift */; };
 		A90BCB7A79A74611B530CA02 /* SMBConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 113235968BA44DC7BD172EC6 /* SMBConfiguration.swift */; };
+		7C85517B0A3F4095B3349D37 /* SMBSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 152AF9F297664062A449B925 /* SMBSettingsTests.swift */; };
+		4DED468AB83042E481C76C4A /* SMBSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A374C78622E74ED6BD10BD1E /* SMBSettings.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1115,6 +1117,8 @@
 		10FD5A25892942149281B45B /* WebDAVEntryListModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WebDAVEntryListModelTests.swift; sourceTree = "<group>"; };
 		B9939185FB224617B42E65D8 /* SMBAddressTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SMBAddressTests.swift; sourceTree = "<group>"; };
 		113235968BA44DC7BD172EC6 /* SMBConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SMBConfiguration.swift; path = "TingFi/Services/SMB/SMBConfiguration.swift"; sourceTree = SOURCE_ROOT; };
+		152AF9F297664062A449B925 /* SMBSettingsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SMBSettingsTests.swift; sourceTree = "<group>"; };
+		A374C78622E74ED6BD10BD1E /* SMBSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SMBSettings.swift; path = "TingFi/Services/SMB/SMBSettings.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1127,6 +1131,7 @@
 				Mac/MacLyricTimingAdjustBar.swift,
 				"Mac/MacPlayerView+LyricsTimeline.swift",
 				"Mac/MacPlayerView+TrackFollow.swift",
+				Mac/MacSMBSettingsView.swift,
 				Mac/MacSidebarOverlayInset.swift,
 				Mac/SyncPlaybackRemoteWiring.swift,
 				Mac/TrackScopedResultGate.swift,
@@ -1363,6 +1368,7 @@
 				Mac/MacLyricTimingAdjustBar.swift,
 				"Mac/MacPlayerView+LyricsTimeline.swift",
 				"Mac/MacPlayerView+TrackFollow.swift",
+				Mac/MacSMBSettingsView.swift,
 				Mac/MacSidebarOverlayInset.swift,
 				Mac/TrackScopedResultGate.swift,
 				Mac/Widget/MacWidgetCommand.swift,
@@ -1482,6 +1488,7 @@
 				Services/SFBGaplessPlans.swift,
 				Services/SMB/SMBClient.swift,
 				Services/SMB/SMBConfiguration.swift,
+				Services/SMB/SMBSettings.swift,
 				Services/WebDAV/WebDAVBrowserModel.swift,
 				Services/WebDAV/WebDAVCacheStore.swift,
 				"Services/PlayerEngine+WebDAVResolve.swift",
@@ -1506,6 +1513,8 @@
 				Views/EQShared/EQEditorSections.swift,
 				"Services/EQ/EQManager+BandStore.swift",
 				Views/EQShared/EQSettingsComponents.swift,
+				Views/OnlineLibrary/SMBServerEditorView.swift,
+				Views/OnlineLibrary/SMBStrings.swift,
 				Views/OnlineLibrary/WebDAVAddressHelpView.swift,
 				Views/OnlineLibrary/WebDAVLibraryView.swift,
 				"Views/OnlineLibrary/WebDAVLibraryView+MacList.swift",
@@ -2784,6 +2793,8 @@
 				10FD5A25892942149281B45B /* WebDAVEntryListModelTests.swift */,
 				B9939185FB224617B42E65D8 /* SMBAddressTests.swift */,
 				113235968BA44DC7BD172EC6 /* SMBConfiguration.swift */,
+				152AF9F297664062A449B925 /* SMBSettingsTests.swift */,
+				A374C78622E74ED6BD10BD1E /* SMBSettings.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3672,6 +3683,8 @@
 				4B6D23403AE34A64883A3FAC /* WebDAVEntryListModelTests.swift in Sources */,
 				E7D65737AC8E4BDFA23357B3 /* SMBAddressTests.swift in Sources */,
 				A90BCB7A79A74611B530CA02 /* SMBConfiguration.swift in Sources */,
+				7C85517B0A3F4095B3349D37 /* SMBSettingsTests.swift in Sources */,
+				4DED468AB83042E481C76C4A /* SMBSettings.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

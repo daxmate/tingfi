@@ -91,12 +91,20 @@ struct SettingsView: View {
                 .glassClearRowBackground()
 
                 // T1 网络曲库（WebDAV 只读浏览 + 下载缓存；2026-12-11）
+                // SMB-1（2026-12-22）：SMB 共享设置入口
                 Section {
                     NavigationLink(destination: WebDAVSettingsView()) {
                         SettingsCategoryRow(
                             title: WebDAVStrings.title,
                             systemImage: "externaldrive.connected.to.line.below",
                             tint: .cyan
+                        )
+                    }
+                    NavigationLink(destination: SMBSettingsView()) {
+                        SettingsCategoryRow(
+                            title: SMBStrings.title,
+                            systemImage: "network",
+                            tint: .teal
                         )
                     }
                 } footer: {

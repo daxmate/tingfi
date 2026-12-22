@@ -56,6 +56,7 @@ enum MacSettingsSearchContract {
         "TingFi/Mac/MacRecommendationSettingsView.swift",
         "TingFi/Mac/MacNotificationSettingsView.swift",
         "TingFi/Mac/MacWebDAVSettingsView.swift",
+        "TingFi/Mac/MacSMBSettingsView.swift",
         "TingFi/Mac/MacDataBackupSettingsSection.swift",
     ]
 

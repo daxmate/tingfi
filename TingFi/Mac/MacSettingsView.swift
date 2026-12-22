@@ -74,6 +74,8 @@ struct MacSettingsView: View {
                         MacOnlineSettingsView()
                     case .networkLibrary:
                         MacWebDAVSettingsView()
+                    case .smb:
+                        MacSMBSettingsView()
                     case .scraping:
                         MacScrapeSettingsView()
                     case .shortcuts:
