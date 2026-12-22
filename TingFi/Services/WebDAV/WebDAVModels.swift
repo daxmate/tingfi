@@ -12,6 +12,17 @@
 
 import Foundation
 
+// MARK: - 错误
+
+/// WebDAV 曲目本地解析错误（放共享模型文件：WebDAVDownloader 的错误映射与
+/// TingFiMacTests 源表都会编译到它，避免把整份 WebDAVTrackLocator 拖进测试 target）。
+enum WebDAVTrackLocatorError: Error, Equatable, Sendable {
+    /// 行缺少 server id / remote path。
+    case invalidTrack
+    /// 本机已无这台服务器的配置（设置被删）。
+    case serverMissing
+}
+
 // MARK: - 模型
 
 /// 远程目录条目（列表 / 播放 / 缓存共用同一形状）。

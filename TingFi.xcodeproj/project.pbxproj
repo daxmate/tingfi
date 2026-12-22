@@ -503,6 +503,7 @@
 		7D35743605EE433BA96C75A5 /* WebDAVWriteBackServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F2328E422BA4592AC2A2DAC /* WebDAVWriteBackServiceTests.swift */; };
 		F23A8A5C07EA4D789D575624 /* WebDAVScrapeServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C46D1B606D94E4ABA963198 /* WebDAVScrapeServiceTests.swift */; };
 		E6939427F02B40DEB49739C4 /* WebDAVLibraryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E332F850D3DB48C388FDF212 /* WebDAVLibraryTests.swift */; };
+		A7C1D2E3F4B5465798A9B0C1 /* WebDAVLibraryPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1D2E3F4B5465798A9B0C2 /* WebDAVLibraryPlan.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1079,6 +1080,7 @@
 		2F2328E422BA4592AC2A2DAC /* WebDAVWriteBackServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WebDAVWriteBackServiceTests.swift; sourceTree = "<group>"; };
 		9C46D1B606D94E4ABA963198 /* WebDAVScrapeServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WebDAVScrapeServiceTests.swift; sourceTree = "<group>"; };
 		E332F850D3DB48C388FDF212 /* WebDAVLibraryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WebDAVLibraryTests.swift; sourceTree = "<group>"; };
+		A7C1D2E3F4B5465798A9B0C2 /* WebDAVLibraryPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WebDAVLibraryPlan.swift; path = "TingFi/Services/WebDAV/WebDAVLibraryPlan.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2732,6 +2734,7 @@
 				089E2FE9B7284F0DB958882E /* TrackScopedResultGate.swift */,
 				E2F78DEF4BBD45D9A0B5CCBA /* WebDAVSessionFactory.swift */,
 				C1B9FD5FE9964CD396B196E0 /* AppNotifications.swift */,
+				A7C1D2E3F4B5465798A9B0C2 /* WebDAVLibraryPlan.swift */,
 				6EC5F227EA504EED997CC0E2 /* MacEQGraphBackdrop.swift */,
 				893CD56956964DC8AD3D5F12 /* MacEQGraphBackdropTests.swift */,
 				C4CC36C1D260495BAA885BD5 /* MacFormSpecContractTests.swift */,
@@ -3610,6 +3613,7 @@
 				7042AA4BCDFD4BF6BD57EE67 /* TrackScopedResultGate.swift in Sources */,
 				9551AFAA313D43AD816349E2 /* WebDAVSessionFactory.swift in Sources */,
 				96AC3D63D85A4ECB9E899E10 /* AppNotifications.swift in Sources */,
+				A7C1D2E3F4B5465798A9B0C1 /* WebDAVLibraryPlan.swift in Sources */,
 				AB4CC9E68D744ABCAE0366A0 /* MacEQGraphBackdrop.swift in Sources */,
 				DEEE8EC12F3F408681E88BBA /* MacEQGraphBackdropTests.swift in Sources */,
 				DBB7224009644CCE87384ECF /* MacFormSpecContractTests.swift in Sources */,

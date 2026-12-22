@@ -97,7 +97,7 @@ struct WebDAVLibraryView: View {
                         } label: {
                             Label(WebDAVStrings.libraryRefresh, systemImage: "arrow.triangle.2.circlepath")
                         }
-                        .disabled(model.isIndexing)
+                        .disabled(model.isLibraryIndexing)
                     }
                     if batchScrapeEnabled, !WebDAVPath.audioFiles(in: model.entries).isEmpty {
                         Button {
@@ -185,7 +185,7 @@ struct WebDAVLibraryView: View {
                     .font(.caption)
                 }
             }
-            if model.isIndexing {
+            if model.isLibraryIndexing {
                 HStack(spacing: DesignTokens.space8) {
                     ProgressView()
                         .controlSize(.small)

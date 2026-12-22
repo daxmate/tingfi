@@ -113,7 +113,7 @@ struct WebDAVLibraryIncrementalPlanTests {
     @Test("lastModified 变化（同秒容差内不算变化）")
     func planDetectsModification() {
         let remote = [file("music/a.mp3", size: 5, mtime: 2_000)]
-        let same = [row("id-a", "music/a.mp3", size: 5, micros: 1_000_000_000 + 500_000)]
+        let same = [row("id-a", "music/a.mp3", size: 5, micros: 2_000_000_000 + 500_000)]
         #expect(WebDAVLibraryIncrementalPlan.plan(remote: remote, existing: same, root: "music").isEmpty)
         let older = [row("id-a", "music/a.mp3", size: 5, micros: 1_000_000_000)]
         let changes = WebDAVLibraryIncrementalPlan.plan(remote: remote, existing: older, root: "music")

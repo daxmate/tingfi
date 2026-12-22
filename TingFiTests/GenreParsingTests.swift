@@ -160,6 +160,7 @@ struct GenreParsingTests {
             // （migrateDatabaseIfNeeded）在任何入库前都会补该列——模拟老库需
             // 同步补上，否则下方 genre 往返的 upsert 会因缺列失败。
             try DatabaseManager.addTrackContentHashColumnIfNeeded(db)
+            try DatabaseManager.addTrackWebDAVColumnsIfNeeded(db)
         }
 
         try manager.upsertTrack(Track(stableId: "legacy-1", title: "Legacy Genre", genre: "Rock", path: "/m/legacy.flac"))

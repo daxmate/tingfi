@@ -51,7 +51,7 @@ final class WebDAVBrowserModel {
     private(set) var rowStates: [String: RowState] = [:]
     private(set) var cacheBytes: Int64 = 0
     private(set) var connected = false
-    private(set) var isIndexing = false
+    private(set) var isLibraryIndexing = false
     private(set) var indexSummary: WebDAVLibraryScanSummary?
     private(set) var indexErrorKey: String?
 
@@ -116,9 +116,9 @@ final class WebDAVBrowserModel {
         indexTask?.cancel()
         indexTask = Task { [weak self] in
             guard let self else { return }
-            isIndexing = true
+            isLibraryIndexing = true
             indexErrorKey = nil
-            defer { isIndexing = false }
+            defer { isLibraryIndexing = false }
             do {
                 let client = try await ensureClient()
                 let indexer = WebDAVLibraryIndexer(

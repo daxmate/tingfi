@@ -59,13 +59,6 @@ struct WebDAVPlaybackEnvironment: Sendable {
     }
 }
 
-enum WebDAVTrackLocatorError: Error, Equatable, Sendable {
-    /// 行缺少 server id / remote path。
-    case invalidTrack
-    /// 本机已无这台服务器的配置（设置被删）。
-    case serverMissing
-}
-
 /// 播放解析结果（给 PlayerEngine 两个平台的统一出口）。
 struct WebDAVPlaybackResolution: Sendable {
     let track: Track

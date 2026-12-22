@@ -155,7 +155,7 @@ extension Track {
         replaygainAlbumGain = try container.decodeIfPresent(Double.self, forKey: .replaygainAlbumGain)
         replaygainTrackPeak = try container.decodeIfPresent(Double.self, forKey: .replaygainTrackPeak)
         replaygainAlbumPeak = try container.decodeIfPresent(Double.self, forKey: .replaygainAlbumPeak)
-        hasEmbeddedArt = try container.decodeIfPresent(Bool.self, forKey: .hasEmbeddedArt) ?? false
+        hasEmbeddedArt = try container.decode(Bool.self, forKey: .hasEmbeddedArt)
         replaygainSource = try container.decodeIfPresent(String.self, forKey: .replaygainSource)
         replaygainAnalysisState = try container.decodeIfPresent(String.self, forKey: .replaygainAnalysisState)
         replaygainAnalyzedAt = try container.decodeIfPresent(Int.self, forKey: .replaygainAnalyzedAt)
