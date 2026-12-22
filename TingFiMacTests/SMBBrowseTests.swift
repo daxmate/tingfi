@@ -197,3 +197,170 @@ struct SMBEntryTrackTests {
         #expect(track.fileSize == nil)
     }
 }
+
+
+// MARK: - 浏览页队列（SMB-5：队列 / 预取纯逻辑 + 接线守卫）
+
+struct SMBBrowserQueueTests {
+    private func makeServer() -> SMBServer {
+        SMBServer(
+            displayName: "NAS",
+            host: "nas.local",
+            port: 445,
+            share: "Music",
+            username: "u",
+            rootPath: "music"
+        )
+    }
+
+    private func entry(_ name: String, isDirectory: Bool = false, size: Int64? = 1_000) -> SMBEntry {
+        SMBEntry(name: name, isDirectory: isDirectory, size: size, modifiedDate: nil)
+    }
+
+    @Test("队列 = 当前目录音频（非目录 + 音频扩展名）；顺序与 entries 一致；目录 / 非音频剔除")
+    func queueFiltersAndPreservesOrder() throws {
+        let server = makeServer()
+        let base = try #require(SMBIdentity.baseURL(for: server))
+        let cacheRoot = URL(fileURLWithPath: "/tmp/smb-queue-tests", isDirectory: true)
+        let entries = [
+            entry("01.flac", size: 100),
+            entry("Subalbum", isDirectory: true, size: nil),
+            entry("readme.txt"),
+            entry("Fake.mp3", isDirectory: true, size: nil),
+            entry("02.mp3", size: 200),
+        ]
+        let queue = SMBBrowserQueue.queueTracks(
+            entries: entries,
+            server: server,
+            directory: "Artist/Album",
+            baseURL: base,
+            cacheRoot: cacheRoot
+        )
+        #expect(queue.map(\.title) == ["01", "02"])
+        #expect(queue.count == 2)
+
+        // 空目录 / 只有目录与非音频 → 空队列
+        let empty = SMBBrowserQueue.queueTracks(
+            entries: [],
+            server: server,
+            directory: "Artist/Album",
+            baseURL: base,
+            cacheRoot: cacheRoot
+        )
+        #expect(empty.isEmpty)
+        let noAudio = SMBBrowserQueue.queueTracks(
+            entries: [entry("Subalbum", isDirectory: true, size: nil), entry("cover.jpg")],
+            server: server,
+            directory: "Artist/Album",
+            baseURL: base,
+            cacheRoot: cacheRoot
+        )
+        #expect(noAudio.isEmpty)
+    }
+
+    @Test("队列 Track 身份：source=smb / smbServerId / share 前缀 remotePath / stableId / 缓存目标路径")
+    func queueTrackCarriesNetworkIdentity() throws {
+        let server = makeServer()
+        let base = try #require(SMBIdentity.baseURL(for: server))
+        let cacheRoot = URL(fileURLWithPath: "/tmp/smb-queue-tests", isDirectory: true)
+        let remote = "Music/Artist/Album/My Song.flac"
+        let queue = SMBBrowserQueue.queueTracks(
+            entries: [entry("My Song.flac", size: 12_345)],
+            server: server,
+            directory: "Artist/Album",
+            baseURL: base,
+            cacheRoot: cacheRoot
+        )
+        let track = try #require(queue.first)
+        #expect(track.source == TrackSource.smb.rawValue)
+        #expect(track.smbServerId == server.id.uuidString)
+        #expect(track.remotePath == remote)
+        #expect(track.stableId == SMBIdentity.stableID(baseURL: base, remotePath: remote))
+        let expectedURL = WebDAVCacheLayout.fileURL(root: cacheRoot, baseURL: base, remotePath: remote)
+        #expect(track.path == expectedURL.path)
+        #expect(TrackSourceRules.isSMB(source: track.source))
+        #expect(TrackSourceRules.isNetwork(source: track.source))
+        #expect(track.title == "My Song")
+        #expect(track.fileSize == 12_345)
+    }
+
+    @Test("queue(including:)：当前曲在队列里不重复；不在 entries 中 → 插到队首兜底")
+    func queueIncludesCurrent() throws {
+        let server = makeServer()
+        let base = try #require(SMBIdentity.baseURL(for: server))
+        let cacheRoot = URL(fileURLWithPath: "/tmp/smb-queue-tests", isDirectory: true)
+        let queue = SMBBrowserQueue.queueTracks(
+            entries: [entry("01.flac"), entry("02.mp3")],
+            server: server,
+            directory: "",
+            baseURL: base,
+            cacheRoot: cacheRoot
+        )
+        let current = try #require(queue.last)
+        #expect(SMBBrowserQueue.queue(including: current, in: queue) == queue)
+
+        let outsideRemote = "Music/Outside.flac"
+        let outside = SMBIdentity.makeTrack(
+            entry: entry("Outside.flac", size: 9),
+            stableID: SMBIdentity.stableID(baseURL: base, remotePath: outsideRemote),
+            fileURL: WebDAVCacheLayout.fileURL(root: cacheRoot, baseURL: base, remotePath: outsideRemote),
+            server: server,
+            remotePath: outsideRemote
+        )
+        let withOutside = SMBBrowserQueue.queue(including: outside, in: queue)
+        #expect(withOutside.count == queue.count + 1)
+        #expect(withOutside.first?.stableId == outside.stableId)
+        #expect(withOutside.dropFirst().map(\.stableId) == queue.map(\.stableId))
+        #expect(SMBBrowserQueue.queue(including: outside, in: []).map(\.stableId) == [outside.stableId])
+    }
+
+    @Test("prefetchItems：排除当前曲、保持顺序、剔除目录与非音频、smbRemotePath 不带 share 前缀")
+    func prefetchItemsExcludePlayed() {
+        let server = makeServer()
+        let entries = [
+            entry("01.flac"),
+            entry("Subalbum", isDirectory: true, size: nil),
+            entry("02.mp3", size: 222),
+            entry("notes.txt"),
+            entry("03.wav", size: 333),
+        ]
+        let items = SMBBrowserQueue.prefetchItems(
+            entries: entries,
+            server: server,
+            directory: "Artist/Album",
+            excludingRemotePath: "Music/Artist/Album/02.mp3"
+        )
+        #expect(items.map(\.cacheRemotePath) == ["Music/Artist/Album/01.flac", "Music/Artist/Album/03.wav"])
+        #expect(items.map(\.smbRemotePath) == ["Artist/Album/01.flac", "Artist/Album/03.wav"])
+        #expect(items.map(\.size) == [1_000, 333])
+        // 只有当前曲 → 空预取计划
+        let onlyCurrent = SMBBrowserQueue.prefetchItems(
+            entries: [entry("01.flac")],
+            server: server,
+            directory: "",
+            excludingRemotePath: "Music/01.flac"
+        )
+        #expect(onlyCurrent.isEmpty)
+    }
+
+    @Test("接线守卫：play 用队列参数（不再写死 queue: [track]）；起播后预取；open/goUp/cancelPlayback 取消预取")
+    func playWiringShape() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let source = try String(
+            contentsOf: root.appendingPathComponent("TingFi/Services/SMB/SMBBrowserModel.swift"),
+            encoding: .utf8
+        )
+        let code = MacGlassPresentationContract.stripCommentsAndStrings(source)
+        #expect(!code.contains("queue: [track]"))
+        #expect(code.contains("await engine.playTrack(track, queue: queue)"))
+        #expect(code.components(separatedBy: "await engine.playTrack(track, queue: queue)").count - 1 == 2)
+        #expect(code.contains("SMBBrowserQueue.queueTracks("))
+        #expect(code.components(separatedBy: "SMBBrowserQueue.queue(including: track, in: queueTracks)").count - 1 == 2)
+        #expect(code.components(separatedBy: "prefetchRemaining(excluding: cacheRemote, protecting: relativePath)").count - 1 == 2)
+        #expect(code.contains("func prefetchRemaining("))
+        // 路径切换与退出：open / goUp / cancelPlayback 都有 cancelPrefetch()
+        #expect(code.components(separatedBy: "cancelPrefetch()").count - 1 >= 5)
+    }
+}

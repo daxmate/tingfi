@@ -673,3 +673,101 @@ struct SMBTrackLocatorTests {
         #expect(cancelled.failureKey == nil)
     }
 }
+
+
+// MARK: - 浏览页队列 Track 的播放解析（SMB-5：未缓存曲目切歌自动下载）
+
+struct SMBBrowseQueueResolutionTests {
+    private func makeSetup() throws
+        -> (DatabaseManager, SMBServer, URL, SMBPlaybackEnvironment, SMBMockFileDownloader, WebDAVCacheStore) {
+        let database = try DatabaseQueue()
+        let manager = DatabaseManager(dbWriter: database)
+        try manager.createTables()
+        let server = SMBServer(
+            displayName: "NAS",
+            host: "nas.local",
+            port: 445,
+            share: "Music",
+            username: "u",
+            rootPath: "music"
+        )
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tingfi-smb-queue-\(UUID().uuidString)", isDirectory: true)
+        let cache = WebDAVCacheStore(rootURL: root)
+        let downloader = SMBMockFileDownloader()
+        let env = SMBPlaybackEnvironment(
+            settings: SMBSettings(servers: [server]),
+            cache: cache,
+            cacheLimitBytes: 1_000_000,
+            offlineRetain: false,
+            makeDownloader: { _, _ in downloader }
+        )
+        return (manager, server, root, env, downloader, cache)
+    }
+
+    private func makeQueue(
+        server: SMBServer,
+        base: URL,
+        cache: WebDAVCacheStore
+    ) -> [Track] {
+        SMBBrowserQueue.queueTracks(
+            entries: [
+                SMBEntry(name: "01.flac", isDirectory: false, size: 3, modifiedDate: nil),
+                SMBEntry(name: "Subalbum", isDirectory: true, size: nil, modifiedDate: nil),
+                SMBEntry(name: "02.mp3", isDirectory: false, size: 3, modifiedDate: nil),
+            ],
+            server: server,
+            directory: "music",
+            baseURL: base,
+            cacheRoot: cache.rootURL
+        )
+    }
+
+    @Test("队列 Track 缓存命中：resolveForPlayer 直接返回缓存 URL，不触发下载；DB 无行也容忍")
+    func cachedQueueTrackResolvesWithoutDownload() async throws {
+        let (manager, server, root, env, downloader, cache) = try makeSetup()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let base = try #require(SMBIdentity.baseURL(for: server))
+        let queue = makeQueue(server: server, base: base, cache: cache)
+        #expect(queue.count == 2)
+        let track = queue[0]
+        let remote = try #require(track.remotePath)
+        let (part, final) = try await cache.prepare(baseURL: base, remotePath: remote)
+        try Data([1, 2, 3]).write(to: part)
+        try await cache.commit(
+            part: part,
+            final: final,
+            relativePath: WebDAVCacheLayout.relativePath(baseURL: base, remotePath: remote),
+            size: 3,
+            offlineRetained: false
+        )
+
+        let resolution = await SMBTrackLocator.resolveForPlayer(track, environment: env, database: manager)
+        #expect(!resolution.cancelled)
+        #expect(resolution.failureKey == nil)
+        #expect(URL(fileURLWithPath: resolution.track.path).standardizedFileURL == final.standardizedFileURL)
+        #expect(await downloader.recordedPaths().isEmpty)
+    }
+
+    @Test("队列 Track 未缓存：ensurePlayableTrack 用 mock 下载器落缓存并返回本地 URL（不依赖入库行）")
+    func uncachedQueueTrackDownloadsOnDemand() async throws {
+        let (manager, server, root, env, downloader, cache) = try makeSetup()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let base = try #require(SMBIdentity.baseURL(for: server))
+        let queue = makeQueue(server: server, base: base, cache: cache)
+        let track = queue[1]
+        let remote = try #require(track.remotePath)
+        // 队列 Track 不在曲库里：DB 无行也必须能解析播放
+        let row = try manager.getTrack(byStableId: track.stableId)
+        #expect(row == nil)
+        #expect(await downloader.recordedPaths().isEmpty)
+
+        let playable = try await SMBTrackLocator.ensurePlayableTrack(track, environment: env, database: manager)
+        let expected = WebDAVCacheLayout.fileURL(root: root, baseURL: base, remotePath: remote)
+        #expect(URL(fileURLWithPath: playable.path).standardizedFileURL == expected.standardizedFileURL)
+        #expect(FileManager.default.fileExists(atPath: expected.path))
+        #expect(await downloader.recordedPaths() == ["music/02.mp3"])
+        #expect(playable.isSMB)
+        #expect(playable.stableId == track.stableId)
+    }
+}

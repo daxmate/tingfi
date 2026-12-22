@@ -9,10 +9,12 @@
 //    构造并缓存一个 SMBClient（actor，复用连接）。
 //  - 缓存：复用 WebDAVCacheStore（根 Caches/SMB）；remotePath 带 share 前缀（SMBIdentity），
 //    不另写 LRU / 索引 / .part 规则。缓存额度 / 离线保留沿用 WebDAVSettingsStore（App 级共用）。
-//  - 播放：仅音频；缓存命中直接播，否则 SMBClient.download 写 .part → store.commit →
-//    交给 PlayerEngine.playTrack。队列 **只含当前曲**（[track]）：SMB 尚无 engine 解析器，
-//    避免自动切歌失败；队列 / 预取 / 自动下一首留到 SMB-3。
-//  - 下载中可取消（Task 取消）；退出页面只取消下载任务，不停止已在播的曲目。
+//  - 播放：仅音频；队列 = 当前目录全部音频（SMBBrowserQueue；队列 Track 带网络身份，
+//    未下载的曲目切歌时走 SMBTrackLocator 同一条解析链）；缓存命中直接播，否则
+//    SMBClient.download 写 .part → store.commit → 交给 PlayerEngine.playTrack。
+//    起播后按目录顺序后台预取其余音频（共享下载闸门）。
+//  - 下载中可取消（Task 取消）；路径切换（open / goUp）与退出页面取消预取 / 下载任务，
+//    不停止已在播的曲目。
 //  - @MainActor：UI 可观察状态都在主线程；SMBClient / 缓存 actor 在后台。
 //
 
@@ -53,6 +55,10 @@ final class SMBBrowserModel {
     private var playNextTokens: [String: Int] = [:]
     private var playNextTokenCounter = 0
     private var indexTask: Task<Void, Never>?
+    /// 起播后按当前目录顺序预取其余音频的任务（每次 play / 路径切换 / 退出都取消旧任务）。
+    private var prefetchTask: Task<Void, Never>?
+    /// 预取代数：防止取消后的迟到任务继续下载 / 淘汰缓存。
+    private var prefetchGeneration = 0
 
     init(
         server: SMBServer,
@@ -184,6 +190,7 @@ final class SMBBrowserModel {
 
     func open(_ entry: SMBEntry) async {
         guard entry.isDirectory else { return }
+        cancelPrefetch()
         let next = SMBIdentity.smbPath(directory: currentPath, name: entry.name)
         pathStack.append(next)
         await reload()
@@ -191,6 +198,7 @@ final class SMBBrowserModel {
 
     func goUp() async {
         guard !pathStack.isEmpty else { return }
+        cancelPrefetch()
         pathStack.removeLast()
         await reload()
     }
@@ -201,7 +209,8 @@ final class SMBBrowserModel {
 
     // MARK: - 播放
 
-    /// 播放单个音频：缓存命中直接构造 Track；否则下载到缓存后播放（队列只含当前曲）。
+    /// 播放单个音频：队列 = 当前目录全部音频（未下载曲目带网络身份，切歌时由解析器现下）；
+    /// 缓存命中直接播，否则下载到缓存后播；起播后后台预取其余音频。
     func play(_ entry: SMBEntry, engine: PlayerEngine) {
         guard !entry.isDirectory,
               WebDAVPath.isPlayableAudio(name: entry.name, isDirectory: false)
@@ -211,6 +220,7 @@ final class SMBBrowserModel {
             return
         }
         playTask?.cancel()
+        cancelPrefetch()
         playGeneration += 1
         let generation = playGeneration
         // 换曲：上一次下载的迟到回调会按代数被丢弃，这里先把它所在行标为未在下载
@@ -220,6 +230,14 @@ final class SMBBrowserModel {
         }
         let cacheRemote = remotePath(for: entry)
         let smbRemote = SMBIdentity.smbPath(directory: currentPath, name: entry.name)
+        // 队列快照（按点击时的目录）：当前目录全部音频，当前曲按 stableId 定位 / 兜底入队。
+        let queueTracks = SMBBrowserQueue.queueTracks(
+            entries: entries,
+            server: server,
+            directory: currentPath,
+            baseURL: base,
+            cacheRoot: cache.rootURL
+        )
         // 同一曲目若正在「下一首播放」下载，先取消，避免同路径并发写同一 .part / 行状态。
         playNextTasks[cacheRemote]?.cancel()
         playNextTokens[cacheRemote] = nil
@@ -238,7 +256,13 @@ final class SMBBrowserModel {
                 if let cached = await cache.cachedURL(baseURL: base, remotePath: cacheRemote) {
                     try? await cache.touch(relativePath: relativePath)
                     let stableID = SMBIdentity.stableID(baseURL: base, remotePath: cacheRemote)
-                    let track = SMBIdentity.makeTrack(entry: entry, stableID: stableID, fileURL: cached)
+                    let track = SMBIdentity.makeTrack(
+                        entry: entry,
+                        stableID: stableID,
+                        fileURL: cached,
+                        server: server,
+                        remotePath: cacheRemote
+                    )
                     guard playGeneration == generation else { return }
                     rowStates[cacheRemote] = RowState(
                         downloadedBytes: entry.size ?? 0,
@@ -247,15 +271,18 @@ final class SMBBrowserModel {
                         errorMessage: nil
                     )
                     await enforceCacheLimit(protecting: relativePath)
-                    await engine.playTrack(track, queue: [track])
+                    let queue = SMBBrowserQueue.queue(including: track, in: queueTracks)
+                    await engine.playTrack(track, queue: queue)
+                    if playGeneration == generation {
+                        prefetchRemaining(excluding: cacheRemote, protecting: relativePath)
+                    }
                     return
                 }
 
                 let client = try ensureClient()
                 let settings = webDAVSettingsStore.load()
-                let result = try await SMBCacheDownload.downloadToCache(
+                let result = try await gatedDownload(
                     client: client,
-                    cache: cache,
                     request: SMBCacheDownload.Request(
                         baseURL: base,
                         cacheRemotePath: cacheRemote,
@@ -274,7 +301,13 @@ final class SMBBrowserModel {
                     return true
                 }
                 let stableID = SMBIdentity.stableID(baseURL: base, remotePath: cacheRemote)
-                let track = SMBIdentity.makeTrack(entry: entry, stableID: stableID, fileURL: result.url)
+                let track = SMBIdentity.makeTrack(
+                    entry: entry,
+                    stableID: stableID,
+                    fileURL: result.url,
+                    server: server,
+                    remotePath: cacheRemote
+                )
                 guard playGeneration == generation else { return }
                 rowStates[cacheRemote] = RowState(
                     downloadedBytes: result.size,
@@ -283,7 +316,11 @@ final class SMBBrowserModel {
                     errorMessage: nil
                 )
                 await enforceCacheLimit(protecting: relativePath)
-                await engine.playTrack(track, queue: [track])
+                let queue = SMBBrowserQueue.queue(including: track, in: queueTracks)
+                await engine.playTrack(track, queue: queue)
+                if playGeneration == generation {
+                    prefetchRemaining(excluding: cacheRemote, protecting: relativePath)
+                }
             } catch is CancellationError {
                 finishCancelledDownload(key: cacheRemote, generation: generation)
             } catch let smbError as SMBError where smbError == .cancelled {
@@ -301,7 +338,6 @@ final class SMBBrowserModel {
     }
 
     /// 下一首播放：先下载到缓存（沿用单流下载与行内进度），完成后插入当前播放之后（不立刻播放）。
-    /// 队列仍由引擎维护；本批不实现 SMB 队列自动切歌解析器。
     func playNext(_ entry: SMBEntry, engine: PlayerEngine) {
         guard !entry.isDirectory,
               WebDAVPath.isPlayableAudio(name: entry.name, isDirectory: false)
@@ -336,7 +372,13 @@ final class SMBBrowserModel {
                 if let cached = await cache.cachedURL(baseURL: base, remotePath: cacheRemote) {
                     try? await cache.touch(relativePath: relativePath)
                     let stableID = SMBIdentity.stableID(baseURL: base, remotePath: cacheRemote)
-                    let track = SMBIdentity.makeTrack(entry: entry, stableID: stableID, fileURL: cached)
+                    let track = SMBIdentity.makeTrack(
+                        entry: entry,
+                        stableID: stableID,
+                        fileURL: cached,
+                        server: server,
+                        remotePath: cacheRemote
+                    )
                     guard playNextTokens[cacheRemote] == token else { return }
                     rowStates[cacheRemote] = RowState(
                         downloadedBytes: entry.size ?? 0,
@@ -351,9 +393,8 @@ final class SMBBrowserModel {
 
                 let client = try ensureClient()
                 let settings = webDAVSettingsStore.load()
-                let result = try await SMBCacheDownload.downloadToCache(
+                let result = try await gatedDownload(
                     client: client,
-                    cache: cache,
                     request: SMBCacheDownload.Request(
                         baseURL: base,
                         cacheRemotePath: cacheRemote,
@@ -372,7 +413,13 @@ final class SMBBrowserModel {
                     return true
                 }
                 let stableID = SMBIdentity.stableID(baseURL: base, remotePath: cacheRemote)
-                let track = SMBIdentity.makeTrack(entry: entry, stableID: stableID, fileURL: result.url)
+                let track = SMBIdentity.makeTrack(
+                    entry: entry,
+                    stableID: stableID,
+                    fileURL: result.url,
+                    server: server,
+                    remotePath: cacheRemote
+                )
                 guard playNextTokens[cacheRemote] == token else { return }
                 rowStates[cacheRemote] = RowState(
                     downloadedBytes: result.size,
@@ -399,8 +446,9 @@ final class SMBBrowserModel {
         playNextTasks[cacheRemote] = task
     }
 
-    /// 取消当前下载任务（不停止已在播的曲目）；离开浏览页时调用。
+    /// 取消当前下载 / 预取任务（不停止已在播的曲目）；离开浏览页时调用。
     func cancelPlayback() {
+        cancelPrefetch()
         playGeneration += 1
         playTask?.cancel()
         playTask = nil
@@ -413,6 +461,88 @@ final class SMBBrowserModel {
             state.isDownloading = false
             rowStates[key] = state
         }
+    }
+
+    // MARK: - 内部 · 队列 / 预取
+
+    /// 经共享下载闸门执行下载（同 key 串行 + 全局并发上限；与 SMBTrackLocator / WebDAV 共用同一实例）。
+    private func gatedDownload(
+        client: SMBClient,
+        request: SMBCacheDownload.Request,
+        progress: (@Sendable (Int64, Int64) -> Bool)?
+    ) async throws -> SMBCacheDownload.Result {
+        let relativePath = WebDAVCacheLayout.relativePath(baseURL: request.baseURL, remotePath: request.cacheRemotePath)
+        let gate = WebDAVPlaybackEnvironment.sharedGate
+        await gate.acquire(relativePath)
+        do {
+            if Task.isCancelled { throw CancellationError() }
+            let result = try await SMBCacheDownload.downloadToCache(
+                client: client,
+                cache: cache,
+                request: request,
+                progress: progress
+            )
+            await gate.release(relativePath)
+            return result
+        } catch {
+            await gate.release(relativePath)
+            throw error
+        }
+    }
+
+    /// 起播后按当前目录顺序预取其余音频（跳过已缓存；共享闸门限流，下载走 SMBCacheDownload）。
+    /// 不写 rowStates（与 WebDAV 预取同口径：行状态只服务当前播放 / 下一首下载，避免 UI 跳动）；
+    /// 单条失败静默跳过（只记 AppLog），不影响播放；每首落盘后按上限淘汰（保护当前播放曲）。
+    private func prefetchRemaining(excluding playedRemotePath: String, protecting relativePath: String) {
+        cancelPrefetch()
+        let generation = prefetchGeneration
+        guard let base = baseURL else { return }
+        let items = SMBBrowserQueue.prefetchItems(
+            entries: entries,
+            server: server,
+            directory: currentPath,
+            excludingRemotePath: playedRemotePath
+        )
+        guard !items.isEmpty else { return }
+        prefetchTask = Task { [weak self] in
+            guard let self else { return }
+            let offlineRetain = webDAVSettingsStore.load().offlineRetain
+            for item in items {
+                guard prefetchGeneration == generation, !Task.isCancelled else { return }
+                if await cache.isCached(baseURL: base, remotePath: item.cacheRemotePath) { continue }
+                guard prefetchGeneration == generation, !Task.isCancelled else { return }
+                do {
+                    let client = try ensureClient()
+                    _ = try await gatedDownload(
+                        client: client,
+                        request: SMBCacheDownload.Request(
+                            baseURL: base,
+                            cacheRemotePath: item.cacheRemotePath,
+                            smbRemotePath: item.smbRemotePath,
+                            expectedSize: item.size,
+                            offlineRetain: offlineRetain
+                        ),
+                        progress: nil
+                    )
+                } catch is CancellationError {
+                    return
+                } catch let smbError as SMBError where smbError == .cancelled {
+                    return
+                } catch {
+                    AppLog.warn(.general, "⚠️ [SMB 预取] 跳过 \(item.cacheRemotePath): \(error)")
+                    continue
+                }
+                guard prefetchGeneration == generation, !Task.isCancelled else { return }
+                await enforceCacheLimit(protecting: relativePath)
+            }
+        }
+    }
+
+    /// 取消后台预取（代数 +1 → 取消后的迟到任务不再继续下载 / 淘汰）。
+    private func cancelPrefetch() {
+        prefetchGeneration += 1
+        prefetchTask?.cancel()
+        prefetchTask = nil
     }
 
     // MARK: - 内部
