@@ -184,6 +184,16 @@ actor WebDAVDownloadGate {
     var activeCount: Int { state.activeCount }
 }
 
+/// 写回后缓存 rekey 结果。
+enum WebDAVCacheRekeyOutcome: Equatable, Sendable {
+    /// 远端路径未变：原 key 原地更新 size / lastAccess（本地文件归位）
+    case updatedInPlace
+    /// 远端改名：本地文件搬到新 key 布局，旧 record 删除
+    case migrated
+    /// 新 key 已被并发缓存占用：不覆盖新条目，只清旧条目
+    case newKeyOccupied
+}
+
 // MARK: - 缓存存储（actor）
 
 actor WebDAVCacheStore {
@@ -294,6 +304,122 @@ actor WebDAVCacheStore {
         try? FileManager.default.removeItem(at: final.appendingPathExtension("part"))
         index?.removeValue(forKey: relativePath)
         try persist()
+    }
+
+    // MARK: 写回后 rekey
+
+    /// 标签写回成功后同步本地缓存映射：
+    /// - 不改名：把（被 TagWriter 按模板改名后的）本地文件归位到原 key 布局，更新 size / lastAccess；
+    /// - 改名：本地文件搬到新 remotePath 的 key 布局，旧 record 删除（保留 offlineRetained）；
+    /// - 新 key 已存在（并发缓存）：**不覆盖**新条目，只清掉旧 key 的陈旧文件 / record（最保守处理）。
+    ///
+    /// `localFileURL` 是 TagWriter 写完后的实际本地文件（可能已被模板改名，不在 hash 布局上）。
+    @discardableResult
+    func rekeyAfterTagWrite(
+        baseURL: URL,
+        oldRemotePath: String,
+        newRemotePath: String,
+        localFileURL: URL,
+        newSize: Int64
+    ) throws -> WebDAVCacheRekeyOutcome {
+        ensureIndexLoaded()
+        let oldRelative = WebDAVCacheLayout.relativePath(baseURL: baseURL, remotePath: oldRemotePath)
+        let newRelative = WebDAVCacheLayout.relativePath(baseURL: baseURL, remotePath: newRemotePath)
+        let oldURL = rootURL.appendingPathComponent(oldRelative)
+        let newURL = rootURL.appendingPathComponent(newRelative)
+        let manager = FileManager.default
+        let now = now().timeIntervalSince1970
+        let oldRecord = index?[oldRelative]
+
+        if oldRelative == newRelative {
+            // 不改远端名：本地文件仍需归位（TagWriter 可能已把 hash 文件改成模板文件名）
+            if localFileURL.standardizedFileURL != oldURL.standardizedFileURL,
+               manager.fileExists(atPath: localFileURL.path) {
+                try manager.createDirectory(
+                    at: oldURL.deletingLastPathComponent(),
+                    withIntermediateDirectories: true
+                )
+                if manager.fileExists(atPath: oldURL.path) {
+                    try manager.removeItem(at: oldURL)
+                }
+                try manager.moveItem(at: localFileURL, to: oldURL)
+            }
+            index?[oldRelative] = WebDAVCacheRecord(
+                size: max(0, newSize),
+                lastAccess: now,
+                offlineRetained: oldRecord?.offlineRetained ?? false
+            )
+            try persist()
+            return .updatedInPlace
+        }
+
+        let newOccupied = manager.fileExists(atPath: newURL.path) || index?[newRelative] != nil
+        if newOccupied {
+            // 保守：新 key 已有并发缓存 → 不覆盖；旧远端路径已失效 → 清旧文件与旧 record
+            try? manager.removeItem(at: oldURL)
+            if isInsideRoot(localFileURL), localFileURL.standardizedFileURL != newURL.standardizedFileURL {
+                try? manager.removeItem(at: localFileURL)
+            }
+            index?.removeValue(forKey: oldRelative)
+            try persist()
+            return .newKeyOccupied
+        }
+
+        try manager.createDirectory(
+            at: newURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        if manager.fileExists(atPath: localFileURL.path) {
+            if localFileURL.standardizedFileURL != newURL.standardizedFileURL {
+                try manager.moveItem(at: localFileURL, to: newURL)
+            }
+        } else if manager.fileExists(atPath: oldURL.path) {
+            if oldURL.standardizedFileURL != newURL.standardizedFileURL {
+                try manager.moveItem(at: oldURL, to: newURL)
+            }
+        }
+        if oldURL.standardizedFileURL != localFileURL.standardizedFileURL,
+           oldURL.standardizedFileURL != newURL.standardizedFileURL {
+            try? manager.removeItem(at: oldURL)
+        }
+        index?.removeValue(forKey: oldRelative)
+        index?[newRelative] = WebDAVCacheRecord(
+            size: max(0, newSize),
+            lastAccess: now,
+            offlineRetained: oldRecord?.offlineRetained ?? false
+        )
+        try persist()
+        return .migrated
+    }
+
+    /// 写回失败时把被 TagWriter 改名的本地文件归位到原 remotePath 缓存布局（缓存保持原 key，不迁移）。
+    /// 原 key 文件仍在（例如原地写标签）则不动；best-effort，不抛错。
+    func restoreLocalFileAfterFailedWriteBack(
+        baseURL: URL,
+        remotePath: String,
+        localFileURL: URL
+    ) {
+        let canonical = finalURL(baseURL: baseURL, remotePath: remotePath)
+        guard localFileURL.standardizedFileURL != canonical.standardizedFileURL else { return }
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: localFileURL.path),
+              !manager.fileExists(atPath: canonical.path)
+        else { return }
+        do {
+            try manager.createDirectory(
+                at: canonical.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try manager.moveItem(at: localFileURL, to: canonical)
+        } catch {
+            // best-effort：失败只影响本地缓存命中，不影响已上报的写回失败
+        }
+    }
+
+    private func isInsideRoot(_ url: URL) -> Bool {
+        let root = rootURL.standardizedFileURL.path
+        let path = url.standardizedFileURL.path
+        return path == root || path.hasPrefix(root.hasSuffix("/") ? root : root + "/")
     }
 
     // MARK: 淘汰 / 清理

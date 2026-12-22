@@ -606,6 +606,13 @@ struct WebDAVLocalizationCoverageTests {
         "webdav_error_certificate_untrusted",
         "webdav_server_missing",
         "mac_sidebar_webdav",
+        "webdav_scrape_menu",
+        "webdav_scrape_title",
+        "webdav_scrape_pick_title",
+        "webdav_scrape_writing",
+        "webdav_scrape_done",
+        "webdav_scrape_failed",
+        "webdav_scrape_error_conflict",
     ]
     private static let codes = ["en", "zh-Hans", "zh-Hant", "fr", "ru", "ja", "ko", "es"]
 

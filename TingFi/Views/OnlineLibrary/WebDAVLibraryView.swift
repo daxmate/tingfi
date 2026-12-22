@@ -7,7 +7,8 @@
 //  - 列目录（目录 / 音频文件；服务端已按名称排序），上行 + 刷新。
 //  - 点音频 = 下载到本地缓存后交给既有播放入口；队列 = 当前目录音频列表。
 //  - 下载中显示进度 + 取消；失败按 401 / 404 / 超时 / 空间不足分类提示。
-//  - 只读：没有任何写回服务器的操作。
+//  - 刮削写回（2026-12-22）：音频行菜单「刮削…」→ 候选选择 sheet → 写标签并写回服务器；
+//    工具栏「批量刮削」→ 当前目录整批进度/结果 sheet（遵循 scrapingBatchEnabled）。
 //
 
 import SwiftUI
@@ -15,6 +16,8 @@ import SwiftUI
 struct WebDAVLibraryView: View {
     @Environment(PlayerEngine.self) private var playerEngine
     @State private var model: WebDAVBrowserModel
+    @State private var scrapeSelection: WebDAVScrapeSelection?
+    @State private var batchRequest: WebDAVScrapeBatchRequest?
 
     init(
         server: WebDAVServer,
@@ -86,7 +89,14 @@ struct WebDAVLibraryView: View {
             .toolbarBackground(.clear, for: .automatic)
         #endif
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    if batchScrapeEnabled, !WebDAVPath.audioFiles(in: model.entries).isEmpty {
+                        Button {
+                            batchRequest = WebDAVScrapeBatchRequest()
+                        } label: {
+                            Label(WebDAVStrings.scrapeBatch, systemImage: "sparkles")
+                        }
+                    }
                     Button {
                         Task { await model.reload() }
                     } label: {
@@ -102,6 +112,12 @@ struct WebDAVLibraryView: View {
             }
             .task { await model.connectAndLoad() }
             .onDisappear { model.cancelPlayback() }
+            .macGlassSheet(item: $scrapeSelection) { selection in
+                WebDAVScrapeSheet(model: model, entry: selection.entry)
+            }
+            .macGlassSheet(item: $batchRequest) { _ in
+                WebDAVScrapeBatchSheet(model: model)
+            }
         #if os(macOS)
             .frame(minWidth: 560, minHeight: 420)
         #endif
@@ -160,6 +176,13 @@ struct WebDAVLibraryView: View {
                 audioRow(entry: entry, state: state)
             }
             .buttonStyle(.plain)
+            .contextMenu {
+                Button {
+                    scrapeSelection = WebDAVScrapeSelection(entry: entry)
+                } label: {
+                    Label(WebDAVStrings.scrapeMenu, systemImage: "sparkles")
+                }
+            }
         } else {
             HStack(spacing: DesignTokens.space12) {
                 Image(systemName: "doc")
@@ -217,6 +240,23 @@ struct WebDAVLibraryView: View {
         }
         .contentShape(Rectangle())
     }
+}
+
+private extension WebDAVLibraryView {
+    var batchScrapeEnabled: Bool {
+        DeleteSettings.load().scrapingBatchEnabled
+    }
+}
+
+/// 单曲刮削 sheet 的 item 包装（entry.href 去重保证唯一）。
+struct WebDAVScrapeSelection: Identifiable {
+    let id = UUID()
+    let entry: WebDAVEntry
+}
+
+/// 整批刮削 sheet 的 item 包装。
+struct WebDAVScrapeBatchRequest: Identifiable {
+    let id = UUID()
 }
 
 private extension View {

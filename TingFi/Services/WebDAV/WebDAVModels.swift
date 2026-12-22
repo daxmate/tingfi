@@ -131,6 +131,21 @@ extension WebDAVError {
     }
 }
 
+/// 写通道（刮削写回：PUT / MOVE / DELETE）错误分类。
+/// 取消不走本枚举，统一透传 `CancellationError`（与读通道口径一致）。
+enum WebDAVWriteError: Error, Equatable, Sendable {
+    case unauthorized
+    case forbidden
+    case notFound
+    case conflict
+    case insufficientStorage
+    case notSupported
+    case serverError(Int)
+    case timeout
+    case network
+    case cancelled
+}
+
 // MARK: - multistatus 解析（纯逻辑，无网络）
 
 /// PROPFIND 响应（RFC 4918 multistatus）→ `WebDAVEntry`。

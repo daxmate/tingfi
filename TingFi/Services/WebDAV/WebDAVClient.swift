@@ -4,8 +4,9 @@
 //
 //  网络曲库一期 A 段 · WebDAV 只读客户端（2026-12-10）。
 //
-//  范围（用户已拍板）：只读浏览 + 探测 + 给播放层一个只读 URL；不做写操作（PUT/MKCOL/DELETE），
-//  不做索引入库（二期）。认证为 Basic（密码由调用方传入，本批不入 Keychain）。
+//  范围（用户 2026-12-22 更新）：浏览 + 探测 + 给播放层只读 URL；另开放**刮削写回所需**的
+//  写通道（PUT / MOVE / DELETE）——旧「只读、不做 PUT/MKCOL/DELETE」口径作废。
+//  仍不做索引入库（二期）。认证为 Basic（密码由调用方传入，本批不入 Keychain）。
 //
 //  设计要点：
 //  - `actor`：同一实例的 list 可并发（URLSession 本身并发），但不自建全局队列；
@@ -19,8 +20,11 @@
 import Foundation
 
 actor WebDAVClient {
-    /// 单请求超时（秒）。任务包硬约束：≤ 15s。
+    /// 单请求超时（秒）。列表 / 探测硬约束：≤ 15s。
     static let requestTimeout: TimeInterval = 15
+    /// 写请求超时（秒）。上传整首歌曲文件可能远慢于列表请求，刻意放宽到 300s，
+    /// 不得复用 15s 的列表超时。
+    static let writeTimeout: TimeInterval = 300
 
     /// PROPFIND 请求体：只要列表 / 播放需要的 5 个属性（不请求配额等无关属性）。
     private static let propfindBody = Data(
@@ -81,6 +85,104 @@ actor WebDAVClient {
     nonisolated func contentURL(for entry: WebDAVEntry) -> URL {
         let relative = WebDAVPath.relativePath(fromHref: entry.href, basePath: baseURL.path) ?? ""
         return (try? WebDAVPath.url(base: baseURL, path: relative)) ?? baseURL
+    }
+
+    // MARK: - 写通道（刮削写回）
+
+    /// PUT 上传本地文件到远端路径（文件体走 URLSession 文件上传，不整文件读入内存）。
+    /// 2xx 成功；错误统一映射为 `WebDAVWriteError`，取消透传 `CancellationError`。
+    func put(remotePath: String, fileURL: URL, contentType: String?) async throws {
+        if Task.isCancelled { throw CancellationError() }
+        let url = try WebDAVPath.url(base: baseURL, path: remotePath)
+        var request = URLRequest(url: url)
+        request.httpMethod = "PUT"
+        request.timeoutInterval = Self.writeTimeout
+        request.setValue(authorizationHeader, forHTTPHeaderField: "Authorization")
+        if let contentType {
+            request.setValue(contentType, forHTTPHeaderField: "Content-Type")
+        }
+        let response: URLResponse
+        do {
+            (_, response) = try await session.upload(for: request, fromFile: fileURL)
+        } catch {
+            throw Self.writeTransportError(from: error)
+        }
+        if Task.isCancelled { throw CancellationError() }
+        try Self.validateWriteResponse(response)
+    }
+
+    /// MOVE 原子替换（RFC 4918）：Destination 为绝对 URL，Overwrite 头 T/F。
+    /// 2xx（201/204）成功；405/501 → `.notSupported`；412 → `.conflict`。
+    func move(from: String, to: String, overwrite: Bool) async throws {
+        if Task.isCancelled { throw CancellationError() }
+        let sourceURL = try WebDAVPath.url(base: baseURL, path: from)
+        let destinationURL = try WebDAVPath.url(base: baseURL, path: to)
+        var request = URLRequest(url: sourceURL)
+        request.httpMethod = "MOVE"
+        request.timeoutInterval = Self.writeTimeout
+        request.setValue(authorizationHeader, forHTTPHeaderField: "Authorization")
+        request.setValue(destinationURL.absoluteString, forHTTPHeaderField: "Destination")
+        request.setValue(overwrite ? "T" : "F", forHTTPHeaderField: "Overwrite")
+        let response: URLResponse
+        do {
+            (_, response) = try await session.data(for: request)
+        } catch {
+            throw Self.writeTransportError(from: error)
+        }
+        if Task.isCancelled { throw CancellationError() }
+        try Self.validateWriteResponse(response)
+    }
+
+    /// DELETE 删除远端文件；404 视同成功（幂等清理）。
+    func delete(remotePath: String) async throws {
+        if Task.isCancelled { throw CancellationError() }
+        let url = try WebDAVPath.url(base: baseURL, path: remotePath)
+        var request = URLRequest(url: url)
+        request.httpMethod = "DELETE"
+        request.timeoutInterval = Self.writeTimeout
+        request.setValue(authorizationHeader, forHTTPHeaderField: "Authorization")
+        let response: URLResponse
+        do {
+            (_, response) = try await session.data(for: request)
+        } catch {
+            throw Self.writeTransportError(from: error)
+        }
+        if Task.isCancelled { throw CancellationError() }
+        guard let http = response as? HTTPURLResponse else { throw WebDAVWriteError.network }
+        if http.statusCode == 404 { return }
+        try Self.validateWriteResponse(response)
+    }
+
+    private nonisolated static func validateWriteResponse(_ response: URLResponse) throws {
+        guard let http = response as? HTTPURLResponse else { throw WebDAVWriteError.network }
+        let status = http.statusCode
+        if status >= 200, status < 300 { return }
+        if let mapped = writeStatusError(status) { throw mapped }
+        throw WebDAVWriteError.network
+    }
+
+    private nonisolated static func writeStatusError(_ status: Int) -> WebDAVWriteError? {
+        switch status {
+        case 401: return .unauthorized
+        case 403: return .forbidden
+        case 404: return .notFound
+        case 405, 501: return .notSupported
+        case 409, 412: return .conflict
+        case 507: return .insufficientStorage
+        case 400 ..< 600: return .serverError(status)
+        default: return nil
+        }
+    }
+
+    /// 写通道传输层错误映射（取消保持取消语义，绝不吞成 .network）。
+    nonisolated static func writeTransportError(from error: any Error) -> any Error {
+        if error is CancellationError { return error }
+        if let urlError = error as? URLError {
+            if urlError.code == .cancelled { return CancellationError() }
+            if urlError.code == .timedOut { return WebDAVWriteError.timeout }
+            return WebDAVWriteError.network
+        }
+        return WebDAVWriteError.network
     }
 
     // MARK: - 请求

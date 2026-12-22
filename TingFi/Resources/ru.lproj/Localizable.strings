@@ -1927,3 +1927,10 @@
 "webdav_error_certificate_untrusted" = "Сертификат сервера не является доверенным. Если NAS использует самоподписанный сертификат, включите «Доверять самоподписанному сертификату».";
 "webdav_server_missing" = "Этот сервер больше недоступен.";
 "mac_sidebar_webdav" = "Сетевая библиотека";
+"webdav_scrape_menu" = "Скрапинг…";
+"webdav_scrape_title" = "Скрапинг";
+"webdav_scrape_pick_title" = "Выберите совпадение";
+"webdav_scrape_writing" = "Сохранение на сервер…";
+"webdav_scrape_done" = "Готово";
+"webdav_scrape_failed" = "Не удалось записать метаданные на сервер";
+"webdav_scrape_error_conflict" = "Файл с таким именем уже существует на сервере; перезапись не выполнена.";

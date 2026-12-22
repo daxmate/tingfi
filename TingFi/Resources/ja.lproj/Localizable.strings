@@ -1932,3 +1932,10 @@
 "webdav_error_certificate_untrusted" = "サーバーの証明書が信頼されていません。NAS が自己署名証明書を使用している場合は、「自己署名証明書を信頼」をオンにしてください。";
 "webdav_server_missing" = "このサーバーは存在しません。";
 "mac_sidebar_webdav" = "ネットワークライブラリ";
+"webdav_scrape_menu" = "スクレイプ…";
+"webdav_scrape_title" = "スクレイプ";
+"webdav_scrape_pick_title" = "一致する項目を選択";
+"webdav_scrape_writing" = "サーバーに書き戻しています…";
+"webdav_scrape_done" = "完了";
+"webdav_scrape_failed" = "スクレイプ結果をサーバーに書き戻せませんでした";
+"webdav_scrape_error_conflict" = "同じ名前のファイルがサーバーに既に存在するため、上書きしませんでした。";

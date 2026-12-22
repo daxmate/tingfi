@@ -37,6 +37,7 @@ final class WebDAVBrowserModel {
 
     private var client: WebDAVClient?
     private var downloader: WebDAVDownloader?
+    private var scrapeService: WebDAVScrapeService?
     private var password: String?
     private var pathStack: [String] = []
     private var playTask: Task<Void, Never>?
@@ -204,6 +205,40 @@ final class WebDAVBrowserModel {
         rowStates[entry.id]
     }
 
+    // MARK: - 刮削写回
+
+    /// 单曲候选搜索（下载到缓存 → 读当前标签 → 三源搜索，源顺序 = 设置）。
+    func scrapeCandidates(for entry: WebDAVEntry) async throws -> WebDAVScrapeSearchResult {
+        let service = try await ensureScrapeService()
+        return try await service.searchCandidates(
+            entry: entry,
+            remotePath: remotePath(for: entry)
+        )
+    }
+
+    /// 用户选定候选 → 写标签（按设置模板改名）→ 写回服务器并刷新缓存映射。
+    func writeScraped(
+        candidate: ScrapeCandidate,
+        searchResult: WebDAVScrapeSearchResult
+    ) async throws -> WebDAVScrapeWriteResult {
+        let service = try await ensureScrapeService()
+        return try await service.writeSelectedCandidate(candidate, searchResult: searchResult)
+    }
+
+    /// 整批刮削当前目录（不递归）；进度回调在 MainActor 上派发。
+    func scrapeBatch(
+        progress: @escaping @MainActor @Sendable (WebDAVScrapeBatchProgress) -> Void
+    ) async throws -> [WebDAVScrapeBatchResult] {
+        let service = try await ensureScrapeService()
+        let batchEnabled = DeleteSettings.load().scrapingBatchEnabled
+        return try await service.runBatch(
+            entries: entries,
+            currentPath: currentPath,
+            batchEnabled: batchEnabled,
+            progress: progress
+        )
+    }
+
     // MARK: - 队列 / 预取
 
     /// 当前目录全部音频（队列口径；未下载的条目也先占位，预取会在后台补齐）。
@@ -268,6 +303,28 @@ final class WebDAVBrowserModel {
         return client
     }
 
+    private func ensureScrapeService() async throws -> WebDAVScrapeService {
+        if let scrapeService { return scrapeService }
+        guard let base = baseURL else { throw WebDAVError.invalidURL }
+        let client = try await ensureClient()
+        let downloader = try await ensureDownloader()
+        let writeBack = WebDAVWriteBackService(channel: client, cache: cache, baseURL: base)
+        let offlineRetained = settings.offlineRetain
+        let service = WebDAVScrapeService(
+            baseURL: base,
+            writeBack: writeBack,
+            download: { entry, remotePath in
+                try await downloader.download(
+                    entry: entry,
+                    remotePath: remotePath,
+                    offlineRetained: offlineRetained
+                ) { _, _ in }
+            }
+        )
+        scrapeService = service
+        return service
+    }
+
     private func ensureDownloader() async throws -> WebDAVDownloader {
         if let downloader { return downloader }
         let config = try WebDAVSettingsValidator.makeConfig(server)
@@ -290,11 +347,7 @@ final class WebDAVBrowserModel {
 
     private func remotePath(for entry: WebDAVEntry) -> String {
         guard let base = baseURL else { return entry.displayName }
-        if let relative = WebDAVPath.relativePath(fromHref: entry.href, basePath: base.path) {
-            return relative
-        }
-        let parent = currentPath
-        return parent.isEmpty ? entry.displayName : "\(parent)/\(entry.displayName)"
+        return WebDAVPath.remotePath(for: entry, basePath: base.path, currentPath: currentPath)
     }
 
     private func makeTrack(entry: WebDAVEntry, fileURL: URL) -> Track? {

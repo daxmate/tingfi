@@ -2264,3 +2264,10 @@
 "webdav_error_certificate_untrusted" = "伺服器憑證不受信任。若 NAS 使用自簽憑證，請開啟「信任自簽憑證」。";
 "webdav_server_missing" = "這台伺服器已不存在。";
 "mac_sidebar_webdav" = "網路曲庫";
+"webdav_scrape_menu" = "刮削…";
+"webdav_scrape_title" = "刮削";
+"webdav_scrape_pick_title" = "選擇匹配項";
+"webdav_scrape_writing" = "正在寫回伺服器…";
+"webdav_scrape_done" = "完成";
+"webdav_scrape_failed" = "刮削寫回失敗";
+"webdav_scrape_error_conflict" = "伺服器上已存在同名檔案，未覆蓋。";

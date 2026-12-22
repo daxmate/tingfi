@@ -64,6 +64,23 @@ enum WebDAVStrings {
     static var deleteServerConfirm: String { "webdav_delete_server_confirm".localized }
     static var serverMissing: String { "webdav_server_missing".localized }
 
+    // 刮削写回
+    static var scrapeMenu: String { "webdav_scrape_menu".localized }
+    static var scrapeTitle: String { "webdav_scrape_title".localized }
+    static var scrapePickTitle: String { "webdav_scrape_pick_title".localized }
+    static var scrapeWriting: String { "webdav_scrape_writing".localized }
+    static var scrapeDone: String { "webdav_scrape_done".localized }
+    static var scrapeFailed: String { "webdav_scrape_failed".localized }
+    static var scrapeErrorConflict: String { "webdav_scrape_error_conflict".localized }
+    static var scrapeSearching: String { "tag_editor_scraping".localized }
+    static var scrapeNoCandidates: String { "tag_editor_no_candidates".localized }
+    static var scrapeBatch: String { "context_batch_scrape".localized }
+    static var scrapeBatchSummary: String { "batch_summary".localized }
+
+    static func scrapeBatchSummary(written: Int, skipped: Int, failed: Int) -> String {
+        String(format: scrapeBatchSummary, written, skipped, failed)
+    }
+
     // 通用
     static var save: String { "webdav_save".localized }
     static var cancel: String { "webdav_cancel".localized }

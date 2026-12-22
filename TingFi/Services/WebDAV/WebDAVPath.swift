@@ -98,6 +98,16 @@ enum WebDAVPath {
         return relative
     }
 
+    /// 条目的相对远端路径（唯一实现）：优先从 href 相对 base 反推；
+    /// href 不可解析时回落到当前目录 + displayName。
+    static func remotePath(for entry: WebDAVEntry, basePath: String, currentPath: String) -> String {
+        if let relative = relativePath(fromHref: entry.href, basePath: basePath) {
+            return relative
+        }
+        let parent = trimmedRelativePath(currentPath)
+        return parent.isEmpty ? entry.displayName : "\(parent)/\(entry.displayName)"
+    }
+
     /// 去掉首尾斜杠的相对路径（比较「是不是当前目录自身」用）。
     static func trimmedRelativePath(_ path: String) -> String {
         path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))

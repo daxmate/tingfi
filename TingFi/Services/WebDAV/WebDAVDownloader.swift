@@ -125,6 +125,20 @@ enum WebDAVErrorPresentation {
             case .writeFailed: return "webdav_error_write"
             }
         }
+        if let write = error as? WebDAVWriteError {
+            switch write {
+            case .unauthorized: return "webdav_error_unauthorized"
+            case .forbidden: return "webdav_error_forbidden"
+            case .notFound: return "webdav_error_not_found"
+            case .network: return "webdav_error_network"
+            case .timeout: return "webdav_error_timeout"
+            case .insufficientStorage: return "webdav_error_space"
+            case .conflict: return "webdav_scrape_error_conflict"
+            case .notSupported: return "webdav_error_server"
+            case .serverError: return "webdav_error_server"
+            case .cancelled: return "webdav_cancelled"
+            }
+        }
         if let webdav = error as? WebDAVError {
             switch webdav {
             case .unauthorized: return "webdav_error_unauthorized"

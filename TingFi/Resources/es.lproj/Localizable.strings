@@ -1932,3 +1932,10 @@
 "webdav_error_certificate_untrusted" = "El certificado del servidor no es de confianza. Si el NAS usa un certificado autofirmado, activa «Confiar en certificado autofirmado».";
 "webdav_server_missing" = "Este servidor ya no está disponible.";
 "mac_sidebar_webdav" = "Biblioteca de red";
+"webdav_scrape_menu" = "Scrapear…";
+"webdav_scrape_title" = "Scrapear";
+"webdav_scrape_pick_title" = "Elige una coincidencia";
+"webdav_scrape_writing" = "Escribiendo en el servidor…";
+"webdav_scrape_done" = "Listo";
+"webdav_scrape_failed" = "No se pudieron escribir los metadatos en el servidor";
+"webdav_scrape_error_conflict" = "Ya existe un archivo con el mismo nombre en el servidor; no se sobrescribió.";

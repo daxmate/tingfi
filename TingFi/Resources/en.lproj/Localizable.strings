@@ -1932,3 +1932,10 @@
 "webdav_error_certificate_untrusted" = "The server certificate is not trusted. If the NAS uses a self-signed certificate, turn on “Trust Self-Signed Certificate”.";
 "webdav_server_missing" = "This server is no longer available.";
 "mac_sidebar_webdav" = "Network Library";
+"webdav_scrape_menu" = "Scrape…";
+"webdav_scrape_title" = "Scrape";
+"webdav_scrape_pick_title" = "Choose a Match";
+"webdav_scrape_writing" = "Writing back to the server…";
+"webdav_scrape_done" = "Done";
+"webdav_scrape_failed" = "Could not write scraped tags back to the server";
+"webdav_scrape_error_conflict" = "A file with the same name already exists on the server; nothing was overwritten.";

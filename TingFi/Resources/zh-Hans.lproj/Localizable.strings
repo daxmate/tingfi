@@ -1936,3 +1936,10 @@
 "webdav_error_certificate_untrusted" = "服务器证书不受信任。若 NAS 使用自签名证书，请开启「信任自签名证书」。";
 "webdav_server_missing" = "这台服务器已不存在。";
 "mac_sidebar_webdav" = "网络曲库";
+"webdav_scrape_menu" = "刮削…";
+"webdav_scrape_title" = "刮削";
+"webdav_scrape_pick_title" = "选择匹配项";
+"webdav_scrape_writing" = "正在写回服务器…";
+"webdav_scrape_done" = "完成";
+"webdav_scrape_failed" = "刮削写回失败";
+"webdav_scrape_error_conflict" = "服务器上已存在同名文件，未覆盖。";
