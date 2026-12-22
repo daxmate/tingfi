@@ -869,7 +869,7 @@ struct GequhaiClientTests {
             Issue.record("应抛 noShareURL")
         } catch let error as GequhaiDownloadError {
             #expect(error == .noShareURL)
-            #expect(error.errorDescription == "该歌曲没有夸克网盘分享链接")
+            #expect(error.errorDescription == "gequhai_error_no_share_link".localized)
         } catch {
             Issue.record("期望 GequhaiDownloadError，实际 \(error)")
         }
@@ -897,7 +897,7 @@ struct GequhaiClientTests {
             Issue.record("应抛 shareEmptyOrExpired")
         } catch let error as GequhaiDownloadError {
             #expect(error == .shareEmptyOrExpired)
-            #expect(error.errorDescription == "夸克分享链接为空或已失效")
+            #expect(error.errorDescription == "gequhai_error_share_invalid".localized)
         } catch {
             Issue.record("期望 GequhaiDownloadError，实际 \(error)")
         }
@@ -920,7 +920,7 @@ struct GequhaiClientTests {
             Issue.record("应抛 noAudioFile")
         } catch let error as GequhaiDownloadError {
             #expect(error == .noAudioFile)
-            #expect(error.errorDescription == "分享中没有可下载的音频文件")
+            #expect(error.errorDescription == "gequhai_error_no_audio".localized)
         } catch {
             Issue.record("期望 GequhaiDownloadError，实际 \(error)")
         }
@@ -938,7 +938,7 @@ struct GequhaiClientTests {
             Issue.record("应抛 quarkLoginRequired")
         } catch let error as GequhaiDownloadError {
             #expect(error == .quarkLoginRequired)
-            #expect(error.errorDescription == "需要登录夸克网盘")
+            #expect(error.errorDescription == "gequhai_error_login_required".localized)
         } catch {
             Issue.record("期望 GequhaiDownloadError，实际 \(error)")
         }
