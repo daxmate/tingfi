@@ -32,12 +32,20 @@ struct SMBSettingsView: View {
                         .foregroundColor(.secondary)
                 }
                 ForEach(settings.servers) { server in
-                    VStack(alignment: .leading, spacing: DesignTokens.space2) {
-                        Text(server.displayName)
-                        Text(server.addressSummary)
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                            .lineLimit(1)
+                    NavigationLink {
+                        SMBLibraryView(server: server)
+                    } label: {
+                        HStack(spacing: DesignTokens.space12) {
+                            Image(systemName: "folder")
+                                .foregroundColor(.accentColor)
+                            VStack(alignment: .leading, spacing: DesignTokens.space2) {
+                                Text(server.displayName)
+                                Text(server.addressSummary)
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                                    .lineLimit(1)
+                            }
+                        }
                     }
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button(role: .destructive) {

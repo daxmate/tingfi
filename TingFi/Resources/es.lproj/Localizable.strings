@@ -2027,3 +2027,8 @@
 "smb_error_io_failure" = "El servidor no pudo completar la operación de archivo.";
 "smb_error_generic" = "La solicitud SMB falló.";
 "settings_category_smb" = "SMB";
+"smb_browse" = "Explorar";
+"smb_refresh" = "Actualizar";
+"smb_up" = "Subir";
+"smb_empty_folder" = "Esta carpeta está vacía";
+"smb_cancel_download" = "Cancelar descarga";

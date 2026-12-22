@@ -2031,3 +2031,8 @@
 "smb_error_io_failure" = "服务器未能完成文件操作。";
 "smb_error_generic" = "SMB 请求失败。";
 "settings_category_smb" = "SMB 共享";
+"smb_browse" = "浏览";
+"smb_refresh" = "刷新";
+"smb_up" = "上一级";
+"smb_empty_folder" = "此文件夹为空";
+"smb_cancel_download" = "取消下载";

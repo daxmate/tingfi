@@ -19,6 +19,7 @@ struct MacSMBSettingsView: View {
     @State private var editingServer: SMBServer?
     @State private var pendingDelete: SMBServer?
     @State private var showDeleteConfirm = false
+    @State private var browsingServer: SMBServer?
 
     private let store = SMBSettingsStore()
     private let credentials = SMBCredentialStore()
@@ -41,6 +42,7 @@ struct MacSMBSettingsView: View {
                                 .lineLimit(1)
                         }
                         Spacer()
+                        Button(SMBStrings.browse) { browsingServer = server }
                         Button(SMBStrings.edit) { editingServer = server }
                         Button(role: .destructive) {
                             pendingDelete = server
@@ -70,6 +72,9 @@ struct MacSMBSettingsView: View {
         }
         .macGlassSheet(item: $editingServer) { server in
             editor(original: server)
+        }
+        .macGlassSheet(item: $browsingServer) { server in
+            SMBLibraryView(server: server)
         }
         .alert(
             SMBStrings.deleteServerConfirm,

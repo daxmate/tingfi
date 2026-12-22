@@ -2025,3 +2025,8 @@
 "smb_error_io_failure" = "Le serveur n’a pas pu terminer l’opération sur le fichier.";
 "smb_error_generic" = "La requête SMB a échoué.";
 "settings_category_smb" = "SMB";
+"smb_browse" = "Parcourir";
+"smb_refresh" = "Actualiser";
+"smb_up" = "Niveau supérieur";
+"smb_empty_folder" = "Ce dossier est vide";
+"smb_cancel_download" = "Annuler le téléchargement";

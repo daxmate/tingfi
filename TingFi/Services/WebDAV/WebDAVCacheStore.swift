@@ -204,6 +204,13 @@ actor WebDAVCacheStore {
         return base.appendingPathComponent("WebDAV", isDirectory: true)
     }
 
+    /// SMB 浏览缓存根：`Caches/SMB`（与 WebDAV 分目录；复用同一 store / LRU / 索引实现）。
+    static func smbDefaultRootURL() -> URL {
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return base.appendingPathComponent("SMB", isDirectory: true)
+    }
+
     /// 缓存根（非隔离只读：视图侧拼队列路径不需要 await）。
     nonisolated let rootURL: URL
     private let now: @Sendable () -> Date

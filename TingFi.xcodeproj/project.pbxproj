@@ -515,6 +515,9 @@
 		7C85517B0A3F4095B3349D37 /* SMBSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 152AF9F297664062A449B925 /* SMBSettingsTests.swift */; };
 		4DED468AB83042E481C76C4A /* SMBSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A374C78622E74ED6BD10BD1E /* SMBSettings.swift */; };
 		00C73D4B800D4A0FA9EDD5B1 /* AppLanguageHotSwitchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81B500FA5DD240DFA252A576 /* AppLanguageHotSwitchTests.swift */; };
+		FC59389F130D423D8615C0F5 /* SMBBrowseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83F171FDEACF473983A949AD /* SMBBrowseTests.swift */; };
+		F141E84B010D4C928874C280 /* SMBIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6320D968A279423C8973D477 /* SMBIdentity.swift */; };
+		9A452B996B0849B18987A6D2 /* WebDAVPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAF2C6707ABB47349E2C7370 /* WebDAVPlayback.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1121,6 +1124,9 @@
 		152AF9F297664062A449B925 /* SMBSettingsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SMBSettingsTests.swift; sourceTree = "<group>"; };
 		A374C78622E74ED6BD10BD1E /* SMBSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SMBSettings.swift; path = "TingFi/Services/SMB/SMBSettings.swift"; sourceTree = SOURCE_ROOT; };
 		81B500FA5DD240DFA252A576 /* AppLanguageHotSwitchTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppLanguageHotSwitchTests.swift; sourceTree = "<group>"; };
+		83F171FDEACF473983A949AD /* SMBBrowseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SMBBrowseTests.swift; sourceTree = "<group>"; };
+		6320D968A279423C8973D477 /* SMBIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SMBIdentity.swift; path = "TingFi/Services/SMB/SMBIdentity.swift"; sourceTree = SOURCE_ROOT; };
+		DAF2C6707ABB47349E2C7370 /* WebDAVPlayback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WebDAVPlayback.swift; path = "TingFi/Services/WebDAV/WebDAVPlayback.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1488,8 +1494,10 @@
 				Services/RecommendationSeededRandom.swift,
 				Services/SFBEngineServices.swift,
 				Services/SFBGaplessPlans.swift,
+				Services/SMB/SMBBrowserModel.swift,
 				Services/SMB/SMBClient.swift,
 				Services/SMB/SMBConfiguration.swift,
+				Services/SMB/SMBIdentity.swift,
 				Services/SMB/SMBSettings.swift,
 				Services/WebDAV/WebDAVBrowserModel.swift,
 				Services/WebDAV/WebDAVCacheStore.swift,
@@ -1515,6 +1523,8 @@
 				Views/EQShared/EQEditorSections.swift,
 				"Services/EQ/EQManager+BandStore.swift",
 				Views/EQShared/EQSettingsComponents.swift,
+				"Views/OnlineLibrary/SMBLibraryView+MacList.swift",
+				Views/OnlineLibrary/SMBLibraryView.swift,
 				Views/OnlineLibrary/SMBServerEditorView.swift,
 				Views/OnlineLibrary/SMBStrings.swift,
 				Views/OnlineLibrary/WebDAVAddressHelpView.swift,
@@ -2798,6 +2808,9 @@
 				113235968BA44DC7BD172EC6 /* SMBConfiguration.swift */,
 				152AF9F297664062A449B925 /* SMBSettingsTests.swift */,
 				A374C78622E74ED6BD10BD1E /* SMBSettings.swift */,
+				83F171FDEACF473983A949AD /* SMBBrowseTests.swift */,
+				6320D968A279423C8973D477 /* SMBIdentity.swift */,
+				DAF2C6707ABB47349E2C7370 /* WebDAVPlayback.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3689,6 +3702,9 @@
 				A90BCB7A79A74611B530CA02 /* SMBConfiguration.swift in Sources */,
 				7C85517B0A3F4095B3349D37 /* SMBSettingsTests.swift in Sources */,
 				4DED468AB83042E481C76C4A /* SMBSettings.swift in Sources */,
+				FC59389F130D423D8615C0F5 /* SMBBrowseTests.swift in Sources */,
+				F141E84B010D4C928874C280 /* SMBIdentity.swift in Sources */,
+				9A452B996B0849B18987A6D2 /* WebDAVPlayback.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

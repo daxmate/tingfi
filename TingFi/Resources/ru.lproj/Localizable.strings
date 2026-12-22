@@ -2022,3 +2022,8 @@
 "smb_error_io_failure" = "Сервер не смог выполнить операцию с файлом.";
 "smb_error_generic" = "Запрос SMB не выполнен.";
 "settings_category_smb" = "SMB";
+"smb_browse" = "Обзор";
+"smb_refresh" = "Обновить";
+"smb_up" = "Наверх";
+"smb_empty_folder" = "Эта папка пуста";
+"smb_cancel_download" = "Отменить загрузку";

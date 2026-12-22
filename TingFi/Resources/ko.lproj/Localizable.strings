@@ -2027,3 +2027,8 @@
 "smb_error_io_failure" = "서버가 파일 작업을 완료하지 못했습니다.";
 "smb_error_generic" = "SMB 요청이 실패했습니다.";
 "settings_category_smb" = "SMB";
+"smb_browse" = "둘러보기";
+"smb_refresh" = "새로 고침";
+"smb_up" = "위로";
+"smb_empty_folder" = "이 폴더는 비어 있습니다";
+"smb_cancel_download" = "다운로드 취소";

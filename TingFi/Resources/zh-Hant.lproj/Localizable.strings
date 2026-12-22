@@ -2359,3 +2359,8 @@
 "smb_error_io_failure" = "伺服器未能完成檔案操作。";
 "smb_error_generic" = "SMB 要求失敗。";
 "settings_category_smb" = "SMB 共享";
+"smb_browse" = "瀏覽";
+"smb_refresh" = "重新整理";
+"smb_up" = "上一層";
+"smb_empty_folder" = "此資料夾為空";
+"smb_cancel_download" = "取消下載";

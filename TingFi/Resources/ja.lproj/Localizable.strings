@@ -2027,3 +2027,8 @@
 "smb_error_io_failure" = "サーバーがファイル操作を完了できませんでした。";
 "smb_error_generic" = "SMB リクエストに失敗しました。";
 "settings_category_smb" = "SMB";
+"smb_browse" = "閲覧";
+"smb_refresh" = "更新";
+"smb_up" = "上へ";
+"smb_empty_folder" = "このフォルダは空です";
+"smb_cancel_download" = "ダウンロードをキャンセル";

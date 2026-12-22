@@ -47,6 +47,13 @@ enum SMBStrings {
     static var sharesSection: String { "smb_shares_section".localized }
     static var sharesEmpty: String { "smb_shares_empty".localized }
 
+    // 浏览页（SMB-2）
+    static var browse: String { "smb_browse".localized }
+    static var refresh: String { "smb_refresh".localized }
+    static var up: String { "smb_up".localized }
+    static var emptyFolder: String { "smb_empty_folder".localized }
+    static var cancelDownload: String { "smb_cancel_download".localized }
+
     // 通用
     static var save: String { "smb_save".localized }
     static var cancel: String { "smb_cancel".localized }
