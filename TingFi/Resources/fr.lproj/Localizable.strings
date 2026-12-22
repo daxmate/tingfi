@@ -2052,7 +2052,7 @@
 "smb_music_directory_footer" = "Chemin relatif à la racine du partage, p. ex. musics ou Parent/musics. Laisser vide pour commencer à la racine du partage.";
 "smb_choose_directory" = "Choisir ce dossier";
 "smb_directory_picker_title" = "Choisir le dossier de musique";
-"smb_error_invalid_root_path" = "Chemin de musique non valide. Utilisez un chemin relatif à la racine du partage sans \"..\".";
+"smb_error_invalid_root_path" = "Chemin de musique non valide. Utilisez un chemin relatif à la racine du partage sans ..";
 "webdav_music_root" = "Dossier de musique (facultatif)";
 "webdav_music_root_footer" = "Chemin relatif à la racine du serveur ; l'ouverture depuis la barre latérale va directement dans ce dossier. Laisser vide pour commencer à la racine du serveur.";
-"webdav_error_invalid_root_path" = "Chemin de musique non valide. Utilisez un chemin relatif à la racine du serveur sans \"..\".";
+"webdav_error_invalid_root_path" = "Chemin de musique non valide. Utilisez un chemin relatif à la racine du serveur sans ..";

@@ -2058,7 +2058,7 @@
 "smb_music_directory_footer" = "相对共享根的目录路径，如 musics 或 Parent/musics；留空则从共享根开始浏览。";
 "smb_choose_directory" = "选择此目录";
 "smb_directory_picker_title" = "选择音乐目录";
-"smb_error_invalid_root_path" = "音乐目录路径无效：请使用相对共享根的路径，且不能包含 \"..\"。";
+"smb_error_invalid_root_path" = "音乐目录路径无效：请使用相对共享根的路径，且不能包含 ..。";
 "webdav_music_root" = "音乐目录（可选）";
 "webdav_music_root_footer" = "相对服务器根的目录路径；侧栏点开直接进入该目录，留空则从服务器根开始浏览。";
-"webdav_error_invalid_root_path" = "音乐目录路径无效：请使用相对服务器根的路径，且不能包含 \"..\"。";
+"webdav_error_invalid_root_path" = "音乐目录路径无效：请使用相对服务器根的路径，且不能包含 ..。";

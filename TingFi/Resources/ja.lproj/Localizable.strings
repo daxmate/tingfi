@@ -2054,7 +2054,7 @@
 "smb_music_directory_footer" = "共有ルートからの相対パス（例: musics や Parent/musics）。空欄なら共有ルートから表示します。";
 "smb_choose_directory" = "このフォルダを選択";
 "smb_directory_picker_title" = "音楽フォルダを選択";
-"smb_error_invalid_root_path" = "音楽フォルダのパスが無効です。共有ルートからの相対パスを使い、\"..\" は含めないでください。";
+"smb_error_invalid_root_path" = "音楽フォルダのパスが無効です。共有ルートからの相対パスを使い、.. は含めないでください。";
 "webdav_music_root" = "音楽フォルダ（任意）";
 "webdav_music_root_footer" = "サーバールートからの相対パス。サイドバーから開くとこのフォルダに直接移動します。空欄ならサーバールートから表示します。";
-"webdav_error_invalid_root_path" = "音楽フォルダのパスが無効です。サーバールートからの相対パスを使い、\"..\" は含めないでください。";
+"webdav_error_invalid_root_path" = "音楽フォルダのパスが無効です。サーバールートからの相対パスを使い、.. は含めないでください。";
