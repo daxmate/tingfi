@@ -68,12 +68,7 @@ struct TrackRowLabel: View {
                     Text(track.displayTitle)
                         .responsiveSectionTitleFont()
                         .foregroundColor(isCurrentlyPlaying ? accentColor : .primary)
-                    if track.isWebDAV {
-                        Image(systemName: "icloud")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                            .accessibilityLabel(WebDAVStrings.sourceBadge)
-                    }
+                    NetworkSourceBadge(track: track)
                 }
 
                 if let artistName, !artistName.isEmpty {

@@ -95,6 +95,7 @@ struct SMBLibraryView: View {
             List {
                 Section {
                     breadcrumb
+                    librarySection
                     if let error = model.error {
                         errorBanner(error)
                     }
@@ -223,6 +224,59 @@ struct SMBLibraryView: View {
                 Task { await model.open(entry) }
             } label: {
                 Label(SMBStrings.openMenu, systemImage: "folder")
+            }
+        }
+    }
+
+    // MARK: - 入库目录（rootPath 在服务器设置里选；浏览页不加设为 / 取消入库按钮）
+
+    var librarySection: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.space8) {
+            HStack(spacing: DesignTokens.space8) {
+                Image(systemName: "internaldrive")
+                    .foregroundColor(.secondary)
+                if model.libraryIndexEnabled {
+                    Text(SMBStrings.libraryRootStatusOn(path: model.server.rootPath))
+                        .font(.caption)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer()
+                    Button {
+                        model.refreshLibraryIndex()
+                    } label: {
+                        Label(SMBStrings.libraryRefresh, systemImage: "arrow.triangle.2.circlepath")
+                            .font(.caption)
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(model.isLibraryIndexing)
+                } else {
+                    Text(SMBStrings.libraryRootStatusOff)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+            if model.isLibraryIndexing {
+                HStack(spacing: DesignTokens.space8) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text(SMBStrings.libraryIndexing)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+            if let summary = model.indexSummary {
+                Text(SMBStrings.librarySummary(
+                    inserted: summary.inserted,
+                    updated: summary.updated,
+                    deleted: summary.deleted
+                ))
+                .font(.caption)
+                .foregroundColor(.secondary)
+            }
+            if let key = model.indexErrorKey {
+                Text(SMBStrings.message(for: key))
+                    .font(.caption)
+                    .foregroundColor(.red)
             }
         }
     }

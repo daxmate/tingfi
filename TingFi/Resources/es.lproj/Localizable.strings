@@ -2058,3 +2058,10 @@
 "webdav_music_root" = "Carpeta de música (opcional)";
 "webdav_music_root_footer" = "Ruta relativa a la raíz del servidor; al abrir desde la barra lateral entra directamente en esta carpeta. Déjalo vacío para empezar desde la raíz del servidor.";
 "webdav_error_invalid_root_path" = "Ruta de música no válida. Usa una ruta relativa a la raíz del servidor y sin ..";
+"smb_source_badge" = "SMB";
+"smb_library_root_status_on" = "Carpeta de biblioteca: %@";
+"smb_library_root_status_off" = "Elige una carpeta de música en los ajustes del servidor para indexar";
+"smb_library_refresh" = "Actualizar biblioteca";
+"smb_library_indexing" = "Indexando…";
+"smb_library_summary" = "Añadidas %d · Actualizadas %d · Eliminadas %d";
+"smb_error_invalid_track" = "La pista o su servidor ya no están disponibles";

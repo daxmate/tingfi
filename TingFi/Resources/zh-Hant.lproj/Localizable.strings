@@ -2390,3 +2390,10 @@
 "webdav_music_root" = "音樂目錄（可選）";
 "webdav_music_root_footer" = "相對伺服器根的路徑；側欄點開直接進入該目錄，留空則從伺服器根開始瀏覽。";
 "webdav_error_invalid_root_path" = "音樂目錄路徑無效：請使用相對伺服器根的路徑，且不能包含 ..。";
+"smb_source_badge" = "SMB";
+"smb_library_root_status_on" = "入庫目錄：%@";
+"smb_library_root_status_off" = "在伺服器設定裡選擇音樂目錄後可入庫";
+"smb_library_refresh" = "重新整理入庫";
+"smb_library_indexing" = "正在入庫…";
+"smb_library_summary" = "新增 %d · 更新 %d · 移除 %d";
+"smb_error_invalid_track" = "曲目資訊無效或伺服器已不存在";

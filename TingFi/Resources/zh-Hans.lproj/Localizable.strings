@@ -2062,3 +2062,10 @@
 "webdav_music_root" = "音乐目录（可选）";
 "webdav_music_root_footer" = "相对服务器根的目录路径；侧栏点开直接进入该目录，留空则从服务器根开始浏览。";
 "webdav_error_invalid_root_path" = "音乐目录路径无效：请使用相对服务器根的路径，且不能包含 ..。";
+"smb_source_badge" = "SMB";
+"smb_library_root_status_on" = "入库目录：%@";
+"smb_library_root_status_off" = "在服务器设置里选择音乐目录后可入库";
+"smb_library_refresh" = "刷新入库";
+"smb_library_indexing" = "正在入库…";
+"smb_library_summary" = "新增 %d · 更新 %d · 移除 %d";
+"smb_error_invalid_track" = "曲目信息无效或服务器已不存在";

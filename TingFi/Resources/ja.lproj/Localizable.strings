@@ -2058,3 +2058,10 @@
 "webdav_music_root" = "音楽フォルダ（任意）";
 "webdav_music_root_footer" = "サーバールートからの相対パス。サイドバーから開くとこのフォルダに直接移動します。空欄ならサーバールートから表示します。";
 "webdav_error_invalid_root_path" = "音楽フォルダのパスが無効です。サーバールートからの相対パスを使い、.. は含めないでください。";
+"smb_source_badge" = "SMB";
+"smb_library_root_status_on" = "ライブラリフォルダ：%@";
+"smb_library_root_status_off" = "サーバー設定で音楽フォルダを選ぶと登録できます";
+"smb_library_refresh" = "ライブラリを更新";
+"smb_library_indexing" = "登録中…";
+"smb_library_summary" = "追加 %d · 更新 %d · 削除 %d";
+"smb_error_invalid_track" = "曲目情報が無効か、サーバーが見つかりません";

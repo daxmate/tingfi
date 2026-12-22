@@ -2056,3 +2056,10 @@
 "webdav_music_root" = "Dossier de musique (facultatif)";
 "webdav_music_root_footer" = "Chemin relatif à la racine du serveur ; l'ouverture depuis la barre latérale va directement dans ce dossier. Laisser vide pour commencer à la racine du serveur.";
 "webdav_error_invalid_root_path" = "Chemin de musique non valide. Utilisez un chemin relatif à la racine du serveur sans ..";
+"smb_source_badge" = "SMB";
+"smb_library_root_status_on" = "Dossier de bibliothèque : %@";
+"smb_library_root_status_off" = "Choisissez un dossier de musique dans les réglages du serveur pour indexer";
+"smb_library_refresh" = "Actualiser la bibliothèque";
+"smb_library_indexing" = "Indexation…";
+"smb_library_summary" = "Ajoutées %d · Modifiées %d · Supprimées %d";
+"smb_error_invalid_track" = "Cette piste ou son serveur n’est plus disponible";

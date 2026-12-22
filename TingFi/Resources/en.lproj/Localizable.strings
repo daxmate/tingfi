@@ -2058,3 +2058,10 @@
 "webdav_music_root" = "Music Directory (Optional)";
 "webdav_music_root_footer" = "Relative to the server root; opens the browser directly at this folder. Leave empty to start at the server root.";
 "webdav_error_invalid_root_path" = "Invalid music directory path. Use a path relative to the server root without ..";
+"smb_source_badge" = "SMB";
+"smb_library_root_status_on" = "Library folder: %@";
+"smb_library_root_status_off" = "Choose a music folder in server settings to index tracks";
+"smb_library_refresh" = "Refresh library";
+"smb_library_indexing" = "Indexing…";
+"smb_library_summary" = "Added %d · Updated %d · Removed %d";
+"smb_error_invalid_track" = "This track or its server is no longer available";

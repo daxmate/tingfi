@@ -23,6 +23,7 @@
             VStack(spacing: DesignTokens.space0) {
                 VStack(alignment: .leading, spacing: DesignTokens.space8) {
                     breadcrumb
+                    librarySection
                     if let error = model.error {
                         errorBanner(error)
                     }
