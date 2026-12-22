@@ -298,6 +298,63 @@ struct NetworkLibraryCleanupShapeTests {
         try String(contentsOf: repositoryRoot.appendingPathComponent(relativePath), encoding: .utf8)
     }
 
+    /// 极简注释剥离：形状扫描忽略注释里的符号（避免注释假阳性 / 注掉调用仍绿）。
+    private static func strippingComments(_ source: String) -> String {
+        let chars = Array(source)
+        var out = ""
+        var i = 0
+        var blockDepth = 0
+        var inString = false
+        var escaped = false
+        while i < chars.count {
+            let c = chars[i]
+            let next = i + 1 < chars.count ? chars[i + 1] : nil
+            if blockDepth > 0 {
+                if c == "/", next == "*" {
+                    blockDepth += 1
+                    i += 2
+                    continue
+                }
+                if c == "*", next == "/" {
+                    blockDepth -= 1
+                    i += 2
+                    continue
+                }
+                i += 1
+                continue
+            }
+            if inString {
+                out.append(c)
+                if escaped {
+                    escaped = false
+                } else if c == "\\" {
+                    escaped = true
+                } else if c == "\"" {
+                    inString = false
+                }
+                i += 1
+                continue
+            }
+            if c == "/", next == "/" {
+                while i < chars.count, chars[i] != "\n" { i += 1 }
+                continue
+            }
+            if c == "/", next == "*" {
+                blockDepth = 1
+                i += 2
+                continue
+            }
+            if c == "\"" { inString = true }
+            out.append(c)
+            i += 1
+        }
+        return out
+    }
+
+    private static func code(_ relativePath: String) throws -> String {
+        strippingComments(try source(relativePath))
+    }
+
     @Test("四个删除入口都调用清理（防漏接）")
     func deleteEntryPointsCallCleanup() throws {
         let entries: [(String, String)] = [
@@ -307,7 +364,7 @@ struct NetworkLibraryCleanupShapeTests {
             ("TingFi/Views/OnlineLibrary/SMBSettingsView.swift", "NetworkLibraryOrphanCleanup.smbServerDeleted("),
         ]
         for (path, marker) in entries {
-            let text = try Self.source(path)
+            let text = try Self.code(path)
             #expect(text.contains(marker), "删除入口漏接清理：\(path)")
         }
     }
@@ -324,7 +381,7 @@ struct NetworkLibraryCleanupShapeTests {
             ("TingFi/Views/OnlineLibrary/SMBSettingsView.swift", "NetworkLibraryOrphanCleanup.smbLibraryRootChanged("),
         ]
         for (path, marker) in entries {
-            let text = try Self.source(path)
+            let text = try Self.code(path)
             #expect(text.contains(marker), "入库根变更入口漏接清理：\(path)")
         }
     }
@@ -341,7 +398,7 @@ struct NetworkLibraryCleanupShapeTests {
         var callerFiles: Set<String> = []
         for case let url as URL in enumerator where url.pathExtension == "swift" {
             let relative = url.path.replacingOccurrences(of: prefix, with: "")
-            let text = try String(contentsOf: url, encoding: .utf8)
+            let text = Self.strippingComments(try String(contentsOf: url, encoding: .utf8))
             let definesImplementation = [
                 "enum NetworkLibraryOrphanCleanup",
                 "static func webDAVServerDeleted",
