@@ -189,9 +189,9 @@ struct WebDAVLibraryMigrationTests {
             let source = try String.fetchOne(db, sql: "SELECT source FROM track WHERE stable_id = 'old'")
             #expect(source == "local")
         }
-        // 旧 Track JSON 缺 source → 解码为 local
+        // 旧 Track JSON 缺 source → 解码为 local（has_embedded_art 为非 Optional，旧夹具补齐）
         let json = """
-        {"stable_id":"abc","title":"T","path":"a.mp3"}
+        {"stable_id":"abc","title":"T","path":"a.mp3","has_embedded_art":false}
         """
         let decoded = try JSONDecoder().decode(Track.self, from: Data(json.utf8))
         #expect(decoded.source == "local")
