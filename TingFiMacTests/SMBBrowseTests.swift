@@ -101,7 +101,7 @@ struct SMBRootPathTests {
 
     @Test("rootPath 规范化：去首尾与重复斜杠、丢弃 .、拒绝 .. 与绝对地址")
     func rootPathNormalize() {
-        #expect(RemoteLibraryRootPath.normalize("") == "")
+        #expect(RemoteLibraryRootPath.normalize("")?.isEmpty == true)
         #expect(RemoteLibraryRootPath.normalize("  /music//rock/  ") == "music/rock")
         #expect(RemoteLibraryRootPath.normalize("./music/./a") == "music/a")
         #expect(RemoteLibraryRootPath.normalize("music/../etc") == nil)
