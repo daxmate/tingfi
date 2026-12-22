@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-22T04:29:07Z",
+  "updated_at": "2026-12-22T04:35:29Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -12314,9 +12314,9 @@
     },
     "TingFiMacTests/SMBBrowseTests.swift": {
       "role": "index",
-      "sha256": "8804c1eb43d1c6ec4a8042660437f76f37990919006bec47b211a5a8c586256a",
-      "size": 10403,
-      "normalized_sha256": "8804c1eb43d1c6ec4a8042660437f76f37990919006bec47b211a5a8c586256a"
+      "sha256": "c571877e8ef49590801c811f5e9abeb818f4dd9e549b17ffa5304ad2a1005bab",
+      "size": 10414,
+      "normalized_sha256": "c571877e8ef49590801c811f5e9abeb818f4dd9e549b17ffa5304ad2a1005bab"
     },
     "TingFiMacTests/SMBEntryListModelTests.swift": {
       "role": "index",
