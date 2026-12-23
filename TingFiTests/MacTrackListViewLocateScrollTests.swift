@@ -97,8 +97,7 @@ private enum LocateScrollShapeContract {
     static let whitelist: [String] = [
         "TingFi/Mac/MacTrackListView+LocateScroll.swift", // 唯一入口：MacTableScroll.centerRow + representable
         "TingFi/Mac/MacTrackListView.swift", // 调用点：.background(MacTableLocateScroller(…))
-        "TingFi/Views/OnlineLibrary/WebDAVLibraryView+MacList.swift", // 调用点：WebDAV 浏览页 Table 定位复用唯一入口
-        "TingFi/Views/OnlineLibrary/SMBLibraryView+MacList.swift", // 调用点：SMB 浏览页 Table 定位复用唯一入口
+        "TingFi/Views/OnlineLibrary/RemoteLibraryRowViews.swift", // 调用点：SMB/WebDAV 共享 RemoteLibraryTable 定位复用唯一入口
     ]
 
     /// 仓库根：本文件位于 <repo>/TingFiTests/ 下 → 上两级。

@@ -47,9 +47,10 @@ private enum PlaylistMenuShapeContract {
     /// ⌘K search anything 行（曲目菜单调用点，三个调用点之三）。
     static let searchAnythingRows = "TingFi/Mac/MacSearchAnythingLayer+Rows.swift"
 
-    /// 网络曲库浏览页（2026-12-22：已入库 WebDAV 条目复用同一份曲目菜单）。
-    static let webDAVLibraryView = "TingFi/Views/OnlineLibrary/WebDAVLibraryView+MacList.swift"
-    /// 网络曲库浏览页宿主（.macTrackMenu 挂载点在共享主文件，macOS 条件编译内）。
+    /// 网络曲库共享菜单（2026-12-23：SMB/WebDAV 唯一消费入口，已入库委托同一份曲目菜单）。
+    static let remoteLibraryMenu = "TingFi/Views/OnlineLibrary/RemoteLibraryMenu.swift"
+    /// 网络曲库浏览页宿主（SMB / WebDAV，.macTrackMenu 各挂一份弹窗宿主）。
+    static let smbLibraryHost = "TingFi/Views/OnlineLibrary/SMBLibraryView.swift"
     static let webDAVLibraryHost = "TingFi/Views/OnlineLibrary/WebDAVLibraryView.swift"
 
     /// 各宿主都必须调用同一份曲目菜单内容（路径按扫描顺序即字典序排列）。
@@ -57,7 +58,7 @@ private enum PlaylistMenuShapeContract {
         searchAnythingRows,
         searchResultsView,
         macTrackListView,
-        webDAVLibraryView,
+        remoteLibraryMenu,
     ]
 
     /// 各宿主都必须挂载同一份弹窗宿主（路径按扫描顺序即字典序排列）。
@@ -65,6 +66,7 @@ private enum PlaylistMenuShapeContract {
         searchAnythingLayer,
         searchResultsView,
         macTrackListView,
+        smbLibraryHost,
         webDAVLibraryHost,
     ]
 
