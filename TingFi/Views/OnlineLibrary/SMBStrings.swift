@@ -101,6 +101,8 @@ enum SMBStrings {
     static var locatePlayingTrack: String { "locate_playing_track".localized }
     static var playMenu: String { "play".localized }
     static var playNextMenu: String { "play_next".localized }
+    static var favoriteMenu: String { "add_to_liked_songs".localized }
+    static var addToPlaylistMenu: String { "add_to_playlist".localized }
 
     static func filterResultCountText(count: Int) -> String {
         String(format: filterResultCount, count)

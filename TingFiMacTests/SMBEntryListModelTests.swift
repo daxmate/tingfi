@@ -184,10 +184,18 @@ struct SMBEntryListModelTests {
         #expect(names(nilOnly) == ["a-unknown.mp3", "z-unknown.mp3"])
     }
 
-    @Test("菜单可用项：音频播放 / 下一首播放；目录打开；其它文件无动作")
+    @Test("共享菜单判据：SMB 能力集未入库无刮削、无入库提示；已入库与 WebDAV 同套")
     func menuPolicy() {
-        #expect(SMBEntryMenuPolicy.actions(for: makeSMBEntry("song.mp3")) == [.play, .playNext])
-        #expect(SMBEntryMenuPolicy.actions(for: makeSMBEntry("folder", isDirectory: true)) == [.open])
-        #expect(SMBEntryMenuPolicy.actions(for: makeSMBEntry("notes.txt")).isEmpty)
+        let capabilities = SMBRemoteLibraryCapabilities.entry
+        #expect(RemoteLibraryEntryMenuPolicy.actions(for: .unavailable, capabilities: capabilities) == [.play, .playNext])
+        #expect(RemoteLibraryEntryMenuPolicy.actions(for: .indexedNotInDatabase, capabilities: capabilities) == [.play, .playNext])
+        #expect(!RemoteLibraryEntryMenuPolicy.showsLibraryHint(for: .unavailable, capabilities: capabilities))
+        let installed = RemoteLibraryEntryMenuPolicy.actions(for: .installed, capabilities: capabilities)
+        #expect(installed == RemoteLibraryEntryMenuPolicy.actions(
+            for: .installed,
+            capabilities: WebDAVRemoteLibraryCapabilities.entry
+        ))
+        #expect(installed.contains(.editTags))
+        #expect(!installed.contains(.moveToTrash))
     }
 }

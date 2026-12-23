@@ -83,76 +83,13 @@ enum WebDAVEntrySorting {
     }
 }
 
-// MARK: - 入库状态
-
-/// 条目相对于「入库目录 + 曲库行」的状态。
-enum WebDAVEntryLibraryState: Equatable, Sendable {
-    /// 未启用入库，或条目不在入库根目录内。
-    case unavailable
-    /// 在入库根目录内，但曲库里还没有对应行（未扫描 / 扫描未完成）。
-    case indexedNotInDatabase
-    /// 在入库根目录内且曲库命中（可复用本地曲库菜单）。
-    case installed
-}
-
-enum WebDAVEntryLibraryMembership {
-    static func state(
-        libraryRoot: String,
-        remotePath: String,
-        hasLibraryTrack: Bool
-    ) -> WebDAVEntryLibraryState {
-        guard let root = WebDAVLibraryRoot.normalize(libraryRoot), !root.isEmpty,
-              WebDAVLibraryRoot.contains(remotePath: remotePath, root: root) else {
-            return .unavailable
-        }
-        return hasLibraryTrack ? .installed : .indexedNotInDatabase
-    }
-}
-
-// MARK: - 右键菜单可用项（判据唯一入口）
-
-/// WebDAV 条目可用菜单动作。`editTags` 在 WebDAV 上映射到刮削（绝不打开本地标签编辑器）；
-/// 本批不提供 `moveToTrash`（不做远端 DELETE）。
-enum WebDAVEntryContextAction: String, CaseIterable, Sendable {
-    case play
-    case playNext
-    case radio
-    case favorite
-    case addToPlaylist
-    case lyricAlignment
-    case songDetail
-    case showArtist
-    case showAlbum
-    case scrape
-    case editTags
-    case moveToTrash
-}
-
-enum WebDAVEntryMenuPolicy {
-    static func actions(for state: WebDAVEntryLibraryState) -> Set<WebDAVEntryContextAction> {
-        switch state {
-        case .installed:
-            return [
-                .play,
-                .playNext,
-                .radio,
-                .favorite,
-                .addToPlaylist,
-                .lyricAlignment,
-                .songDetail,
-                .showArtist,
-                .showAlbum,
-                .editTags,
-            ]
-        case .unavailable, .indexedNotInDatabase:
-            return [.play, .playNext, .scrape]
-        }
-    }
-
-    /// 未入库（含根外 / 未启用）时菜单给出「先设为入库目录」提示。
-    static func showsLibraryHint(for state: WebDAVEntryLibraryState) -> Bool {
-        state != .installed
-    }
+/// WebDAV 协议适配层能力集（菜单/行共享层只看能力，不写协议分支）。
+enum WebDAVRemoteLibraryCapabilities {
+    static let entry = RemoteEntryCapabilities(
+        supportsScrape: true,
+        showsLibraryHint: true,
+        supportsOpenMenu: false
+    )
 }
 
 // MARK: - 展示格式

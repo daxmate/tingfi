@@ -31,24 +31,11 @@ extension SMBEntry {
     }
 }
 
-// MARK: - 菜单可用项（判据唯一入口）
-
-/// SMB 浏览页条目菜单动作；本批不做收藏 / 歌单 / 刮削 / 入库 / 删除。
-enum SMBEntryMenuAction: String, CaseIterable, Sendable {
-    case play
-    case playNext
-    case open
-}
-
-enum SMBEntryMenuPolicy {
-    static func actions(for entry: SMBEntry) -> Set<SMBEntryMenuAction> {
-        switch entry.kind {
-        case .directory:
-            return [.open]
-        case .audio:
-            return [.play, .playNext]
-        case .other:
-            return []
-        }
-    }
+/// SMB 协议适配层能力集（菜单/行共享层只看能力，不写协议分支）。
+enum SMBRemoteLibraryCapabilities {
+    static let entry = RemoteEntryCapabilities(
+        supportsScrape: false,
+        showsLibraryHint: false,
+        supportsOpenMenu: true
+    )
 }

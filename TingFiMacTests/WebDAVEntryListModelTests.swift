@@ -206,30 +206,31 @@ struct WebDAVEntryListModelTests {
     @Test("入库状态：未启用 / 根外（含前缀边界）/ 根内未命中 / 已入库")
     func libraryMembership() {
         #expect(
-            WebDAVEntryLibraryMembership.state(libraryRoot: "", remotePath: "a.mp3", hasLibraryTrack: true)
+            RemoteLibraryEntryMembership.state(libraryRoot: "", remotePath: "a.mp3", hasLibraryTrack: true)
                 == .unavailable
         )
         #expect(
-            WebDAVEntryLibraryMembership.state(libraryRoot: "Music", remotePath: "Music2/a.mp3", hasLibraryTrack: true)
+            RemoteLibraryEntryMembership.state(libraryRoot: "Music", remotePath: "Music2/a.mp3", hasLibraryTrack: true)
                 == .unavailable
         )
         #expect(
-            WebDAVEntryLibraryMembership.state(libraryRoot: "Music", remotePath: "Other/a.mp3", hasLibraryTrack: true)
+            RemoteLibraryEntryMembership.state(libraryRoot: "Music", remotePath: "Other/a.mp3", hasLibraryTrack: true)
                 == .unavailable
         )
         #expect(
-            WebDAVEntryLibraryMembership.state(libraryRoot: "Music", remotePath: "Music/a.mp3", hasLibraryTrack: false)
+            RemoteLibraryEntryMembership.state(libraryRoot: "Music", remotePath: "Music/a.mp3", hasLibraryTrack: false)
                 == .indexedNotInDatabase
         )
         #expect(
-            WebDAVEntryLibraryMembership.state(libraryRoot: "Music/", remotePath: "Music/a.mp3", hasLibraryTrack: true)
+            RemoteLibraryEntryMembership.state(libraryRoot: "Music/", remotePath: "Music/a.mp3", hasLibraryTrack: true)
                 == .installed
         )
     }
 
     @Test("右键菜单可用项：已入库全套（无废纸篓、编辑标签=刮削）；未入库仅远端操作 + 提示")
     func menuPolicy() {
-        let installed = WebDAVEntryMenuPolicy.actions(for: .installed)
+        let capabilities = WebDAVRemoteLibraryCapabilities.entry
+        let installed = RemoteLibraryEntryMenuPolicy.actions(for: .installed, capabilities: capabilities)
         #expect(
             installed.isSuperset(of: [
                 .play, .playNext, .radio, .favorite, .addToPlaylist,
@@ -238,14 +239,14 @@ struct WebDAVEntryListModelTests {
         )
         #expect(!installed.contains(.moveToTrash))
         #expect(!installed.contains(.scrape))
-        #expect(WebDAVEntryMenuPolicy.showsLibraryHint(for: .installed) == false)
+        #expect(RemoteLibraryEntryMenuPolicy.showsLibraryHint(for: .installed, capabilities: capabilities) == false)
 
-        for state in [WebDAVEntryLibraryState.unavailable, .indexedNotInDatabase] {
-            let actions = WebDAVEntryMenuPolicy.actions(for: state)
+        for state in [RemoteLibraryEntryState.unavailable, .indexedNotInDatabase] {
+            let actions = RemoteLibraryEntryMenuPolicy.actions(for: state, capabilities: capabilities)
             #expect(actions == [.play, .playNext, .scrape])
             #expect(!actions.contains(.moveToTrash))
             #expect(!actions.contains(.editTags))
-            #expect(WebDAVEntryMenuPolicy.showsLibraryHint(for: state))
+            #expect(RemoteLibraryEntryMenuPolicy.showsLibraryHint(for: state, capabilities: capabilities))
         }
     }
 

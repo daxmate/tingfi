@@ -7,7 +7,7 @@
 //  - 工具条（定位 / 筛选 / 排序 / 列表·网格）在 SMBLibraryView+MacToolbar.swift；
 //  - 当前播放行：标题强调色 + semibold，首列挂 MacTableRowHighlight（复用唯一实现）；
 //  - 网格：LazyVGrid 单击选中 / 双击激活；当前播放高亮 / 进度 / 错误可见；
-//  - 右键菜单：音频行「播放 / 下一首播放」、目录行「打开」，判据唯一入口 SMBEntryMenuPolicy；
+//  - 右键菜单：共享 RemoteLibraryContextMenuContent（判据唯一入口 RemoteLibraryEntryMenuPolicy）；
 //  - 背景与本地列表同一条 .macGlassListBackground() + MacGlassTableBackdropStripper() 链。
 //
 //  TingFiMac 专属；iOS 分支不编译（文件整体 #if os(macOS)）。
@@ -88,157 +88,24 @@
             showFilterNamePrompt = false
         }
 
-        // MARK: - Table（单击选中 / 双击播放）
+        // MARK: - Table（共享 RemoteLibraryTable；单击选中 / 双击播放）
 
         private var macTable: some View {
-            Table(displayedEntries, selection: $selectedEntries) {
-                TableColumn("") { entry in
-                    macArtworkCell(entry)
-                        // 行选中块写到所在 NSTableRowView（跨列连续，与本地曲库同一实现）
-                        .background(
-                            MacTableRowHighlight(
-                                isActive: isActiveEntry(entry),
-                                accent: appAccentColor
-                            )
-                        )
-                }
-                .width(MacTrackColumnLayout.artworkColumnWidth)
-
-                TableColumn("") { entry in
-                    macNameCell(entry)
-                }
-                .width(min: MacTrackColumnLayout.titleMinWidth, ideal: MacTrackColumnLayout.titleInitialWidth, max: .infinity)
-
-                TableColumn("") { entry in
-                    macArtistCell(entry)
-                }
-                .width(min: MacTrackColumnLayout.artistMinWidth, ideal: MacTrackColumnLayout.artistInitialWidth, max: .infinity)
-
-                TableColumn("") { entry in
-                    macAlbumCell(entry)
-                }
-                .width(min: MacTrackColumnLayout.albumMinWidth, ideal: MacTrackColumnLayout.albumInitialWidth, max: .infinity)
-
-                TableColumn("") { entry in
-                    macDurationCell(entry)
-                }
-                .width(MacTrackColumnLayout.durationColumnWidth)
-            }
-            .tableColumnHeaders(.hidden)
-            .contextMenu(forSelectionType: String.self) { selectedIDs in
-                macContextMenu(for: selectedIDs)
-            } primaryAction: { selectedIDs in
-                guard let id = selectedIDs.first,
-                      let entry = displayedEntries.first(where: { $0.id == id })
-                else { return }
-                activateEntry(entry)
-            }
-            .background(
-                MacTableLocateScroller(request: locateRequestID, row: locateRow)
-                    .allowsHitTesting(false)
+            RemoteLibraryTable(
+                rows: displayedRows,
+                selection: $selectedEntries,
+                activeID: activeEntryID,
+                accentColor: appAccentColor,
+                locateRequestID: locateRequestID,
+                locateRow: locateRow,
+                onCancelDownload: { model.cancelPlayback() },
+                primaryAction: { id in
+                    guard let entry = displayedEntries.first(where: { $0.id == id }) else { return }
+                    activateEntry(entry)
+                },
+                contextMenu: { ids in macContextMenu(for: ids) }
             )
-            // 与本地列表同一条背景链：不能去掉，否则列表内容区会透出背后窗口底
-            .macGlassListBackground()
-            .background(MacGlassTableBackdropStripper())
-            .onChange(of: locateRequestID) { _, _ in
-                if let activeEntryID {
-                    selectedEntries = [activeEntryID]
-                }
-            }
             .overlay { macEmptyOverlay }
-        }
-
-        /// 封面列：音频用 MacArtworkThumbnail（28pt / 圆角 4），目录保持 folder、其它文件保持 doc。
-        @ViewBuilder
-        private func macArtworkCell(_ entry: SMBEntry) -> some View {
-            if entry.kind == .audio, let track = displayTrack(for: entry) {
-                MacArtworkThumbnail(
-                    track: track,
-                    size: SMBListMetrics.artworkSize,
-                    cornerRadius: SMBListMetrics.artworkCornerRadius
-                )
-                .overlay(alignment: .bottomLeading) {
-                    if isActiveEntry(entry) {
-                        MacPlayingBadge(size: 12)
-                            .padding(DesignTokens.space2)
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            } else {
-                Image(systemName: iconName(for: entry))
-                    .foregroundColor(iconColor(for: entry))
-                    .font(.system(size: DesignTokens.font20))
-                    .frame(width: SMBListMetrics.artworkSize, height: SMBListMetrics.artworkSize)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            }
-        }
-
-        private func macNameCell(_ entry: SMBEntry) -> some View {
-            let isActive = isActiveEntry(entry)
-            let state = model.rowState(for: entry)
-            let track: Track? = entry.kind == .audio ? displayTrack(for: entry) : nil
-            let title = entry.kind == .audio
-                ? RemoteLibraryDisplayMetadata.title(for: track, fallbackName: entry.name)
-                : entry.name
-            return VStack(alignment: .leading, spacing: DesignTokens.space4) {
-                HStack(spacing: DesignTokens.space4) {
-                    if let track {
-                        NetworkSourceBadge(track: track)
-                    }
-                    Text(title)
-                        .fontWeight(isActive ? .semibold : .medium)
-                        .foregroundColor(titleColor(for: entry, isActive: isActive))
-                        .lineLimit(1)
-                    if entry.isDirectory {
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                }
-                if let state {
-                    if state.isDownloading {
-                        downloadProgressRow(state: state)
-                    } else if let message = state.errorMessage {
-                        Text(message)
-                            .font(.caption)
-                            .foregroundColor(.red)
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        }
-
-        private func macArtistCell(_ entry: SMBEntry) -> some View {
-            let track: Track? = entry.kind == .audio ? displayTrack(for: entry) : nil
-            let text = RemoteLibraryDisplayMetadata.artistName(for: track) ?? "—"
-            return Text(text)
-                .foregroundColor(.secondary)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        }
-
-        private func macAlbumCell(_ entry: SMBEntry) -> some View {
-            let track: Track? = entry.kind == .audio ? displayTrack(for: entry) : nil
-            let text = RemoteLibraryDisplayMetadata.albumTitle(for: track) ?? "—"
-            return Text(text)
-                .foregroundColor(.secondary.opacity(0.85))
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        }
-
-        private func macDurationCell(_ entry: SMBEntry) -> some View {
-            let track: Track? = entry.kind == .audio ? displayTrack(for: entry) : nil
-            let text: String = if let ms = track?.durationMs, ms > 0 {
-                MacTimeFormat.format(Double(ms) / 1000)
-            } else {
-                "--:--"
-            }
-            return Text(text)
-                .font(.caption)
-                .monospacedDigit()
-                .foregroundColor(.secondary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
         }
 
         @ViewBuilder
@@ -259,7 +126,7 @@
             }
         }
 
-        // MARK: - 网格（单击选中 / 双击激活）
+        // MARK: - 网格（共享 RemoteLibraryGridCell；单击选中 / 双击激活）
 
         private var macGrid: some View {
             ScrollView {
@@ -284,33 +151,52 @@
 
         @ViewBuilder
         private func macGridCell(_ entry: SMBEntry) -> some View {
-            let cell = smbGridCellContent(entry, isSelected: selectedEntries.contains(entry.id))
-                .gesture(
-                    TapGesture(count: 2).onEnded {
-                        activateEntry(entry)
-                    }
-                    .exclusively(before: TapGesture(count: 1).onEnded {
-                        selectedEntries = [entry.id]
-                    })
-                )
-            if SMBEntryMenuPolicy.actions(for: entry).isEmpty {
-                cell
-            } else {
-                cell.contextMenu {
-                    smbMenu(for: entry)
+            let row = model.remoteRow(for: entry)
+            let cell = RemoteLibraryGridCell(
+                row: row,
+                isActive: isActiveEntry(entry),
+                isSelected: selectedEntries.contains(entry.id),
+                accentColor: appAccentColor,
+                onCancelDownload: { model.cancelPlayback() }
+            )
+            .gesture(
+                TapGesture(count: 2).onEnded {
+                    activateEntry(entry)
                 }
+                .exclusively(before: TapGesture(count: 1).onEnded {
+                    selectedEntries = [entry.id]
+                })
+            )
+            if row.hasMenu {
+                cell.contextMenu {
+                    macContextMenu(for: [entry.id])
+                }
+            } else {
+                cell
             }
         }
 
-        // MARK: - 右键菜单
+        // MARK: - 右键菜单（共享 RemoteLibraryContextMenuContent）
 
         @ViewBuilder
         private func macContextMenu(for selectedIDs: Set<String>) -> some View {
             if selectedIDs.count == 1,
                let id = selectedIDs.first,
-               let entry = displayedEntries.first(where: { $0.id == id }),
-               !SMBEntryMenuPolicy.actions(for: entry).isEmpty {
-                smbMenu(for: entry)
+               let entry = displayedEntries.first(where: { $0.id == id }) {
+                let row = model.remoteRow(for: entry)
+                if row.hasMenu {
+                    RemoteLibraryContextMenuContent(
+                        row: row,
+                        menu: menu,
+                        onShowArtist: onShowArtist,
+                        onShowAlbum: onShowAlbum,
+                        onPlay: { model.play(entry, engine: playerEngine) },
+                        onPlayNext: { model.playNext(entry, engine: playerEngine) },
+                        onOpen: { Task { await model.open(entry) } },
+                        onScrape: nil,
+                        onEditTags: nil
+                    )
+                }
             }
         }
     }

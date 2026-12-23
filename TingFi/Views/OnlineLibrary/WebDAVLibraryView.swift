@@ -172,73 +172,51 @@ struct WebDAVLibraryView: View {
 
         @ViewBuilder
         private func row(for entry: WebDAVEntry) -> some View {
-            let state = model.rowState(for: entry)
+            let rowModel = model.remoteRow(for: entry, cacheRoot: cacheRoot)
+            let label = RemoteLibraryListRow(
+                row: rowModel,
+                isActive: isActiveEntry(entry),
+                accentColor: appAccentColor,
+                onCancelDownload: { model.cancelPlayback() }
+            )
             if entry.isDirectory {
                 Button {
                     Task { await model.open(entry) }
                 } label: {
-                    folderRow(entry: entry)
+                    label
                 }
                 .buttonStyle(.plain)
             } else if entry.kind == .audio {
                 Button {
                     model.play(entry, engine: playerEngine)
                 } label: {
-                    audioRow(entry: entry, state: state)
+                    label
                 }
                 .buttonStyle(.plain)
                 .contextMenu {
-                    iosAudioMenu(for: entry)
+                    iosMenu(for: entry, row: rowModel)
                 }
             } else {
-                otherFileRow(entry: entry)
+                label
             }
         }
 
-        @ViewBuilder
-        private func iosAudioMenu(for entry: WebDAVEntry) -> some View {
-            let state = model.libraryState(for: entry)
-            let actions = WebDAVEntryMenuPolicy.actions(for: state)
-            if actions.contains(.play) {
-                Button {
-                    model.play(entry, engine: playerEngine)
-                } label: {
-                    Label(WebDAVStrings.playMenu, systemImage: "play.fill")
+        private func iosMenu(for entry: WebDAVEntry, row: RemoteLibraryRowModel) -> some View {
+            RemoteLibraryIOSMenuContent(
+                row: row,
+                onPlay: { model.play(entry, engine: playerEngine) },
+                onPlayNext: { model.playNext(entry, engine: playerEngine) },
+                onOpen: { Task { await model.open(entry) } },
+                onScrape: { scrapeSelection = WebDAVScrapeSelection(entry: entry) },
+                onFavorite: {
+                    if let track = model.libraryTrack(for: entry) { toggleFavorite(track) }
+                },
+                onAddToPlaylist: {
+                    if let track = model.libraryTrack(for: entry) {
+                        playlistSelection = WebDAVPlaylistSelection(track: track)
+                    }
                 }
-            }
-            if actions.contains(.playNext) {
-                Button {
-                    model.playNext(entry, engine: playerEngine)
-                } label: {
-                    Label(WebDAVStrings.playNextMenu, systemImage: "text.line.first.and.arrowtriangle.forward")
-                }
-            }
-            if actions.contains(.favorite), let track = model.libraryTrack(for: entry) {
-                Button {
-                    toggleFavorite(track)
-                } label: {
-                    Label(WebDAVStrings.favoriteMenu, systemImage: "heart")
-                }
-            }
-            if actions.contains(.addToPlaylist), let track = model.libraryTrack(for: entry) {
-                Button {
-                    playlistSelection = WebDAVPlaylistSelection(track: track)
-                } label: {
-                    Label(WebDAVStrings.addToPlaylistMenu, systemImage: "rectangle.stack.badge.plus")
-                }
-            }
-            if actions.contains(.scrape) || actions.contains(.editTags) {
-                Button {
-                    scrapeSelection = WebDAVScrapeSelection(entry: entry)
-                } label: {
-                    Label(WebDAVStrings.scrapeMenu, systemImage: "sparkles")
-                }
-            }
-            if WebDAVEntryMenuPolicy.showsLibraryHint(for: state) {
-                Divider()
-                Text(WebDAVStrings.libraryMenuHint)
-                    .font(.caption)
-            }
+            )
         }
 
         private func toggleFavorite(_ track: Track) {
@@ -350,103 +328,6 @@ struct WebDAVLibraryView: View {
         return stableID == activeId
     }
 
-    /// 展示用 Track：已入库命中库行；未入库按 WebDAVPlayback 唯一工厂 + 网络身份构造。
-    func displayTrack(for entry: WebDAVEntry) -> Track? {
-        if let library = model.libraryTrack(for: entry) { return library }
-        guard entry.kind == .audio else { return nil }
-        let baseURL = try? WebDAVPath.normalizeBaseURL(model.server.serverURL)
-        return RemoteLibraryDisplayTrack.webDAVTrack(
-            entry: entry,
-            server: model.server,
-            directory: model.currentPath,
-            baseURL: baseURL,
-            cacheRoot: cacheRoot
-        )
-    }
-
-    func folderRow(entry: WebDAVEntry) -> some View {
-        HStack(spacing: DesignTokens.space12) {
-            Image(systemName: "folder.fill")
-                .foregroundColor(appAccentColor)
-                .font(.system(size: DesignTokens.font20))
-                .frame(width: DesignTokens.space24)
-            Text(entry.displayName)
-                .lineLimit(1)
-            Spacer()
-            Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundColor(.secondary)
-        }
-        .contentShape(Rectangle())
-    }
-
-    func otherFileRow(entry: WebDAVEntry) -> some View {
-        HStack(spacing: DesignTokens.space12) {
-            Image(systemName: "doc")
-                .foregroundColor(.secondary)
-                .font(.system(size: DesignTokens.font20))
-                .frame(width: DesignTokens.space24)
-            Text(entry.displayName)
-                .foregroundColor(.secondary)
-                .lineLimit(1)
-            Spacer()
-        }
-    }
-
-    func audioRow(entry: WebDAVEntry, state: WebDAVBrowserModel.RowState?) -> some View {
-        let isActive = isActiveEntry(entry)
-        let track = displayTrack(for: entry)
-        return VStack(alignment: .leading, spacing: DesignTokens.space4) {
-            HStack(spacing: DesignTokens.space12) {
-                if let track {
-                    RemoteLibraryArtworkView(
-                        track: track,
-                        size: RemoteLibraryArtworkMetrics.listRowSize,
-                        cornerRadius: DesignTokens.radius8
-                    )
-                }
-                VStack(alignment: .leading, spacing: DesignTokens.space4) {
-                    Text(RemoteLibraryDisplayMetadata.title(for: track, fallbackName: entry.displayName))
-                        .fontWeight(isActive ? .semibold : .regular)
-                        .foregroundColor(isActive ? appAccentColor : .primary)
-                        .lineLimit(1)
-                    if let artist = RemoteLibraryDisplayMetadata.artistName(for: track) {
-                        Text(artist)
-                            .font(.subheadline)
-                            .foregroundColor(isActive ? appAccentColor.opacity(0.8) : .secondary)
-                            .lineLimit(1)
-                    }
-                }
-                Spacer()
-            }
-
-            if let state {
-                if state.isDownloading {
-                    HStack(spacing: DesignTokens.space8) {
-                        ProgressView(
-                            value: Double(state.downloadedBytes),
-                            total: Double(max(state.totalBytes ?? state.downloadedBytes, 1))
-                        )
-                        .controlSize(.small)
-                        Button(WebDAVStrings.cancelDownload) {
-                            model.cancelPlayback()
-                        }
-                        .buttonStyle(.plain)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                    }
-                    .padding(.leading, DesignTokens.space32)
-                } else if let errorKey = state.errorKey {
-                    Text(WebDAVStrings.message(for: errorKey))
-                        .font(.caption)
-                        .foregroundColor(.red)
-                        .padding(.leading, DesignTokens.space32)
-                }
-            }
-        }
-        .contentShape(Rectangle())
-    }
-
     // MARK: - 派生列表（筛选 + 排序；跨平台共享同一纯逻辑入口）
 
     var sortSpec: WebDAVEntrySortSpec {
@@ -458,6 +339,10 @@ struct WebDAVLibraryView: View {
 
     var displayedEntries: [WebDAVEntry] {
         WebDAVEntrySorting.displayed(model.entries, filter: filter, sort: sortSpec)
+    }
+
+    var displayedRows: [RemoteLibraryRowModel] {
+        displayedEntries.map { model.remoteRow(for: $0, cacheRoot: cacheRoot) }
     }
 }
 

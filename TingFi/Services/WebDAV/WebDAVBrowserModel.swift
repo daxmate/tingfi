@@ -341,12 +341,12 @@ final class WebDAVBrowserModel {
     }
 
     /// 条目入库状态（未启用 / 根外 / 根内未入库 / 已入库）。
-    func libraryState(for entry: WebDAVEntry) -> WebDAVEntryLibraryState {
+    func libraryState(for entry: WebDAVEntry) -> RemoteLibraryEntryState {
         guard let base = baseURL, let root = WebDAVLibraryRoot.normalize(server.libraryRootPath), !root.isEmpty else {
             return .unavailable
         }
         let remote = WebDAVEntryIdentity.remotePath(for: entry, baseURL: base, currentPath: currentPath)
-        return WebDAVEntryLibraryMembership.state(
+        return RemoteLibraryEntryMembership.state(
             libraryRoot: root,
             remotePath: remote,
             hasLibraryTrack: libraryTracks[entry.id] != nil

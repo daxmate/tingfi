@@ -80,8 +80,12 @@ extension MacLibraryView {
             case let .smbServer(id):
                 // 网络曲库 SMB：服务器仍存在 → 复用既有 SMB 浏览页；被删 → 同一空态 + 返回。
                 if let server = smbServers.first(where: { $0.id == id }) {
-                    SMBLibraryView(server: server)
-                        .id(server.id)
+                    SMBLibraryView(
+                        server: server,
+                        onShowArtist: showArtist(for:),
+                        onShowAlbum: showAlbum(for:)
+                    )
+                    .id(server.id)
                 } else {
                     webDAVServerMissingView
                 }

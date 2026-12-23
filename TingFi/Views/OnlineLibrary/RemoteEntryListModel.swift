@@ -156,6 +156,92 @@ enum RemoteEntrySorting {
     }
 }
 
+// MARK: - 共享菜单判据（协议无关唯一入口）
+
+/// 条目相对于「入库目录 + 曲库行」的状态。
+enum RemoteLibraryEntryState: Equatable, Sendable {
+    /// 未启用入库，或条目不在入库根目录内。
+    case unavailable
+    /// 在入库根目录内，但曲库里还没有对应行（未扫描 / 扫描未完成）。
+    case indexedNotInDatabase
+    /// 在入库根目录内且曲库命中（可复用本地曲库菜单）。
+    case installed
+}
+
+/// 协议适配层提供的菜单能力集（行为判据只看能力，不写协议分支）。
+struct RemoteEntryCapabilities: Equatable, Sendable {
+    var supportsScrape = false
+    var showsLibraryHint = false
+    var supportsOpenMenu = false
+}
+
+enum RemoteLibraryEntryMembership {
+    static func state(
+        libraryRoot: String,
+        remotePath: String,
+        hasLibraryTrack: Bool
+    ) -> RemoteLibraryEntryState {
+        guard let root = WebDAVLibraryRoot.normalize(libraryRoot), !root.isEmpty,
+              WebDAVLibraryRoot.contains(remotePath: remotePath, root: root) else {
+            return .unavailable
+        }
+        return hasLibraryTrack ? .installed : .indexedNotInDatabase
+    }
+}
+
+/// 条目可用菜单动作（audio 菜单用；协议差异由 capabilities 表达）。
+enum RemoteLibraryEntryAction: String, CaseIterable, Sendable {
+    case play
+    case playNext
+    case radio
+    case favorite
+    case addToPlaylist
+    case lyricAlignment
+    case songDetail
+    case showArtist
+    case showAlbum
+    case scrape
+    case editTags
+    case moveToTrash
+}
+
+enum RemoteLibraryEntryMenuPolicy {
+    static func actions(
+        for state: RemoteLibraryEntryState,
+        capabilities: RemoteEntryCapabilities
+    ) -> Set<RemoteLibraryEntryAction> {
+        switch state {
+        case .installed:
+            return [
+                .play,
+                .playNext,
+                .radio,
+                .favorite,
+                .addToPlaylist,
+                .lyricAlignment,
+                .songDetail,
+                .showArtist,
+                .showAlbum,
+                .editTags,
+            ]
+        case .unavailable, .indexedNotInDatabase:
+            var actions: Set<RemoteLibraryEntryAction> = [.play, .playNext]
+            if capabilities.supportsScrape {
+                actions.insert(.scrape)
+            }
+            return actions
+        }
+    }
+
+    /// 未入库（含根外 / 未启用）时是否给出「先设为入库目录」提示。
+    static func showsLibraryHint(
+        for state: RemoteLibraryEntryState,
+        capabilities: RemoteEntryCapabilities
+    ) -> Bool {
+        capabilities.showsLibraryHint && state != .installed
+    }
+}
+
 // MARK: - 视图模式
 
 enum RemoteEntryViewMode: String, CaseIterable, Sendable {
