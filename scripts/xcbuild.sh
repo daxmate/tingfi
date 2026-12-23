@@ -31,6 +31,118 @@
 # 退出码：0 成功｜2 共享 SPM 缓存不合格或缺失｜3 构建锁等待超时｜4 成品复制失败
 set -euo pipefail
 
+PROGRESS_PID=""
+SHOW_PROGRESS=0
+if [ -t 1 ]; then
+  SHOW_PROGRESS=1
+fi
+
+stop_progress() {
+  if [ -n "${PROGRESS_PID}" ]; then
+    pkill -P "${PROGRESS_PID}" 2>/dev/null || true
+    kill "${PROGRESS_PID}" 2>/dev/null || true
+    wait "${PROGRESS_PID}" 2>/dev/null || true
+    PROGRESS_PID=""
+    printf '\r\033[K'
+  fi
+}
+
+# 进度口径（分母是「计划编译单元数」，不是本次实际任务数）：
+# - 已完成：原始日志里逐文件编译行数——SwiftCompile <variant> <arch> /path（排除
+#   "Compiling\ ..." 批量行与 "(in target ...)" 汇总行）＋ CompileC 行。
+# - 总数：xcodebuild 生成的构建计划 manifest.json（Xcode 私有格式，commands 里
+#   swift-driver-compilation 的 .swift inputs 数 + ccompile 条数 + tool=shell 且
+#   description 以 "CompileC " 开头的 C++/ObjC++ 编译条数）。
+#   增量构建时 manifest 仍是全项目计划，分母可能偏大。
+#   manifest 找不到/解析失败时降级为阶段文字，不影响构建。
+manifest_total() {
+  /usr/bin/python3 - "${DERIVED_DATA}" "${STARTED_AT}" <<'PY' 2>/dev/null
+import json, os, sys
+root, start = sys.argv[1], int(sys.argv[2])
+xcb = os.path.join(root, "Build", "Intermediates.noindex", "XCBuildData")
+best, best_m = None, -1.0
+try:
+    names = os.listdir(xcb)
+except OSError:
+    sys.exit(0)
+for name in names:
+    if not name.endswith(".xcbuilddata"):
+        continue
+    p = os.path.join(xcb, name, "manifest.json")
+    try:
+        st = os.stat(p)
+    except OSError:
+        continue
+    if int(st.st_mtime) < start:
+        continue
+    if st.st_mtime >= best_m:
+        best, best_m = p, st.st_mtime
+if best is None:
+    sys.exit(0)
+try:
+    with open(best, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    total = 0
+    for cmd in data.get("commands", {}).values():
+        tool = cmd.get("tool")
+        desc = cmd.get("description") or ""
+        if tool == "swift-driver-compilation":
+            total += sum(1 for i in (cmd.get("inputs") or []) if str(i).endswith(".swift"))
+        elif tool == "ccompile" or (tool == "shell" and str(desc).startswith("CompileC ")):
+            total += 1
+    if total > 0:
+        print(total)
+except Exception:
+    sys.exit(0)
+PY
+}
+
+start_progress() {
+  if [ "${SHOW_PROGRESS}" -ne 1 ]; then
+    return 0
+  fi
+  (
+    TOTAL=""
+    while true; do
+      elapsed=$(( $(date +%s) - STARTED_AT ))
+      count="$(grep -cE '^(SwiftCompile [^ ]+ [^ ]+ /|CompileC )' "${LOG}" 2>/dev/null)" || count=0
+      if [ -z "${TOTAL}" ]; then
+        TOTAL="$(manifest_total)" || TOTAL=""
+      fi
+      if [ "${count}" -eq 0 ]; then
+        printf '\r\033[K⏳ 构建中… %ss｜准备构建…（解析依赖/生成构建计划）' "${elapsed}"
+      elif [ -z "${TOTAL}" ]; then
+        printf '\r\033[K⏳ 构建中… %ss｜已完成 %s 个编译任务' "${elapsed}" "${count}"
+      elif [ "${count}" -ge "${TOTAL}" ]; then
+        printf '\r\033[K⏳ 构建中… %ss｜收尾（链接/签名）…' "${elapsed}"
+      else
+        filled=$(( count * 20 / TOTAL ))
+        bar=""
+        i=0
+        while [ "${i}" -lt 20 ]; do
+          if [ "${i}" -lt "${filled}" ]; then
+            bar="${bar}█"
+          else
+            bar="${bar}░"
+          fi
+          i=$((i + 1))
+        done
+        pct=$(( count * 100 / TOTAL ))
+        printf '\r\033[K⏳ 构建中… %ss｜编译 %s %s/%s (%s%%)' "${elapsed}" "${bar}" "${count}" "${TOTAL}" "${pct}"
+      fi
+      sleep 2
+    done
+  ) 2>/dev/null &
+  PROGRESS_PID=$!
+}
+
+# TTY 下把过滤后的每行先清掉进度行再输出，避免摘要与进度糊在同一行。
+emit_lines() {
+  while IFS= read -r line || [ -n "${line}" ]; do
+    printf '\r\033[K%s\n' "${line}"
+  done
+}
+
 # 工作树根：每个 worktree 各自一份 build/（产物不再落到 /tmp）。
 if command -v git >/dev/null 2>&1; then
   ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -203,8 +315,11 @@ if [ "${QQPLAYER_NO_LOCK:-0}" != "1" ]; then
     sleep 5
     waited=$((waited + 5))
   done
-  trap 'rmdir "$LOCK_DIR" 2>/dev/null || true' EXIT
-  trap 'rmdir "$LOCK_DIR" 2>/dev/null || true; exit 130' INT TERM
+  trap 'stop_progress; rmdir "$LOCK_DIR" 2>/dev/null || true' EXIT
+  trap 'stop_progress; rmdir "$LOCK_DIR" 2>/dev/null || true; exit 130' INT TERM
+else
+  trap 'stop_progress' EXIT
+  trap 'stop_progress; exit 130' INT TERM
 fi
 
 # ---- 覆盖率口径对齐（2026-12-06）----
@@ -230,12 +345,62 @@ echo "▶︎ 共享 SPM 缓存：$SHARED_SPM"
 echo "▶︎ DerivedData：$DERIVED_DATA"
 echo "▶︎ 命令：xcodebuild $*"
 
+# 原始输出落盘，终端只显示阶段级摘要 + 警告/错误。
+LOG_DIR="${BUILD_DIR}/logs"
+mkdir -p "${LOG_DIR}" || { echo "❌ 无法创建日志目录：${LOG_DIR}" >&2; exit 2; }
+ACTION="${1:-build}"
+LAUNCH_TS="$(date +%Y%m%d-%H%M%S)"
+LOG="${LOG_DIR}/xcbuild-${ACTION}-${LAUNCH_TS}.log"
+XCODEBEAUTIFY="$(command -v xcbeautify 2>/dev/null || true)"
+STARTED_AT="$(date +%s)"
+start_progress
+
 # ⚠️ 不能用 exec：exec 会替换 shell 进程 → EXIT trap 不执行 → 锁永不释放
 # （2026-09-13 实测：冒烟测试后 /tmp/tingfi-xcbuild.lock 残留）。
-xcodebuild \
-  -clonedSourcePackagesDirPath "$SHARED_SPM" \
-  -derivedDataPath "$DERIVED_DATA" \
-  "$@"
+# set -e 下管道非零会直接退出，这里关掉 errexit 以取 PIPESTATUS[0] 做真实退出码。
+set +e
+if [ -n "${XCODEBEAUTIFY}" ]; then
+  if [ "${SHOW_PROGRESS}" -eq 1 ]; then
+    xcodebuild \
+      -clonedSourcePackagesDirPath "${SHARED_SPM}" \
+      -derivedDataPath "${DERIVED_DATA}" \
+      "$@" 2>&1 | tee "${LOG}" | "${XCODEBEAUTIFY}" --quiet --disable-logging --disable-colored-output | emit_lines
+    status=${PIPESTATUS[0]}
+  else
+    xcodebuild \
+      -clonedSourcePackagesDirPath "${SHARED_SPM}" \
+      -derivedDataPath "${DERIVED_DATA}" \
+      "$@" 2>&1 | tee "${LOG}" | "${XCODEBEAUTIFY}" --quiet --disable-logging --disable-colored-output
+    status=${PIPESTATUS[0]}
+  fi
+else
+  if [ "${SHOW_PROGRESS}" -eq 1 ]; then
+    xcodebuild \
+      -clonedSourcePackagesDirPath "${SHARED_SPM}" \
+      -derivedDataPath "${DERIVED_DATA}" \
+      -quiet \
+      "$@" 2>&1 | tee "${LOG}" | emit_lines
+    status=${PIPESTATUS[0]}
+  else
+    xcodebuild \
+      -clonedSourcePackagesDirPath "${SHARED_SPM}" \
+      -derivedDataPath "${DERIVED_DATA}" \
+      -quiet \
+      "$@" 2>&1 | tee "${LOG}"
+    status=${PIPESTATUS[0]}
+  fi
+fi
+set -e
+stop_progress
+ELAPSED=$(( $(date +%s) - STARTED_AT ))
+
+if [ "${status}" -eq 0 ]; then
+  echo "✅ xcodebuild 成功（${ELAPSED}s）｜日志：${LOG}"
+else
+  echo "❌ xcodebuild 失败（exit ${status}，${ELAPSED}s）｜完整日志：${LOG}"
+  grep -E 'error:' "${LOG}" | head -n 30 || true
+  exit "${status}"
+fi
 
 # ---- 成品汇总（仅 build 动作）----
 # 所有 .app 统一复制到 <build>/Products/<sdk>/<Config>/，保留签名/扩展属性；

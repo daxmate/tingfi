@@ -72,8 +72,15 @@ if [ -n "$swift_files" ]; then
         echo "   确属环境问题（Xcode 占用/DerivedData 锁）可用 SKIP_WARNING_CHECK=1 绕过，CI 仍兜底"
         return 1
       fi
+      # xcbuild.sh 终端只打 xcbeautify 摘要（警告行不再带 "warning:" 字面量），
+      # 扫描必须读它落盘的原始 xcodebuild 日志（脚本成功/失败行都打印「日志：<路径>」）。
+      local raw_log
+      raw_log="$(sed -n 's/.*日志：//p' "$log" | tail -n 1)"
+      if [ -z "$raw_log" ] || [ ! -f "$raw_log" ]; then
+        raw_log="$log"
+      fi
       local warn
-      warn="$(grep -E 'warning:' "$log" \
+      warn="$(grep -E 'warning:' "$raw_log" \
         | grep -v 'Metadata extraction skipped' \
         | grep -E '/(TingFi|TingFiTests)/|\(in target' \
         | sort -u || true)"
