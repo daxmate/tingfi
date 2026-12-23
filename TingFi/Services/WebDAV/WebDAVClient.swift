@@ -87,6 +87,60 @@ actor WebDAVClient {
         return (try? WebDAVPath.url(base: baseURL, path: relative)) ?? baseURL
     }
 
+    /// 按 Range 读取远端文件字节（封面等只读小范围，不整首下载）。
+    /// - 只接受 206（服务器忽略 Range 返回 200 时直接抛错，不把整首读进内存）；
+    /// - 超时 / 认证 / 取消口径与列表请求一致。
+    func read(remotePath: String, offset: Int64 = 0, length: Int) async throws -> Data {
+        guard offset >= 0, length >= 0 else { throw WebDAVError.network }
+        if length == 0 { return Data() }
+        if Task.isCancelled { throw CancellationError() }
+        let url = try WebDAVPath.url(base: baseURL, path: remotePath)
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = Self.requestTimeout
+        request.setValue(authorizationHeader, forHTTPHeaderField: "Authorization")
+        request.setValue("bytes=\(offset)-\(offset + Int64(length) - 1)", forHTTPHeaderField: "Range")
+        let bytes: URLSession.AsyncBytes
+        let response: URLResponse
+        do {
+            (bytes, response) = try await session.bytes(for: request)
+        } catch {
+            throw Self.transportError(from: error)
+        }
+        if Task.isCancelled { throw CancellationError() }
+        guard let http = response as? HTTPURLResponse else { throw WebDAVError.network }
+        switch http.statusCode {
+        case 401:
+            throw WebDAVError.unauthorized
+        case 403:
+            throw WebDAVError.forbidden
+        case 404:
+            throw WebDAVError.notFound
+        case 206:
+            break
+        case 200:
+            // 服务器忽略 Range：拒绝，不整首读入内存
+            throw WebDAVError.network
+        default:
+            if http.statusCode >= 400, http.statusCode < 600 {
+                throw WebDAVError.serverError(http.statusCode)
+            }
+            throw WebDAVError.network
+        }
+        var data = Data()
+        data.reserveCapacity(length)
+        do {
+            for try await byte in bytes {
+                data.append(byte)
+                if data.count >= length { break }
+            }
+        } catch {
+            throw Self.transportError(from: error)
+        }
+        if Task.isCancelled { throw CancellationError() }
+        return data
+    }
+
     // MARK: - 写通道（刮削写回）
 
     /// PUT 上传本地文件到远端路径（文件体走 URLSession 文件上传，不整文件读入内存）。

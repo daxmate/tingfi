@@ -92,7 +92,7 @@
         private var macTable: some View {
             Table(displayedEntries, selection: $selectedEntries) {
                 TableColumn("") { entry in
-                    macNameCell(entry)
+                    macArtworkCell(entry)
                         // 行选中块写到所在 NSTableRowView（跨列连续，与本地曲库同一实现）
                         .background(
                             MacTableRowHighlight(
@@ -101,22 +101,27 @@
                             )
                         )
                 }
-                .width(min: WebDAVListMetrics.nameMinWidth, ideal: WebDAVListMetrics.nameIdealWidth, max: .infinity)
+                .width(MacTrackColumnLayout.artworkColumnWidth)
 
                 TableColumn("") { entry in
-                    macSizeCell(entry)
+                    macNameCell(entry)
                 }
-                .width(min: WebDAVListMetrics.sizeMinWidth, ideal: WebDAVListMetrics.sizeIdealWidth, max: WebDAVListMetrics.sizeMaxWidth)
+                .width(min: MacTrackColumnLayout.titleMinWidth, ideal: MacTrackColumnLayout.titleInitialWidth, max: .infinity)
 
                 TableColumn("") { entry in
-                    macModifiedCell(entry)
+                    macArtistCell(entry)
                 }
-                .width(min: WebDAVListMetrics.modifiedMinWidth, ideal: WebDAVListMetrics.modifiedIdealWidth, max: WebDAVListMetrics.modifiedMaxWidth)
+                .width(min: MacTrackColumnLayout.artistMinWidth, ideal: MacTrackColumnLayout.artistInitialWidth, max: .infinity)
+
+                TableColumn("") { entry in
+                    macAlbumCell(entry)
+                }
+                .width(min: MacTrackColumnLayout.albumMinWidth, ideal: MacTrackColumnLayout.albumInitialWidth, max: .infinity)
 
                 TableColumn("") { entry in
                     macDurationCell(entry)
                 }
-                .width(WebDAVListMetrics.durationColumnWidth)
+                .width(MacTrackColumnLayout.durationColumnWidth)
             }
             // 表头隐藏（与本地曲库一致：排序入口在工具条「排序」菜单，列头不显示列名）
             .tableColumnHeaders(.hidden)
@@ -142,17 +147,45 @@
             .overlay { macEmptyOverlay }
         }
 
+        /// 封面列：音频用 MacArtworkThumbnail（28pt / 圆角 4），目录保持 folder、其它文件保持 doc。
+        @ViewBuilder
+        private func macArtworkCell(_ entry: WebDAVEntry) -> some View {
+            if entry.kind == .audio, let track = displayTrack(for: entry) {
+                MacArtworkThumbnail(
+                    track: track,
+                    size: WebDAVListMetrics.artworkSize,
+                    cornerRadius: WebDAVListMetrics.artworkCornerRadius
+                )
+                .overlay(alignment: .bottomLeading) {
+                    if isActiveEntry(entry) {
+                        MacPlayingBadge(size: 12)
+                            .padding(DesignTokens.space2)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            } else {
+                Image(systemName: iconName(for: entry))
+                    .foregroundColor(iconColor(for: entry))
+                    .font(.system(size: DesignTokens.font20))
+                    .frame(width: WebDAVListMetrics.artworkSize, height: WebDAVListMetrics.artworkSize)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            }
+        }
+
         private func macNameCell(_ entry: WebDAVEntry) -> some View {
             let isActive = isActiveEntry(entry)
             let state = model.rowState(for: entry)
+            let track: Track? = entry.kind == .audio ? displayTrack(for: entry) : nil
+            let title = entry.kind == .audio
+                ? RemoteLibraryDisplayMetadata.title(for: track, fallbackName: entry.displayName)
+                : entry.displayName
             return VStack(alignment: .leading, spacing: DesignTokens.space4) {
-                HStack(spacing: DesignTokens.space8) {
-                    Image(systemName: iconName(for: entry))
-                        .foregroundColor(iconColor(for: entry))
-                        .font(.system(size: DesignTokens.font20))
-                        .frame(width: DesignTokens.space24)
-                    Text(entry.displayName)
-                        .fontWeight(isActive ? .semibold : .regular)
+                HStack(spacing: DesignTokens.space4) {
+                    if let track {
+                        NetworkSourceBadge(track: track)
+                    }
+                    Text(title)
+                        .fontWeight(isActive ? .semibold : .medium)
                         .foregroundColor(titleColor(for: entry, isActive: isActive))
                         .lineLimit(1)
                     if entry.isDirectory {
@@ -187,44 +220,36 @@
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
 
-        @ViewBuilder
-        private func macSizeCell(_ entry: WebDAVEntry) -> some View {
-            if let size = entry.contentLength, size > 0 {
-                Text(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
-                    .font(.caption)
-                    .monospacedDigit()
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            } else {
-                Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
+        private func macArtistCell(_ entry: WebDAVEntry) -> some View {
+            let track: Track? = entry.kind == .audio ? displayTrack(for: entry) : nil
+            let text = RemoteLibraryDisplayMetadata.artistName(for: track) ?? "—"
+            return Text(text)
+                .foregroundColor(.secondary)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
 
-        @ViewBuilder
-        private func macModifiedCell(_ entry: WebDAVEntry) -> some View {
-            if let date = entry.lastModified {
-                Text(date.formatted(date: .abbreviated, time: .shortened))
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
+        private func macAlbumCell(_ entry: WebDAVEntry) -> some View {
+            let track: Track? = entry.kind == .audio ? displayTrack(for: entry) : nil
+            let text = RemoteLibraryDisplayMetadata.albumTitle(for: track) ?? "—"
+            return Text(text)
+                .foregroundColor(.secondary.opacity(0.85))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
 
-        @ViewBuilder
         private func macDurationCell(_ entry: WebDAVEntry) -> some View {
-            let durationMs = model.libraryTrack(for: entry)?.durationMs
-            if let text = WebDAVEntryFormatting.durationText(milliseconds: durationMs) {
-                Text(text)
-                    .font(.caption)
-                    .monospacedDigit()
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+            let track: Track? = entry.kind == .audio ? displayTrack(for: entry) : nil
+            let text: String = if let ms = track?.durationMs, ms > 0 {
+                MacTimeFormat.format(Double(ms) / 1000)
             } else {
-                Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+                "--:--"
             }
+            return Text(text)
+                .font(.caption)
+                .monospacedDigit()
+                .foregroundColor(.secondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
         }
 
         @ViewBuilder
@@ -272,13 +297,18 @@
             let isActive = isActiveEntry(entry)
             let isSelected = selectedEntries.contains(entry.id)
             let state = model.rowState(for: entry)
+            let artworkTrack: Track? = entry.kind == .audio ? displayTrack(for: entry) : nil
             return VStack(alignment: .leading, spacing: DesignTokens.space6) {
                 ZStack(alignment: .bottomLeading) {
-                    RoundedRectangle(cornerRadius: DesignTokens.radius8, style: .continuous)
-                        .fill(Color.secondary.opacity(0.12))
-                    Image(systemName: iconName(for: entry))
-                        .font(.system(size: DesignTokens.font32))
-                        .foregroundColor(iconColor(for: entry))
+                    if let artworkTrack {
+                        RemoteLibraryArtworkFill(track: artworkTrack, cornerRadius: DesignTokens.radius8)
+                    } else {
+                        RoundedRectangle(cornerRadius: DesignTokens.radius8, style: .continuous)
+                            .fill(Color.secondary.opacity(0.12))
+                        Image(systemName: iconName(for: entry))
+                            .font(.system(size: DesignTokens.font32))
+                            .foregroundColor(iconColor(for: entry))
+                    }
                     if isActive {
                         Image(systemName: "speaker.wave.2.fill")
                             .font(.caption2)
@@ -288,7 +318,9 @@
                 }
                 .aspectRatio(1, contentMode: .fit)
                 .frame(maxWidth: .infinity)
-                Text(entry.displayName)
+                Text(artworkTrack != nil
+                    ? RemoteLibraryDisplayMetadata.title(for: artworkTrack, fallbackName: entry.displayName)
+                    : entry.displayName)
                     .font(.callout)
                     .fontWeight(isActive ? .semibold : .regular)
                     .foregroundColor(titleColor(for: entry, isActive: isActive))

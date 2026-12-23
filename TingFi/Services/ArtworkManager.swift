@@ -154,6 +154,9 @@ class ArtworkManager {
         saveMapping()
 
         AppLog.info(.general, "🔄 Force refreshing artwork for: \(track.title)")
+        if TrackSourceRules.isNetwork(source: track.source) {
+            await RemoteEmbeddedArtworkService.shared.invalidate(stableId: track.stableId)
+        }
         let refreshed = await getArtwork(for: track)
         // 已显示的缩略图/卡片用 .task(id: stableId) 缓存，stableId 不变不会自动重载；
         // 发通知让正在展示该曲目封面的视图重拉（2026-09-06 刮削保存封面后不刷新修复）
@@ -191,8 +194,15 @@ class ArtworkManager {
         // 文件夹化后 `track.path` 存的是**相对 Music 根**的相对路径，raw
         // `URL(fileURLWithPath:)` 会按 cwd 拼成不存在的路径 ⇒ 解包必失败 ⇒ 磁盘缓存
         // 永远写不进去（实测：日志只有 PlayerEngine 的回落解包，`Documents/Artwork/` 恒空）。
-        let fileURL = LibraryRoot.absoluteURL(forStoredPath: track.path)
-        if let extracted = await extractArtwork(from: fileURL) {
+        let extracted: ArtworkImage?
+        if TrackSourceRules.isNetwork(source: track.source) {
+            // 网络曲目：本地缓存存在则本地解包（离线可用），否则读远端内嵌封面（只读标签字节）。
+            extracted = await networkExtractedArtwork(for: track)
+        } else {
+            let fileURL = LibraryRoot.absoluteURL(forStoredPath: track.path)
+            extracted = await extractArtwork(from: fileURL)
+        }
+        if let extracted {
             let image = await Self.downsampledOffMain(extracted, maxPixelSize: Self.maxFullArtworkPixelSize)
             // Store in both caches
             cacheImage(image, for: track.stableId)
@@ -201,6 +211,19 @@ class ArtworkManager {
         }
 
         return nil
+    }
+
+    /// 网络曲目封面解包：本地缓存文件存在 → 既有本地解包；否则远端内嵌封面服务。
+    private func networkExtractedArtwork(for track: Track) async -> ArtworkImage? {
+        let fileURL = LibraryRoot.absoluteURL(forStoredPath: track.path)
+        if FileManager.default.fileExists(atPath: fileURL.path) {
+            return await extractArtwork(from: fileURL)
+        }
+        if let cachedURL = WebDAVTrackLocator.auxiliaryLocalURL(for: track),
+           FileManager.default.fileExists(atPath: cachedURL.path) {
+            return await extractArtwork(from: cachedURL)
+        }
+        return await RemoteEmbeddedArtworkService.shared.artwork(for: track)
     }
 
     func getArtwork(for track: Track) async -> ArtworkImage? {

@@ -93,7 +93,7 @@
         private var macTable: some View {
             Table(displayedEntries, selection: $selectedEntries) {
                 TableColumn("") { entry in
-                    macNameCell(entry)
+                    macArtworkCell(entry)
                         // 行选中块写到所在 NSTableRowView（跨列连续，与本地曲库同一实现）
                         .background(
                             MacTableRowHighlight(
@@ -102,25 +102,27 @@
                             )
                         )
                 }
-                .width(min: SMBListMetrics.nameMinWidth, ideal: SMBListMetrics.nameIdealWidth, max: .infinity)
+                .width(MacTrackColumnLayout.artworkColumnWidth)
 
                 TableColumn("") { entry in
-                    macSizeCell(entry)
+                    macNameCell(entry)
                 }
-                .width(
-                    min: SMBListMetrics.sizeMinWidth,
-                    ideal: SMBListMetrics.sizeIdealWidth,
-                    max: SMBListMetrics.sizeMaxWidth
-                )
+                .width(min: MacTrackColumnLayout.titleMinWidth, ideal: MacTrackColumnLayout.titleInitialWidth, max: .infinity)
 
                 TableColumn("") { entry in
-                    macModifiedCell(entry)
+                    macArtistCell(entry)
                 }
-                .width(
-                    min: SMBListMetrics.modifiedMinWidth,
-                    ideal: SMBListMetrics.modifiedIdealWidth,
-                    max: SMBListMetrics.modifiedMaxWidth
-                )
+                .width(min: MacTrackColumnLayout.artistMinWidth, ideal: MacTrackColumnLayout.artistInitialWidth, max: .infinity)
+
+                TableColumn("") { entry in
+                    macAlbumCell(entry)
+                }
+                .width(min: MacTrackColumnLayout.albumMinWidth, ideal: MacTrackColumnLayout.albumInitialWidth, max: .infinity)
+
+                TableColumn("") { entry in
+                    macDurationCell(entry)
+                }
+                .width(MacTrackColumnLayout.durationColumnWidth)
             }
             .tableColumnHeaders(.hidden)
             .contextMenu(forSelectionType: String.self) { selectedIDs in
@@ -146,17 +148,45 @@
             .overlay { macEmptyOverlay }
         }
 
+        /// 封面列：音频用 MacArtworkThumbnail（28pt / 圆角 4），目录保持 folder、其它文件保持 doc。
+        @ViewBuilder
+        private func macArtworkCell(_ entry: SMBEntry) -> some View {
+            if entry.kind == .audio, let track = displayTrack(for: entry) {
+                MacArtworkThumbnail(
+                    track: track,
+                    size: SMBListMetrics.artworkSize,
+                    cornerRadius: SMBListMetrics.artworkCornerRadius
+                )
+                .overlay(alignment: .bottomLeading) {
+                    if isActiveEntry(entry) {
+                        MacPlayingBadge(size: 12)
+                            .padding(DesignTokens.space2)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            } else {
+                Image(systemName: iconName(for: entry))
+                    .foregroundColor(iconColor(for: entry))
+                    .font(.system(size: DesignTokens.font20))
+                    .frame(width: SMBListMetrics.artworkSize, height: SMBListMetrics.artworkSize)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            }
+        }
+
         private func macNameCell(_ entry: SMBEntry) -> some View {
             let isActive = isActiveEntry(entry)
             let state = model.rowState(for: entry)
+            let track: Track? = entry.kind == .audio ? displayTrack(for: entry) : nil
+            let title = entry.kind == .audio
+                ? RemoteLibraryDisplayMetadata.title(for: track, fallbackName: entry.name)
+                : entry.name
             return VStack(alignment: .leading, spacing: DesignTokens.space4) {
-                HStack(spacing: DesignTokens.space8) {
-                    Image(systemName: iconName(for: entry))
-                        .foregroundColor(iconColor(for: entry))
-                        .font(.system(size: DesignTokens.font20))
-                        .frame(width: DesignTokens.space24)
-                    Text(entry.name)
-                        .fontWeight(isActive ? .semibold : .regular)
+                HStack(spacing: DesignTokens.space4) {
+                    if let track {
+                        NetworkSourceBadge(track: track)
+                    }
+                    Text(title)
+                        .fontWeight(isActive ? .semibold : .medium)
                         .foregroundColor(titleColor(for: entry, isActive: isActive))
                         .lineLimit(1)
                     if entry.isDirectory {
@@ -179,30 +209,36 @@
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
 
-        @ViewBuilder
-        private func macSizeCell(_ entry: SMBEntry) -> some View {
-            if let size = entry.size, size > 0 {
-                Text(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
-                    .font(.caption)
-                    .monospacedDigit()
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            } else {
-                Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
+        private func macArtistCell(_ entry: SMBEntry) -> some View {
+            let track: Track? = entry.kind == .audio ? displayTrack(for: entry) : nil
+            let text = RemoteLibraryDisplayMetadata.artistName(for: track) ?? "—"
+            return Text(text)
+                .foregroundColor(.secondary)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
 
-        @ViewBuilder
-        private func macModifiedCell(_ entry: SMBEntry) -> some View {
-            if let date = entry.modifiedDate {
-                Text(date.formatted(date: .abbreviated, time: .shortened))
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        private func macAlbumCell(_ entry: SMBEntry) -> some View {
+            let track: Track? = entry.kind == .audio ? displayTrack(for: entry) : nil
+            let text = RemoteLibraryDisplayMetadata.albumTitle(for: track) ?? "—"
+            return Text(text)
+                .foregroundColor(.secondary.opacity(0.85))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
+
+        private func macDurationCell(_ entry: SMBEntry) -> some View {
+            let track: Track? = entry.kind == .audio ? displayTrack(for: entry) : nil
+            let text: String = if let ms = track?.durationMs, ms > 0 {
+                MacTimeFormat.format(Double(ms) / 1000)
             } else {
-                Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+                "--:--"
             }
+            return Text(text)
+                .font(.caption)
+                .monospacedDigit()
+                .foregroundColor(.secondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
         }
 
         @ViewBuilder

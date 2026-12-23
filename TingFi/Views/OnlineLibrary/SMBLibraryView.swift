@@ -323,6 +323,18 @@ struct SMBLibraryView: View {
         return stableID == activeID
     }
 
+    /// 展示用 Track：已入库命中库行；未入库按 SMBIdentity 唯一工厂构造（仅供封面/元数据展示）。
+    func displayTrack(for entry: SMBEntry) -> Track? {
+        if let library = model.libraryTrack(for: entry) { return library }
+        guard entry.kind == .audio else { return nil }
+        return RemoteLibraryDisplayTrack.smbTrack(
+            entry: entry,
+            server: model.server,
+            directory: model.currentPath,
+            baseURL: model.baseURL
+        )
+    }
+
     func activateEntry(_ entry: SMBEntry) {
         switch entry.kind {
         case .directory:
@@ -365,22 +377,29 @@ struct SMBLibraryView: View {
 
     func audioRow(entry: SMBEntry, state: SMBBrowserModel.RowState?) -> some View {
         let isActive = isActiveEntry(entry)
+        let track = displayTrack(for: entry)
         return VStack(alignment: .leading, spacing: DesignTokens.space4) {
             HStack(spacing: DesignTokens.space12) {
-                Image(systemName: "music.note")
-                    .foregroundColor(appAccentColor)
-                    .font(.system(size: DesignTokens.font20))
-                    .frame(width: DesignTokens.space24)
-                Text(entry.name)
-                    .fontWeight(isActive ? .semibold : .regular)
-                    .foregroundColor(isActive ? appAccentColor : .primary)
-                    .lineLimit(1)
-                Spacer()
-                if let size = entry.size, size > 0 {
-                    Text(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                if let track {
+                    RemoteLibraryArtworkView(
+                        track: track,
+                        size: RemoteLibraryArtworkMetrics.listRowSize,
+                        cornerRadius: DesignTokens.radius8
+                    )
                 }
+                VStack(alignment: .leading, spacing: DesignTokens.space4) {
+                    Text(RemoteLibraryDisplayMetadata.title(for: track, fallbackName: entry.name))
+                        .fontWeight(isActive ? .semibold : .regular)
+                        .foregroundColor(isActive ? appAccentColor : .primary)
+                        .lineLimit(1)
+                    if let artist = RemoteLibraryDisplayMetadata.artistName(for: track) {
+                        Text(artist)
+                            .font(.subheadline)
+                            .foregroundColor(isActive ? appAccentColor.opacity(0.8) : .secondary)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer()
             }
 
             if let state {
@@ -419,13 +438,18 @@ struct SMBLibraryView: View {
     func smbGridCellContent(_ entry: SMBEntry, isSelected: Bool) -> some View {
         let isActive = isActiveEntry(entry)
         let state = model.rowState(for: entry)
+        let artworkTrack: Track? = entry.kind == .audio ? displayTrack(for: entry) : nil
         return VStack(alignment: .leading, spacing: DesignTokens.space6) {
             ZStack(alignment: .bottomLeading) {
-                RoundedRectangle(cornerRadius: DesignTokens.radius8, style: .continuous)
-                    .fill(Color.secondary.opacity(0.12))
-                Image(systemName: iconName(for: entry))
-                    .font(.system(size: DesignTokens.font32))
-                    .foregroundColor(iconColor(for: entry))
+                if let artworkTrack {
+                    RemoteLibraryArtworkFill(track: artworkTrack, cornerRadius: DesignTokens.radius8)
+                } else {
+                    RoundedRectangle(cornerRadius: DesignTokens.radius8, style: .continuous)
+                        .fill(Color.secondary.opacity(0.12))
+                    Image(systemName: iconName(for: entry))
+                        .font(.system(size: DesignTokens.font32))
+                        .foregroundColor(iconColor(for: entry))
+                }
                 if isActive {
                     Image(systemName: "speaker.wave.2.fill")
                         .font(.caption2)
@@ -435,7 +459,9 @@ struct SMBLibraryView: View {
             }
             .aspectRatio(1, contentMode: .fit)
             .frame(maxWidth: .infinity)
-            Text(entry.name)
+            Text(artworkTrack != nil
+                ? RemoteLibraryDisplayMetadata.title(for: artworkTrack, fallbackName: entry.name)
+                : entry.name)
                 .font(.callout)
                 .fontWeight(isActive ? .semibold : .regular)
                 .foregroundColor(titleColor(for: entry, isActive: isActive))
@@ -529,6 +555,8 @@ struct SMBLibraryView: View {
 
 /// 浏览页列表 / 网格布局量值（集中声明，避免魔法数字散进各列）。
 enum SMBListMetrics {
+    static let artworkSize: CGFloat = 28
+    static let artworkCornerRadius: CGFloat = DesignTokens.radius4
     static let nameMinWidth: CGFloat = 220
     static let nameIdealWidth: CGFloat = 340
     static let sizeMinWidth: CGFloat = 72

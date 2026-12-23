@@ -231,6 +231,8 @@
     }
 
     enum WebDAVListMetrics {
+        static let artworkSize: CGFloat = 28
+        static let artworkCornerRadius: CGFloat = DesignTokens.radius4
         static let nameMinWidth: CGFloat = 220
         static let nameIdealWidth: CGFloat = 340
         static let sizeMinWidth: CGFloat = 72

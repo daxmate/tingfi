@@ -23,6 +23,7 @@ struct WebDAVLibraryView: View {
         @Environment(AppCoordinator.self) private var appCoordinator
     #endif
     @State var model: WebDAVBrowserModel
+    let cacheRoot: URL
     @State var scrapeSelection: WebDAVScrapeSelection?
     @State private var batchRequest: WebDAVScrapeBatchRequest?
 
@@ -63,6 +64,7 @@ struct WebDAVLibraryView: View {
                 cache: cache
             )
         )
+        cacheRoot = cache.rootURL
         self.onShowArtist = onShowArtist
         self.onShowAlbum = onShowAlbum
     }
@@ -348,6 +350,20 @@ struct WebDAVLibraryView: View {
         return stableID == activeId
     }
 
+    /// 展示用 Track：已入库命中库行；未入库按 WebDAVPlayback 唯一工厂 + 网络身份构造。
+    func displayTrack(for entry: WebDAVEntry) -> Track? {
+        if let library = model.libraryTrack(for: entry) { return library }
+        guard entry.kind == .audio else { return nil }
+        let baseURL = try? WebDAVPath.normalizeBaseURL(model.server.serverURL)
+        return RemoteLibraryDisplayTrack.webDAVTrack(
+            entry: entry,
+            server: model.server,
+            directory: model.currentPath,
+            baseURL: baseURL,
+            cacheRoot: cacheRoot
+        )
+    }
+
     func folderRow(entry: WebDAVEntry) -> some View {
         HStack(spacing: DesignTokens.space12) {
             Image(systemName: "folder.fill")
@@ -379,22 +395,29 @@ struct WebDAVLibraryView: View {
 
     func audioRow(entry: WebDAVEntry, state: WebDAVBrowserModel.RowState?) -> some View {
         let isActive = isActiveEntry(entry)
+        let track = displayTrack(for: entry)
         return VStack(alignment: .leading, spacing: DesignTokens.space4) {
             HStack(spacing: DesignTokens.space12) {
-                Image(systemName: "music.note")
-                    .foregroundColor(appAccentColor)
-                    .font(.system(size: DesignTokens.font20))
-                    .frame(width: DesignTokens.space24)
-                Text(entry.displayName)
-                    .fontWeight(isActive ? .semibold : .regular)
-                    .foregroundColor(isActive ? appAccentColor : .primary)
-                    .lineLimit(1)
-                Spacer()
-                if let size = entry.contentLength, size > 0 {
-                    Text(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                if let track {
+                    RemoteLibraryArtworkView(
+                        track: track,
+                        size: RemoteLibraryArtworkMetrics.listRowSize,
+                        cornerRadius: DesignTokens.radius8
+                    )
                 }
+                VStack(alignment: .leading, spacing: DesignTokens.space4) {
+                    Text(RemoteLibraryDisplayMetadata.title(for: track, fallbackName: entry.displayName))
+                        .fontWeight(isActive ? .semibold : .regular)
+                        .foregroundColor(isActive ? appAccentColor : .primary)
+                        .lineLimit(1)
+                    if let artist = RemoteLibraryDisplayMetadata.artistName(for: track) {
+                        Text(artist)
+                            .font(.subheadline)
+                            .foregroundColor(isActive ? appAccentColor.opacity(0.8) : .secondary)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer()
             }
 
             if let state {

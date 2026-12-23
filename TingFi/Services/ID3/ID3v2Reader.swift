@@ -24,6 +24,15 @@ enum ID3v2Reader {
     static let headerSize = 10
     static let frameHeaderSize = 10
 
+    /// 10 字节 ID3v2 头 → 标签体字节数（synchsafe，不含 10 字节头）。
+    /// 不足 10 字节 / 签名不符 → nil（供远端只读标签头后按需读体）。
+    static func headerBodySize(_ data: Data) -> Int? {
+        guard data.count >= headerSize else { return nil }
+        let header = Data(data.prefix(headerSize))
+        guard header[0] == 0x49, header[1] == 0x44, header[2] == 0x33 else { return nil }
+        return Int(synchsafeUInt32(header, at: 6))
+    }
+
     /// 解析 data 中从 offset 开始的 ID3v2 标签。
     /// - 返回 nil：不足 10 字节、ID3 签名不符。
     /// - 帧遍历与旧实现一致：帧头必须在标签体内、帧长为 0 或越界即停止。
