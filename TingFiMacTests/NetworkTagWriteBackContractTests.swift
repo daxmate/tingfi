@@ -101,4 +101,69 @@ struct NetworkTagWriteBackContractTests {
         #expect(routeSource.contains("case smb("))
         #expect(routeSource.contains("case unsupported("))
     }
+
+    private func strippedSource(_ relativePath: String) throws -> String {
+        let source = try String(
+            contentsOf: repoRoot.appendingPathComponent(relativePath),
+            encoding: .utf8
+        )
+        return stripComments(source)
+    }
+
+    private func occurrences(_ needle: String, in source: String) -> Int {
+        source.components(separatedBy: needle).count - 1
+    }
+
+    @Test("形状守卫：网络写回成功后统一经 NetworkTagWriteRefresh 唯一入口刷新")
+    func networkWriteBackUsesSingleRefreshEntry() throws {
+        let entryPath = "TingFi/Services/NetworkTagWriteRefresh.swift"
+        let entry = try strippedSource(entryPath)
+        #expect(entry.contains("static func refreshAfterWriteBack("))
+        #expect(entry.contains("refreshMetadataAndReturnPlayableTrack("))
+        #expect(entry.contains("forceRefreshArtwork(for:"))
+        #expect(entry.contains("RemoteEmbeddedArtworkService.shared.invalidate(stableId: oldStableId)"))
+        #expect(entry.contains(".libraryNeedsRefresh"))
+
+        let tagEditorPath = "TingFi/Services/TagEditorWriteBack.swift"
+        let tagEditor = try strippedSource(tagEditorPath)
+        #expect(occurrences("NetworkTagWriteRefresh.refreshAfterWriteBack(", in: tagEditor) == 2)
+
+        let browserPath = "TingFi/Services/WebDAV/WebDAVBrowserModel.swift"
+        let browser = try strippedSource(browserPath)
+        #expect(browser.contains("NetworkTagWriteRefresh.refreshAfterWriteBack("))
+
+        // 禁止消费点自行再拼装「写回后刷新」（白名单只留入口本身）
+        let consumers = [
+            tagEditorPath,
+            browserPath,
+            "TingFi/Mac/MacTagEditorView+RenameSave.swift",
+            "TingFi/Services/WebDAV/WebDAVScrapeService.swift",
+        ]
+        for rel in consumers {
+            let code = try strippedSource(rel)
+            #expect(!code.contains("forceRefreshArtwork("), "direct forceRefreshArtwork in \(rel)")
+            #expect(
+                !code.contains("NotificationCenter.default.post(name: .libraryNeedsRefresh"),
+                "direct libraryNeedsRefresh post in \(rel)"
+            )
+        }
+        #expect(!tagEditor.contains("refreshMetadataAndReturnPlayableTrack("))
+        #expect(!browser.contains("refreshMetadataAndReturnPlayableTrack("))
+
+        // 网络服务目录内不得再有直接 post 列表刷新（入库扫描也走唯一通知出口）
+        let networkDirs = [
+            repoRoot.appendingPathComponent("TingFi/Services/WebDAV"),
+            repoRoot.appendingPathComponent("TingFi/Services/SMB"),
+        ]
+        for dir in networkDirs {
+            for file in try swiftFiles(under: dir) {
+                let rel = String(file.path.dropFirst(repoRoot.path.count + 1))
+                let code = stripComments(try String(contentsOf: file, encoding: .utf8))
+                #expect(
+                    !code.contains("NotificationCenter.default.post(name: .libraryNeedsRefresh"),
+                    "direct libraryNeedsRefresh post in \(rel)"
+                )
+            }
+        }
+    }
 }
