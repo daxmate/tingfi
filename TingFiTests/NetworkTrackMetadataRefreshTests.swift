@@ -255,4 +255,43 @@ struct NetworkTrackMetadataRefreshTests {
             fileChanged: true
         ) == nil)
     }
+
+    @Test("唯一刷新入口：写回后命中库行+缓存文件 → 回填并刷新封面")
+    @MainActor
+    func refreshAfterWriteBackRefreshesRowArtworkAndPosts() async throws {
+        let manager = try makeManager()
+        let server = makeServer()
+        let base = try #require(SMBIdentity.baseURL(for: server))
+        let remote = "Music/music/a.mp3"
+        let smbId = try insertSMBRow(manager, remote: remote)
+
+        let cacheRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("NetworkTagWriteRefresh-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: cacheRoot) }
+        let cache = WebDAVCacheStore(rootURL: cacheRoot)
+        let cachedURL = WebDAVCacheLayout.fileURL(root: cacheRoot, baseURL: base, remotePath: remote)
+        try FileManager.default.createDirectory(
+            at: cachedURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        let fixture = try TestAudioFixtures.writeFixture(
+            "smoke",
+            base64: TestAudioFixtures.mp3Empty,
+            ext: "mp3"
+        )
+        try FileManager.default.copyItem(at: fixture, to: cachedURL)
+
+        let refreshed = await NetworkTagWriteRefresh.refreshAfterWriteBack(
+            oldStableId: smbId,
+            newStableId: smbId,
+            finalRemotePath: remote,
+            baseURL: base,
+            cache: cache,
+            database: manager
+        )
+        let track = try #require(refreshed)
+        #expect(track.stableId == smbId)
+        #expect(track.path == cachedURL.path)
+        #expect(track.title == "a")
+    }
 }
