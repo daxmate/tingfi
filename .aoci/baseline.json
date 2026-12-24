@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-24T03:40:32Z",
+  "updated_at": "2026-12-24T04:52:26Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -6074,9 +6074,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "30b5d7cbbdcc3ab4219d157a3cf8287e42a11c1dab820c465c86e147863c1c57",
-      "size": 373057,
-      "normalized_sha256": "30b5d7cbbdcc3ab4219d157a3cf8287e42a11c1dab820c465c86e147863c1c57"
+      "sha256": "6017d24690346e4e8088575a8f6fe59912f5a24211c2f1fc4dd68b6abe37a636",
+      "size": 373682,
+      "normalized_sha256": "6017d24690346e4e8088575a8f6fe59912f5a24211c2f1fc4dd68b6abe37a636"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -7310,9 +7310,9 @@
     },
     "TingFi/Mac/MacTagEditorView+RenameSave.swift": {
       "role": "index",
-      "sha256": "96a433c4c5c48d94973dab8ef474348ba098ca92306e283e03080a3e381a66ee",
-      "size": 11546,
-      "normalized_sha256": "96a433c4c5c48d94973dab8ef474348ba098ca92306e283e03080a3e381a66ee"
+      "sha256": "98e4f9e9f037e315f1a916836953367139a3e532e273b04ae3b04d1ac0cbcfd6",
+      "size": 11623,
+      "normalized_sha256": "98e4f9e9f037e315f1a916836953367139a3e532e273b04ae3b04d1ac0cbcfd6"
     },
     "TingFi/Mac/MacTagEditorView+Scrape.swift": {
       "role": "index",
@@ -8204,9 +8204,9 @@
     },
     "TingFi/Services/AudioMetadataParser.swift": {
       "role": "index",
-      "sha256": "adb817dde102be80d1d8415fa3e1f5a08b53796539558f750dcc1c9f6de9f5ac",
-      "size": 5924,
-      "normalized_sha256": "adb817dde102be80d1d8415fa3e1f5a08b53796539558f750dcc1c9f6de9f5ac"
+      "sha256": "4a4a95a9c4c30ec16dd15c929f66a475e2e1d74dadfba070e8bd1b746d5a094b",
+      "size": 8976,
+      "normalized_sha256": "4a4a95a9c4c30ec16dd15c929f66a475e2e1d74dadfba070e8bd1b746d5a094b"
     },
     "TingFi/Services/BuiltinEQPresets.swift": {
       "role": "index",
@@ -8396,9 +8396,9 @@
     },
     "TingFi/Services/DatabaseManager+WebDAV.swift": {
       "role": "index",
-      "sha256": "e8c5c715dd0f5bad507a32ee38c8645a4da0e7ad1a484b65f8736bfaa5c761ac",
-      "size": 13261,
-      "normalized_sha256": "e8c5c715dd0f5bad507a32ee38c8645a4da0e7ad1a484b65f8736bfaa5c761ac"
+      "sha256": "54ca013fb2898b4de20aef858fb4e641664e0ef3325718cee6eb7facf5dfcea2",
+      "size": 17121,
+      "normalized_sha256": "54ca013fb2898b4de20aef858fb4e641664e0ef3325718cee6eb7facf5dfcea2"
     },
     "TingFi/Services/DatabaseManager.swift": {
       "role": "index",
@@ -8864,9 +8864,9 @@
     },
     "TingFi/Services/LibraryIndexer+Parsing.swift": {
       "role": "index",
-      "sha256": "d31f44c4781f0a4246d4c2ede30911e42a9c194e92b46ad6a5cb476509f843a7",
-      "size": 20467,
-      "normalized_sha256": "d31f44c4781f0a4246d4c2ede30911e42a9c194e92b46ad6a5cb476509f843a7"
+      "sha256": "efd6bec41533930bcf5fe8e222d2825cf84ae483d464ce9aa098bf21c845fdea",
+      "size": 17502,
+      "normalized_sha256": "efd6bec41533930bcf5fe8e222d2825cf84ae483d464ce9aa098bf21c845fdea"
     },
     "TingFi/Services/LibraryIndexer+RenameNormalize.swift": {
       "role": "index",
@@ -9377,6 +9377,12 @@
       "sha256": "1571b6ebfab2a3533d9637e7f45d2b2d32902aa51812915f2ef8ef77dd8d6a7f",
       "size": 4458,
       "normalized_sha256": "1571b6ebfab2a3533d9637e7f45d2b2d32902aa51812915f2ef8ef77dd8d6a7f"
+    },
+    "TingFi/Services/NetworkTagWriteRefresh.swift": {
+      "role": "index",
+      "sha256": "0dbf7dbb327a296e5e6bf312728b0569754a3faa31de533e45557e3067202997",
+      "size": 2481,
+      "normalized_sha256": "0dbf7dbb327a296e5e6bf312728b0569754a3faa31de533e45557e3067202997"
     },
     "TingFi/Services/NotificationService.swift": {
       "role": "index",
@@ -10022,9 +10028,9 @@
     },
     "TingFi/Services/SMB/SMBBrowserModel.swift": {
       "role": "index",
-      "sha256": "cc152eab27e6a3ee367f7447ad8195978d6f67f4a3b65890cce15c082f748593",
-      "size": 25525,
-      "normalized_sha256": "cc152eab27e6a3ee367f7447ad8195978d6f67f4a3b65890cce15c082f748593"
+      "sha256": "5d41de3ec2e88121be7b2a3815bd11eb7fe312df43a44b01cf7e58536fb4e8c4",
+      "size": 25496,
+      "normalized_sha256": "5d41de3ec2e88121be7b2a3815bd11eb7fe312df43a44b01cf7e58536fb4e8c4"
     },
     "TingFi/Services/SMB/SMBClient.swift": {
       "role": "index",
@@ -10274,9 +10280,9 @@
     },
     "TingFi/Services/TagEditorWriteBack.swift": {
       "role": "index",
-      "sha256": "790b29787de140693e650665972b7211056f860d897bc0141ec19fb86815c2b7",
-      "size": 15720,
-      "normalized_sha256": "790b29787de140693e650665972b7211056f860d897bc0141ec19fb86815c2b7"
+      "sha256": "2e27a274110747bd42cfc388d5a5155f6c88dcb79413d609fe57954540a8c0bd",
+      "size": 15350,
+      "normalized_sha256": "2e27a274110747bd42cfc388d5a5155f6c88dcb79413d609fe57954540a8c0bd"
     },
     "TingFi/Services/TagRenameLogic.swift": {
       "role": "index",
@@ -10346,9 +10352,9 @@
     },
     "TingFi/Services/WebDAV/WebDAVBrowserModel.swift": {
       "role": "index",
-      "sha256": "d32a4cef13cbf690272f7a4765bf74227148331b81323880172c876ca1835b13",
-      "size": 23322,
-      "normalized_sha256": "d32a4cef13cbf690272f7a4765bf74227148331b81323880172c876ca1835b13"
+      "sha256": "efd61beab3838710c09f9c25dd94eb5fc4329c71e2a09260288cabd77459b6c2",
+      "size": 23241,
+      "normalized_sha256": "efd61beab3838710c09f9c25dd94eb5fc4329c71e2a09260288cabd77459b6c2"
     },
     "TingFi/Services/WebDAV/WebDAVCacheStore.swift": {
       "role": "index",
@@ -12404,9 +12410,9 @@
     },
     "TingFiMacTests/NetworkTagWriteBackContractTests.swift": {
       "role": "index",
-      "sha256": "385cf0e86225b3d5aa592eb059adcf91e763efc5ab848db0e4257bc3ed1edec1",
-      "size": 4299,
-      "normalized_sha256": "385cf0e86225b3d5aa592eb059adcf91e763efc5ab848db0e4257bc3ed1edec1"
+      "sha256": "ed1d356de7caa13fb8474af055dc8a22aa13cfadf8bc0a2f7c4005e7c753ba95",
+      "size": 7407,
+      "normalized_sha256": "ed1d356de7caa13fb8474af055dc8a22aa13cfadf8bc0a2f7c4005e7c753ba95"
     },
     "TingFiMacTests/PlaybackFormatCapabilityTests.swift": {
       "role": "index",
@@ -13698,6 +13704,12 @@
       "size": 18209,
       "normalized_sha256": "4fe5e8384c5132a16a23330fffdb0a0beb6d08439b48d92b7b4841d09248ac16"
     },
+    "TingFiTests/NetworkTrackMetadataRefreshTests.swift": {
+      "role": "index",
+      "sha256": "18b2f623b8ce914e64d503acc83ab58e20cdeaadeb4a7b1505cd04821d98dabe",
+      "size": 9437,
+      "normalized_sha256": "18b2f623b8ce914e64d503acc83ab58e20cdeaadeb4a7b1505cd04821d98dabe"
+    },
     "TingFiTests/NotificationServiceTests.swift": {
       "role": "index",
       "sha256": "e23cfae079bdee7c8392756b8e7ea0d11d4e53116bda76f8319276831a71de45",
@@ -14852,9 +14864,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "e916b567fa0adb74b77cca0a8c74d51fbf731b4e20bad0b0dfcbe469298d8795",
-      "size": 862378,
-      "normalized_sha256": "e916b567fa0adb74b77cca0a8c74d51fbf731b4e20bad0b0dfcbe469298d8795"
+      "sha256": "dbe182873aa1c425a3746b16e2b153ef1edf6c9af16e6eab8107a54a6231a2b2",
+      "size": 864561,
+      "normalized_sha256": "dbe182873aa1c425a3746b16e2b153ef1edf6c9af16e6eab8107a54a6231a2b2"
     },
     "aoci.meta.txt": {
       "role": "index",
