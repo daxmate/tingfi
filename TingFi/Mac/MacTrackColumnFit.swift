@@ -88,6 +88,26 @@ enum MacTrackColumnLayout {
     static let cellSpacing: CGFloat = 3
 }
 
+/// 覆盖式侧栏下曲目列表的绘制裁剪几何（纯逻辑，唯一口径）。
+/// 由 MacTableHorizontalBehavior.applySidebarClip 消费，TingFiMacTests / harness 直编断言。
+enum MacTableSidebarClip {
+    /// scrollView 的 layer mask 矩形：leadingInset > 0.5（覆盖式侧栏）才裁剪；否则 nil = 不挂 mask。
+    /// width 钳到非负（窗口窄于两侧 inset 时不产出负宽）；height 取可视高。
+    static func maskFrame(
+        bounds: CGRect,
+        leadingInset: CGFloat,
+        trailingInset: CGFloat
+    ) -> CGRect? {
+        guard leadingInset > 0.5 else { return nil }
+        return CGRect(
+            x: leadingInset,
+            y: 0,
+            width: max(0, bounds.width - leadingInset - trailingInset),
+            height: bounds.height
+        )
+    }
+}
+
 /// 列宽夹紧算法（纯逻辑，见 `scripts/mac-column-width-harness` 与 MacTrackColumnWidthTests）。
 ///
 /// 2026-12-18～12-24 曾由 MacTrackColumnResizer 在渲染期调用，把三根弹性列压回可视宽

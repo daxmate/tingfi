@@ -541,6 +541,7 @@
 		6394070698834DE9B272ABBA /* SMBBrowserModelPlaybackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFDE22C5987E461CA403A749 /* SMBBrowserModelPlaybackTests.swift */; };
 		12DB5B5C416C4A9D8CEFF9ED /* RemoteEmbeddedArtworkServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D4C0091B04401B84F9C299 /* RemoteEmbeddedArtworkServiceTests.swift */; };
 		FF37142B4EB54676957D935D /* RemoteLibraryShapesContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 638935846DDA42C2BAB6EB39 /* RemoteLibraryShapesContractTests.swift */; };
+		70A8D63CE4474128BE1489D1 /* MacTableSidebarClipTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA7851C8C17F4FD1B66070F5 /* MacTableSidebarClipTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1173,6 +1174,7 @@
 		FFDE22C5987E461CA403A749 /* SMBBrowserModelPlaybackTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SMBBrowserModelPlaybackTests.swift; sourceTree = "<group>"; };
 		A9D4C0091B04401B84F9C299 /* RemoteEmbeddedArtworkServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RemoteEmbeddedArtworkServiceTests.swift; sourceTree = "<group>"; };
 		638935846DDA42C2BAB6EB39 /* RemoteLibraryShapesContractTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RemoteLibraryShapesContractTests.swift; sourceTree = "<group>"; };
+		BA7851C8C17F4FD1B66070F5 /* MacTableSidebarClipTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacTableSidebarClipTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2906,6 +2908,7 @@
 				2C941AAB66DC4306BF2FD9E2 /* SMBWriteBackPlan.swift */,
 				5883F66C6B4A4DD885354188 /* SMBWriteBackService.swift */,
 				B4AFB66D61014611AA42A552 /* TagEditorSaveRoute.swift */,
+				BA7851C8C17F4FD1B66070F5 /* MacTableSidebarClipTests.swift */,
 			);
 			name = TingFiMacTests;
 			packageProductDependencies = (
@@ -3823,6 +3826,7 @@
 				46BF6E9CA7944D769172207C /* SMBWriteBackPlan.swift in Sources */,
 				28C76ADC03F640C1B476E53F /* SMBWriteBackService.swift in Sources */,
 				3615293BFCCA4B51AF782223 /* TagEditorSaveRoute.swift in Sources */,
+				70A8D63CE4474128BE1489D1 /* MacTableSidebarClipTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

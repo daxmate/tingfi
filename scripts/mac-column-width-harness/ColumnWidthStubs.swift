@@ -18,4 +18,9 @@ enum MacHostScrollView {
 enum MacTableHorizontalBehavior {
     static func normalizeColumnSpacing(of table: NSTableView) {}
     static func applySidebarClip(of table: NSTableView) {}
+    static func clipMaskFrame(
+        bounds: CGRect,
+        leadingInset: CGFloat,
+        trailingInset: CGFloat
+    ) -> CGRect? { nil }
 }

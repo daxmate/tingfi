@@ -278,8 +278,16 @@ final class MacGlassBackdropTests: XCTestCase {
             "S6 覆盖式侧栏下按侧栏右缘裁剪列表绘制"
         )
         XCTAssertFalse(
-            resizerSource.contains("applyFittedColumnWidthsIfNeeded()"),
+            resizerSource.contains("applyFittedColumnWidthsIfNeeded"),
             "S6b 不再把列宽强行收敛回可视宽（允许横向滚动）"
+        )
+        XCTAssertFalse(
+            resizerSource.contains("MacTrackColumnFit.fitted("),
+            "S6c 不再调用列宽收敛算法"
+        )
+        XCTAssertFalse(
+            resizerSource.contains("lockHorizontalScroll"),
+            "S6d 不再锁横向滚动"
         )
 
         let listPath = repoRoot.appendingPathComponent("TingFi/Mac/MacTrackListView.swift").path

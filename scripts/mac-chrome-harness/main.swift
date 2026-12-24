@@ -631,11 +631,43 @@ do {
             "S6 覆盖式侧栏下按侧栏右缘裁剪列表绘制"
         )
         check(
-            !resizerSource.contains("applyFittedColumnWidthsIfNeeded()"),
+            !resizerSource.contains("applyFittedColumnWidthsIfNeeded"),
             "S6b 不再把列宽强行收敛回可视宽（允许横向滚动）"
+        )
+        check(
+            !resizerSource.contains("MacTrackColumnFit.fitted("),
+            "S6c 不再调用列宽收敛算法"
+        )
+        check(
+            !resizerSource.contains("lockHorizontalScroll"),
+            "S6d 不再锁横向滚动"
         )
     } else {
         check(false, "S0 读不到 MacTrackColumnResizer.swift：\(resizerPath)")
+    }
+
+    let locatePath = repoRoot.appendingPathComponent("TingFi/Mac/MacTrackListView+LocateScroll.swift").path
+    if let locateSource = try? String(contentsOfFile: locatePath, encoding: .utf8) {
+        check(
+            !locateSource.contains("horizontalScrollElasticity"),
+            "S7 横向行为不再关横向回弹"
+        )
+        check(
+            !locateSource.contains("setBoundsOrigin"),
+            "S7b 横向行为不再钉回静止位"
+        )
+    } else {
+        check(false, "S0 读不到 MacTrackListView+LocateScroll.swift：\(locatePath)")
+    }
+
+    let layoutPath = repoRoot.appendingPathComponent("TingFi/Mac/MacLibraryView+Layout.swift").path
+    if let layoutSource = try? String(contentsOfFile: layoutPath, encoding: .utf8) {
+        check(
+            layoutSource.contains(".navigationSplitViewColumnWidth(min: 320, ideal: 420, max: 600)"),
+            "S8 三栏内容列保持 min 320/ideal 420/max 600"
+        )
+    } else {
+        check(false, "S0 读不到 MacLibraryView+Layout.swift：\(layoutPath)")
     }
 
     let listPath = repoRoot.appendingPathComponent("TingFi/Mac/MacTrackListView.swift").path

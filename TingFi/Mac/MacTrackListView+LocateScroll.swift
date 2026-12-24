@@ -170,26 +170,39 @@ enum MacTableHorizontalBehavior {
         )
     }
 
+    /// 侧栏裁剪几何的纯函数入口（口径在 MacTableSidebarClip.maskFrame，供单测/harness 共用）。
+    static func clipMaskFrame(
+        bounds: CGRect,
+        leadingInset: CGFloat,
+        trailingInset: CGFloat
+    ) -> CGRect? {
+        MacTableSidebarClip.maskFrame(
+            bounds: bounds,
+            leadingInset: leadingInset,
+            trailingInset: trailingInset
+        )
+    }
+
     /// 按滚动容器的 `contentInsets.left` 给 scrollView.layer 加/清 mask：
     /// left > 0.5（覆盖式侧栏）→ mask 只露侧栏右缘以右的可视区；left ≈ 0（docked）→ 清掉 mask。
     /// 几何变化时由调用方重算（见 MacTrackColumnResizer.observeGeometry / geometryDidChange）。
     static func applySidebarClip(of table: NSTableView) {
         guard let scrollView = MacHostScrollView.enclosing(of: table) else { return }
-        if scrollView.layer == nil { scrollView.wantsLayer = true }
-        guard let hostLayer = scrollView.layer else { return }
-        let left = scrollView.contentInsets.left
-        guard left > 0.5 else {
-            hostLayer.mask = nil
+        let bounds = scrollView.bounds
+        let insets = scrollView.contentInsets
+        guard let frame = clipMaskFrame(
+            bounds: bounds,
+            leadingInset: insets.left,
+            trailingInset: insets.right
+        ) else {
+            scrollView.layer?.mask = nil
             return
         }
+        if scrollView.layer == nil { scrollView.wantsLayer = true }
+        guard let hostLayer = scrollView.layer else { return }
         let mask = (hostLayer.mask as? CALayer) ?? CALayer()
         mask.backgroundColor = NSColor.black.cgColor
-        mask.frame = CGRect(
-            x: left,
-            y: 0,
-            width: max(0, scrollView.bounds.width - left - scrollView.contentInsets.right),
-            height: scrollView.bounds.height
-        )
+        mask.frame = frame
         if hostLayer.mask !== mask { hostLayer.mask = mask }
     }
 }

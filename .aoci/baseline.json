@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-24T00:54:02Z",
+  "updated_at": "2026-12-24T00:56:47Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -6074,9 +6074,9 @@
     },
     "TingFi.xcodeproj/project.pbxproj": {
       "role": "index",
-      "sha256": "27804fd970a9b8b99b4a910b4a304bd2c61cb2ebba52532b98db285764de04b7",
-      "size": 371947,
-      "normalized_sha256": "27804fd970a9b8b99b4a910b4a304bd2c61cb2ebba52532b98db285764de04b7"
+      "sha256": "ce5df56bd9f0f0e9bd58e48e695709f6f099c21bd306731983f08184f3c0896e",
+      "size": 372481,
+      "normalized_sha256": "ce5df56bd9f0f0e9bd58e48e695709f6f099c21bd306731983f08184f3c0896e"
     },
     "TingFi.xcodeproj/project.xcworkspace/contents.xcworkspacedata": {
       "role": "index",
@@ -7328,9 +7328,9 @@
     },
     "TingFi/Mac/MacTrackColumnFit.swift": {
       "role": "index",
-      "sha256": "5b8e391258c055aa5536fa73f1252720ed44ffb118b989f9e0ea65636a93eb20",
-      "size": 6531,
-      "normalized_sha256": "5b8e391258c055aa5536fa73f1252720ed44ffb118b989f9e0ea65636a93eb20"
+      "sha256": "0ba43f6ed95651116f5d0db5522154a9a26995e3aa8bd53220aa5327b143f8ac",
+      "size": 7352,
+      "normalized_sha256": "0ba43f6ed95651116f5d0db5522154a9a26995e3aa8bd53220aa5327b143f8ac"
     },
     "TingFi/Mac/MacTrackColumnResizer.swift": {
       "role": "index",
@@ -7388,9 +7388,9 @@
     },
     "TingFi/Mac/MacTrackListView+LocateScroll.swift": {
       "role": "index",
-      "sha256": "6eafc8bd9796e8ff83006e7e3721d558a7dad21a354093a220ae683acddddec7",
-      "size": 10098,
-      "normalized_sha256": "6eafc8bd9796e8ff83006e7e3721d558a7dad21a354093a220ae683acddddec7"
+      "sha256": "9cd30d5b7fefd2f422337a5597c01ec8f7e61d89ddef466b41e3c9e5c998d6ca",
+      "size": 10508,
+      "normalized_sha256": "9cd30d5b7fefd2f422337a5597c01ec8f7e61d89ddef466b41e3c9e5c998d6ca"
     },
     "TingFi/Mac/MacTrackListView.swift": {
       "role": "index",
@@ -12230,9 +12230,9 @@
     },
     "TingFiMacTests/MacGlassBackdropTests.swift": {
       "role": "index",
-      "sha256": "23c816383d1864f3510d482aad073678d585890c00c7ca3d9ed58fcd05f4f083",
-      "size": 11987,
-      "normalized_sha256": "23c816383d1864f3510d482aad073678d585890c00c7ca3d9ed58fcd05f4f083"
+      "sha256": "1fb330ff124ea4d9be213e373123bbf9e6336af2a8b0f93f24264f03471b1f00",
+      "size": 12267,
+      "normalized_sha256": "1fb330ff124ea4d9be213e373123bbf9e6336af2a8b0f93f24264f03471b1f00"
     },
     "TingFiMacTests/MacGlassPresentationContractTests.swift": {
       "role": "index",
@@ -12317,6 +12317,12 @@
       "sha256": "be1af654e116b35bed00c38917b7cbb1a709f30763107cfac6a8107b7d2018bd",
       "size": 6849,
       "normalized_sha256": "be1af654e116b35bed00c38917b7cbb1a709f30763107cfac6a8107b7d2018bd"
+    },
+    "TingFiMacTests/MacTableSidebarClipTests.swift": {
+      "role": "index",
+      "sha256": "021f5791ed64d2b9c0c5d3d6ac1e9521507b3c75ef99efb72abc26f80c3a6ead",
+      "size": 4243,
+      "normalized_sha256": "021f5791ed64d2b9c0c5d3d6ac1e9521507b3c75ef99efb72abc26f80c3a6ead"
     },
     "TingFiMacTests/MacTestStubs.swift": {
       "role": "index",
@@ -14840,9 +14846,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "5838f70b8c3bd5f704f6032153844108ff1772d570107e6dddfb33bb8c9d16a8",
-      "size": 860581,
-      "normalized_sha256": "5838f70b8c3bd5f704f6032153844108ff1772d570107e6dddfb33bb8c9d16a8"
+      "sha256": "7b008d156c7949444ac5a932abb28a4d5909d4228484a7ed2a5e35fe14f7d3b1",
+      "size": 861284,
+      "normalized_sha256": "7b008d156c7949444ac5a932abb28a4d5909d4228484a7ed2a5e35fe14f7d3b1"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -15212,15 +15218,15 @@
     },
     "scripts/mac-chrome-harness/main.swift": {
       "role": "index",
-      "sha256": "bc4c4acccd104805829235d8153b8e35319f0b98529d963ca718d38feef395a5",
-      "size": 36841,
-      "normalized_sha256": "bc4c4acccd104805829235d8153b8e35319f0b98529d963ca718d38feef395a5"
+      "sha256": "6c0b2ba1496826bc9720fc714b54288ad8eeb13f748b9207f7ea29c92bf88ff2",
+      "size": 38159,
+      "normalized_sha256": "6c0b2ba1496826bc9720fc714b54288ad8eeb13f748b9207f7ea29c92bf88ff2"
     },
     "scripts/mac-column-width-harness/ColumnWidthStubs.swift": {
       "role": "index",
-      "sha256": "2bb6dd397b4cb669cc82b2a424e25ec800271d1f499e72b05a01eb8c1491e720",
-      "size": 802,
-      "normalized_sha256": "2bb6dd397b4cb669cc82b2a424e25ec800271d1f499e72b05a01eb8c1491e720"
+      "sha256": "98dda4ce044d6faf9658e15b19b5bf874f8df3ccf2d341a409938b948a49c600",
+      "size": 944,
+      "normalized_sha256": "98dda4ce044d6faf9658e15b19b5bf874f8df3ccf2d341a409938b948a49c600"
     },
     "scripts/mac-column-width-harness/Stubs.swift": {
       "role": "index",
