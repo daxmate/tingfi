@@ -57,6 +57,29 @@ enum MacAppearance {
 
 }
 
+// MARK: - 细分隔线口径（列分隔 / 播放区与歌词之间共用）
+
+/// 细分隔线的唯一量值口径：1pt；亮色黑 10% / 暗色白 10%（原列分隔线与原行分隔线同款）。
+enum MacHairlineSpec {
+    static let thickness: CGFloat = 1
+
+    static func color(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark ? Color.white.opacity(0.10) : Color.black.opacity(0.10)
+    }
+}
+
+/// 一条水平细分隔线（1pt 高，颜色随外观）；播放区与歌词之间等位置统一用它。
+struct MacHorizontalHairline: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Rectangle()
+            .fill(MacHairlineSpec.color(for: colorScheme))
+            .frame(height: MacHairlineSpec.thickness)
+            .allowsHitTesting(false)
+    }
+}
+
 // 强调色传递（2026-09-15 B1 收口）：环境值 `appAccentColor` 的定义已移到共享文件
 // Models/AppearanceTheme.swift（iOS 也要用同一个环境值名）。
 // 为何 macOS 不能直接用 `Color.accentColor`：它跟随系统强调色而非 App tint，

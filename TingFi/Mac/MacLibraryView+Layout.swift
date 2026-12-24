@@ -127,16 +127,19 @@ extension MacLibraryView {
 }
 
 /// 列分隔细线：View 扩展方法拿不到 @Environment(\.colorScheme)，按既有惯例包一层 mini View。
-/// 规格与曲目表行分隔线一致：1pt、暗色外观白 10% / 亮色外观黑 10%；offset 0.5 让右边缘
-/// 正好压在列边界上（实测 pane 边界 x=638.5，内容列 trailing=638）。
+/// 规格走 `MacHairlineSpec`（1pt、暗色白 10% / 亮色黑 10%）。
+/// 玻璃模式下内容铺满整窗（`.fullSizeContentView`）→ 这条线 `ignoresSafeArea` 画到窗顶，
+/// 不在标题栏 / 工具栏下缘断开（2026-12-24 用户：「一个要画到顶」）。
+/// ⚠️ 不要 offset 到列边界上：detail 栏绘在 content 栏之上，越界的半条会被盖掉 →
+/// 只剩 0.5pt 可见，比横向分隔线（1pt）细一半（2026-12-24 用户实测「分隔线比竖线宽」）。
 private struct MacColumnHairline: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Rectangle()
-            .fill(colorScheme == .dark ? Color.white.opacity(0.10) : Color.black.opacity(0.10))
-            .frame(width: 1)
-            .offset(x: 0.5)
+            .fill(MacHairlineSpec.color(for: colorScheme))
+            .frame(width: MacHairlineSpec.thickness)
+            .ignoresSafeArea(.container, edges: .top)
             .allowsHitTesting(false)
     }
 }

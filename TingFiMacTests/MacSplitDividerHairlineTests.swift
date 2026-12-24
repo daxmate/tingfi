@@ -241,3 +241,49 @@ final class MacSplitDividerHairlineTests: XCTestCase {
         )
     }
 }
+
+// MARK: - 细分隔线样式契约（2026-12-24 用户：「列线画到顶」「歌词与播放控制之间的分隔线要和其他线一样」）
+
+extension MacSplitDividerHairlineTests {
+    private var repoRoot: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+    }
+
+    private func source(_ relativePath: String) throws -> String {
+        try String(contentsOf: repoRoot.appendingPathComponent(relativePath), encoding: .utf8)
+    }
+
+    /// 列分隔线在玻璃模式（内容铺满整窗）下必须画到窗顶：
+    /// 否则只在正文安全区内起笔，标题栏 / 工具栏那一截断开。
+    func testColumnHairlineReachesWindowTop() throws {
+        let layout = try source("TingFi/Mac/MacLibraryView+Layout.swift")
+        XCTAssertTrue(layout.contains(".ignoresSafeArea(.container, edges: .top)"), "列分隔线忽略顶部安全区 → 画到窗顶")
+        XCTAssertTrue(layout.contains("MacHairlineSpec.color(for: colorScheme)"), "列分隔线颜色走 MacHairlineSpec 唯一口径")
+        XCTAssertTrue(layout.contains("MacHairlineSpec.thickness"), "列分隔线宽度走 MacHairlineSpec 唯一口径")
+        XCTAssertFalse(
+            layout.contains(".offset(x: 0.5)"),
+            "不再 offset 到列边界上：越界半条会被 detail 栏盖掉，竖线只剩 0.5pt 可见（比横线细一半）"
+        )
+    }
+
+    /// 播放区与歌词之间的分隔条：不再是一条 6pt 灰带，改为与其他分隔线同规格的 1pt 发丝线；
+    /// 拖动命中区（18pt）保持不变。
+    func testLyricsResizeHandleUsesSharedHairline() throws {
+        let player = try source("TingFi/Mac/MacPlayerView.swift")
+        XCTAssertTrue(player.contains("MacHorizontalHairline()"), "歌词分隔条走共享发丝线")
+        XCTAssertFalse(player.contains("Color.gray.opacity(0.12)"), "不再画 6pt 灰带")
+        XCTAssertFalse(player.contains("lyricsResizeBarHeight"), "6pt 视觉细条常量一并删除")
+        XCTAssertTrue(player.contains(".frame(height: Self.lyricsResizeHitHeight)"), "命中区仍为 18pt，拖动不受影响")
+    }
+
+    /// 发丝线唯一样式：1pt、亮色黑 10% / 暗色白 10%。
+    func testHairlineSpecIsSingleSource() throws {
+        let appearance = try source("TingFi/Mac/MacAppearance.swift")
+        XCTAssertTrue(appearance.contains("enum MacHairlineSpec"), "发丝线量值唯一命名入口")
+        XCTAssertTrue(appearance.contains("static let thickness: CGFloat = 1"), "线宽 1pt")
+        XCTAssertTrue(appearance.contains("Color.white.opacity(0.10)"), "暗色外观白 10%")
+        XCTAssertTrue(appearance.contains("Color.black.opacity(0.10)"), "亮色外观黑 10%")
+    }
+}

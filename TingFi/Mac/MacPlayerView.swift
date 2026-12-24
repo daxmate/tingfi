@@ -140,8 +140,6 @@ struct MacPlayerView: View {
     var idleResolved: Bool { idlePlaceholder.resolved }
     /// 分隔条拖动坐标系：固定在播放页容器上，避免分隔条自身位移污染 translation（拖动抖动）
     private static let lyricsResizeCoordinateSpace = "macPlayerLyricsResize"
-    /// 分隔条视觉细条高度（pt）
-    private static let lyricsResizeBarHeight: CGFloat = 6
     /// 分隔条可拖命中区高度（pt）：视觉仍 6pt 细条，上下各外扩 6pt 便于抓取（2026-11-17 用户反馈太窄）
     private static let lyricsResizeHitHeight: CGFloat = 18
 
@@ -403,13 +401,14 @@ struct MacPlayerView: View {
 
     /// 播放区与歌词区之间的可拖分隔条（仅普通态显示；跟唱/放大时歌词撑满无分隔）
     ///
-    /// 命中区（18pt）大于视觉细条（6pt）：2026-11-17 用户反馈原 6pt 命中区
+    /// 命中区（18pt）大于视觉细线（1pt）：2026-11-17 用户反馈原 6pt 命中区
     /// 「鼠标稍微偏离一点就拖不动」，视觉不变，只是上下各多出 6pt 可抓取范围。
+    /// 2026-12-24：视觉细条从 6pt 灰带改成与列分隔线同款的 1pt 发丝线（MacHorizontalHairline）。
     private func lyricsResizeHandle(containerHeight: CGFloat) -> some View {
         ZStack {
-            Rectangle()
-                .fill(Color.gray.opacity(0.12))
-                .frame(height: Self.lyricsResizeBarHeight)
+            // 视觉细线：与其他分隔线同规格（1pt、亮色黑 10% / 暗色白 10%，见 MacHairlineSpec）；
+            // 命中区仍是 18pt（见 lyricsResizeHitHeight），只是线本身不再是一条 6pt 灰带。
+            MacHorizontalHairline()
         }
         .frame(height: Self.lyricsResizeHitHeight)
         .contentShape(Rectangle())
