@@ -40,7 +40,7 @@ enum NetworkTagWriteRefresh {
                 fileChanged: true,
                 database: database
             )
-            await ArtworkManager.shared.forceRefreshArtwork(for: track)
+            _ = await ArtworkManager.shared.forceRefreshArtwork(for: track)
             refreshed = track
         }
         await RemoteEmbeddedArtworkService.shared.invalidate(stableId: oldStableId)
