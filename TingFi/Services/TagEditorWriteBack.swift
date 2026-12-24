@@ -7,7 +7,7 @@
 //  - 本地曲目：仍走 TagWriterService.writeTags（原路径不变，视图不再直接调用）。
 //  - WebDAV：缓存副本（命中直接用；未命中用 WebDAVDownloader 下载落缓存）→ TagWriter 写缓存 →
 //    WebDAVWriteBackService 上传替换（缓存 rekey 在其内）→ 改名迁移 WebDAVLibraryRename →
-//    refreshMetadataAndReturnPlayableTrack 刷新该行元数据。
+//    NetworkTagWriteRefresh.refreshAfterWriteBack 刷新库行元数据 / 封面缓存 / 列表通知。
 //  - SMB：缓存副本（SMBCacheDownload 下载落缓存）→ TagWriter 写缓存 → SMBWriteBackService
 //    上传临时 + moveItem / 不改名整文件覆盖降级 → 改名迁移 SMBLibraryRename → 刷新元数据。
 //  - 写回期间持有 WebDAVDownloadGate（WebDAV / SMB 共用同一进程闸门 + 同 key 串行），
@@ -222,9 +222,10 @@ enum TagEditorWriteBack {
         } else {
             finalStableId = track.stableId
         }
-        await refreshMetadata(
-            stableId: finalStableId,
-            remotePath: writeResult.finalRemotePath,
+        await NetworkTagWriteRefresh.refreshAfterWriteBack(
+            oldStableId: track.stableId,
+            newStableId: finalStableId,
+            finalRemotePath: writeResult.finalRemotePath,
             baseURL: target.baseURL,
             cache: environment.cache
         )
@@ -348,9 +349,10 @@ enum TagEditorWriteBack {
         } else {
             finalStableId = track.stableId
         }
-        await refreshMetadata(
-            stableId: finalStableId,
-            remotePath: writeResult.finalRemotePath,
+        await NetworkTagWriteRefresh.refreshAfterWriteBack(
+            oldStableId: track.stableId,
+            newStableId: finalStableId,
+            finalRemotePath: writeResult.finalRemotePath,
             baseURL: target.baseURL,
             cache: environment.cache
         )
@@ -363,23 +365,6 @@ enum TagEditorWriteBack {
     }
 
     // MARK: - 共享辅助
-
-    private static func refreshMetadata(
-        stableId: String,
-        remotePath: String,
-        baseURL: URL,
-        cache: WebDAVCacheStore
-    ) async {
-        guard let row = try? DatabaseManager.shared.getTrack(byStableId: stableId),
-              let cached = await cache.cachedURL(baseURL: baseURL, remotePath: remotePath)
-        else { return }
-        _ = await WebDAVTrackLocator.refreshMetadataAndReturnPlayableTrack(
-            row,
-            localURL: cached,
-            fileChanged: true,
-            database: .shared
-        )
-    }
 
     private static func makeBackup(of url: URL) -> URL? {
         let backup = FileManager.default.temporaryDirectory

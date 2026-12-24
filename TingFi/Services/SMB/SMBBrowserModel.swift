@@ -156,7 +156,7 @@ final class SMBBrowserModel {
                 )
                 indexSummary = try await indexer.scan()
                 refreshLibraryTrackCache()
-                NotificationCenter.default.post(name: .libraryNeedsRefresh, object: nil)
+                NetworkTagWriteRefresh.postLibraryRefresh()
             } catch is CancellationError {
                 // 新一次刷新或离开页面：保持现状
             } catch let smbError as SMBError where smbError == .cancelled {

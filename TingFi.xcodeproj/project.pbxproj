@@ -2008,6 +2008,7 @@
 				Services/TagWriterService.swift,
 				Services/TagEditorSaveRoute.swift,
 				Services/TagEditorWriteBack.swift,
+				Services/NetworkTagWriteRefresh.swift,
 				Services/TrackDeletionService.swift,
 				Services/TrackFileRenameService.swift,
 				Services/TrackIdentityMigration.swift,

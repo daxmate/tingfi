@@ -52,6 +52,79 @@ struct AudioMetadata {
     }
 }
 
+/// 歌手名解析 / 清洗 / 显示拼接的唯一实现（本地入库解析与网络元数据全量回填共用）。
+enum AudioArtistNames {
+    static func parse(_ artistName: String?) -> [String] {
+        let rawName = artistName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !rawName.isEmpty else { return [Localized.unknownArtist] }
+
+        // Treat "feat."-style credits as additional artists so featured
+        // tracks group under the same artists and albums (issues #16, #81)
+        let featSeparated = rawName.replacingOccurrences(
+            of: "(?i)\\s*[\\(\\[]?\\s*\\b(?:featuring|feat\\.?|ft\\.?)\\s+",
+            with: ";",
+            options: .regularExpression
+        )
+
+        // Split on the common multi-artist separators (issue #16):
+        // "\\" (ID3 joined-value convention), ";" (most taggers), and
+        // NUL (ID3v2.4 multi-value text frames)
+        let delimiters = ["\\\\", ";", "\u{0}"]
+        var rawComponents = [featSeparated]
+        for delimiter in delimiters {
+            rawComponents = rawComponents.flatMap { $0.components(separatedBy: delimiter) }
+        }
+
+        var seenNames = Set<String>()
+        var artists: [String] = []
+
+        for component in rawComponents {
+            let cleaned = clean(component)
+            let normalized = cleaned.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+            guard !cleaned.isEmpty, !seenNames.contains(normalized) else { continue }
+            seenNames.insert(normalized)
+            artists.append(cleaned)
+        }
+
+        return artists.isEmpty ? [Localized.unknownArtist] : artists
+    }
+
+    static func display(_ artistNames: [String]) -> String {
+        artistNames.joined(separator: " / ")
+    }
+
+    private static func clean(_ artistName: String) -> String {
+        var cleaned = artistName.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // Remove common YouTube/streaming suffixes
+        let suffixesToRemove = [
+            " - Topic",
+            " Topic",
+            "- Topic",
+            ", Topic",
+            " (Topic)",
+        ]
+
+        for suffix in suffixesToRemove where cleaned.hasSuffix(suffix) {
+            cleaned = String(cleaned.dropLast(suffix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
+        // Remove brackets and additional info that might cause duplicates
+        if let bracketStart = cleaned.firstIndex(of: "[") {
+            cleaned = String(cleaned[..<bracketStart]).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
+        // Drop unbalanced trailing brackets left over when a "(feat. X)"
+        // credit was converted into a separator (keeps names like "(G)I-DLE")
+        while let last = cleaned.last,
+              (last == ")" && !cleaned.contains("(")) || (last == "]" && !cleaned.contains("[")) {
+            cleaned = String(cleaned.dropLast()).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
+        return cleaned.isEmpty ? Localized.unknownArtist : cleaned
+    }
+}
+
 class AudioMetadataParser {
     /// Genre 归一化：去掉首尾空白；空串/纯空白 → nil。web 版缺失 genre 时默认 ""，
     /// Swift 端统一用 nil 表达"无流派"（与其它可选字段语义一致），避免空串落库。

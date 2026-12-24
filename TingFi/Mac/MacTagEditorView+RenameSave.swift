@@ -221,7 +221,7 @@ extension MacTagEditorView {
         if let fresh = try? LibraryReads.track(stableId: outcome.finalStableId) {
             appCoordinator.followRenamedTrack(oldStableId: outcome.oldStableId, newTrack: fresh)
         }
-        NotificationCenter.default.post(name: .libraryNeedsRefresh, object: nil)
+        // 列表 / 封面刷新已由 TagEditorWriteBack → NetworkTagWriteRefresh 唯一入口完成，此处只做播放上下文跟随与成功反馈。
         withAnimation { savedFlash = true }
         activeTasks["savedFlash"] = Task {
             try? await Task.sleep(nanoseconds: 800_000_000)

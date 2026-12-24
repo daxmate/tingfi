@@ -134,7 +134,7 @@ final class WebDAVBrowserModel {
                 )
                 indexSummary = try await indexer.scan()
                 refreshLibraryTrackCache()
-                NotificationCenter.default.post(name: .libraryNeedsRefresh, object: nil)
+                NetworkTagWriteRefresh.postLibraryRefresh()
             } catch is CancellationError {
                 // 新一次刷新或离开页面：保持现状
             } catch {
@@ -390,7 +390,11 @@ final class WebDAVBrowserModel {
     ) async throws -> WebDAVScrapeWriteResult {
         let service = try await ensureScrapeService()
         let result = try await service.writeSelectedCandidate(candidate, searchResult: searchResult)
-        migrateLibraryRowAfterSuccessfulWriteBack(result)
+        await refreshAfterSuccessfulWriteBack(
+            originalRemotePath: result.originalRemotePath,
+            finalRemotePath: result.finalRemotePath,
+            renamed: result.renamed
+        )
         return result
     }
 
@@ -407,56 +411,51 @@ final class WebDAVBrowserModel {
             progress: progress
         )
         for result in results where result.status == "written" {
-            migrateLibraryRowAfterSuccessfulWriteBack(
+            await refreshAfterSuccessfulWriteBack(
                 originalRemotePath: result.originalRemotePath,
-                finalRemotePath: result.finalRemotePath,
+                finalRemotePath: result.finalRemotePath ?? result.originalRemotePath,
                 renamed: result.finalRemotePath != nil && result.finalRemotePath != result.originalRemotePath
             )
         }
         return results
     }
 
-    // MARK: - 刮削改名 → 库行连续性
+    // MARK: - 刮削写回成功 → 改名迁移 + 统一刷新
 
-    /// 写回成功后（仅成功路径）按新 remotePath 迁移库行 stableId / path / remote_path 及
-    /// 关联表；失败 / 回滚路径不迁移（与缓存 rekey 语义一致）。
-    private func migrateLibraryRowAfterSuccessfulWriteBack(_ result: WebDAVScrapeWriteResult) {
-        migrateLibraryRowAfterSuccessfulWriteBack(
-            originalRemotePath: result.originalRemotePath,
-            finalRemotePath: result.finalRemotePath,
-            renamed: result.renamed
-        )
-    }
-
-    private func migrateLibraryRowAfterSuccessfulWriteBack(
+    /// 写回成功后（仅成功路径）先按新 remotePath 迁移库行 stableId / path / remote_path 及
+    /// 关联表（含不改名时的刷新），再 await 唯一刷新入口完成 DB / 封面 / 列表通知。
+    private func refreshAfterSuccessfulWriteBack(
         originalRemotePath: String,
-        finalRemotePath: String?,
+        finalRemotePath: String,
         renamed: Bool
-    ) {
-        guard renamed, let finalRemotePath, let base = baseURL else { return }
-        do {
-            guard let newStableId = try WebDAVLibraryRename.applySuccessfulRename(
-                baseURL: base,
-                oldRemotePath: originalRemotePath,
-                newRemotePath: finalRemotePath
-            ) else { return }
-            Task { [weak self] in
-                guard let self else { return }
-                if let cached = await cache.cachedURL(baseURL: base, remotePath: finalRemotePath),
-                   let row = try? DatabaseManager.shared.getTrack(byStableId: newStableId) {
-                    _ = await WebDAVTrackLocator.refreshMetadataAndReturnPlayableTrack(
-                        row,
-                        localURL: cached,
-                        fileChanged: true,
-                        database: .shared
-                    )
+    ) async {
+        guard let base = baseURL else { return }
+        let oldStableId = WebDAVLibraryIdentity.stableID(baseURL: base, remotePath: originalRemotePath)
+        var finalStableId = oldStableId
+        if renamed {
+            do {
+                if let migrated = try WebDAVLibraryRename.applySuccessfulRename(
+                    baseURL: base,
+                    oldRemotePath: originalRemotePath,
+                    newRemotePath: finalRemotePath
+                ) {
+                    finalStableId = migrated
+                } else {
+                    finalStableId = WebDAVLibraryIdentity.stableID(baseURL: base, remotePath: finalRemotePath)
                 }
-                refreshLibraryTrackCache()
-                NotificationCenter.default.post(name: .libraryNeedsRefresh, object: nil)
+            } catch {
+                AppLog.warn(.scrape, "⚠️ [WebDAV 刮削] 库行改名迁移失败: \(error)")
+                finalStableId = WebDAVLibraryIdentity.stableID(baseURL: base, remotePath: finalRemotePath)
             }
-        } catch {
-            AppLog.warn(.scrape, "⚠️ [WebDAV 刮削] 库行改名迁移失败: \(error)")
         }
+        await NetworkTagWriteRefresh.refreshAfterWriteBack(
+            oldStableId: oldStableId,
+            newStableId: finalStableId,
+            finalRemotePath: finalRemotePath,
+            baseURL: base,
+            cache: cache
+        )
+        refreshLibraryTrackCache()
     }
 
     // MARK: - 队列 / 预取

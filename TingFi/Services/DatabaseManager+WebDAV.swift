@@ -158,8 +158,14 @@ extension DatabaseManager {
     }
 
     /// 播放 / 下载 / 刮削拿到本地文件后回填网络曲目行（WebDAV + SMB）元数据。
-    /// 规则：只补空字段；title 仅当仍是「文件名派生标题」（未被刮削结果覆盖）或文件变更时更新；
-    /// durationMs 为空或文件变更时更新。返回更新后的行（供调用方构造可播放 Track）。
+    /// - fileChanged == false：只补空字段；title 仅当仍是「文件名派生标题」时更新；
+    ///   durationMs 只在为空时更新（不覆盖既有刮削结果）。
+    /// - fileChanged == true（标签写回后文件确已变更）：全量覆盖 AudioMetadata 中存在的字段——
+    ///   title / artist + track_artist / album + album_artist_link / genre / trackNo / discNo /
+    ///   sampleRate / bitDepth / channels / durationMs / hasEmbeddedArt。歌手与专辑关系复用本地
+    ///   入库同一套 helper（AudioArtistNames / upsertArtist / upsertAlbum / setTrackArtists /
+    ///   setAlbumArtists），不另造第二套。
+    /// 返回更新后的行（供调用方构造可播放 Track）。
     @discardableResult
     func backfillNetworkTrackMetadata(
         stableId: String,
@@ -176,9 +182,84 @@ extension DatabaseManager {
            fileChanged || track.title == derivedTitle {
             track.title = DisplayScriptNormalizer.canonical(parsedTitle)
         }
-        if track.durationMs == nil || fileChanged {
-            if let duration = metadata.durationMs { track.durationMs = duration }
+
+        var fullArtistIds: [Int64]?
+        var fullAlbumArtistIds: [Int64]?
+        if fileChanged {
+            try applyFullMetadataOverwrite(
+                metadata,
+                to: &track,
+                artistIds: &fullArtistIds,
+                albumArtistIds: &fullAlbumArtistIds
+            )
+        } else {
+            try applyMissingOnlyMetadata(metadata, to: &track)
         }
+
+        try write { db in
+            try track.update(db)
+        }
+        if fileChanged {
+            if let fullArtistIds {
+                try setTrackArtists(trackStableId: track.stableId, artistIds: fullArtistIds)
+            }
+            if let albumId = track.albumId, let fullAlbumArtistIds {
+                try setAlbumArtists(albumId: albumId, artistIds: fullAlbumArtistIds)
+            }
+        }
+        return track
+    }
+
+    /// fileChanged == true 的全量回填（关系表写入见调用方：本函数只算 id 并改行字段）。
+    private func applyFullMetadataOverwrite(
+        _ metadata: AudioMetadata,
+        to track: inout Track,
+        artistIds: inout [Int64]?,
+        albumArtistIds: inout [Int64]?
+    ) throws {
+        if let genre = AudioMetadataParser.normalizedGenre(metadata.genre) { track.genre = genre }
+        if let trackNo = metadata.trackNumber { track.trackNo = trackNo }
+        if let discNo = metadata.discNumber { track.discNo = discNo }
+        if let sampleRate = metadata.sampleRate { track.sampleRate = sampleRate }
+        if let bitDepth = metadata.bitDepth { track.bitDepth = bitDepth }
+        if let channels = metadata.channels { track.channels = channels }
+        if let duration = metadata.durationMs { track.durationMs = duration }
+        track.hasEmbeddedArt = metadata.hasEmbeddedArt
+
+        let trimmedArtist = metadata.artist?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let artistNames = trimmedArtist.isEmpty ? [] : AudioArtistNames.parse(trimmedArtist)
+        let artists = try artistNames.map { try upsertArtist(name: $0) }
+        if let primaryArtist = artists.first {
+            track.artistId = primaryArtist.id
+            artistIds = artists.compactMap(\.id)
+        }
+
+        let trimmedAlbumArtist = metadata.albumArtist?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let albumArtistNames = trimmedAlbumArtist.isEmpty
+            ? artistNames
+            : AudioArtistNames.parse(trimmedAlbumArtist)
+        let albumArtists = try albumArtistNames.map { try upsertArtist(name: $0) }
+
+        if let albumTitle = metadata.album?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !albumTitle.isEmpty {
+            let primaryAlbumArtistId = albumArtists.first?.id ?? artists.first?.id ?? track.artistId
+            let albumArtistDisplay = albumArtistNames.isEmpty ? nil : AudioArtistNames.display(albumArtistNames)
+            let album = try upsertAlbum(
+                title: albumTitle,
+                artistId: primaryAlbumArtistId,
+                year: metadata.year,
+                albumArtist: albumArtistDisplay,
+                candidateArtistIds: (artists + albumArtists).compactMap(\.id)
+            )
+            track.albumId = album.id
+            albumArtistIds = albumArtists.isEmpty ? nil : albumArtists.compactMap(\.id)
+        }
+    }
+
+    /// fileChanged == false 的只补空字段路径（保持既有语义不变）。
+    private func applyMissingOnlyMetadata(_ metadata: AudioMetadata, to track: inout Track) throws {
+        if track.durationMs == nil,
+           let duration = metadata.durationMs { track.durationMs = duration }
         if track.sampleRate == nil { track.sampleRate = metadata.sampleRate }
         if track.bitDepth == nil { track.bitDepth = metadata.bitDepth }
         if track.channels == nil { track.channels = metadata.channels }
@@ -204,10 +285,6 @@ extension DatabaseManager {
             )
             track.albumId = album.id
         }
-        try write { db in
-            try track.update(db)
-        }
-        return track
     }
 
     /// 远端改名后更新 remote_path（stableId/path 已由 migrateTrackStableIdAndPath 迁移）。

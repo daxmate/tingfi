@@ -244,11 +244,11 @@ extension LibraryIndexer {
 
         if AppLog.isEnabled(.debug, .general) { AppLog.debug(.general, "✅ AudioMetadataParser completed for: \(url.lastPathComponent)") }
 
-        let artistNames = parseArtistNames(metadata.artist)
+        let artistNames = AudioArtistNames.parse(metadata.artist)
         let rawAlbumArtist = metadata.albumArtist?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let albumArtistNames = rawAlbumArtist.isEmpty ? artistNames : parseArtistNames(rawAlbumArtist)
-        let displayAlbumArtist = displayArtistName(from: albumArtistNames)
-        if AppLog.isEnabled(.debug, .general) { AppLog.debug(.general, "🎤 Creating artist(s): '\(displayArtistName(from: artistNames))'") }
+        let albumArtistNames = rawAlbumArtist.isEmpty ? artistNames : AudioArtistNames.parse(rawAlbumArtist)
+        let displayAlbumArtist = AudioArtistNames.display(albumArtistNames)
+        if AppLog.isEnabled(.debug, .general) { AppLog.debug(.general, "🎤 Creating artist(s): '\(AudioArtistNames.display(artistNames))'") }
 
         let artists = try artistNames.map { try databaseManager.upsertArtist(name: $0) }
         let albumArtists = try albumArtistNames.map { try databaseManager.upsertArtist(name: $0) }
@@ -300,76 +300,6 @@ extension LibraryIndexer {
             trackArtistIds: artists.compactMap(\.id),
             albumArtistIds: albumArtists.compactMap(\.id)
         )
-    }
-
-    nonisolated private func parseArtistNames(_ artistName: String?) -> [String] {
-        let rawName = artistName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        guard !rawName.isEmpty else { return [Localized.unknownArtist] }
-
-        // Treat "feat."-style credits as additional artists so featured
-        // tracks group under the same artists and albums (issues #16, #81)
-        let featSeparated = rawName.replacingOccurrences(
-            of: "(?i)\\s*[\\(\\[]?\\s*\\b(?:featuring|feat\\.?|ft\\.?)\\s+",
-            with: ";",
-            options: .regularExpression
-        )
-
-        // Split on the common multi-artist separators (issue #16):
-        // "\\" (ID3 joined-value convention), ";" (most taggers), and
-        // NUL (ID3v2.4 multi-value text frames)
-        let delimiters = ["\\\\", ";", "\u{0}"]
-        var rawComponents = [featSeparated]
-        for delimiter in delimiters {
-            rawComponents = rawComponents.flatMap { $0.components(separatedBy: delimiter) }
-        }
-
-        var seenNames = Set<String>()
-        var artists: [String] = []
-
-        for component in rawComponents {
-            let cleaned = cleanArtistName(component)
-            let normalized = cleaned.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
-            guard !cleaned.isEmpty, !seenNames.contains(normalized) else { continue }
-            seenNames.insert(normalized)
-            artists.append(cleaned)
-        }
-
-        return artists.isEmpty ? [Localized.unknownArtist] : artists
-    }
-
-    nonisolated private func displayArtistName(from artistNames: [String]) -> String {
-        artistNames.joined(separator: " / ")
-    }
-
-    nonisolated private func cleanArtistName(_ artistName: String) -> String {
-        var cleaned = artistName.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        // Remove common YouTube/streaming suffixes
-        let suffixesToRemove = [
-            " - Topic",
-            " Topic",
-            "- Topic",
-            ", Topic",
-            " (Topic)",
-        ]
-
-        for suffix in suffixesToRemove where cleaned.hasSuffix(suffix) {
-            cleaned = String(cleaned.dropLast(suffix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-
-        // Remove brackets and additional info that might cause duplicates
-        if let bracketStart = cleaned.firstIndex(of: "[") {
-            cleaned = String(cleaned[..<bracketStart]).trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-
-        // Drop unbalanced trailing brackets left over when a "(feat. X)"
-        // credit was converted into a separator (keeps names like "(G)I-DLE")
-        while let last = cleaned.last,
-              (last == ")" && !cleaned.contains("(")) || (last == "]" && !cleaned.contains("[")) {
-            cleaned = String(cleaned.dropLast()).trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-
-        return cleaned.isEmpty ? Localized.unknownArtist : cleaned
     }
 
     func copyFilesFromSharedContainer() async {
