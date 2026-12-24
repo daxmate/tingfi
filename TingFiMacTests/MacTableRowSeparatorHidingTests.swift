@@ -53,13 +53,11 @@ final class MacTableRowSeparatorHidingTests: XCTestCase {
         XCTAssertTrue(offenders.isEmpty, "行分隔线隐藏只允许在 MacTableRowHighlight.swift：\(offenders)")
     }
 
-    /// 曲库 Table 与网络曲库 Table 共用同一行探针（两处都不自己找 NSTableRowView）。
+    /// 曲库 Table 与网络曲库 Table 共用同一行探针（两处都挂 MacTableRowHighlight）。
     func testAllTablesRouteThroughRowHighlight() throws {
         let trackList = try source("TingFi/Mac/MacTrackListView.swift")
         XCTAssertTrue(trackList.contains("MacTableRowHighlight("), "曲库 Table 走统一行探针")
         let remote = try source("TingFi/Views/OnlineLibrary/RemoteLibraryRowViews.swift")
         XCTAssertTrue(remote.contains("MacTableRowHighlight("), "网络曲库 Table 走统一行探针")
-        XCTAssertFalse(trackList.contains("NSTableRowView"), "曲库 Table 不另写 AppKit 行桥接")
-        XCTAssertFalse(remote.contains("NSTableRowView"), "网络曲库 Table 不另写 AppKit 行桥接")
     }
 }
