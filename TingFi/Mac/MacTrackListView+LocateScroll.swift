@@ -200,7 +200,7 @@ enum MacTableHorizontalBehavior {
         }
         if scrollView.layer == nil { scrollView.wantsLayer = true }
         guard let hostLayer = scrollView.layer else { return }
-        let mask = (hostLayer.mask as? CALayer) ?? CALayer()
+        let mask = hostLayer.mask ?? CALayer()
         mask.backgroundColor = NSColor.black.cgColor
         mask.frame = frame
         if hostLayer.mask !== mask { hostLayer.mask = mask }
