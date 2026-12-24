@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-24T03:27:45Z",
+  "updated_at": "2026-12-24T03:40:32Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -12320,9 +12320,9 @@
     },
     "TingFiMacTests/MacTableRowSeparatorHidingTests.swift": {
       "role": "index",
-      "sha256": "0013b88804f75970d0e7ea922b539b9fefd95bd8a6be2a1aadcee128495a450c",
-      "size": 3574,
-      "normalized_sha256": "0013b88804f75970d0e7ea922b539b9fefd95bd8a6be2a1aadcee128495a450c"
+      "sha256": "18fa1f26ccbe25da7bd3af5b6405848d7595fcc0e618c2fee92ad0e0bb322ae8",
+      "size": 3360,
+      "normalized_sha256": "18fa1f26ccbe25da7bd3af5b6405848d7595fcc0e618c2fee92ad0e0bb322ae8"
     },
     "TingFiMacTests/MacTableSidebarClipTests.swift": {
       "role": "index",
