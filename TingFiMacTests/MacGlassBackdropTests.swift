@@ -273,8 +273,14 @@ final class MacGlassBackdropTests: XCTestCase {
     func testColumnFitIsWiredInResizerAndList() throws {
         let resizerPath = repoRoot.appendingPathComponent("TingFi/Mac/MacTrackColumnResizer.swift").path
         let resizerSource = try String(contentsOfFile: resizerPath, encoding: .utf8)
-        XCTAssertTrue(resizerSource.contains("MacTrackColumnFit.fitted("), "S6 列宽走渲染期收敛（NSTableColumn 侧）")
-        XCTAssertTrue(resizerSource.contains("applyFittedColumnWidthsIfNeeded()"), "S6b 容器宽度变化后重放收敛")
+        XCTAssertTrue(
+            resizerSource.contains("MacTableHorizontalBehavior.applySidebarClip(of:"),
+            "S6 覆盖式侧栏下按侧栏右缘裁剪列表绘制"
+        )
+        XCTAssertFalse(
+            resizerSource.contains("applyFittedColumnWidthsIfNeeded()"),
+            "S6b 不再把列宽强行收敛回可视宽（允许横向滚动）"
+        )
 
         let listPath = repoRoot.appendingPathComponent("TingFi/Mac/MacTrackListView.swift").path
         let listSource = try String(contentsOfFile: listPath, encoding: .utf8)

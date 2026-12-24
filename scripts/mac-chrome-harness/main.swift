@@ -627,12 +627,12 @@ do {
     let resizerPath = repoRoot.appendingPathComponent("TingFi/Mac/MacTrackColumnResizer.swift").path
     if let resizerSource = try? String(contentsOfFile: resizerPath, encoding: .utf8) {
         check(
-            resizerSource.contains("MacTrackColumnFit.fitted("),
-            "S6 列宽走渲染期收敛（NSTableColumn 侧）"
+            resizerSource.contains("MacTableHorizontalBehavior.applySidebarClip(of:"),
+            "S6 覆盖式侧栏下按侧栏右缘裁剪列表绘制"
         )
         check(
-            resizerSource.contains("applyFittedColumnWidthsIfNeeded()"),
-            "S6b 容器宽度变化后重放收敛"
+            !resizerSource.contains("applyFittedColumnWidthsIfNeeded()"),
+            "S6b 不再把列宽强行收敛回可视宽（允许横向滚动）"
         )
     } else {
         check(false, "S0 读不到 MacTrackColumnResizer.swift：\(resizerPath)")

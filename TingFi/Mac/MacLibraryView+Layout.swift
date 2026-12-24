@@ -53,11 +53,8 @@ extension MacLibraryView {
                 // （MacSplitDividerNormalizer），可见细线交给 SwiftUI 画，不依赖挂载时机。
                 .overlay(alignment: .trailing) { macColumnHairline }
                 // 三栏时 detail（播放区）吸收多余宽度，内容列保留 600 上限。
-                // min 提到 420：macOS 27.0 起覆盖式侧栏把侧栏宽算进内容列 pane（SwiftUI 用
-                // contentInsets.left 垫出侧栏宽后再摆内容）：min 320 时 pane 530 − 侧栏 210 = 320，
-                // 列表 6 列挤不下 → 横向溢出可滚动 → 可被拖进透明侧栏底下（穿透）。
-                // 与 ideal 对齐后可见宽稳定 420，配合 MacTrackColumnResizer 的列宽收敛不溢出。
-                .navigationSplitViewColumnWidth(min: 420, ideal: 420, max: 600)
+                // 列表可横向滚动；覆盖式侧栏下不穿透由 MacTableHorizontalBehavior.applySidebarClip 的绘制裁剪保证。
+                .navigationSplitViewColumnWidth(min: 320, ideal: 420, max: 600)
         } detail: {
             // 只建薄壳，不在这里读 playbackTime（4Hz 订阅见 MacPlayerDetailHost）。
             MacPlayerDetailHost(

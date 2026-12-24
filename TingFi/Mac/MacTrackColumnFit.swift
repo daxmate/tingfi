@@ -3,9 +3,10 @@
 //  TingFi
 //  TingFiMac target only.
 //
-//  曲目列表三根弹性列的渲染期宽度收敛（2026-11-25 从 MacTrackColumnResizer.swift 拆出，
-//  控结构预算；判定逻辑未改）。纯逻辑：不碰 AppKit 视图，只做数值夹紧，
-//  由 scripts/mac-column-width-harness 直编断言。
+//  曲目列表三根弹性列的宽度收敛算法（2026-11-25 从 MacTrackColumnResizer.swift 拆出，
+//  控结构预算）。纯逻辑：不碰 AppKit 视图，只做数值夹紧，由 scripts/mac-column-width-harness
+//  与单测直编断言。2026-12-24 起 MacTrackColumnResizer 不再调用（列表恢复原生横向滚动，
+//  不把列压回可视宽）；算法与测试保留供回归对照。
 //
 
 import CoreGraphics
@@ -87,12 +88,11 @@ enum MacTrackColumnLayout {
     static let cellSpacing: CGFloat = 3
 }
 
-/// 渲染期列宽夹紧（纯逻辑，见 `scripts/mac-column-width-harness`）。
+/// 列宽夹紧算法（纯逻辑，见 `scripts/mac-column-width-harness` 与 MacTrackColumnWidthTests）。
 ///
-/// 为什么需要：三根弹性列的持久化宽是「用户意图宽」（初始 300 / 140 / 180），
-/// 中栏可用宽只有 320–600；总宽一旦超过可用宽，macOS 15 的 NSTableView 会直接
-/// 出现横向滚动条并把艺人名截成「李宗」「梁咏」。这里只压不放：
-/// 窗口只是变宽时不会被这里撑出用户没拖过的宽度，所以**不回写**持久化。
+/// 2026-12-18～12-24 曾由 MacTrackColumnResizer 在渲染期调用，把三根弹性列压回可视宽
+/// 以消除横向滚动；用户随后要求恢复横向滚动，resizer 已改为直接铺持久化宽 + 侧栏绘制裁剪
+/// （MacTableHorizontalBehavior.applySidebarClip）。本算法只保留为纯逻辑与回归断言。
 enum MacTrackColumnFit {
     /// 把三根弹性列的宽度压进 `availableWidth - fixedWidth`。
     ///

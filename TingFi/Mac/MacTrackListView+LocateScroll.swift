@@ -153,14 +153,15 @@ struct MacTableLocateScroller: NSViewRepresentable {
     }
 }
 
-/// 覆盖式侧栏下曲目列表的横向几何兜底（Mac 专属，2026-12-18）：
+/// 覆盖式侧栏下曲目列表的横向行为（Mac 专属，2026-12-18；2026-12-24 改为绘制裁剪）：
 /// ① macOS 27 SwiftUI Table 默认 `intercellSpacing.width = 17`（旧版 3），列间距归一回 3pt；
-/// ② 滚动容器铺满整列 pane（侧栏 + 内容）时，把横向滚动钉在 contentInsets 静止位并关掉横向回弹，
-///    避免列表被横向拖到透明侧栏下面（穿透）。
+/// ② 横向滚动保持 NSScrollView 原生（列宽可超出可视宽 / 可拖宽 / 窄列出横向滚动条）；
+///    覆盖式侧栏下滚动容器铺满整列 pane（侧栏 + 内容），用 layer mask 只在侧栏右缘以右绘制，
+///    列表内容不穿透到透明侧栏下面——只裁绘制，不改 scrollView frame / 命中测试。
 /// 放在本文件（全仓唯一 AppKit 滚动入口）以免在别处另写滚动特征。
 @MainActor
-enum MacTableHorizontalLock {
-    /// 统一回改版前的 3pt 列间距，列宽口径（MacTrackColumnFit）才对得上。
+enum MacTableHorizontalBehavior {
+    /// 统一回改版前的 3pt 列间距，列宽口径（MacTrackColumnLayout.cellSpacing）才对得上。
     static func normalizeColumnSpacing(of table: NSTableView) {
         guard abs(table.intercellSpacing.width - MacTrackColumnLayout.cellSpacing) > 0.01 else { return }
         table.intercellSpacing = NSSize(
@@ -169,18 +170,26 @@ enum MacTableHorizontalLock {
         )
     }
 
-    /// 列宽已按可视宽收敛（见 MacTrackColumnResizer.fittedWidths），这里再把横向滚动位置
-    /// 钉回 contentInsets 静止位并关掉横向回弹，双保险。
-    static func lockHorizontalScroll(of table: NSTableView) {
+    /// 按滚动容器的 `contentInsets.left` 给 scrollView.layer 加/清 mask：
+    /// left > 0.5（覆盖式侧栏）→ mask 只露侧栏右缘以右的可视区；left ≈ 0（docked）→ 清掉 mask。
+    /// 几何变化时由调用方重算（见 MacTrackColumnResizer.observeGeometry / geometryDidChange）。
+    static func applySidebarClip(of table: NSTableView) {
         guard let scrollView = MacHostScrollView.enclosing(of: table) else { return }
-        if scrollView.horizontalScrollElasticity != .none {
-            scrollView.horizontalScrollElasticity = .none
+        if scrollView.layer == nil { scrollView.wantsLayer = true }
+        guard let hostLayer = scrollView.layer else { return }
+        let left = scrollView.contentInsets.left
+        guard left > 0.5 else {
+            hostLayer.mask = nil
+            return
         }
-        let restX = -scrollView.contentInsets.left
-        let clipView = scrollView.contentView
-        guard abs(clipView.bounds.origin.x - restX) > 0.5 else { return }
-        var origin = clipView.bounds.origin
-        origin.x = restX
-        clipView.setBoundsOrigin(origin)
+        let mask = (hostLayer.mask as? CALayer) ?? CALayer()
+        mask.backgroundColor = NSColor.black.cgColor
+        mask.frame = CGRect(
+            x: left,
+            y: 0,
+            width: max(0, scrollView.bounds.width - left - scrollView.contentInsets.right),
+            height: scrollView.bounds.height
+        )
+        if hostLayer.mask !== mask { hostLayer.mask = mask }
     }
 }
