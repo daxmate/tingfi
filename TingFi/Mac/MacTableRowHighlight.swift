@@ -102,6 +102,27 @@ enum MacTableSelectionStyle {
     }
 }
 
+/// 隐藏行间分隔细线（唯一入口；2026-12-24 用户「去掉列表里的线」）。
+///
+/// macOS 27 的 SwiftUI `Table` 在 `alternatingRowBackgrounds(.disabled)`（玻璃底）时，
+/// 每个 `SwiftUITableRowView` 里会挂一层系统私有 `_NSTableRowSeparatorDrawingView`
+/// 画行间 1pt 细线；本 App 的列表口径 = 行间无线，故在挂进行的探针里统一把它藏掉。
+/// 找不到该子视图（系统改名 / 样式变化）就静默跳过：最多仍有一条线，不影响布局与交互。
+@MainActor
+enum MacTableRowSeparatorHiding {
+    /// 是否为系统行分隔线绘制层（按类名匹配，不依赖具体私有类型）。
+    static func isRowSeparatorView(_ view: NSView) -> Bool {
+        String(describing: type(of: view)).contains("RowSeparator")
+    }
+
+    /// 把行视图里的系统行分隔线绘制层隐藏；可重复调用。
+    static func hide(in row: NSTableRowView) {
+        for subview in row.subviews where isRowSeparatorView(subview) && !subview.isHidden {
+            subview.isHidden = true
+        }
+    }
+}
+
 /// 只接管行选中态、不参与命中测试的探针视图。
 final class MacTableRowHighlightProbe: NSView {
     /// 当前所在的行视图（superview 链向上找到的第一个）
@@ -116,6 +137,8 @@ final class MacTableRowHighlightProbe: NSView {
     private var rowBaseColor: NSColor = .clear
     /// 首次挂载时层级可能还没搭好，只补一次延迟解析，避免反复调度
     private var hasScheduledResolve = false
+    /// 「分隔线层补藏」是否已排过一轮（避免每次 refresh 都重复调度）
+    private var hasScheduledSeparatorHiding = false
 
     /// 纯绘制层：不能参与命中测试，否则会挡住单元格点击 / 悬停 / 双击。
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -182,6 +205,7 @@ final class MacTableRowHighlightProbe: NSView {
             detachRow()
             rowBaseColor = row.backgroundColor
             rowView = row
+            scheduleSeparatorHiding()
             selectionObservation = row.observe(\.isSelected, options: [.new]) { [weak self] _, _ in
                 // isSelected 只由主线程改（NSTableView 选中），按主 actor 续上
                 MainActor.assumeIsolated {
@@ -230,6 +254,7 @@ final class MacTableRowHighlightProbe: NSView {
     private func refresh() {
         guard let rowView else { return }
         rowView.backgroundColor = rowBaseColor
+        MacTableRowSeparatorHiding.hide(in: rowView)
         // 播放态本身不改行内绘制（角标在 SwiftUI 层，见 MacPlayingBadge）：
         // 这里只在 active 变化时补一次行重绘，保证行级状态与自绘层同步。
         if isPlaying {
@@ -244,6 +269,16 @@ final class MacTableRowHighlightProbe: NSView {
 
     private var isDarkAppearance: Bool {
         effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+    }
+
+    /// 新行挂载瞬间行视图的子视图可能还没装全（分隔线层晚一步加入）→ 下一主 actor 轮次补藏一次。
+    private func scheduleSeparatorHiding() {
+        guard !hasScheduledSeparatorHiding else { return }
+        hasScheduledSeparatorHiding = true
+        Task { @MainActor in
+            self.hasScheduledSeparatorHiding = false
+            if let rowView = self.rowView { MacTableRowSeparatorHiding.hide(in: rowView) }
+        }
     }
 
     private func scheduleResolveIfNeeded() {
