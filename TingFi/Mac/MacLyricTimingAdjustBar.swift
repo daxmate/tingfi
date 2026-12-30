@@ -57,58 +57,114 @@ struct MacLyricTimingAdjustBar: View {
     }
 
     var body: some View {
+        // 窄栏（右栏约 320-360pt）放不下单行：ViewThatFits 退回「分段+数值 / 微调 / 提示」三行，
+        // 所有按钮 fixedSize + lineLimit(1)，数字与「归零」不再被挤到折行。
+        ViewThatFits(in: .horizontal) {
+            singleRow
+            compactRows
+        }
+        .padding(.horizontal, DesignTokens.space16)
+        .padding(.vertical, DesignTokens.space8)
+    }
+
+    private var singleRow: some View {
         HStack(spacing: DesignTokens.space12) {
-            Picker("lyrics_offset_song", selection: scopeBinding) {
-                ForEach(LyricAdjustScope.allCases, id: \.rawValue) { item in
-                    Text(item.titleKey.localized).tag(item)
-                }
+            scopePicker
+            valueLabel
+            nudgeGroup
+            hintText
+            Spacer(minLength: DesignTokens.space8)
+            auditionButton
+            doneButton
+        }
+    }
+
+    private var compactRows: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.space6) {
+            HStack(spacing: DesignTokens.space8) {
+                scopePicker
+                valueLabel
+                Spacer(minLength: DesignTokens.space8)
+                doneButton
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(width: 150)
+            HStack(spacing: DesignTokens.space8) {
+                nudgeGroup
+                Spacer(minLength: DesignTokens.space8)
+                auditionButton
+            }
+            hintText
+        }
+    }
 
-            Text(valueText)
-                .font(.system(size: DesignTokens.font14, weight: .semibold))
-                .foregroundStyle(appAccentColor)
-                .monospacedDigit()
-                .frame(minWidth: 58, alignment: .trailing)
+    private var scopePicker: some View {
+        Picker("lyrics_offset_song", selection: scopeBinding) {
+            ForEach(LyricAdjustScope.allCases, id: \.rawValue) { item in
+                Text(item.titleKey.localized).tag(item)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .frame(width: 150)
+    }
 
+    private var valueLabel: some View {
+        Text(valueText)
+            .font(.system(size: DesignTokens.font14, weight: .semibold))
+            .foregroundStyle(appAccentColor)
+            .monospacedDigit()
+            .lineLimit(1)
+            .frame(minWidth: 58, alignment: .trailing)
+            .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private var nudgeGroup: some View {
+        HStack(spacing: DesignTokens.space12) {
             nudgeButton("-0.5", delta: -0.5)
             nudgeButton("-0.1", delta: -0.1)
             Button(Localized.lyricsOffsetReset, action: onReset)
                 .buttonStyle(.borderless)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
             nudgeButton("+0.1", delta: 0.1)
             nudgeButton("+0.5", delta: 0.5)
-
-            Text("lyrics_adjust_hint".localized)
-                .font(.system(size: DesignTokens.font12))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-
-            Spacer(minLength: DesignTokens.space8)
-
-            if showsAudition {
-                Button(action: onToggleAudition) {
-                    Image(systemName: isAuditioning ? "stop.fill" : "play.fill")
-                        .font(.system(size: DesignTokens.font12, weight: .semibold))
-                        .foregroundStyle(isAuditioning ? appAccentColor : .secondary)
-                }
-                .buttonStyle(.borderless)
-                .help("lyrics_adjust_audition".localized)
-            }
-
-            Button("lyrics_adjust_done".localized, action: onDone)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
         }
-        .padding(.horizontal, DesignTokens.space16)
-        .padding(.vertical, DesignTokens.space8)
+    }
+
+    private var hintText: some View {
+        Text("lyrics_adjust_hint".localized)
+            .font(.system(size: DesignTokens.font12))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+    }
+
+    @ViewBuilder
+    private var auditionButton: some View {
+        if showsAudition {
+            Button(action: onToggleAudition) {
+                Image(systemName: isAuditioning ? "stop.fill" : "play.fill")
+                    .font(.system(size: DesignTokens.font12, weight: .semibold))
+                    .foregroundStyle(isAuditioning ? appAccentColor : .secondary)
+            }
+            .buttonStyle(.borderless)
+            .help("lyrics_adjust_audition".localized)
+        }
+    }
+
+    private var doneButton: some View {
+        Button("lyrics_adjust_done".localized, action: onDone)
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
     }
 
     private func nudgeButton(_ title: String, delta: TimeInterval) -> some View {
         Button(title) { onNudge(delta) }
             .buttonStyle(.borderless)
             .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
     }
 }
 
