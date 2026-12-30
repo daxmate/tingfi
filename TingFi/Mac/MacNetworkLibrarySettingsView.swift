@@ -42,6 +42,7 @@ struct MacNetworkLibrarySettingsView: View {
                 .settingsAnchor(MacSettingsCatalog.networkLibraryIncludeServerTracks)
             }
             .formStyle(.grouped)
+            .macSettingsGlassListBackground()
             .fixedSize(horizontal: false, vertical: true)
 
             Picker("", selection: $kind) {

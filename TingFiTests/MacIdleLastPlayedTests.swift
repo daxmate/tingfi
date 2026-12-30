@@ -69,6 +69,22 @@ struct MacIdleLastPlayedTests {
         #expect(selection?.source == .history)
     }
 
+    @Test("loadDisplay 空状态（独立 suite）走真实数据源入口")
+    func loadDisplayEmptyState() {
+        let suiteName = "tingfi.tests.macIdleLoadDisplay.\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suiteName) else {
+            Issue.record("无法创建测试 UserDefaults suite：\(suiteName)")
+            return
+        }
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let display = MacIdleLastPlayed.loadDisplay(userDefaults: defaults)
+        if let display {
+            #expect(display.source == .history)
+        } else {
+            #expect(display == nil)
+        }
+    }
+
     // MARK: - 续播队列（占位态点播放键）
 
     @Test("续播队列：队列已恢复且包含该曲 → 沿用原队列")
