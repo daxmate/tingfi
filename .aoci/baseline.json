@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-30T00:24:18Z",
+  "updated_at": "2026-12-30T00:31:17Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -6380,9 +6380,9 @@
     },
     "TingFi/CarPlay+SmartPlaylists.swift": {
       "role": "index",
-      "sha256": "e7a043c3b04e6a1a67dee756305453faf69c233e94f1051459bc19af490c4c25",
-      "size": 5099,
-      "normalized_sha256": "e7a043c3b04e6a1a67dee756305453faf69c233e94f1051459bc19af490c4c25"
+      "sha256": "84bc4526194e63f9312902dc0c389c1cfc51c15bb2d5892d1f7d11373b970ddb",
+      "size": 5385,
+      "normalized_sha256": "84bc4526194e63f9312902dc0c389c1cfc51c15bb2d5892d1f7d11373b970ddb"
     },
     "TingFi/CarPlaySceneDelegate.swift": {
       "role": "index",
@@ -7178,9 +7178,9 @@
     },
     "TingFi/Mac/MacSmartPlaylistViews.swift": {
       "role": "index",
-      "sha256": "a6878274f35e67f9e519e86076df9ccf799e3d1f0a9af23bf91507b165a301ad",
-      "size": 17664,
-      "normalized_sha256": "a6878274f35e67f9e519e86076df9ccf799e3d1f0a9af23bf91507b165a301ad"
+      "sha256": "aa29e8f122d7059ecb74af89b07020c62e1afa669e05d1cd9594a2aef2c87811",
+      "size": 17684,
+      "normalized_sha256": "aa29e8f122d7059ecb74af89b07020c62e1afa669e05d1cd9594a2aef2c87811"
     },
     "TingFi/Mac/MacSpectrumAnalyzer.swift": {
       "role": "index",
@@ -8318,9 +8318,9 @@
     },
     "TingFi/Services/DatabaseManager+LibraryCRUD.swift": {
       "role": "index",
-      "sha256": "a9829c4ddceac5acc0d376405c7bfbbb839fd2ba20ec588dd6da9a058c8b5966",
-      "size": 16229,
-      "normalized_sha256": "a9829c4ddceac5acc0d376405c7bfbbb839fd2ba20ec588dd6da9a058c8b5966"
+      "sha256": "46008e7cce41c6eba11f7019016a7164072d3723fd57ea2dabf7fc21fbdcae2c",
+      "size": 17669,
+      "normalized_sha256": "46008e7cce41c6eba11f7019016a7164072d3723fd57ea2dabf7fc21fbdcae2c"
     },
     "TingFi/Services/DatabaseManager+LibraryMigrations.swift": {
       "role": "index",
@@ -8930,9 +8930,9 @@
     },
     "TingFi/Services/LibraryReads.swift": {
       "role": "index",
-      "sha256": "1bb1779dc886745b48717b067478d7c332e840d44cbea500da929fb0e7fcd2d9",
-      "size": 8782,
-      "normalized_sha256": "1bb1779dc886745b48717b067478d7c332e840d44cbea500da929fb0e7fcd2d9"
+      "sha256": "73e3f58be09bfdd5beb3fdf1b1173ec835018cc66daf442f9934e9c5fde14b23",
+      "size": 9109,
+      "normalized_sha256": "73e3f58be09bfdd5beb3fdf1b1173ec835018cc66daf442f9934e9c5fde14b23"
     },
     "TingFi/Services/LibraryRoot.swift": {
       "role": "index",
@@ -8954,9 +8954,9 @@
     },
     "TingFi/Services/LibraryVisibilityPolicy.swift": {
       "role": "index",
-      "sha256": "7fe5c4fd9bb351f76ccfda4a346bbd8b92b31034d269e3996445ede293ba9eb6",
-      "size": 3469,
-      "normalized_sha256": "7fe5c4fd9bb351f76ccfda4a346bbd8b92b31034d269e3996445ede293ba9eb6"
+      "sha256": "72391639d7126531c56c5f4136aee33ab239b5b17857079ef74de9bbcfe46b4c",
+      "size": 3779,
+      "normalized_sha256": "72391639d7126531c56c5f4136aee33ab239b5b17857079ef74de9bbcfe46b4c"
     },
     "TingFi/Services/ListeningStatsModel.swift": {
       "role": "index",
@@ -9200,9 +9200,9 @@
     },
     "TingFi/Services/MacIdleLastPlayed.swift": {
       "role": "index",
-      "sha256": "cf9d61dfcda1a31d1f31e2d04bf93d44c19925e50e0673614b2a8dd42d93e1be",
-      "size": 4562,
-      "normalized_sha256": "cf9d61dfcda1a31d1f31e2d04bf93d44c19925e50e0673614b2a8dd42d93e1be"
+      "sha256": "cad6ab4cd47b488c45fa312db9a9a1bf7717a25c290273551f8f76393c499df1",
+      "size": 4674,
+      "normalized_sha256": "cad6ab4cd47b488c45fa312db9a9a1bf7717a25c290273551f8f76393c499df1"
     },
     "TingFi/Services/MacImportNaming.swift": {
       "role": "index",
@@ -9224,9 +9224,9 @@
     },
     "TingFi/Services/MacLibraryFactsStore.swift": {
       "role": "index",
-      "sha256": "735846788d048d908659c0c9853da11b0aba1063408cda1c90947afc49f45acb",
-      "size": 18987,
-      "normalized_sha256": "735846788d048d908659c0c9853da11b0aba1063408cda1c90947afc49f45acb"
+      "sha256": "5507cc2582657dacdbeabded882875c0bb4b9cb0da7416baa023ffedee5df0c2",
+      "size": 19187,
+      "normalized_sha256": "5507cc2582657dacdbeabded882875c0bb4b9cb0da7416baa023ffedee5df0c2"
     },
     "TingFi/Services/MacLibrarySelection.swift": {
       "role": "index",
@@ -10196,9 +10196,9 @@
     },
     "TingFi/Services/SmartPlaylistStore.swift": {
       "role": "index",
-      "sha256": "e82a6e18e316611929485f17b8a9848c9f20fc7be0093726c394467c0d92dc60",
-      "size": 13175,
-      "normalized_sha256": "e82a6e18e316611929485f17b8a9848c9f20fc7be0093726c394467c0d92dc60"
+      "sha256": "e3b73c46e8f2d9b6dace84237a7933b56eeb74672e066fb3280b9f122ff96a8f",
+      "size": 16804,
+      "normalized_sha256": "e3b73c46e8f2d9b6dace84237a7933b56eeb74672e066fb3280b9f122ff96a8f"
     },
     "TingFi/Services/SpotifyAPI.swift": {
       "role": "index",
@@ -11672,9 +11672,9 @@
     },
     "TingFi/Views/Playlists/PlaylistsScreen.swift": {
       "role": "index",
-      "sha256": "0792c1f499e4be201394140ae52c58c8ac11933565e3ca653f9a94c8216cfc63",
-      "size": 27563,
-      "normalized_sha256": "0792c1f499e4be201394140ae52c58c8ac11933565e3ca653f9a94c8216cfc63"
+      "sha256": "a588ba92b4abdb014c805f9737d7cb656f7ff348644a5845223e97389d5cdfa4",
+      "size": 27574,
+      "normalized_sha256": "a588ba92b4abdb014c805f9737d7cb656f7ff348644a5845223e97389d5cdfa4"
     },
     "TingFi/Views/Playlists/SmartPlaylistCardContent.swift": {
       "role": "index",
@@ -11684,15 +11684,15 @@
     },
     "TingFi/Views/Playlists/SmartPlaylistCardView.swift": {
       "role": "index",
-      "sha256": "fc2198613473642efee6767835838648f47ae66dc4942352e04ea6160ad8b1df",
-      "size": 3560,
-      "normalized_sha256": "fc2198613473642efee6767835838648f47ae66dc4942352e04ea6160ad8b1df"
+      "sha256": "6978adf9a4c313f498e2cc0f0f0e3f67081deb5a7e8995143530b3e00c0f7a0a",
+      "size": 3571,
+      "normalized_sha256": "6978adf9a4c313f498e2cc0f0f0e3f67081deb5a7e8995143530b3e00c0f7a0a"
     },
     "TingFi/Views/Playlists/SmartPlaylistDetailScreen.swift": {
       "role": "index",
-      "sha256": "dee1379fc0bfed4e8365650982c2c2d11775743975d5155a1da30cc088e17b54",
-      "size": 11634,
-      "normalized_sha256": "dee1379fc0bfed4e8365650982c2c2d11775743975d5155a1da30cc088e17b54"
+      "sha256": "6f1d645663a287e1d0f074277159a997b00396a4ba43f15c38f1e059c3c93481",
+      "size": 11645,
+      "normalized_sha256": "6f1d645663a287e1d0f074277159a997b00396a4ba43f15c38f1e059c3c93481"
     },
     "TingFi/Views/Playlists/SmartPlaylistRuleViews.swift": {
       "role": "index",
@@ -13262,9 +13262,9 @@
     },
     "TingFiTests/LibraryVisibilityPolicyTests.swift": {
       "role": "index",
-      "sha256": "daf2895339b0516e976b983379acd0cb74b50b5966c355cd3c627450c27b28f4",
-      "size": 8893,
-      "normalized_sha256": "daf2895339b0516e976b983379acd0cb74b50b5966c355cd3c627450c27b28f4"
+      "sha256": "f3856dabdb24937722261aaeca3db7437ab2866c66c63dc185feb7cd012e139b",
+      "size": 12967,
+      "normalized_sha256": "f3856dabdb24937722261aaeca3db7437ab2866c66c63dc185feb7cd012e139b"
     },
     "TingFiTests/ListeningStatsServiceTests.swift": {
       "role": "index",
@@ -14882,9 +14882,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "041256e2387cb0e68ddec565701f24f30e95ec733ae6abe81a093542bacfbdcc",
-      "size": 869958,
-      "normalized_sha256": "041256e2387cb0e68ddec565701f24f30e95ec733ae6abe81a093542bacfbdcc"
+      "sha256": "4f481a5dbdfe098b766a24d8c14579d1575b1c7bdbbcee03149ffda3c53df341",
+      "size": 871028,
+      "normalized_sha256": "4f481a5dbdfe098b766a24d8c14579d1575b1c7bdbbcee03149ffda3c53df341"
     },
     "aoci.meta.txt": {
       "role": "index",
