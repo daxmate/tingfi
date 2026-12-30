@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-30T00:31:17Z",
+  "updated_at": "2026-12-30T00:44:01Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -9200,9 +9200,9 @@
     },
     "TingFi/Services/MacIdleLastPlayed.swift": {
       "role": "index",
-      "sha256": "cad6ab4cd47b488c45fa312db9a9a1bf7717a25c290273551f8f76393c499df1",
-      "size": 4674,
-      "normalized_sha256": "cad6ab4cd47b488c45fa312db9a9a1bf7717a25c290273551f8f76393c499df1"
+      "sha256": "cf9d61dfcda1a31d1f31e2d04bf93d44c19925e50e0673614b2a8dd42d93e1be",
+      "size": 4562,
+      "normalized_sha256": "cf9d61dfcda1a31d1f31e2d04bf93d44c19925e50e0673614b2a8dd42d93e1be"
     },
     "TingFi/Services/MacImportNaming.swift": {
       "role": "index",
@@ -13262,9 +13262,9 @@
     },
     "TingFiTests/LibraryVisibilityPolicyTests.swift": {
       "role": "index",
-      "sha256": "f3856dabdb24937722261aaeca3db7437ab2866c66c63dc185feb7cd012e139b",
-      "size": 12967,
-      "normalized_sha256": "f3856dabdb24937722261aaeca3db7437ab2866c66c63dc185feb7cd012e139b"
+      "sha256": "9447f7600caff69401993c07151a1fe3f404fd635b64f70821ac7a353338e5b1",
+      "size": 12878,
+      "normalized_sha256": "9447f7600caff69401993c07151a1fe3f404fd635b64f70821ac7a353338e5b1"
     },
     "TingFiTests/ListeningStatsServiceTests.swift": {
       "role": "index",
@@ -14882,9 +14882,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "4f481a5dbdfe098b766a24d8c14579d1575b1c7bdbbcee03149ffda3c53df341",
-      "size": 871028,
-      "normalized_sha256": "4f481a5dbdfe098b766a24d8c14579d1575b1c7bdbbcee03149ffda3c53df341"
+      "sha256": "9e85fa7dbd07b89b81e75627910347c92d3898e1ce776a1a236268c966b96e1e",
+      "size": 870947,
+      "normalized_sha256": "9e85fa7dbd07b89b81e75627910347c92d3898e1ce776a1a236268c966b96e1e"
     },
     "aoci.meta.txt": {
       "role": "index",
