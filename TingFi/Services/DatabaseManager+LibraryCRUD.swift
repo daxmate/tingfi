@@ -245,6 +245,34 @@ extension DatabaseManager {
         artistDisplayNameCacheLock.unlock()
     }
 
+    /// 一批曲目稳定 id 关联的全部歌手 id（union `track.artist_id` + `track_artist` 协作歌手）。
+    /// 主曲库歌手可见性过滤的唯一批量查询入口，避免只认 `track.artist_id` 漏掉协作歌手。
+    func getArtistIds(forTrackStableIds stableIds: [String]) throws -> Set<Int64> {
+        guard !stableIds.isEmpty else { return [] }
+        var result = Set<Int64>()
+        let chunkSize = 500
+        try read { db in
+            for start in stride(from: 0, to: stableIds.count, by: chunkSize) {
+                let end = min(start + chunkSize, stableIds.count)
+                let chunk = Array(stableIds[start ..< end])
+                let placeholders = Array(repeating: "?", count: chunk.count).joined(separator: ",")
+                let direct = try Int64.fetchAll(
+                    db,
+                    sql: "SELECT DISTINCT artist_id FROM track WHERE stable_id IN (\(placeholders)) AND artist_id IS NOT NULL",
+                    arguments: StatementArguments(chunk)
+                )
+                let linked = try Int64.fetchAll(
+                    db,
+                    sql: "SELECT DISTINCT artist_id FROM track_artist WHERE track_stable_id IN (\(placeholders))",
+                    arguments: StatementArguments(chunk)
+                )
+                result.formUnion(direct)
+                result.formUnion(linked)
+            }
+        }
+        return result
+    }
+
     func getArtistDisplayName(forTrackStableId stableId: String, fallbackArtistId: Int64?) throws -> String? {
         let direction = ArtistNameNormalizer.direction
         artistDisplayNameCacheLock.lock()

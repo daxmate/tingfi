@@ -88,7 +88,8 @@ enum MacIdleLastPlayed {
 
         // 复用「最近播放」唯一查询（SmartPlaylistStore → play_history JOIN track，
         // 已删除曲目不会出现）；不在视图层再写一套 SQL。
-        let history = (try? SmartPlaylistStore.recentPlayedTracks()) ?? []
+        let rawHistory = (try? SmartPlaylistStore.recentPlayedTracks()) ?? []
+        let history = LibraryVisibilityPolicy.filterMainLibrary(rawHistory, settings: DeleteSettings.load())
 
         guard let selection = select(
             currentTrack: nil,

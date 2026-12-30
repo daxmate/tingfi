@@ -16,21 +16,25 @@ extension CarPlaySceneDelegate {
 
     func makeSmartPlaylistSnapshot() -> SmartPlaylistSnapshot {
         var snapshot = SmartPlaylistSnapshot()
+        // 主曲库可见性统一判据：服务器曲目开关 / 平台非音乐隐藏（与 App 内播放列表页同口径）
+        let settings = DeleteSettings.load()
+        func visible(_ tracks: [Track]) -> [Track] {
+            LibraryVisibilityPolicy.filterMainLibrary(tracks, settings: settings).filter(isCompatible)
+        }
 
-        snapshot.kindTracks[.recentAdded] = ((try? SmartPlaylistStore.recentAddedTracks()) ?? [])
-            .filter(isCompatible)
-        snapshot.kindTracks[.recentPlayed] = ((try? SmartPlaylistStore.recentPlayedTracks()) ?? [])
-            .filter(isCompatible)
-        snapshot.kindTracks[.topPlayed] = ((try? SmartPlaylistStore.topPlayedTracks()) ?? [])
-            .map(\.track)
-            .filter(isCompatible)
+        snapshot.kindTracks[.recentAdded] = visible((try? SmartPlaylistStore.recentAddedTracks()) ?? [])
+        snapshot.kindTracks[.recentPlayed] = visible((try? SmartPlaylistStore.recentPlayedTracks()) ?? [])
+        snapshot.kindTracks[.topPlayed] = visible(
+            ((try? SmartPlaylistStore.topPlayedTracks()) ?? []).map(\.track)
+        )
 
-        if let buckets = try? SmartPlaylistStore.decadeBuckets() {
+        if let buckets = try? SmartPlaylistStore.mainLibraryDecadeBuckets() {
             // DecadeBucketInfo.count 是 Int（非 Collection），empty_count 误报
             // swiftlint:disable:next empty_count
             for bucket in buckets where bucket.count > 0 {
-                snapshot.decadeTracks[bucket.key] = ((try? SmartPlaylistStore.tracks(inDecade: bucket.key)) ?? [])
-                    .filter(isCompatible)
+                snapshot.decadeTracks[bucket.key] = visible(
+                    (try? SmartPlaylistStore.tracks(inDecade: bucket.key)) ?? []
+                )
             }
             snapshot.decades = SmartPlaylistSections.decadeItems(
                 from: buckets,

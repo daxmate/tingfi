@@ -69,8 +69,14 @@ enum LibraryVisibilityPolicy {
     }
 
     /// 主曲库歌手：只保留被主曲库成员曲目引用的歌手（无成员曲目的歌手从主曲库消失）。
-    static func filterArtists(_ artists: [Artist], memberTracks: [Track]) -> [Artist] {
-        let visibleIds = Set(memberTracks.compactMap(\.artistId))
+    /// `relatedArtistIds` 为 `track_artist` 关联的协作歌手 id（由 DatabaseManager 按成员曲目
+    /// stableId 统一查询，union `track.artist_id` + `track_artist`）；纯逻辑判据不直接查库。
+    static func filterArtists(
+        _ artists: [Artist],
+        memberTracks: [Track],
+        relatedArtistIds: Set<Int64> = []
+    ) -> [Artist] {
+        let visibleIds = Set(memberTracks.compactMap(\.artistId)).union(relatedArtistIds)
         return artists.filter { artist in
             guard let id = artist.id else { return false }
             return visibleIds.contains(id)

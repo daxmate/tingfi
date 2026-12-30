@@ -171,6 +171,87 @@ enum SmartPlaylistStore {
         }
     }
 
+    // MARK: - 主曲库展示口径（LibraryVisibilityPolicy 唯一判据）
+
+    /// 自动歌单展示统一可见性过滤（服务器曲目开关 + 平台非音乐隐藏）。
+    static func mainLibraryTracks(_ tracks: [Track]) -> [Track] {
+        LibraryVisibilityPolicy.filterMainLibrary(tracks, settings: DeleteSettings.load())
+    }
+
+    /// 主曲库可见的年代聚合（计数只算主曲库成员曲目）。
+    static func mainLibraryDecadeBuckets() throws -> [DecadeBucketInfo] {
+        try DatabaseManager.shared.read { db in
+            try mainLibraryDecadeBuckets(from: db, settings: DeleteSettings.load())
+        }
+    }
+
+    static func mainLibraryDecadeBuckets(from db: Database, settings: DeleteSettings) throws -> [DecadeBucketInfo] {
+        let tracks = LibraryVisibilityPolicy.filterMainLibrary(try Track.fetchAll(db), settings: settings)
+        let yearRows = try Row.fetchAll(db, sql: "SELECT id, year FROM album")
+        var albumYearById: [Int64: Int] = [:]
+        for row in yearRows {
+            let id: Int64 = row["id"]
+            let year: Int? = row["year"]
+            if let year { albumYearById[id] = year }
+        }
+        var counts: [String: Int] = [:]
+        for track in tracks {
+            let year = track.albumId.flatMap { albumYearById[$0] }
+            counts[decadeKey(ofYear: year), default: 0] += 1
+        }
+        return decadeBucketDefinitions.map {
+            DecadeBucketInfo(key: $0.key, label: $0.label, count: counts[$0.key, default: 0])
+        }
+    }
+
+    /// 主曲库可见的卡片计数（与 cardInfos 同结构/同上限口径，仅按可见曲目重算）。
+    static func mainLibraryCardInfos() throws -> [SmartPlaylistCardInfo] {
+        let settings = DeleteSettings.load()
+        return try DatabaseManager.shared.read { db in
+            let added = LibraryVisibilityPolicy.filterMainLibrary(
+                try recentAddedTracks(from: db, limit: limit),
+                settings: settings
+            )
+            let played = LibraryVisibilityPolicy.filterMainLibrary(
+                try recentPlayedTracks(from: db, limit: limit),
+                settings: settings
+            )
+            let top = LibraryVisibilityPolicy.filterMainLibrary(
+                try topPlayedTracks(from: db, limit: limit).map(\.track),
+                settings: settings
+            )
+            let buckets = try mainLibraryDecadeBuckets(from: db, settings: settings)
+            return [
+                SmartPlaylistCardInfo(
+                    kind: .recentAdded,
+                    title: SmartPlaylistKind.recentAdded.rawValue,
+                    count: added.count
+                ),
+                SmartPlaylistCardInfo(
+                    kind: .recentPlayed,
+                    title: SmartPlaylistKind.recentPlayed.rawValue,
+                    count: played.count
+                ),
+                SmartPlaylistCardInfo(
+                    kind: .topPlayed,
+                    title: SmartPlaylistKind.topPlayed.rawValue,
+                    count: top.count
+                ),
+                SmartPlaylistCardInfo(
+                    kind: .decades,
+                    title: SmartPlaylistKind.decades.rawValue,
+                    count: buckets.count
+                ),
+            ]
+        }
+    }
+
+    /// 主曲库可见的封面代表曲目（先过滤再限制条数）。
+    static func mainLibraryCoverTracks(for kind: SmartPlaylistKind, limit: Int = 4) throws -> [Track] {
+        let tracks = try coverTracks(for: kind, limit: limit)
+        return Array(mainLibraryTracks(tracks).prefix(limit))
+    }
+
     // MARK: - Testable query cores (in-memory Database)
 
     static func recentAddedTracks(from db: Database, limit: Int) throws -> [Track] {

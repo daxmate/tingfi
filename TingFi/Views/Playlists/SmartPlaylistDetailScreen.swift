@@ -121,7 +121,7 @@ struct SmartPlaylistDetailScreen: View {
             case .topPlayed:
                 tracks = mainLibraryVisibleTracks(try SmartPlaylistStore.topPlayedTracks().map { $0.track })
             case .decades:
-                buckets = try SmartPlaylistStore.decadeBuckets()
+                buckets = try SmartPlaylistStore.mainLibraryDecadeBuckets()
             }
             let cache = SmartPlaylistArtistCache.load(for: tracks)
             artistNameCache = cache.byId

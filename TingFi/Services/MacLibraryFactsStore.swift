@@ -70,9 +70,13 @@ enum MacLibraryLoader {
                 try DatabaseManager.shared.getAllAlbums(),
                 memberTracks: tracks
             )
+            let relatedArtistIds = try DatabaseManager.shared.getArtistIds(
+                forTrackStableIds: tracks.map(\.stableId)
+            )
             let artists = LibraryVisibilityPolicy.filterArtists(
                 try DatabaseManager.shared.getAllArtists(),
-                memberTracks: tracks
+                memberTracks: tracks,
+                relatedArtistIds: relatedArtistIds
             )
             let playlists = try DatabaseManager.shared.getAllPlaylists()
             let nonMusicTracks = LibraryVisibilityPolicy.hidesNonMusic

@@ -406,7 +406,7 @@ enum MacSmartPlaylistLoader {
             case .topPlayed:
                 return .success(.tracks(mainLibrary(try SmartPlaylistStore.topPlayedTracks().map(\.track))))
             case .decades:
-                return .success(.buckets(try SmartPlaylistStore.decadeBuckets()))
+                return .success(.buckets(try SmartPlaylistStore.mainLibraryDecadeBuckets()))
             }
         } catch {
             return .failure(error)
@@ -426,10 +426,10 @@ enum MacSmartPlaylistLoader {
     /// 卡片条（一次取数：5 次查询集中在后台）
     static func cardStrip() async -> CardStripPayload? {
         do {
-            let cards = try SmartPlaylistStore.cardInfos()
+            let cards = try SmartPlaylistStore.mainLibraryCardInfos()
             var covers: [SmartPlaylistKind: [Track]] = [:]
             for kind in SmartPlaylistKind.allCases {
-                covers[kind] = mainLibrary(try SmartPlaylistStore.coverTracks(for: kind, limit: 4))
+                covers[kind] = try SmartPlaylistStore.mainLibraryCoverTracks(for: kind, limit: 4)
             }
             return CardStripPayload(cards: cards, covers: covers)
         } catch {

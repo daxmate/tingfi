@@ -336,7 +336,7 @@ struct PlaylistsScreen: View {
         }
         // Pinned smart cards: keep showing entries even if the query fails
         // (count 0 placeholder), so the grid always has the four fixed cards.
-        smartCardInfos = (try? SmartPlaylistStore.cardInfos()) ?? SmartPlaylistKind.allCases.map {
+        smartCardInfos = (try? SmartPlaylistStore.mainLibraryCardInfos()) ?? SmartPlaylistKind.allCases.map {
             SmartPlaylistCardInfo(kind: $0, title: $0.rawValue, count: 0)
         }
         loadSmartRules()

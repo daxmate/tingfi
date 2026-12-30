@@ -82,6 +82,50 @@ struct LibraryVisibilityPolicyTests {
         #expect(LibraryVisibilityPolicy.filterArtists(artists, memberTracks: memberTracks).compactMap(\.id) == [10])
         #expect(LibraryVisibilityPolicy.filterAlbums(albums, memberTracks: [t1, t2]).count == 2)
     }
+
+    @Test("filterArtists 合并 track_artist 协作歌手 id")
+    func artistFilterUsesRelatedArtistIds() {
+        let member = makeTrack(stableId: "member")
+        let artists = [
+            Artist(id: 10, name: "X"),
+            Artist(id: 20, name: "Y"),
+            Artist(id: 30, name: "Z"),
+        ]
+        let filtered = LibraryVisibilityPolicy.filterArtists(
+            artists,
+            memberTracks: [member],
+            relatedArtistIds: [30]
+        )
+        #expect(filtered.compactMap(\.id) == [30])
+        #expect(LibraryVisibilityPolicy.filterArtists(artists, memberTracks: [member]).isEmpty)
+    }
+}
+
+@Suite("艺术家关联查询（track.artist_id + track_artist）")
+struct ArtistRelatedIdsTests {
+    @Test("按曲目 stableId 取全部关联歌手 id，含仅存在于 track_artist 的协作歌手")
+    func relatedArtistIdsUnion() throws {
+        let queue = try DatabaseQueue()
+        try queue.write { db in
+            try db.execute(sql: "CREATE TABLE track (id INTEGER PRIMARY KEY, stable_id TEXT NOT NULL UNIQUE, artist_id INTEGER)")
+            try db.execute(sql: """
+                CREATE TABLE track_artist (
+                    track_stable_id TEXT NOT NULL,
+                    artist_id INTEGER NOT NULL,
+                    position INTEGER NOT NULL DEFAULT 0
+                )
+            """)
+            try db.execute(sql: "INSERT INTO track (stable_id, artist_id) VALUES ('a', 10)")
+            try db.execute(sql: "INSERT INTO track (stable_id, artist_id) VALUES ('b', NULL)")
+            try db.execute(sql: "INSERT INTO track_artist (track_stable_id, artist_id, position) VALUES ('a', 20, 1)")
+            try db.execute(sql: "INSERT INTO track_artist (track_stable_id, artist_id, position) VALUES ('b', 30, 0)")
+            try db.execute(sql: "INSERT INTO track_artist (track_stable_id, artist_id, position) VALUES ('other', 99, 0)")
+        }
+        let manager = DatabaseManager(dbWriter: queue)
+        let ids = try manager.getArtistIds(forTrackStableIds: ["a", "b"])
+        #expect(ids == [10, 20, 30])
+        #expect(try manager.getArtistIds(forTrackStableIds: []).isEmpty)
+    }
 }
 
 @Suite("DeleteSettings.includeServerTracksInLibrary 解码兜底")
@@ -151,6 +195,30 @@ struct LibraryVisibilityShapeContractTests {
         #expect(try source("TingFi/Views/Utility/SettingsView.swift").contains("includeServerTracksInLibrary"))
         #expect(try source("TingFi/Models/SettingsModels.swift").contains("var includeServerTracksInLibrary: Bool = false"))
         #expect(try source("TingFi/Models/SettingsModels.swift").contains("forKey: .includeServerTracksInLibrary"))
+    }
+
+    @Test("搜索先过滤再 limit；CarPlay 与自动歌单展示统一走主曲库过滤")
+    func searchLimitAndSmartPlaylistDisplayUsePolicy() throws {
+        let reads = try source("TingFi/Services/LibraryReads.swift")
+        #expect(reads.contains("DatabaseManager.shared.searchTracks(query: query)"))
+        #expect(reads.contains("DatabaseManager.shared.searchArtists(query: query)"))
+        #expect(reads.contains("DatabaseManager.shared.searchAlbums(query: query)"))
+        #expect(reads.contains("getArtistIds(forTrackStableIds:"))
+        #expect(reads.contains("Array(visible.prefix(limit))"))
+        let carplay = try source("TingFi/CarPlay+SmartPlaylists.swift")
+        #expect(carplay.contains("LibraryVisibilityPolicy.filterMainLibrary"))
+        #expect(carplay.contains("SmartPlaylistStore.mainLibraryDecadeBuckets()"))
+        let store = try source("TingFi/Services/SmartPlaylistStore.swift")
+        #expect(store.contains("static func mainLibraryCardInfos()"))
+        #expect(store.contains("static func mainLibraryDecadeBuckets()"))
+        #expect(store.contains("static func mainLibraryCoverTracks("))
+        #expect(try source("TingFi/Views/Playlists/PlaylistsScreen.swift").contains("SmartPlaylistStore.mainLibraryCardInfos()"))
+        #expect(try source("TingFi/Views/Playlists/SmartPlaylistCardView.swift").contains("SmartPlaylistStore.mainLibraryCoverTracks("))
+        #expect(try source("TingFi/Views/Playlists/SmartPlaylistDetailScreen.swift").contains("SmartPlaylistStore.mainLibraryDecadeBuckets()"))
+        let macSmart = try source("TingFi/Mac/MacSmartPlaylistViews.swift")
+        #expect(macSmart.contains("SmartPlaylistStore.mainLibraryCardInfos()"))
+        #expect(macSmart.contains("SmartPlaylistStore.mainLibraryDecadeBuckets()"))
+        #expect(try source("TingFi/Services/MacIdleLastPlayed.swift").contains("LibraryVisibilityPolicy.filterMainLibrary"))
     }
 
     @Test("新增服务器曲目开关文案在全部 8 个 lproj 存在")

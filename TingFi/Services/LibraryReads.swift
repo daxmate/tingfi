@@ -176,29 +176,34 @@ enum LibraryReads {
 
     // MARK: - 搜索
 
+    /// 三条搜索统一口径：先取全部匹配 → 按主曲库可见性过滤 → 最后截断 limit，
+    /// 保证 limit 是「可见结果」的条数上限（隐藏项不再占满 limit 导致结果变少/为空）。
     static func searchTracks(query: String, limit: Int = 50) throws -> [Track] {
-        let tracks = try DatabaseManager.shared.searchTracks(query: query, limit: limit)
-        return LibraryVisibilityPolicy.filterMainLibrary(tracks, settings: DeleteSettings.load())
+        let tracks = try DatabaseManager.shared.searchTracks(query: query)
+        let visible = LibraryVisibilityPolicy.filterMainLibrary(tracks, settings: DeleteSettings.load())
+        return Array(visible.prefix(limit))
     }
 
     static func searchArtists(query: String, limit: Int = 20) throws -> [Artist] {
-        let artists = try DatabaseManager.shared.searchArtists(query: query, limit: limit)
+        let artists = try DatabaseManager.shared.searchArtists(query: query)
         guard !artists.isEmpty else { return [] }
-        let visibleArtistIds = Set(try mainLibraryTracks().compactMap(\.artistId))
-        return artists.filter { artist in
-            guard let id = artist.id else { return false }
-            return visibleArtistIds.contains(id)
-        }
+        let memberTracks = try mainLibraryTracks()
+        let relatedArtistIds = try DatabaseManager.shared.getArtistIds(
+            forTrackStableIds: memberTracks.map(\.stableId)
+        )
+        let visible = LibraryVisibilityPolicy.filterArtists(
+            artists,
+            memberTracks: memberTracks,
+            relatedArtistIds: relatedArtistIds
+        )
+        return Array(visible.prefix(limit))
     }
 
     static func searchAlbums(query: String, limit: Int = 30) throws -> [Album] {
-        let albums = try DatabaseManager.shared.searchAlbums(query: query, limit: limit)
+        let albums = try DatabaseManager.shared.searchAlbums(query: query)
         guard !albums.isEmpty else { return [] }
-        let visibleAlbumIds = Set(try mainLibraryTracks().compactMap(\.albumId))
-        return albums.filter { album in
-            guard let id = album.id else { return false }
-            return visibleAlbumIds.contains(id)
-        }
+        let visible = LibraryVisibilityPolicy.filterAlbums(albums, memberTracks: try mainLibraryTracks())
+        return Array(visible.prefix(limit))
     }
 
     static func searchPlaylists(query: String, limit: Int = 15) throws -> [Playlist] {

@@ -90,7 +90,7 @@ struct SmartPlaylistCardView: View {
     private func loadCovers() async {
         guard !didLoadCovers else { return }
         didLoadCovers = true
-        guard let tracks = try? SmartPlaylistStore.coverTracks(for: info.kind) else { return }
+        guard let tracks = try? SmartPlaylistStore.mainLibraryCoverTracks(for: info.kind) else { return }
         var loaded: [UIImage] = []
         for track in tracks.prefix(4) {
             if let artwork = await services.artworkManager.getThumbnail(for: track, maxPixelSize: 256) {
