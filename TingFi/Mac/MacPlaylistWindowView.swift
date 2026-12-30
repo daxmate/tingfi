@@ -148,10 +148,14 @@ struct MacPlaylistWindowView: View {
             MacSmartPlaylistEmptyView(message: "playlist_manage_empty".localized, retry: nil)
         } else {
             VStack(spacing: DesignTokens.space0) {
-                if !selection.isEmpty {
-                    selectionBar
-                    Divider()
-                }
+                // 操作栏始终占位（空选中只隐藏、不参与命中），List 纵向位置不随选中状态变化：
+                // 否则首次单击插入操作栏会把 List 整体下推，双击第二下落空、不触发 primaryAction。
+                selectionBar
+                    .opacity(selection.isEmpty ? 0 : 1)
+                    .allowsHitTesting(!selection.isEmpty)
+                    .accessibilityHidden(selection.isEmpty)
+                Divider()
+                    .opacity(selection.isEmpty ? 0 : 1)
                 trackList
             }
         }
