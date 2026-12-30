@@ -13,7 +13,7 @@ NOTICE.md[SG6T]: F:来源声明：QQPlayer 是 Cosmos Music Player 的 GPL-3.0 �
 PRIVACY.md[SG6S]: F:中英双语《婷听 TingFi 隐私政策》（原 QQPlayer）：不收集个人数据；音乐文件仅本地/iCloud；歌词请求会向第三方发送曲名与艺术家 | R:- | A:- | S:歌词功能联网向网易云音乐与 LRCLIB 发送歌曲标题与歌手名（政策已披露），新增联网或数据功能须同步更新本政策
 PlayerWidgetExtension.entitlements[FI4T]: F:PlayerWidgetExtension target 的 entitlements，App Group group.com.daxmate.qqplayer.ios | R:code:PlayerWidget/PlayerWidget.entitlements | A:- | S:App Group 必须与主 App 一致，否则 Widget 扩展无法访问共享容器
 README.md[SZ7L]: F:项目总览：现名「婷听 TingFi」（原 QQPlayer）、平台矩阵（iOS 18.5+ / macOS 15.0+）、双端功能清单（歌词时间轴对齐 / 逐字逐词高亮 / 自制歌词；频谱可视化与推荐页为 macOS 独有）、局域网配对与同步、目录与脚本清单、测试与构建；8 语言本地化 | R:code:docs/logging.md,code:scripts/build-app.sh | A:- | S:功能矩阵须与 target 能力同步；均衡器为 7 套内置预设 + 10 段图形 EQ，勿写成「10 段预设」；CI main 走自托管 tingfi-macos，PR 走 macos-latest；倍速上限 1.0x；跨端续播默认开；克隆目录 cd tingfi
-CHANGELOG.md[SL5L]: F:版本变更日志（Keep a Changelog + 语义化版本，中文）：每版一节含新功能/修复与对比链接；2.9.0 菜单栏迷你播放器·CUE 分轨展开·A-B 循环，2.8.0 歌词时间轴对齐；顶部 [Unreleased] 记录 macOS 最低版本升至 15.0 | R:- | A:- | S:只写中文，英文只进 GitHub Release 正文（中英双语）；发版必带升号 + 本节 + 对比链接行；兼容性变更先记 [Unreleased] 且不随改动 bump 版本号
+CHANGELOG.md[SL5L]: F:版本变更日志（Keep a Changelog + 语义化版本，中文）：每版一节含新功能/修复与对比链接；顶部 3.0.0（2026-12-30，网络曲库/电台/Handoff/小组件等），下接 2.9.0、2.8.0 | R:- | A:- | S:只写中文，英文只进 GitHub Release 正文（中英双语）；发版必带升号 + 本节 + 对比链接行；3.0.0 段已并入原 [Unreleased] 的 macOS 最低版本变更，不再保留空 [Unreleased] 段；对比链接行紧跟本节
 THIRD-PARTY-NOTICES.md[SG6S]: F:第三方组件许可清单（机器生成）：24 个 SPM 依赖 + 6 个源码内置组件，按许可分组并标出需法务复核项（含 AMSMB2 LGPL-2.1 动态库、swift-system 传递依赖） | R:code:docs/third-party-licenses.json,code:scripts/check-third-party-licenses.py | A:- | S:禁止手写编辑；改清单先改 JSON 再跑 --emit 重新生成；CI 校验生成物与 JSON 一致
 TingFiMac-Info.plist[FC7S]: F:macOS 主 App 配置声明：URL scheme、文件关联、Sparkle、NSUserActivityTypes 声明 com.daxmate.tingfi.play（T12） | R:code:TingFiMac.entitlements | A:- | S:与 iOS 端 activityType 必须逐字一致，否则接力收不到；版本号走 build setting
 TingFiMac.entitlements[FS8T]: F:macOS 授权：App Group B6FA37AYT5.dsqcommon（共享资源根）＋ network.client；未声明 App Sandbox（非沙盒，便于共享根与旧路径 symlink） | R:code:TingFi/Services/DSQSharedPaths.swift, code:TingFi/TingFi.entitlements | A:com.apple.security.application-groups | S:App Group 必须与 DSQSharedPaths 的共享根一致
@@ -1558,7 +1558,7 @@ UpdateVersion.swift[KG7T]: F:版本号解析与比较（纯逻辑）：容忍 v 
 main.swift[TQ6S]: F:MacViewMenuState 的 swiftc 断言主程序：默认三栏、两模式侧栏档位解释、切模式归一、播放条持久化（写盘/新实例读回） | R:code:TingFi/Mac/MacViewMenuState.swift | A:checks,expectTrue,expectEqual | S:仓库无 macOS 单测 target→沿用 swiftc 直编生产源码；断言用独立 UserDefaults suite，不污染真实域；档位断言要覆盖两套模式
 
 ===/<repository>/TingFi.xcodeproj/===
-project.pbxproj[FV8L]: F:Xcode 工程：同步根组按 target 白名单/例外入成员；SPM 包 GRDB/SFBAudioEngine/Sparkle/AMSMB2；测试与源（WebDAV/SMB 浏览·入库·写回·标签刷新） | R:code:scripts/check-target-membership.py,code:scripts/pbxproj-membership.py | A:- | S:新增文件表态归属并过 check-target-membership；只增行不重排；add-test-file.py 登记禁手改；AMSMB2 dynamic 双 app 加 Frameworks+Embed；MacTests 直编共享源补 Sources；基准 TingFi/
+project.pbxproj[FV8L]: F:Xcode 工程：同步根组按 target 白名单/例外入成员；SPM 包 GRDB/SFBAudioEngine/Sparkle/AMSMB2；测试与源（WebDAV/SMB 浏览·入库·写回·标签刷新）；项目级版本 3.0.0 (115) | R:code:scripts/check-target-membership.py,code:scripts/pbxproj-membership.py | A:- | S:新增文件表态归属并过 check-target-membership；只增行不重排；add-test-file.py 登记禁手改；AMSMB2 dynamic 双 app 加 Frameworks+Embed；MacTests 直编共享源补 Sources；基准 TingFi/；版本号真源在项目级 build settings（TingFiMac 覆盖需跟随，SiriTests 留 1.0/1）
 
 ===/<repository>/TingFi.xcodeproj/project.xcworkspace/===
 contents.xcworkspacedata[FV5T]: F:工作区声明：仅自引用 TingFi.xcodeproj | R:- | A:- | S:-
