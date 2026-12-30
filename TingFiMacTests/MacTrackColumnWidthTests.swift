@@ -273,4 +273,80 @@ final class MacTrackColumnWidthTests: XCTestCase {
             "背板剥离器应通过 hostingScrollView 定位滚动容器（兼容非 NSTableView 的 ScrollView）"
         )
     }
+
+    // MARK: - 源码契约：网络曲库共享表（RemoteLibraryTable）列宽对齐本地
+
+    func testRemoteLibraryTableUsesSharedColumnWidthEntry() throws {
+        let remotePath = repoRoot.appendingPathComponent(
+            "TingFi/Views/OnlineLibrary/RemoteLibraryRowViews.swift"
+        ).path
+        let remoteSource = try String(contentsOfFile: remotePath, encoding: .utf8)
+        XCTAssertTrue(
+            remoteSource.contains(".macTrackColumnWidthDrag(widths: $columnWidths, minimumColumnCount: 5)"),
+            "RemoteLibraryTable 应走 macTrackColumnWidthDrag 唯一入口并声明 5 列口径"
+        )
+        XCTAssertTrue(
+            remoteSource.contains("@State private var columnWidths = MacTrackColumnWidthStore().load()"),
+            "RemoteLibraryTable 列宽初值应来自同一 store.load()（与本地曲库同 key 同记忆）"
+        )
+        XCTAssertTrue(
+            remoteSource.contains(
+                ".width(min: MacTrackColumnLayout.titleMinWidth, ideal: columnWidths.title, max: .infinity)"
+            ),
+            "标题列宽度走 columnWidths（与本地同一写法）"
+        )
+        XCTAssertTrue(
+            remoteSource.contains(
+                ".width(min: MacTrackColumnLayout.artistMinWidth, ideal: columnWidths.artist, max: .infinity)"
+            ),
+            "艺人列宽度走 columnWidths"
+        )
+        XCTAssertTrue(
+            remoteSource.contains(
+                ".width(min: MacTrackColumnLayout.albumMinWidth, ideal: columnWidths.album, max: .infinity)"
+            ),
+            "专辑列宽度走 columnWidths"
+        )
+        XCTAssertFalse(
+            remoteSource.contains(".save("),
+            "RemoteLibraryTable 不得自己写盘（写盘只在 macTrackColumnWidthDrag 的 onCommit 内）"
+        )
+        XCTAssertTrue(
+            remoteSource.contains("MacTableSidebarClipObserver()"),
+            "既有侧栏裁剪观察者接线保留"
+        )
+    }
+
+    func testResizerHasConfigurableMinimumColumnCount() throws {
+        let resizerPath = repoRoot.appendingPathComponent("TingFi/Mac/MacTrackColumnResizer.swift").path
+        let resizerSource = try String(contentsOfFile: resizerPath, encoding: .utf8)
+        XCTAssertTrue(
+            resizerSource.contains("minimumColumnCount: Int = MacTrackColumnLayout.minimumColumnCount"),
+            "macTrackColumnWidthDrag 应支持可配置最小列数，默认保持 MacTrackColumnLayout.minimumColumnCount"
+        )
+        XCTAssertTrue(
+            resizerSource.contains("candidate.numberOfColumns >= minimumColumnCount"),
+            "resolver 判定应使用可配置的最小列数"
+        )
+        XCTAssertEqual(MacTrackColumnLayout.minimumColumnCount, 6, "本地曲目列表最小列数口径保持 6")
+    }
+
+    /// 防分叉：列宽拖拽实现只允许在 MacTrackColumnResizer.swift（复用全仓扫描写法）。
+    func testColumnResizerIsSingleImplementation() throws {
+        let roots = ["TingFi/Mac", "TingFi/Views"]
+        var offenders: [String] = []
+        for root in roots {
+            let url = repoRoot.appendingPathComponent(root)
+            let files = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil)?
+                .compactMap { $0 as? URL }
+                .filter { $0.pathExtension == "swift" } ?? []
+            for file in files where file.lastPathComponent != "MacTrackColumnResizer.swift" {
+                let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+                if text.contains("func macTrackColumnWidthDrag(") || text.contains("MacTrackColumnResizerView") {
+                    offenders.append(file.lastPathComponent)
+                }
+            }
+        }
+        XCTAssertTrue(offenders.isEmpty, "列宽拖拽实现只允许在 MacTrackColumnResizer.swift：\(offenders)")
+    }
 }

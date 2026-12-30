@@ -35,34 +35,44 @@ import SwiftUI
 struct MacTrackColumnResizer: NSViewRepresentable {
     /// 当前（被 SwiftUI 采用的）列宽；只在首次解析到 NSTableView 时铺开一次。
     var widths: MacTrackColumnWidths
+    /// 解析 NSTableView 的最小列数门槛（默认本地曲目列表 6 列；网络曲库共享表 5 列传 5）。
+    var minimumColumnCount: Int = MacTrackColumnLayout.minimumColumnCount
     /// 拖动结束提交：写回 SwiftUI state（单一真相源）。
     var onCommit: (MacTrackColumnWidths) -> Void
 
     func makeNSView(context: Context) -> MacTrackColumnResizerView {
         let view = MacTrackColumnResizerView()
+        view.minimumColumnCount = minimumColumnCount
         view.apply(widths)
         view.onCommit = onCommit
         return view
     }
 
     func updateNSView(_ view: MacTrackColumnResizerView, context: Context) {
+        view.minimumColumnCount = minimumColumnCount
         view.apply(widths)
         view.onCommit = onCommit
     }
 }
 
 extension View {
-    /// 给列表挂「拖拽改列宽 + 拖拽结束即持久化」的唯一入口（调用点：MacTrackListView）。
+    /// 给列表挂「拖拽改列宽 + 拖拽结束即持久化」的唯一入口
+    /// （调用点：MacTrackListView、RemoteLibraryTable）。
     ///
-    /// 写盘只发生在 resizer 的 onCommit（mouseUp）里，本修饰符不读写盘，
+    /// `minimumColumnCount` 默认 = `MacTrackColumnLayout.minimumColumnCount`（本地 6 列）；
+    /// 5 列的网络曲库共享表传 5。写盘只发生在 resizer 的 onCommit（mouseUp）里，本修饰符不读写盘，
     /// 因此不会落进 body / updateNSView 的求值路径。抽成 View 扩展是为了让
     /// MacTrackListView 不涨行数（该文件已贴结构预算 600 行上限）。
     func macTrackColumnWidthDrag(
         widths: Binding<MacTrackColumnWidths>,
+        minimumColumnCount: Int = MacTrackColumnLayout.minimumColumnCount,
         store: MacTrackColumnWidthStore = MacTrackColumnWidthStore()
     ) -> some View {
         overlay {
-            MacTrackColumnResizer(widths: widths.wrappedValue) { newWidths in
+            MacTrackColumnResizer(
+                widths: widths.wrappedValue,
+                minimumColumnCount: minimumColumnCount
+            ) { newWidths in
                 widths.wrappedValue = newWidths
                 store.save(newWidths)
             }
@@ -73,6 +83,8 @@ extension View {
 /// 透明热区视图：只有 `hitTest` 命中列边界时才参与事件，其余全部穿透。
 final class MacTrackColumnResizerView: NSView {
     var onCommit: ((MacTrackColumnWidths) -> Void)?
+    /// 解析 NSTableView 的最小列数门槛（默认 6；网络曲库共享表 5 列传 5）。
+    var minimumColumnCount = MacTrackColumnLayout.minimumColumnCount
 
     private weak var table: NSTableView?
     private var preferredWidths = MacTrackColumnWidths()
@@ -413,7 +425,7 @@ final class MacTrackColumnResizerView: NSView {
         var fallback: (table: NSTableView, area: CGFloat)?
         func walk(_ view: NSView) {
             if let candidate = view as? NSTableView,
-               candidate.numberOfColumns >= MacTrackColumnLayout.minimumColumnCount,
+               candidate.numberOfColumns >= minimumColumnCount,
                !candidate.isHiddenOrHasHiddenAncestor {
                 let rect = candidate.convert(candidate.bounds, to: nil)
                 let inter = rect.intersection(myRect)

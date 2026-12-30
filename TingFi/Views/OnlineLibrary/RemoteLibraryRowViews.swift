@@ -218,6 +218,7 @@ struct RemoteLibraryGridCell: View {
         let onCancelDownload: () -> Void
         let primaryAction: (String) -> Void
         @ViewBuilder let contextMenu: (Set<String>) -> ContextMenuContent
+        @State private var columnWidths = MacTrackColumnWidthStore().load()
 
         var body: some View {
             Table(rows, selection: $selection) {
@@ -235,17 +236,17 @@ struct RemoteLibraryGridCell: View {
                 TableColumn("") { row in
                     titleCell(row)
                 }
-                .width(min: MacTrackColumnLayout.titleMinWidth, ideal: MacTrackColumnLayout.titleInitialWidth, max: .infinity)
+                .width(min: MacTrackColumnLayout.titleMinWidth, ideal: columnWidths.title, max: .infinity)
 
                 TableColumn("") { row in
                     textCell(row.artistName ?? "—", dimmed: false)
                 }
-                .width(min: MacTrackColumnLayout.artistMinWidth, ideal: MacTrackColumnLayout.artistInitialWidth, max: .infinity)
+                .width(min: MacTrackColumnLayout.artistMinWidth, ideal: columnWidths.artist, max: .infinity)
 
                 TableColumn("") { row in
                     textCell(row.albumTitle ?? "—", dimmed: true)
                 }
-                .width(min: MacTrackColumnLayout.albumMinWidth, ideal: MacTrackColumnLayout.albumInitialWidth, max: .infinity)
+                .width(min: MacTrackColumnLayout.albumMinWidth, ideal: columnWidths.album, max: .infinity)
 
                 TableColumn("") { row in
                     durationCell(row)
@@ -253,6 +254,8 @@ struct RemoteLibraryGridCell: View {
                 .width(MacTrackColumnLayout.durationColumnWidth)
             }
             .tableColumnHeaders(.hidden)
+            // 与本地曲库共用唯一拖拽/持久化入口；网络曲库无 ♥ 列 = 5 列（0 封面/1 标题/2 艺人/3 专辑/4 时长）
+            .macTrackColumnWidthDrag(widths: $columnWidths, minimumColumnCount: 5)
             .contextMenu(forSelectionType: String.self) { selectedIDs in
                 contextMenu(selectedIDs)
             } primaryAction: { selectedIDs in
