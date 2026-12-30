@@ -21,6 +21,8 @@ struct LyricsDraftControllerTests {
         private let error: LyricAlignmentError?
         private let progressSteps: [Double]
         private let delayNanoseconds: UInt64
+        private var capturedLocaleOverride: Locale?
+        private var didCaptureLocaleOverride = false
 
         init(
             draft: LyricGenerationService.Draft,
@@ -38,14 +40,22 @@ struct LyricsDraftControllerTests {
             track: Track,
             artistName: String?,
             albumTitle: String?,
+            localeOverride: Locale?,
             progress: @escaping @Sendable (Double) -> Void
         ) async throws -> LyricGenerationService.Draft {
+            capturedLocaleOverride = localeOverride
+            didCaptureLocaleOverride = true
             for step in progressSteps { progress(step) }
             if delayNanoseconds > 0 {
                 try await Task.sleep(nanoseconds: delayNanoseconds)
             }
             if let error { throw error }
             return draft
+        }
+
+        /// 最近一次 generate 收到的 localeOverride（called 区分「未调用」与「传了 nil」）。
+        func lastLocaleOverride() -> (called: Bool, locale: Locale?) {
+            (didCaptureLocaleOverride, capturedLocaleOverride)
         }
     }
 
@@ -118,6 +128,32 @@ struct LyricsDraftControllerTests {
         #expect(controller.progress == 1)
         #expect(controller.errorMessage == nil)
         #expect(controller.isGenerating == false)
+    }
+
+    // MARK: - 识别语言透传
+
+    @Test("控制器把 localeOverride 透传给生成服务")
+    func generatePassesLocaleOverrideToService() async {
+        let service = FakeGenerationService(draft: makeDraft())
+        let controller = LyricsDraftController(service: service)
+
+        await controller.generate(track: makeTrack(), localeOverride: Locale(identifier: "ja"))
+
+        let captured = await service.lastLocaleOverride()
+        #expect(captured.called)
+        #expect(captured.locale?.identifier == "ja")
+    }
+
+    @Test("缺省 localeOverride 为 nil（保持自动判定）")
+    func generateDefaultsToNilLocaleOverride() async {
+        let service = FakeGenerationService(draft: makeDraft())
+        let controller = LyricsDraftController(service: service)
+
+        await controller.generate(track: makeTrack())
+
+        let captured = await service.lastLocaleOverride()
+        #expect(captured.called)
+        #expect(captured.locale == nil)
     }
 
     // MARK: - 失败

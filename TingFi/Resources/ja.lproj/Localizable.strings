@@ -1667,6 +1667,8 @@
 "lyrics.generate.title" = "歌詞を作成";
 "lyrics.generate.subtitle" = "オンラインで歌詞が見つかりませんでした。音声から下書きを生成するか、歌詞を貼り付けてください。";
 "lyrics.generate.auto" = "音声から生成";
+"lyrics.generate.language" = "認識言語";
+"lyrics.generate.language.auto" = "自動";
 "lyrics.generate.autoHint" = "この曲を端末上で認識し、タイムライン付きの歌詞下書きを生成します。iOS/macOS 26 以降が必要です。";
 "lyrics.generate.paste" = "歌詞を貼り付け／編集";
 "lyrics.generate.placeholder" = "歌詞を貼り付けるか入力してください（1行ずつ）…";

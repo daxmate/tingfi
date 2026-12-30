@@ -1662,6 +1662,8 @@
 "lyrics.generate.title" = "Создать текст песни";
 "lyrics.generate.subtitle" = "Текст песни не найден в интернете. Создайте черновик из аудио или вставьте текст вручную.";
 "lyrics.generate.auto" = "Создать из аудио";
+"lyrics.generate.language" = "Язык распознавания";
+"lyrics.generate.language.auto" = "Авто";
 "lyrics.generate.autoHint" = "Распознаёт трек на устройстве и создаёт черновик текста с таймингами. Требуется iOS/macOS 26 или новее.";
 "lyrics.generate.paste" = "Вставить или изменить текст";
 "lyrics.generate.placeholder" = "Вставьте или введите текст, одна строка на строку…";

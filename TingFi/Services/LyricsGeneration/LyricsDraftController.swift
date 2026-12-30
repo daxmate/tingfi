@@ -18,6 +18,7 @@ protocol LyricDraftGenerating: Sendable {
         track: Track,
         artistName: String?,
         albumTitle: String?,
+        localeOverride: Locale?,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws -> LyricGenerationService.Draft
 }
@@ -124,10 +125,12 @@ final class LyricsDraftController {
     }
 
     /// 从音频生成草稿：成功后自动进入编辑态（文本 = 草稿纯文本）。
+    /// `localeOverride` 非 nil 时按手动选择的语言识别，nil 走自动判定。
     func generate(
         track: Track,
         artistName: String? = nil,
-        albumTitle: String? = nil
+        albumTitle: String? = nil,
+        localeOverride: Locale? = nil
     ) async {
         runTask?.cancel()
         runGeneration += 1
@@ -144,7 +147,8 @@ final class LyricsDraftController {
                 let result = try await self.service.generate(
                     track: track,
                     artistName: artistName,
-                    albumTitle: albumTitle
+                    albumTitle: albumTitle,
+                    localeOverride: localeOverride
                 ) { [weak self] value in
                     Task { @MainActor in
                         self?.apply(progress: value, generation: generation)

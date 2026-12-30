@@ -1665,6 +1665,8 @@
 "lyrics.generate.title" = "Créer des paroles";
 "lyrics.generate.subtitle" = "Aucune parole trouvée en ligne. Générez un brouillon à partir de l'audio ou collez les paroles vous-même.";
 "lyrics.generate.auto" = "Générer à partir de l'audio";
+"lyrics.generate.language" = "Langue de reconnaissance";
+"lyrics.generate.language.auto" = "Automatique";
 "lyrics.generate.autoHint" = "Reconnaît ce morceau sur l'appareil et crée un brouillon de paroles synchronisé. Nécessite iOS/macOS 26 ou version ultérieure.";
 "lyrics.generate.paste" = "Coller ou modifier les paroles";
 "lyrics.generate.placeholder" = "Collez ou saisissez les paroles, une ligne par ligne…";

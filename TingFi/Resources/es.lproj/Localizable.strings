@@ -1667,6 +1667,8 @@
 "lyrics.generate.title" = "Crear letra";
 "lyrics.generate.subtitle" = "No se encontró la letra en línea. Genera un borrador a partir del audio o pega la letra tú mismo.";
 "lyrics.generate.auto" = "Generar desde el audio";
+"lyrics.generate.language" = "Idioma de reconocimiento";
+"lyrics.generate.language.auto" = "Automático";
 "lyrics.generate.autoHint" = "Reconoce esta canción en el dispositivo y crea un borrador de letra con tiempos. Requiere iOS/macOS 26 o posterior.";
 "lyrics.generate.paste" = "Pegar o editar letra";
 "lyrics.generate.placeholder" = "Pega o escribe la letra, una línea por línea…";

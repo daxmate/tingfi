@@ -8,6 +8,35 @@
 
 import Foundation
 
+/// 自制歌词入口页的可选识别语言（自动 / 手动语言）。
+/// UI 与测试共用的唯一选项表：映射到 `Locale?`（`.auto` → nil，回落自动判定）。
+enum LyricGenerationLocaleOption: String, CaseIterable, Sendable {
+    case auto
+    case ja
+    case zh
+    case en
+    case ko
+
+    /// 传给生成服务的语言覆盖；`.auto` 为 nil（走既有自动判定）。
+    var localeOverride: Locale? {
+        switch self {
+        case .auto: return nil
+        case .ja, .zh, .en, .ko: return Locale(identifier: rawValue)
+        }
+    }
+
+    /// 选择器显示标题：自动走本地化键，其余用各语言原生名称（不随界面语言变化）。
+    var title: String {
+        switch self {
+        case .auto: return "lyrics.generate.language.auto".localized
+        case .ja: return "日本語"
+        case .zh: return "中文"
+        case .en: return "English"
+        case .ko: return "한국어"
+        }
+    }
+}
+
 /// 无参考文本的歌词生成服务。
 ///
 /// 与对齐服务的分工：对齐是「已有歌词文本 + 音频 → 时间轴」；
@@ -49,10 +78,12 @@ struct LyricGenerationService: Sendable {
     ///   - track: 曲目（只用到 title / path / durationMs）。
     ///   - artistName: 艺人显示名（Track 只有 artistId，UI 侧已知显示名时传入，用于语言判定）。
     ///   - albumTitle: 专辑名（同上）。
+    ///   - localeOverride: 手动指定的识别语言；nil 走标题/艺人/专辑自动判定。
     func generate(
         track: Track,
         artistName: String? = nil,
         albumTitle: String? = nil,
+        localeOverride: Locale? = nil,
         progress: @escaping @Sendable (Double) -> Void = { _ in }
     ) async throws -> Draft {
         do {
@@ -60,6 +91,7 @@ struct LyricGenerationService: Sendable {
                 track: track,
                 artistName: artistName,
                 albumTitle: albumTitle,
+                localeOverride: localeOverride,
                 progress: progress
             )
         } catch is CancellationError {
@@ -71,6 +103,7 @@ struct LyricGenerationService: Sendable {
         track: Track,
         artistName: String?,
         albumTitle: String?,
+        localeOverride: Locale?,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws -> Draft {
         // track.path 是存储形态（相对 Documents/Music 或绝对路径），存在性判断必须经 LibraryRoot 解析。
@@ -79,7 +112,12 @@ struct LyricGenerationService: Sendable {
             throw LyricAlignmentError.audioUnreadable
         }
 
-        let locale = Self.resolvedLocale(for: track, artistName: artistName, albumTitle: albumTitle)
+        let locale = Self.resolvedLocale(
+            for: track,
+            artistName: artistName,
+            albumTitle: albumTitle,
+            localeOverride: localeOverride
+        )
         progress(0.05)
         let engine = try engineFactory(locale)
 
@@ -123,12 +161,21 @@ struct LyricGenerationService: Sendable {
 
     // MARK: - 语言判定
 
-    /// 无歌词文本时用「标题 + 艺人 + 专辑」喂同一个书写系统判定函数；判不出/不可用时回落系统语言。
+    /// 手动指定的识别语言优先（trim 后 identifier 非空才用，空则回落自动判定）；
+    /// 无覆盖时用「标题 + 艺人 + 专辑」喂同一个书写系统判定函数；判不出/不可用时回落系统语言。
     static func resolvedLocale(
         for track: Track,
         artistName: String? = nil,
-        albumTitle: String? = nil
+        albumTitle: String? = nil,
+        localeOverride: Locale? = nil
     ) -> Locale {
+        if let localeOverride {
+            let identifier = localeOverride.identifier.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !identifier.isEmpty {
+                return Locale(identifier: identifier)
+            }
+        }
+
         let text = [track.title, artistName, albumTitle]
             .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }

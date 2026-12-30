@@ -1671,6 +1671,8 @@
 "lyrics.generate.title" = "自制歌词";
 "lyrics.generate.subtitle" = "网上没有找到歌词。可以从音频自动生成草稿，或手动粘贴／编辑歌词。";
 "lyrics.generate.auto" = "从音频生成";
+"lyrics.generate.language" = "识别语言";
+"lyrics.generate.language.auto" = "自动";
 "lyrics.generate.autoHint" = "在本机识别这首歌并生成带时间轴的歌词草稿，需要 iOS/macOS 26 及以上。";
 "lyrics.generate.paste" = "粘贴或编辑歌词";
 "lyrics.generate.placeholder" = "粘贴或输入歌词，每行一句…";

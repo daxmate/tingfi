@@ -1983,6 +1983,8 @@
 "lyrics.generate.title" = "自製歌詞";
 "lyrics.generate.subtitle" = "網路上沒有找到歌詞。可以從音訊自動產生草稿，或手動貼上／編輯歌詞。";
 "lyrics.generate.auto" = "從音訊產生";
+"lyrics.generate.language" = "辨識語言";
+"lyrics.generate.language.auto" = "自動";
 "lyrics.generate.autoHint" = "在本機辨識這首歌並產生含時間軸的歌詞草稿，需要 iOS/macOS 26 以上。";
 "lyrics.generate.paste" = "貼上或編輯歌詞";
 "lyrics.generate.placeholder" = "貼上或輸入歌詞，每行一句…";

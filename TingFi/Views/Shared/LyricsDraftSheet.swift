@@ -22,6 +22,8 @@ struct LyricsDraftSheet: View {
     @State private var didSave = false
     /// 首屏一次性预填当前歌词（防止入口页闪现 / 重复执行）
     @State private var didLoadExisting = false
+    /// 识别语言选择（自动 / 手动词条；默认自动）。
+    @State private var selectedLanguage: LyricGenerationLocaleOption = .auto
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.space16) {
@@ -95,6 +97,23 @@ struct LyricsDraftSheet: View {
                 .font(.subheadline)
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: DesignTokens.space12) {
+                Text("lyrics.generate.language".localized)
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                Spacer(minLength: DesignTokens.space0)
+                Picker(
+                    "lyrics.generate.language".localized,
+                    selection: $selectedLanguage
+                ) {
+                    ForEach(LyricGenerationLocaleOption.allCases, id: \.self) { option in
+                        Text(option.title).tag(option)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+            }
 
             Button(action: startGeneration) {
                 entryCard(
@@ -347,7 +366,11 @@ struct LyricsDraftSheet: View {
                 }
                 return artist.name
             }()
-            await controller.generate(track: track, artistName: artistName)
+            await controller.generate(
+                track: track,
+                artistName: artistName,
+                localeOverride: selectedLanguage.localeOverride
+            )
         }
     }
 

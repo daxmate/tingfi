@@ -52,6 +52,24 @@ struct LyricGenerationServiceTests {
         }
     }
 
+    /// 捕获引擎工厂收到的 locale（同步 @Sendable 工厂内线程安全写入）。
+    private final class CapturedLocale: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value: Locale?
+
+        func set(_ locale: Locale?) {
+            lock.lock()
+            value = locale
+            lock.unlock()
+        }
+
+        func get() -> Locale? {
+            lock.lock()
+            defer { lock.unlock() }
+            return value
+        }
+    }
+
     private func makeService(
         tokens: [AsrToken] = [],
         failure: LyricAlignmentError? = nil,
@@ -157,5 +175,83 @@ struct LyricGenerationServiceTests {
 
         let expectedCode = Locale.current.language.languageCode?.identifier ?? "en"
         #expect(Locale(identifier: draft.localeIdentifier).language.languageCode?.identifier == expectedCode)
+    }
+
+    // MARK: - 手动识别语言
+
+    @Test("标题纯拉丁默认判 en；手动指定 ja 时引擎与 Draft 都用 ja")
+    func localeOverrideWinsOverAutomaticDetection() async throws {
+        let fixture = try Fixture(title: "nhk_news_20261230_1300")
+        defer { fixture.cleanup() }
+        let captured = CapturedLocale()
+        let engine = FakeLyricsSpeechEngine(
+            tokens: [AsrToken(text: "こんにちは世界", start: 0, end: 1)],
+            failure: nil,
+            throwsCancellation: false
+        )
+        let service = LyricGenerationService(engineFactory: { locale in
+            captured.set(locale)
+            return engine
+        })
+
+        let automatic = try await service.generate(track: fixture.track)
+        #expect(automatic.localeIdentifier == "en")
+        #expect(captured.get()?.identifier == "en")
+
+        let manual = try await service.generate(
+            track: fixture.track,
+            localeOverride: Locale(identifier: "ja")
+        )
+        #expect(manual.localeIdentifier == "ja")
+        #expect(captured.get()?.identifier == "ja")
+    }
+
+    @Test("假名标题 + 手动 en：手动优先于自动判定")
+    func manualLocaleOverridesKanaDetection() async throws {
+        let fixture = try Fixture(title: "さくら")
+        defer { fixture.cleanup() }
+        let captured = CapturedLocale()
+        let engine = FakeLyricsSpeechEngine(
+            tokens: [AsrToken(text: "hello world", start: 0, end: 1)],
+            failure: nil,
+            throwsCancellation: false
+        )
+        let service = LyricGenerationService(engineFactory: { locale in
+            captured.set(locale)
+            return engine
+        })
+
+        let automatic = try await service.generate(track: fixture.track)
+        #expect(automatic.localeIdentifier == "ja")
+
+        let manual = try await service.generate(
+            track: fixture.track,
+            localeOverride: Locale(identifier: "en")
+        )
+        #expect(manual.localeIdentifier == "en")
+        #expect(captured.get()?.identifier == "en")
+    }
+
+    @Test("空 identifier 的 localeOverride 回落自动判定")
+    func emptyLocaleOverrideFallsBackToAutomatic() throws {
+        let fixture = try Fixture(title: "晴天")
+        defer { fixture.cleanup() }
+
+        let locale = LyricGenerationService.resolvedLocale(
+            for: fixture.track,
+            localeOverride: Locale(identifier: "")
+        )
+
+        #expect(locale.identifier == "zh")
+    }
+
+    @Test("LyricGenerationLocaleOption 映射：auto→nil，其余→对应 Locale")
+    func localeOptionMapping() {
+        #expect(LyricGenerationLocaleOption.allCases == [.auto, .ja, .zh, .en, .ko])
+        #expect(LyricGenerationLocaleOption.auto.localeOverride == nil)
+        #expect(LyricGenerationLocaleOption.ja.localeOverride?.identifier == "ja")
+        #expect(LyricGenerationLocaleOption.zh.localeOverride?.identifier == "zh")
+        #expect(LyricGenerationLocaleOption.en.localeOverride?.identifier == "en")
+        #expect(LyricGenerationLocaleOption.ko.localeOverride?.identifier == "ko")
     }
 }
