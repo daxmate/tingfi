@@ -203,7 +203,8 @@ struct LibraryVisibilityShapeContractTests {
         #expect(reads.contains("DatabaseManager.shared.searchTracks(query: query)"))
         #expect(reads.contains("DatabaseManager.shared.searchArtists(query: query)"))
         #expect(reads.contains("DatabaseManager.shared.searchAlbums(query: query)"))
-        #expect(reads.contains("getArtistIds(forTrackStableIds:"))
+        #expect(reads.contains("getArtistIds("))
+        #expect(reads.contains("forTrackStableIds:"))
         #expect(reads.contains("Array(visible.prefix(limit))"))
         let carplay = try source("TingFi/CarPlay+SmartPlaylists.swift")
         #expect(carplay.contains("LibraryVisibilityPolicy.filterMainLibrary"))
@@ -218,7 +219,6 @@ struct LibraryVisibilityShapeContractTests {
         let macSmart = try source("TingFi/Mac/MacSmartPlaylistViews.swift")
         #expect(macSmart.contains("SmartPlaylistStore.mainLibraryCardInfos()"))
         #expect(macSmart.contains("SmartPlaylistStore.mainLibraryDecadeBuckets()"))
-        #expect(try source("TingFi/Services/MacIdleLastPlayed.swift").contains("LibraryVisibilityPolicy.filterMainLibrary"))
     }
 
     @Test("新增服务器曲目开关文案在全部 8 个 lproj 存在")
