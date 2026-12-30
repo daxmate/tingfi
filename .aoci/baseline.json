@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-05T04:26:56Z",
-  "updated_at": "2026-12-30T00:55:08Z",
+  "updated_at": "2026-12-30T01:29:02Z",
   "files": {
     ".env.template": {
       "role": "index",
@@ -7334,9 +7334,9 @@
     },
     "TingFi/Mac/MacTrackColumnResizer.swift": {
       "role": "index",
-      "sha256": "9bebc141815d9ecd5c861f33a9734eaa714ca4efa435c3f21c988ffb1820d4fa",
-      "size": 23175,
-      "normalized_sha256": "9bebc141815d9ecd5c861f33a9734eaa714ca4efa435c3f21c988ffb1820d4fa"
+      "sha256": "56ffe939cfb5cb30b6818859f7021c9089306cbb25aec976ab81189e48986241",
+      "size": 23956,
+      "normalized_sha256": "56ffe939cfb5cb30b6818859f7021c9089306cbb25aec976ab81189e48986241"
     },
     "TingFi/Mac/MacTrackColumnWidthStore.swift": {
       "role": "index",
@@ -11330,9 +11330,9 @@
     },
     "TingFi/Views/OnlineLibrary/RemoteLibraryRowViews.swift": {
       "role": "index",
-      "sha256": "e14f1f1c5b9c3bc929db90cd4c9699f8da948a5e86c82c4baa720be09c152632",
-      "size": 15314,
-      "normalized_sha256": "e14f1f1c5b9c3bc929db90cd4c9699f8da948a5e86c82c4baa720be09c152632"
+      "sha256": "39fb45af2b401f528aa21060c97c17a41911e9524bc339fa9c9577d34c5985bc",
+      "size": 15562,
+      "normalized_sha256": "39fb45af2b401f528aa21060c97c17a41911e9524bc339fa9c9577d34c5985bc"
     },
     "TingFi/Views/OnlineLibrary/SMBDirectoryPickerView.swift": {
       "role": "index",
@@ -12356,9 +12356,9 @@
     },
     "TingFiMacTests/MacTrackColumnWidthTests.swift": {
       "role": "index",
-      "sha256": "9e7d20288bb45ea7dbf9954879d83c67f0f91e51ff5b5f9b28d1750f7fe0af1a",
-      "size": 13558,
-      "normalized_sha256": "9e7d20288bb45ea7dbf9954879d83c67f0f91e51ff5b5f9b28d1750f7fe0af1a"
+      "sha256": "6e35f8fa064f3c3cdc03790a3d7c4a5db693f55b41491784766599cd60dbe81a",
+      "size": 17424,
+      "normalized_sha256": "6e35f8fa064f3c3cdc03790a3d7c4a5db693f55b41491784766599cd60dbe81a"
     },
     "TingFiMacTests/MacViewMenuStateTests.swift": {
       "role": "index",
@@ -14882,9 +14882,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "c3c7bea61478fc6b9066f8b6036f03e52ff731f9defbcc56122cb647168f5b26",
-      "size": 871138,
-      "normalized_sha256": "c3c7bea61478fc6b9066f8b6036f03e52ff731f9defbcc56122cb647168f5b26"
+      "sha256": "313e62512522a4bd7c889dbfcf30290deafe18b98b34d4f16ad417a3c44d99a5",
+      "size": 871436,
+      "normalized_sha256": "313e62512522a4bd7c889dbfcf30290deafe18b98b34d4f16ad417a3c44d99a5"
     },
     "aoci.meta.txt": {
       "role": "index",
