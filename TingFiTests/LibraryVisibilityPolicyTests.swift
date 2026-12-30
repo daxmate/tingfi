@@ -172,7 +172,7 @@ struct LibraryVisibilityShapeContractTests {
         #expect(try source("TingFi/Services/SmartPlaylistRuleStore.swift").contains("LibraryReads.mainLibraryTracks()"))
         #expect(try source("TingFi/Services/RecommendationEngine.swift").contains("LibraryVisibilityPolicy.filterMainLibrary"))
         #expect(try source("TingFi/Services/RecommendationV3DataSource.swift").contains("LibraryVisibilityPolicy.filterMainLibrary"))
-        #expect(try source("TingFi/Mac/MacSmartPlaylistViews.swift").contains("LibraryVisibilityPolicy.filterMainLibrary"))
+        #expect(try source("TingFi/Services/SmartPlaylistStore.swift").contains("LibraryVisibilityPolicy.filterMainLibrary"))
         #expect(try source("TingFi/Views/Albums/AlbumViews+AlbumDetail.swift").contains("LibraryVisibilityPolicy.filterMainLibrary"))
         #expect(try source("TingFi/Views/Artists/ArtistDetailScreen.swift").contains("LibraryVisibilityPolicy.filterMainLibrary"))
     }
@@ -222,7 +222,7 @@ struct LibraryVisibilityShapeContractTests {
         #expect(store.contains("static func mainLibraryRecentAddedTracks("))
         #expect(store.contains("static func mainLibraryRecentPlayedTracks("))
         #expect(store.contains("static func mainLibraryTopPlayedTracks("))
-        #expect(store.contains("static func mainLibraryTracks(inDecade:"))
+        #expect(store.contains("static func mainLibraryTracks(inDecade key:"))
         #expect(try source("TingFi/Views/Playlists/PlaylistsScreen.swift").contains("SmartPlaylistStore.mainLibraryCardInfos()"))
         #expect(try source("TingFi/Views/Playlists/SmartPlaylistCardView.swift").contains("SmartPlaylistStore.mainLibraryCoverTracks("))
         let detail = try source("TingFi/Views/Playlists/SmartPlaylistDetailScreen.swift")
