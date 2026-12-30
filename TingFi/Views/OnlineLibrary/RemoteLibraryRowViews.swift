@@ -263,6 +263,9 @@ struct RemoteLibraryGridCell: View {
                 MacTableLocateScroller(request: locateRequestID, row: locateRow)
                     .allowsHitTesting(false)
             )
+            // 覆盖式侧栏（全屏等）下按侧栏右缘裁剪绘制：与本地曲目列表共用唯一裁剪入口
+            // `MacTableHorizontalBehavior.applySidebarClip`，几何观察由观察者持续重算。
+            .background(MacTableSidebarClipObserver().allowsHitTesting(false))
             .macGlassListBackground()
             .background(MacGlassTableBackdropStripper())
             .onChange(of: locateRequestID) { _, _ in

@@ -58,7 +58,7 @@ enum MacTableScroll {
     ///      背景与 Table 同框，故交叠面积最大者即所衬的那张表（可避开侧栏等同一窗口里的
     ///      其它 `NSTableView`）。找不到任何交叠表 → 继续向上；到根仍没有 → nil。
     @MainActor
-    private static func hostingTableView(of view: NSView) -> NSTableView? {
+    static func hostingTableView(of view: NSView) -> NSTableView? {
         // 背景视图在窗口坐标系里的矩形（窗口内各视图可互相换算，便于跨层级比交叠）
         let viewRect = view.convert(view.bounds, to: nil)
         var node: NSView? = view
@@ -204,5 +204,121 @@ enum MacTableHorizontalBehavior {
         mask.backgroundColor = NSColor.black.cgColor
         mask.frame = frame
         if hostLayer.mask !== mask { hostLayer.mask = mask }
+    }
+}
+
+/// 覆盖式侧栏绘制裁剪观察者（Mac 专属，2026-12-30）：
+/// 网络曲库共享表（`RemoteLibraryTable`）没有列宽拖拽热区，无法搭 `MacTrackColumnResizer` 的
+/// 几何观察车，故由本探针挂在 Table 的 `.background` 上：解析所在 `NSTableView` 后，
+/// 监听窗口（resize / 全屏切换）、表格（frame / 列宽）与滚动容器（frame / 滚轮）几何变化，
+/// 持续调用唯一入口 `MacTableHorizontalBehavior.applySidebarClip(of:)` 重算 mask；
+/// 离窗 / 销毁前（`viewWillMove(toWindow:)`）摘除全部观察者。
+struct MacTableSidebarClipObserver: NSViewRepresentable {
+    func makeNSView(context: Context) -> MacTableSidebarClipProbeView {
+        MacTableSidebarClipProbeView()
+    }
+
+    func updateNSView(_ nsView: MacTableSidebarClipProbeView, context: Context) {
+        nsView.refreshClip()
+    }
+}
+
+/// 探针视图：只做几何观察与裁剪重算，不绘制、不参与命中测试。
+@MainActor
+final class MacTableSidebarClipProbeView: NSView {
+    private weak var table: NSTableView?
+    private var tokens: [NSObjectProtocol] = []
+    private var resolveTask: Task<Void, Never>?
+    private var resolveAttempts = 0
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard window != nil else {
+            stopObserving()
+            table = nil
+            return
+        }
+        resolveAndApply()
+    }
+
+    /// 视图离开窗口（含销毁前）立刻摘掉全部观察者：观察者生命周期不依赖 deinit
+    /// （与 MacTrackColumnResizer 同款口径——deinit 不保证在主线程上下文跑）。
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        super.viewWillMove(toWindow: newWindow)
+        guard newWindow == nil else { return }
+        stopObserving()
+        resolveTask?.cancel()
+        resolveTask = nil
+        table = nil
+    }
+
+    func refreshClip() {
+        guard let table, table.window != nil else {
+            resolveAndApply()
+            return
+        }
+        MacTableHorizontalBehavior.applySidebarClip(of: table)
+    }
+
+    private func resolveAndApply() {
+        guard window != nil else { return }
+        if let found = MacTableScroll.hostingTableView(of: self) {
+            table = found
+            observeGeometry(of: found)
+            MacTableHorizontalBehavior.applySidebarClip(of: found)
+        } else {
+            scheduleResolveIfNeeded()
+        }
+    }
+
+    private func scheduleResolveIfNeeded() {
+        guard resolveTask == nil, resolveAttempts < 20, window != nil else { return }
+        resolveAttempts += 1
+        resolveTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            guard let self, !Task.isCancelled else { return }
+            self.resolveTask = nil
+            self.resolveAndApply()
+        }
+    }
+
+    /// 列宽 / 横向滚动 / 自身与滚动容器尺寸 / 窗口几何（含全屏切换）变化都重算裁剪。
+    private func observeGeometry(of table: NSTableView) {
+        stopObserving()
+        addObserver(NSView.frameDidChangeNotification, object: table)
+        addObserver(NSTableView.columnDidResizeNotification, object: table)
+        addObserver(NSView.frameDidChangeNotification, object: self)
+        // 滚动容器只走唯一入口（形状契约扫全仓拦截第二份实现）
+        if let scrollView = MacHostScrollView.enclosing(of: table) {
+            addObserver(NSView.frameDidChangeNotification, object: scrollView)
+            addObserver(NSView.boundsDidChangeNotification, object: scrollView.contentView)
+        }
+        if let window {
+            addObserver(NSWindow.didResizeNotification, object: window)
+            addObserver(NSWindow.didEndLiveResizeNotification, object: window)
+            addObserver(NSWindow.didEnterFullScreenNotification, object: window)
+            addObserver(NSWindow.didExitFullScreenNotification, object: window)
+        }
+    }
+
+    private func addObserver(_ name: Notification.Name, object: Any?) {
+        let token = NotificationCenter.default.addObserver(
+            forName: name,
+            object: object,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refreshClip()
+            }
+        }
+        tokens.append(token)
+    }
+
+    private func stopObserving() {
+        let center = NotificationCenter.default
+        for token in tokens {
+            center.removeObserver(token)
+        }
+        tokens.removeAll()
     }
 }
