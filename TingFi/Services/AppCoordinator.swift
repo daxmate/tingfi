@@ -282,6 +282,12 @@ class AppCoordinator {
         return true
     }
 
+    /// 非音乐标记唯一写入口（2026-12-30）：写库后广播 `.libraryNeedsRefresh`，主曲库即时重载。
+    func setTrackNonMusic(stableId: String, isNonMusic: Bool) throws {
+        try databaseManager.setTrackNonMusic(stableId: stableId, isNonMusic: isNonMusic)
+        NotificationCenter.default.post(name: .libraryNeedsRefresh, object: nil)
+    }
+
     /// 批量幂等收藏 —— 「加入喜欢 / 移出喜欢」菜单项的唯一入口（审计 B5 · 🔴-1）。
     /// 文案即目标状态：目标为「已喜欢」时，已喜欢的曲目保持喜欢（绝不取反）。
     /// - Returns: 实际发生变更的曲目数。

@@ -171,6 +171,20 @@ extension MacLibraryView {
                 onPlayArtist: playArtist,
                 showArtistSheet: $showArtistSheet
             )
+        case .nonMusic:
+            // 非音乐曲目只在「非音乐」分区可见；复用同一曲目列表（右键菜单可取消标记）。
+            MacTrackListView(
+                tracks: nonMusicTracks,
+                activeTrackId: player.currentTrack?.stableId,
+                isPlaying: player.isPlaying,
+                artistNameResolver: resolveArtistName,
+                onPlay: playFromTrackList,
+                onSelect: { selectedTrackId = $0.stableId },
+                playlistId: nil,
+                onPlayNext: { player.insertNext($0) },
+                onShowArtist: showArtist(for:),
+                onShowAlbum: showAlbum(for:)
+            )
         case .stats:
             ListeningStatsView()
         }

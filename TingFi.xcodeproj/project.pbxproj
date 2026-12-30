@@ -545,6 +545,7 @@
 		C7A1D0000000000000000002 /* MacTableRowSeparatorHidingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A1D0000000000000000001 /* MacTableRowSeparatorHidingTests.swift */; };
 		17A464162CCF4B27AA2285B0 /* NetworkTrackMetadataRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65834B2ABFBB47AFB7E3EBE8 /* NetworkTrackMetadataRefreshTests.swift */; };
 		04C3CC6344C74D41A645CD2A /* LibraryVisibilityPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7106C3FB0AC8497487A56F17 /* LibraryVisibilityPolicyTests.swift */; };
+		675FBD94666A49A4BF9ED5B4 /* NonMusicVisibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33BE4AF55D1945D89A660CB5 /* NonMusicVisibilityTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1181,6 +1182,7 @@
 		C7A1D0000000000000000001 /* MacTableRowSeparatorHidingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacTableRowSeparatorHidingTests.swift; sourceTree = "<group>"; };
 		65834B2ABFBB47AFB7E3EBE8 /* NetworkTrackMetadataRefreshTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NetworkTrackMetadataRefreshTests.swift; sourceTree = "<group>"; };
 		7106C3FB0AC8497487A56F17 /* LibraryVisibilityPolicyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryVisibilityPolicyTests.swift; sourceTree = "<group>"; };
+		33BE4AF55D1945D89A660CB5 /* NonMusicVisibilityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NonMusicVisibilityTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -2769,6 +2771,7 @@
 				638935846DDA42C2BAB6EB39 /* RemoteLibraryShapesContractTests.swift */,
 				65834B2ABFBB47AFB7E3EBE8 /* NetworkTrackMetadataRefreshTests.swift */,
 				7106C3FB0AC8497487A56F17 /* LibraryVisibilityPolicyTests.swift */,
+				33BE4AF55D1945D89A660CB5 /* NonMusicVisibilityTests.swift */,
 			);
 			path = TingFiTests;
 			sourceTree = "<group>";
@@ -3684,6 +3687,7 @@
 				FF37142B4EB54676957D935D /* RemoteLibraryShapesContractTests.swift in Sources */,
 				17A464162CCF4B27AA2285B0 /* NetworkTrackMetadataRefreshTests.swift in Sources */,
 				04C3CC6344C74D41A645CD2A /* LibraryVisibilityPolicyTests.swift in Sources */,
+				675FBD94666A49A4BF9ED5B4 /* NonMusicVisibilityTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

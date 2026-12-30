@@ -90,6 +90,9 @@ extension DatabaseManager {
             // 幂等；既有本地行默认 'local'（零行为变化）。
             try Self.addTrackWebDAVColumnsIfNeeded(db)
 
+            // 2026-12-30 非音乐标记列（is_non_music）。幂等；新库 createTables 已含。
+            try Self.addTrackNonMusicColumnIfNeeded(db)
+
             // Migration: Add custom_cover_image_path column to playlist table
             do {
                 try db.execute(sql: "ALTER TABLE playlist ADD COLUMN custom_cover_image_path TEXT")

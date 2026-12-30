@@ -50,13 +50,20 @@ extension MacLibraryView {
         }
     }
 
+    /// 侧栏可见的一级分区：「非音乐」只在存在至少一首非音乐曲目时显示（用户拍板）。
+    var sidebarSections: [MacLibrarySection] {
+        MacLibrarySection.allCases.filter { section in
+            section != .nonMusic || !nonMusicTracks.isEmpty
+        }
+    }
+
     /// 分片：跨文件可见（原 private）
     var sidebar: some View {
         VStack(spacing: DesignTokens.space0) {
             MacSearchField(text: $searchText)
             List(selection: $selection) {
-                // 一级分区（歌曲 / 我喜欢 / 专辑 / 艺术家）
-                ForEach(MacLibrarySection.allCases) { item in
+                // 一级分区（歌曲 / 我喜欢 / 专辑 / 艺术家 / 非音乐[条件显示] / 统计）
+                ForEach(sidebarSections) { item in
                     sidebarRow(
                         item.title,
                         systemImage: item.icon,

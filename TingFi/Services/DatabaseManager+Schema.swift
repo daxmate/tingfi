@@ -66,7 +66,8 @@ extension DatabaseManager {
                     source TEXT NOT NULL DEFAULT 'local',
                     webdav_server_id TEXT,
                     smb_server_id TEXT,
-                    remote_path TEXT
+                    remote_path TEXT,
+                    is_non_music INTEGER NOT NULL DEFAULT 0
                 )
             """)
 
@@ -372,6 +373,15 @@ extension DatabaseManager {
             // SQLite ADD COLUMN 带 NOT NULL 必须给默认值（上面已给 'local'）
             try db.execute(sql: "ALTER TABLE track ADD COLUMN " + addition.ddl)
             AppLog.info(.db, "✅ Database: Added " + addition.name + " column to track table")
+        }
+    }
+
+    /// 老库补非音乐标记列（2026-12-30）。新库 createTables 已含；老库在此补列。
+    /// 幂等：列已存在即跳过；NOT NULL DEFAULT 0 ⇒ 既有行全部回填为 0（非音乐）。
+    static func addTrackNonMusicColumnIfNeeded(_ db: Database) throws {
+        if try !db.columns(in: "track").contains(where: { $0.name == "is_non_music" }) {
+            try db.execute(sql: "ALTER TABLE track ADD COLUMN is_non_music INTEGER NOT NULL DEFAULT 0")
+            AppLog.info(.db, "✅ Database: Added is_non_music column to track table")
         }
     }
 

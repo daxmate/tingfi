@@ -132,6 +132,26 @@ struct MacTrackContextMenuContent: View {
                   systemImage: "heart.fill")
         }
 
+        // 非音乐标记（2026-12-30）：标记后从主曲库隐藏，只在 Mac 侧栏「非音乐」分区显示；
+        // 写入唯一入口 = AppCoordinator.setTrackNonMusic（写库 + 广播曲库刷新）。
+        Button {
+            do {
+                try appCoordinator.setTrackNonMusic(stableId: track.stableId, isNonMusic: !track.isNonMusic)
+            } catch {
+                AppLog.error(.ui, "❌ MacTrackContextMenu setTrackNonMusic failed: \(error)")
+                MacM3UActions.showAlert(
+                    style: .warning,
+                    title: "feedback_non_music_update_failed".localized,
+                    message: error.localizedDescription
+                )
+            }
+        } label: {
+            Label(
+                track.isNonMusic ? "context_unmark_non_music".localized : "context_mark_non_music".localized,
+                systemImage: track.isNonMusic ? "music.note" : "speaker.slash"
+            )
+        }
+
         if let playlistId {
             Divider()
             Button("playlist_manage_remove_from_playlist".localized, role: .destructive) {

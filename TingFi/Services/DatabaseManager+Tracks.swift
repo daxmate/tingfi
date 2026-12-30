@@ -318,6 +318,16 @@ extension DatabaseManager {
         }
     }
 
+    /// 非音乐标记写入唯一入口（2026-12-30）：只改 track.is_non_music（不触碰同步载荷）。
+    /// 视图层不得直连本方法——统一走 `AppCoordinator.setTrackNonMusic`（写库 + 广播刷新）。
+    func setTrackNonMusic(stableId: String, isNonMusic: Bool) throws {
+        _ = try write { db in
+            try Track
+                .filter(Column("stable_id") == stableId)
+                .updateAll(db, Column("is_non_music").set(to: isNonMusic))
+        }
+    }
+
     // MARK: - 批量刮削目标查询（E1 标签刮削 library 模式）
 
     /// 查「year 缺失 或 genre 缺失」的曲目（web 批量 library 模式：只处理
