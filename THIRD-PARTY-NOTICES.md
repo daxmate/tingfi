@@ -11,7 +11,7 @@
 
 ## 概览
 
-- SPM 依赖：23 个（直接 4 个，传递 19 个）
+- SPM 依赖：24 个（直接 4 个，传递 20 个）
 - 源码内置（vendored）：6 个
 - 需法务确认：8 个
 
@@ -19,7 +19,7 @@
 
 | 组件 | 版本 | 许可 | 依赖类型 | 来源 |
 |---|---|---|---|---|
-| AMSMB2 | 4.0.3 | LGPL-2.1 | 直接 | https://github.com/amosavian/AMSMB2 |
+| AMSMB2 | revision:8d8e19ebeaf7 | LGPL-2.1 | 直接 | https://github.com/amosavian/AMSMB2 |
 | AVFAudioExtensions | 0.5.1 | MIT | 传递 | https://github.com/sbooth/AVFAudioExtensions |
 | CDUMB | 2.0.3 | NOASSERTION | 传递 | https://github.com/sbooth/CDUMB |
 | CSpeex | 1.2.1 | BSD-3-Clause | 传递 | https://github.com/sbooth/CSpeex |
@@ -39,6 +39,7 @@
 | SFBAudioEngine | 0.13.0 | MIT | 直接 | https://github.com/sbooth/SFBAudioEngine |
 | sndfile-binary-xcframework | 0.1.2 | LGPL-2.1-or-later | 传递 | https://github.com/sbooth/sndfile-binary-xcframework |
 | Sparkle | 2.10.1 | MIT | 直接 | https://github.com/sparkle-project/Sparkle |
+| swift-system | 1.9.1 | Apache-2.0 | 传递 | https://github.com/apple/swift-system |
 | tta-cpp-binary-xcframework | 0.1.2 | LGPL-3.0-or-later | 传递 | https://github.com/sbooth/tta-cpp-binary-xcframework |
 | vorbis-binary-xcframework | 0.1.2 | BSD-3-Clause | 传递 | https://github.com/sbooth/vorbis-binary-xcframework |
 | wavpack-binary-xcframework | 0.2.0 | BSD-3-Clause | 传递 | https://github.com/sbooth/wavpack-binary-xcframework |
@@ -58,7 +59,7 @@
 
 以下组件在 JSON 里标记 requiresLegalReview: true。**此处不作任何兼容性结论**，分发前需法务确认：
 
-- **AMSMB2** 4.0.3 — LGPL-2.1 — LGPL 组件的链接 / 分发义务待确认
+- **AMSMB2** revision:8d8e19ebeaf7 — LGPL-2.1 — LGPL 组件的链接 / 分发义务待确认
 - **CDUMB** 2.0.3 — NOASSERTION — 非 SPDX 标准许可，需人工核对原文
 - **CXXTagLib** 2.3.0 — MPL-1.1 — 弱著佐权（按文件）条款与 GPL 组合的适用性待确认
 - **lame-binary-xcframework** 0.1.2 — LGPL-2.0-or-later — LGPL 组件的链接 / 分发义务待确认
@@ -72,7 +73,7 @@
 本 App 的二进制以静态方式链接了下列 **LGPL** 组件（含 XCFramework 包内的上游 C 库）。
 LGPL 对静态链接通常有源码提供 / 可重新链接等义务，**本清单不作结论**，分发前（含 App Store 场景）需法务确认合规路径。
 
-- **AMSMB2** 4.0.3 — LGPL-2.1
+- **AMSMB2** revision:8d8e19ebeaf7 — LGPL-2.1
 - **lame-binary-xcframework** 0.1.2 — LGPL-2.0-or-later
 - **mpc-binary-xcframework** 0.1.2 — BSD-3-Clause AND LGPL-2.1-or-later
 - **mpg123-binary-xcframework** 0.3.1 — LGPL-2.1-or-later
@@ -96,6 +97,7 @@ LGPL 对静态链接通常有源码提供 / 可重新链接等义务，**本清�
 - **sndfile-binary-xcframework**：上游 libsndfile，XCFramework 二进制分发
 - **Sparkle**：LICENSE 内含 4 个内置组件的外部许可，见 vendored 条目
 - **SUSignatureVerifier**：Sparkle 内置 SUSignatureVerifier.m（Mark Hamlin）
+- **swift-system**：AMSMB2（revision 固定）的传递依赖（Errno/SeekWhence）；上游为 Apache-2.0 with Runtime Library Exception
 - **tta-cpp-binary-xcframework**：上游 TTA++（tta-cpp），XCFramework 二进制分发
 - **utf8cpp**：taglib 源码内置的 UTF-8 转换库
 - **vorbis-binary-xcframework**：上游 libvorbis（Xiph.Org），XCFramework 二进制分发

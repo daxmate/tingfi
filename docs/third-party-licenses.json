@@ -4,7 +4,7 @@
   "components": [
     {
       "name": "AMSMB2",
-      "version": "4.0.3",
+      "version": "revision:8d8e19ebeaf7",
       "license": "LGPL-2.1",
       "source": "https://github.com/amosavian/AMSMB2",
       "scope": "spm",
@@ -252,6 +252,19 @@
       ],
       "requiresLegalReview": false,
       "notes": "LICENSE 内含 4 个内置组件的外部许可，见 vendored 条目"
+    },
+    {
+      "name": "swift-system",
+      "version": "1.9.1",
+      "license": "Apache-2.0",
+      "source": "https://github.com/apple/swift-system",
+      "scope": "spm",
+      "direct": false,
+      "licenseFiles": [
+        "LICENSE.txt"
+      ],
+      "requiresLegalReview": false,
+      "notes": "AMSMB2（revision 固定）的传递依赖（Errno/SeekWhence）；上游为 Apache-2.0 with Runtime Library Exception"
     },
     {
       "name": "tta-cpp-binary-xcframework",

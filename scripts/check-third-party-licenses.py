@@ -166,12 +166,18 @@ def load_pins(path: Path) -> list[dict]:
     result = []
     for pin in pins:
         state = pin.get("state") or {}
+        revision = state.get("revision") or ""
+        version = state.get("version") or ""
+        # revision 固定的依赖（kind=revision）在 Package.resolved 里没有 version 字段：
+        # 清单用 revision 前 12 位作版本标识，避免比对时退化成空串。
+        if not version and revision:
+            version = f"revision:{revision[:12]}"
         result.append(
             {
                 "identity": pin.get("identity") or pin.get("package") or "?",
                 "location": pin.get("location") or "",
-                "version": state.get("version") or "",
-                "revision": state.get("revision") or "",
+                "version": version,
+                "revision": revision,
             }
         )
     return result
@@ -541,6 +547,17 @@ def selftest() -> int:
         case = build_fixture(base / "license-mismatch")
         (case["checkouts"] / "Alpha" / "LICENSE.txt").write_text("Apache License\nVersion 2.0\n", encoding="utf-8")
         report("许可标识与文件矛盾变红", run(**case), "矛盾")
+
+        # ⑦ revision 固定 pin（Package.resolved 无 version 字段）
+        case = build_fixture(base / "revision-pin")
+        resolved = json.loads(case["resolved"].read_text(encoding="utf-8"))
+        resolved["pins"][0]["state"] = {"revision": "abcdef1234567890abcdef1234567890abcdef12"}
+        case["resolved"].write_text(json.dumps(resolved), encoding="utf-8")
+        manifest = json.loads(case["manifest"].read_text(encoding="utf-8"))
+        manifest["components"][0]["version"] = "revision:abcdef123456"
+        case["manifest"].write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+        case["notices"].write_text(render(manifest["components"]), encoding="utf-8")
+        report("revision 固定 pin 匹配清单为绿", run(**case), None)
     finally:
         shutil.rmtree(base, ignore_errors=True)
 
