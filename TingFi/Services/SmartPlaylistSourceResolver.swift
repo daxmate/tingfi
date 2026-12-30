@@ -13,9 +13,9 @@
 //  - 对端内容清单（帧 15/16）：`DatabaseSyncPeerLibraryFacts` 的 `@smart:*` 条目
 //
 //  口径（逐条复用既有单一事实源，不另起一套）：
-//  - 自动歌单：`SmartPlaylistStore` 的 `from db` 版本（`recentAddedTracks` /
-//    `recentPlayedTracks` / `topPlayedTracks`），limit = `SmartPlaylistStore.limit`
-//    = 与播放列表页同一条数上限（本文件和播放列表页永远给同一批歌）。
+//  - 自动歌单：`SmartPlaylistStore` 的主曲库可见 `from db` 核心（`mainLibraryRecentAddedTracks` /
+//    `mainLibraryRecentPlayedTracks` / `mainLibraryTopPlayedTracks`，先过滤再 limit），
+//    limit = `SmartPlaylistStore.limit` = 与播放列表页同一条数上限（本文件和播放列表页永远给同一批歌）。
 //  - 收藏 / 真实歌单：与 `DatabaseSyncPeerLibraryFacts` 同口径——收藏走
 //    `getFavoriteTracks()`；真实歌单按 **slug** 匹配 `getAllPlaylists()` 再取
 //    `getPlaylistItems()` 成员，成员 stableId 经 `getAllTracks()` 索引解析成曲目行。
@@ -115,14 +115,16 @@ struct SmartPlaylistSourceResolver {
     private func smartTracks(_ kind: SyncBrowseSmartKind?) -> [Track] {
         guard let kind else { return [] }
         let limit = SmartPlaylistStore.limit
+        let settings = DeleteSettings.load()
         let tracks = try? database.read { db -> [Track] in
             switch kind {
             case .recentAdded:
-                return try SmartPlaylistStore.recentAddedTracks(from: db, limit: limit)
+                return try SmartPlaylistStore.mainLibraryRecentAddedTracks(from: db, settings: settings, limit: limit)
             case .recentPlayed:
-                return try SmartPlaylistStore.recentPlayedTracks(from: db, limit: limit)
+                return try SmartPlaylistStore.mainLibraryRecentPlayedTracks(from: db, settings: settings, limit: limit)
             case .topPlayed:
-                return try SmartPlaylistStore.topPlayedTracks(from: db, limit: limit).map(\.track)
+                return try SmartPlaylistStore.mainLibraryTopPlayedTracks(from: db, settings: settings, limit: limit)
+                    .map(\.track)
             }
         }
         return tracks ?? []

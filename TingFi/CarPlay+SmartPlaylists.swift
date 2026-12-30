@@ -16,24 +16,23 @@ extension CarPlaySceneDelegate {
 
     func makeSmartPlaylistSnapshot() -> SmartPlaylistSnapshot {
         var snapshot = SmartPlaylistSnapshot()
-        // 主曲库可见性统一判据：服务器曲目开关 / 平台非音乐隐藏（与 App 内播放列表页同口径）
-        let settings = DeleteSettings.load()
-        func visible(_ tracks: [Track]) -> [Track] {
-            LibraryVisibilityPolicy.filterMainLibrary(tracks, settings: settings).filter(isCompatible)
+        // 自动歌单展示口径统一走 SmartPlaylistStore.mainLibrary*（先过滤可见性再 limit）
+        func compatible(_ tracks: [Track]) -> [Track] {
+            tracks.filter(isCompatible)
         }
 
-        snapshot.kindTracks[.recentAdded] = visible((try? SmartPlaylistStore.recentAddedTracks()) ?? [])
-        snapshot.kindTracks[.recentPlayed] = visible((try? SmartPlaylistStore.recentPlayedTracks()) ?? [])
-        snapshot.kindTracks[.topPlayed] = visible(
-            ((try? SmartPlaylistStore.topPlayedTracks()) ?? []).map(\.track)
+        snapshot.kindTracks[.recentAdded] = compatible((try? SmartPlaylistStore.mainLibraryRecentAddedTracks()) ?? [])
+        snapshot.kindTracks[.recentPlayed] = compatible((try? SmartPlaylistStore.mainLibraryRecentPlayedTracks()) ?? [])
+        snapshot.kindTracks[.topPlayed] = compatible(
+            ((try? SmartPlaylistStore.mainLibraryTopPlayedTracks()) ?? []).map(\.track)
         )
 
         if let buckets = try? SmartPlaylistStore.mainLibraryDecadeBuckets() {
             // DecadeBucketInfo.count 是 Int（非 Collection），empty_count 误报
             // swiftlint:disable:next empty_count
             for bucket in buckets where bucket.count > 0 {
-                snapshot.decadeTracks[bucket.key] = visible(
-                    (try? SmartPlaylistStore.tracks(inDecade: bucket.key)) ?? []
+                snapshot.decadeTracks[bucket.key] = compatible(
+                    (try? SmartPlaylistStore.mainLibraryTracks(inDecade: bucket.key)) ?? []
                 )
             }
             snapshot.decades = SmartPlaylistSections.decadeItems(

@@ -400,11 +400,11 @@ enum MacSmartPlaylistLoader {
         do {
             switch kind {
             case .recentAdded:
-                return .success(.tracks(mainLibrary(try SmartPlaylistStore.recentAddedTracks())))
+                return .success(.tracks(try SmartPlaylistStore.mainLibraryRecentAddedTracks()))
             case .recentPlayed:
-                return .success(.tracks(mainLibrary(try SmartPlaylistStore.recentPlayedTracks())))
+                return .success(.tracks(try SmartPlaylistStore.mainLibraryRecentPlayedTracks()))
             case .topPlayed:
-                return .success(.tracks(mainLibrary(try SmartPlaylistStore.topPlayedTracks().map(\.track))))
+                return .success(.tracks(try SmartPlaylistStore.mainLibraryTopPlayedTracks().map(\.track)))
             case .decades:
                 return .success(.buckets(try SmartPlaylistStore.mainLibraryDecadeBuckets()))
             }
@@ -414,13 +414,7 @@ enum MacSmartPlaylistLoader {
     }
 
     static func bucketTracks(key: String) async -> [Track]? {
-        guard let tracks = try? SmartPlaylistStore.tracks(inDecade: key) else { return nil }
-        return mainLibrary(tracks)
-    }
-
-    /// 自动歌单曲目口径与主曲库一致（服务器曲目开关 + macOS 非音乐隐藏）。
-    private static func mainLibrary(_ tracks: [Track]) -> [Track] {
-        LibraryVisibilityPolicy.filterMainLibrary(tracks, settings: DeleteSettings.load())
+        try? SmartPlaylistStore.mainLibraryTracks(inDecade: key)
     }
 
     /// 卡片条（一次取数：5 次查询集中在后台）

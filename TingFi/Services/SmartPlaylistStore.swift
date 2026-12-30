@@ -208,48 +208,145 @@ enum SmartPlaylistStore {
     static func mainLibraryCardInfos() throws -> [SmartPlaylistCardInfo] {
         let settings = DeleteSettings.load()
         return try DatabaseManager.shared.read { db in
-            let added = LibraryVisibilityPolicy.filterMainLibrary(
-                try recentAddedTracks(from: db, limit: limit),
-                settings: settings
-            )
-            let played = LibraryVisibilityPolicy.filterMainLibrary(
-                try recentPlayedTracks(from: db, limit: limit),
-                settings: settings
-            )
-            let top = LibraryVisibilityPolicy.filterMainLibrary(
-                try topPlayedTracks(from: db, limit: limit).map(\.track),
-                settings: settings
-            )
-            let buckets = try mainLibraryDecadeBuckets(from: db, settings: settings)
-            return [
-                SmartPlaylistCardInfo(
-                    kind: .recentAdded,
-                    title: SmartPlaylistKind.recentAdded.rawValue,
-                    count: added.count
-                ),
-                SmartPlaylistCardInfo(
-                    kind: .recentPlayed,
-                    title: SmartPlaylistKind.recentPlayed.rawValue,
-                    count: played.count
-                ),
-                SmartPlaylistCardInfo(
-                    kind: .topPlayed,
-                    title: SmartPlaylistKind.topPlayed.rawValue,
-                    count: top.count
-                ),
-                SmartPlaylistCardInfo(
-                    kind: .decades,
-                    title: SmartPlaylistKind.decades.rawValue,
-                    count: buckets.count
-                ),
-            ]
+            try mainLibraryCardInfos(from: db, settings: settings)
         }
+    }
+
+    static func mainLibraryCardInfos(from db: Database, settings: DeleteSettings) throws -> [SmartPlaylistCardInfo] {
+        let added = try mainLibraryRecentAddedTracks(from: db, settings: settings, limit: limit)
+        let played = try mainLibraryRecentPlayedTracks(from: db, settings: settings, limit: limit)
+        let top = try mainLibraryTopPlayedTracks(from: db, settings: settings, limit: limit)
+        let buckets = try mainLibraryDecadeBuckets(from: db, settings: settings)
+        return [
+            SmartPlaylistCardInfo(
+                kind: .recentAdded,
+                title: SmartPlaylistKind.recentAdded.rawValue,
+                count: added.count
+            ),
+            SmartPlaylistCardInfo(
+                kind: .recentPlayed,
+                title: SmartPlaylistKind.recentPlayed.rawValue,
+                count: played.count
+            ),
+            SmartPlaylistCardInfo(
+                kind: .topPlayed,
+                title: SmartPlaylistKind.topPlayed.rawValue,
+                count: top.count
+            ),
+            SmartPlaylistCardInfo(
+                kind: .decades,
+                title: SmartPlaylistKind.decades.rawValue,
+                count: buckets.count
+            ),
+        ]
     }
 
     /// 主曲库可见的封面代表曲目（先过滤再限制条数）。
     static func mainLibraryCoverTracks(for kind: SmartPlaylistKind, limit: Int = 4) throws -> [Track] {
-        let tracks = try coverTracks(for: kind, limit: limit)
-        return Array(mainLibraryTracks(tracks).prefix(limit))
+        let settings = DeleteSettings.load()
+        return try DatabaseManager.shared.read { db in
+            try mainLibraryCoverTracks(for: kind, from: db, settings: settings, limit: limit)
+        }
+    }
+
+    static func mainLibraryCoverTracks(
+        for kind: SmartPlaylistKind,
+        from db: Database,
+        settings: DeleteSettings,
+        limit: Int
+    ) throws -> [Track] {
+        switch kind {
+        case .recentAdded:
+            return try mainLibraryRecentAddedTracks(from: db, settings: settings, limit: limit)
+        case .recentPlayed:
+            return try mainLibraryRecentPlayedTracks(from: db, settings: settings, limit: limit)
+        case .topPlayed:
+            return try mainLibraryTopPlayedTracks(from: db, settings: settings, limit: limit).map(\.track)
+        case .decades:
+            var result: [Track] = []
+            // DecadeBucketInfo.count 是 Int（非 Collection），empty_count 误报
+            // swiftlint:disable:next empty_count
+            let buckets = try mainLibraryDecadeBuckets(from: db, settings: settings).filter { $0.count > 0 }
+            for bucket in buckets.prefix(limit) {
+                if let first = try mainLibraryTracks(inDecade: bucket.key, from: db, settings: settings, limit: 1).first {
+                    result.append(first)
+                }
+            }
+            return result
+        }
+    }
+
+    /// 主曲库可见的最近添加/最近播放/常听排行（唯一取数口径）：
+    /// 先取全部匹配 → LibraryVisibilityPolicy 过滤 → 最后截断 limit，
+    /// 保证 limit 是「可见结果」的条数上限（隐藏项不再占满 limit 导致结果为空）。
+    static func mainLibraryRecentAddedTracks(limit: Int = SmartPlaylistStore.limit) throws -> [Track] {
+        let settings = DeleteSettings.load()
+        return try DatabaseManager.shared.read { db in
+            try mainLibraryRecentAddedTracks(from: db, settings: settings, limit: limit)
+        }
+    }
+
+    static func mainLibraryRecentAddedTracks(
+        from db: Database,
+        settings: DeleteSettings,
+        limit: Int
+    ) throws -> [Track] {
+        let all = try recentAddedTracks(from: db, limit: Int.max)
+        return Array(LibraryVisibilityPolicy.filterMainLibrary(all, settings: settings).prefix(limit))
+    }
+
+    static func mainLibraryRecentPlayedTracks(limit: Int = SmartPlaylistStore.limit) throws -> [Track] {
+        let settings = DeleteSettings.load()
+        return try DatabaseManager.shared.read { db in
+            try mainLibraryRecentPlayedTracks(from: db, settings: settings, limit: limit)
+        }
+    }
+
+    static func mainLibraryRecentPlayedTracks(
+        from db: Database,
+        settings: DeleteSettings,
+        limit: Int
+    ) throws -> [Track] {
+        let all = try recentPlayedTracks(from: db, limit: Int.max)
+        return Array(LibraryVisibilityPolicy.filterMainLibrary(all, settings: settings).prefix(limit))
+    }
+
+    static func mainLibraryTopPlayedTracks(
+        limit: Int = SmartPlaylistStore.limit
+    ) throws -> [(track: Track, playCount: Int)] {
+        let settings = DeleteSettings.load()
+        return try DatabaseManager.shared.read { db in
+            try mainLibraryTopPlayedTracks(from: db, settings: settings, limit: limit)
+        }
+    }
+
+    static func mainLibraryTopPlayedTracks(
+        from db: Database,
+        settings: DeleteSettings,
+        limit: Int
+    ) throws -> [(track: Track, playCount: Int)] {
+        let all = try topPlayedTracks(from: db, limit: Int.max)
+        let visible = all.filter {
+            LibraryVisibilityPolicy.isMemberOfMainLibrary($0.track, settings: settings)
+        }
+        return Array(visible.prefix(limit))
+    }
+
+    static func mainLibraryTracks(inDecade key: String, limit: Int = SmartPlaylistStore.limit) throws -> [Track] {
+        let settings = DeleteSettings.load()
+        return try DatabaseManager.shared.read { db in
+            try mainLibraryTracks(inDecade: key, from: db, settings: settings, limit: limit)
+        }
+    }
+
+    static func mainLibraryTracks(
+        inDecade key: String,
+        from db: Database,
+        settings: DeleteSettings,
+        limit: Int
+    ) throws -> [Track] {
+        let all = try tracks(inDecade: key, from: db, limit: Int.max)
+        return Array(LibraryVisibilityPolicy.filterMainLibrary(all, settings: settings).prefix(limit))
     }
 
     // MARK: - Testable query cores (in-memory Database)

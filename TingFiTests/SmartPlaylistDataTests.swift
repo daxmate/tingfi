@@ -59,7 +59,9 @@ struct SmartPlaylistDataTests {
                     replaygain_source TEXT,
                     replaygain_analysis_state TEXT,
                     replaygain_analyzed_at INTEGER,
-                    replaygain_album_analysis_at INTEGER
+                    replaygain_album_analysis_at INTEGER,
+                    source TEXT NOT NULL DEFAULT 'local',
+                    is_non_music INTEGER NOT NULL DEFAULT 0
                 )
             """)
             try db.execute(sql: """
@@ -240,6 +242,147 @@ struct SmartPlaylistDataTests {
             #expect(Self.stableIds(decades) == ["t1", "t7", "t6", "t3"])
         }
     }
+
+    // MARK: - 主曲库可见口径：先过滤再 limit（2026-12-30「最近添加」空态回归）
+
+    private static func settings(includeServer: Bool) -> DeleteSettings {
+        var settings = DeleteSettings()
+        settings.includeServerTracksInLibrary = includeServer
+        return settings
+    }
+
+    private static func markServer(_ db: Database, _ stableIds: [String]) throws {
+        try db.execute(
+            sql: "UPDATE track SET source = ? WHERE stable_id IN (\(stableIds.map { "'" + $0 + "'" }.joined(separator: ",")))",
+            arguments: [TrackSource.smb.rawValue]
+        )
+    }
+
+    @Test("mainLibraryRecentAddedTracks：最新曲目全是服务器曲目时仍返回本地曲目，limit 是可见条数上限")
+    func mainLibraryRecentAddedFiltersBeforeLimit() throws {
+        let dbQueue = try Self.makeDatabase()
+        try dbQueue.write { db in
+            // 最近添加前两名 t2/t5 是 SMB 服务器曲目（复现 1070/1531 服务器曲目占满 limit 的场景）
+            try Self.markServer(db, ["t2", "t5"])
+            // 旧口径（先 LIMIT 再 filter）会得到空集/变少；断言新口径可见结果
+            let limited = try SmartPlaylistStore.mainLibraryRecentAddedTracks(
+                from: db, settings: Self.settings(includeServer: false), limit: 3
+            )
+            #expect(Self.stableIds(limited) == ["t3", "t7", "t1"])
+
+            let capped = try SmartPlaylistStore.mainLibraryRecentAddedTracks(
+                from: db, settings: Self.settings(includeServer: false), limit: 2
+            )
+            #expect(Self.stableIds(capped) == ["t3", "t7"])
+
+            // 打开开关后服务器曲目可见，limit 按合并后的顺序截断
+            let withServer = try SmartPlaylistStore.mainLibraryRecentAddedTracks(
+                from: db, settings: Self.settings(includeServer: true), limit: 2
+            )
+            #expect(Self.stableIds(withServer) == ["t2", "t5"])
+        }
+    }
+
+    @Test("mainLibraryRecentPlayedTracks：服务器曲目占满最新播放时本地曲目仍可见，limit 为可见上限")
+    func mainLibraryRecentPlayedFiltersBeforeLimit() throws {
+        let dbQueue = try Self.makeDatabase()
+        try dbQueue.write { db in
+            // 播放时间倒序 t6(400) > t7(350) > t1(300) > t3(250) > t2(200)
+            try Self.markServer(db, ["t6", "t7"])
+            let limited = try SmartPlaylistStore.mainLibraryRecentPlayedTracks(
+                from: db, settings: Self.settings(includeServer: false), limit: 3
+            )
+            #expect(Self.stableIds(limited) == ["t1", "t3", "t2"])
+
+            let allVisible = try SmartPlaylistStore.mainLibraryRecentPlayedTracks(
+                from: db, settings: Self.settings(includeServer: false), limit: 50
+            )
+            #expect(Self.stableIds(allVisible) == ["t1", "t3", "t2"])
+
+            let withServer = try SmartPlaylistStore.mainLibraryRecentPlayedTracks(
+                from: db, settings: Self.settings(includeServer: true), limit: 2
+            )
+            #expect(Self.stableIds(withServer) == ["t6", "t7"])
+        }
+    }
+
+    @Test("mainLibraryTopPlayedTracks：服务器曲目高播放次数不挤占本地排行，playCount 保留")
+    func mainLibraryTopPlayedFiltersBeforeLimit() throws {
+        let dbQueue = try Self.makeDatabase()
+        try dbQueue.write { db in
+            // 排行 t1(2 次) / t7(2) / t3(1) / t2(1) / t6(1)
+            try Self.markServer(db, ["t1", "t7"])
+            let limited = try SmartPlaylistStore.mainLibraryTopPlayedTracks(
+                from: db, settings: Self.settings(includeServer: false), limit: 2
+            )
+            #expect(limited.map(\.track.stableId) == ["t3", "t2"])
+            #expect(limited.map(\.playCount) == [1, 1])
+
+            let withServer = try SmartPlaylistStore.mainLibraryTopPlayedTracks(
+                from: db, settings: Self.settings(includeServer: true), limit: 2
+            )
+            #expect(withServer.map(\.track.stableId) == ["t1", "t7"])
+            #expect(withServer.map(\.playCount) == [2, 2])
+        }
+    }
+
+    @Test("mainLibraryCardInfos：三类计数按可见曲目重算，开关打开后含服务器曲目")
+    func mainLibraryCardInfosCountsOnlyVisibleTracks() throws {
+        let dbQueue = try Self.makeDatabase()
+        try dbQueue.write { db in
+            try Self.markServer(db, ["t2", "t5", "t6", "t1", "t7"])
+
+            let hidden = try SmartPlaylistStore.mainLibraryCardInfos(
+                from: db, settings: Self.settings(includeServer: false)
+            )
+            #expect(hidden.map(\.kind.rawValue) == ["recentAdded", "recentPlayed", "topPlayed", "decades"])
+            // 可见：added t3/t8/t4 = 3；played 仅 t3 = 1；top 仅 t3 = 1；decades 9 桶
+            #expect(hidden.map(\.count) == [3, 1, 1, 9])
+
+            let shown = try SmartPlaylistStore.mainLibraryCardInfos(
+                from: db, settings: Self.settings(includeServer: true)
+            )
+            #expect(shown.map(\.count) == [8, 5, 5, 9])
+        }
+    }
+
+    @Test("mainLibraryCoverTracks：封面曲目先过滤再 limit，年代封面跳过隐藏桶")
+    func mainLibraryCoverTracksFiltersBeforeLimit() throws {
+        let dbQueue = try Self.makeDatabase()
+        try dbQueue.write { db in
+            try Self.markServer(db, ["t1", "t7", "t6", "t3", "t2"])
+
+            let added = try SmartPlaylistStore.mainLibraryCoverTracks(
+                for: .recentAdded, from: db, settings: Self.settings(includeServer: false), limit: 2
+            )
+            // 可见 recentAdded：t5? t5 local, order t2(server),t5,t3(server),t7(server),t1(server),t6(server),t8,t4
+            #expect(Self.stableIds(added) == ["t5", "t8"])
+
+            let played = try SmartPlaylistStore.mainLibraryCoverTracks(
+                for: .recentPlayed, from: db, settings: Self.settings(includeServer: false), limit: 4
+            )
+            // 播放顺序 t6(s),t7(s),t1(s),t3(s),t2(s) 全隐藏 → 空（不是用隐藏曲目凑封面）
+            #expect(played.isEmpty)
+
+            let top = try SmartPlaylistStore.mainLibraryCoverTracks(
+                for: .topPlayed, from: db, settings: Self.settings(includeServer: false), limit: 4
+            )
+            #expect(top.isEmpty)
+
+            // decades 桶计数只算可见曲目：未标服务器时 1960s t1 → 1970s t7 → 2000s t6 → 2020s t3
+            let decadesHidden = try SmartPlaylistStore.mainLibraryCoverTracks(
+                for: .decades, from: db, settings: Self.settings(includeServer: false), limit: 4
+            )
+            // 可见桶只剩 1970s(可见仅 t8) / unknown(t4/t5)，按桶顺序各取 1 首
+            #expect(Self.stableIds(decadesHidden) == ["t8", "t4"])
+
+            let decadesShown = try SmartPlaylistStore.mainLibraryCoverTracks(
+                for: .decades, from: db, settings: Self.settings(includeServer: true), limit: 4
+            )
+            #expect(Self.stableIds(decadesShown) == ["t1", "t7", "t6", "t3"])
+        }
+    }
+
     // MARK: - 置顶卡片网格布局（2026-09-14：阈值与算法上收共享层 + 补兜底）
 
     /// 条带内边距换算：视图传入的是「列宽」，布局算的是「列宽 − 左右内边距」。
