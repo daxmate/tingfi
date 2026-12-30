@@ -318,6 +318,13 @@ enum MacSettingsCatalog {
         aliases: ["网络曲库", "WebDAV", "服务器", "NAS", "远程", "server", "remote"]
     )
 
+    static let networkLibraryIncludeServerTracks = Item(
+        id: "settings.networkLibrary.includeServerTracks",
+        category: .networkLibrary,
+        titleKey: "settings_include_server_tracks",
+        aliases: ["服务器曲目", "服务器歌曲", "并入曲库", "网络曲目", "server tracks", "include server"]
+    )
+
     static let scrapingRenameTemplate = Item(
         id: "settings.scraping.renameTemplate",
         category: .scraping,
@@ -550,6 +557,7 @@ enum MacSettingsCatalog {
         downloadEngine,
         downloadMaxSpeed,
         networkLibraryServers,
+        networkLibraryIncludeServerTracks,
         scrapingRenameTemplate,
         scrapingSourceOrder,
         scrapingAutoAfterDownload,

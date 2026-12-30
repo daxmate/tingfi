@@ -2074,3 +2074,9 @@
 "smb_scrape_error_target_exists" = "同じ名前のファイルがサーバーに既に存在するため、上書きしませんでした。";
 "smb_scrape_error_rename_not_supported" = "このサーバーは名前変更に対応していないため、変更後の名前で書き戻せません。名前変更をオフにして再試行してください。";
 "smb_error_name_collision" = "同じ名前のファイルが既に存在します。";
+"settings_include_server_tracks" = "サーバー楽曲をライブラリに含める";
+"settings_include_server_tracks_footer" = "オンにすると、ネットワークライブラリのサーバー楽曲が「すべての曲」、アルバム、アーティスト、検索、おすすめに表示されます。既定ではオフです。";
+"context_mark_non_music" = "非音楽としてマーク";
+"context_unmark_non_music" = "非音楽マークを解除";
+"feedback_non_music_update_failed" = "非音楽マークを更新できませんでした";
+"non_music" = "非音楽";

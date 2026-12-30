@@ -2074,3 +2074,9 @@
 "smb_scrape_error_target_exists" = "A file with the same name already exists on the server; nothing was overwritten.";
 "smb_scrape_error_rename_not_supported" = "This server does not support renaming, so the renamed file cannot be written back. Turn off renaming and try again.";
 "smb_error_name_collision" = "A file with the same name already exists.";
+"settings_include_server_tracks" = "Include Server Songs in Library";
+"settings_include_server_tracks_footer" = "When on, server songs from Network Library appear in All Songs, Albums, Artists, Search, and Recommendations. Off by default.";
+"context_mark_non_music" = "Mark as Non-Music";
+"context_unmark_non_music" = "Unmark as Non-Music";
+"feedback_non_music_update_failed" = "Couldn't update the Non-Music mark";
+"non_music" = "Non-Music";

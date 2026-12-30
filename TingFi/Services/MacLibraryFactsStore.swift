@@ -46,26 +46,44 @@ import Observation
 
 /// 曲库快照（reload 路径一次读四表；跨隔离返回）。
 struct MacLibrarySnapshot {
+    /// 主曲库成员曲目（已按 `LibraryVisibilityPolicy` 过滤）
     var tracks: [Track]
+    /// 主曲库专辑（只保留有主曲库成员曲目的专辑）
     var albums: [Album]
+    /// 主曲库歌手（只保留有主曲库成员曲目的歌手）
     var artists: [Artist]
     var playlists: [Playlist]
+    /// 非音乐曲目（只在侧栏「非音乐」分区显示；不参与主曲库）
+    var nonMusicTracks: [Track] = []
 }
 
 /// 曲库读取（nonisolated async → DB 读在全局执行器上，不占主线程）。
 enum MacLibraryLoader {
-    /// 四表全量读。任一步失败即整体失败（调用方展示失败态，见审计 M6）。
+    /// 四表全量读（主曲库按 `LibraryVisibilityPolicy` 过滤；非音乐曲目单列）。
+    /// 任一步失败即整体失败（调用方展示失败态，见审计 M6）。
     static func load() async -> Result<MacLibrarySnapshot, Error> {
         do {
-            let tracks = try DatabaseManager.shared.getAllTracks()
-            let albums = try DatabaseManager.shared.getAllAlbums()
-            let artists = try DatabaseManager.shared.getAllArtists()
+            let settings = DeleteSettings.load()
+            let allTracks = try DatabaseManager.shared.getAllTracks()
+            let tracks = LibraryVisibilityPolicy.filterMainLibrary(allTracks, settings: settings)
+            let albums = LibraryVisibilityPolicy.filterAlbums(
+                try DatabaseManager.shared.getAllAlbums(),
+                memberTracks: tracks
+            )
+            let artists = LibraryVisibilityPolicy.filterArtists(
+                try DatabaseManager.shared.getAllArtists(),
+                memberTracks: tracks
+            )
             let playlists = try DatabaseManager.shared.getAllPlaylists()
+            let nonMusicTracks = LibraryVisibilityPolicy.hidesNonMusic
+                ? allTracks.filter(\.isNonMusic)
+                : []
             return .success(MacLibrarySnapshot(
                 tracks: tracks,
                 albums: albums,
                 artists: artists,
-                playlists: playlists
+                playlists: playlists,
+                nonMusicTracks: nonMusicTracks
             ))
         } catch {
             return .failure(error)
@@ -109,7 +127,11 @@ final class MacLibraryFactsStore {
         static var live: Loader {
             Loader(
                 albumFacts: { albumId in
-                    let tracks = (try? DatabaseManager.shared.getTracksByAlbumId(albumId)) ?? []
+                    let settings = DeleteSettings.load()
+                    let tracks = LibraryVisibilityPolicy.filterMainLibrary(
+                        (try? DatabaseManager.shared.getTracksByAlbumId(albumId)) ?? [],
+                        settings: settings
+                    )
                     let album = try? DatabaseManager.shared.read { db in
                         try Album.fetchOne(db, key: albumId)
                     }
@@ -121,7 +143,9 @@ final class MacLibraryFactsStore {
                     )
                 },
                 artistTrackCount: { artistId in
-                    (try? DatabaseManager.shared.getTracksByArtistId(artistId).count) ?? 0
+                    let settings = DeleteSettings.load()
+                    let tracks = (try? DatabaseManager.shared.getTracksByArtistId(artistId)) ?? []
+                    return LibraryVisibilityPolicy.filterMainLibrary(tracks, settings: settings).count
                 },
                 playlistFacts: { playlistId in
                     let items = (try? DatabaseManager.shared.getPlaylistItems(playlistId: playlistId)) ?? []
@@ -133,7 +157,11 @@ final class MacLibraryFactsStore {
                 artistArtworkTracks: { artistIds in
                     guard !artistIds.isEmpty else { return [:] }
                     // 一次批量查询覆盖全部入参艺人（禁止逐艺人循环查库）
-                    let tracks = (try? DatabaseManager.shared.getTracksByArtistIds(artistIds)) ?? []
+                    let rawTracks = (try? DatabaseManager.shared.getTracksByArtistIds(artistIds)) ?? []
+                    let tracks = LibraryVisibilityPolicy.filterMainLibrary(
+                        rawTracks,
+                        settings: DeleteSettings.load()
+                    )
                     return MacLibraryFactsStore.artistArtworkGroups(tracks: tracks)
                 }
             )

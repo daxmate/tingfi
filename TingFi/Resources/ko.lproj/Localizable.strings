@@ -2074,3 +2074,9 @@
 "smb_scrape_error_target_exists" = "서버에 같은 이름의 파일이 이미 있어 덮어쓰지 않았습니다.";
 "smb_scrape_error_rename_not_supported" = "이 서버는 이름 바꾸기를 지원하지 않아 새 이름으로 되돌려 쓸 수 없습니다. 이름 바꾸기를 끄고 다시 시도하세요.";
 "smb_error_name_collision" = "같은 이름의 파일이 이미 있습니다.";
+"settings_include_server_tracks" = "서버 곡을 라이브러리에 포함";
+"settings_include_server_tracks_footer" = "켜면 네트워크 라이브러리의 서버 곡이 모든 곡, 앨범, 아티스트, 검색, 추천에 표시됩니다. 기본값은 꺼짐입니다.";
+"context_mark_non_music" = "비음악으로 표시";
+"context_unmark_non_music" = "비음악 표시 해제";
+"feedback_non_music_update_failed" = "비음악 표시를 업데이트하지 못했습니다";
+"non_music" = "비음악";

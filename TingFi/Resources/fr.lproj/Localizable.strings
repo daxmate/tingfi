@@ -2072,3 +2072,9 @@
 "smb_scrape_error_target_exists" = "Un fichier du même nom existe déjà sur le serveur ; rien n’a été remplacé.";
 "smb_scrape_error_rename_not_supported" = "Ce serveur ne prend pas en charge le renommage ; le fichier renommé ne peut pas être renvoyé. Désactivez le renommage et réessayez.";
 "smb_error_name_collision" = "Un fichier du même nom existe déjà.";
+"settings_include_server_tracks" = "Inclure les morceaux du serveur dans la bibliothèque";
+"settings_include_server_tracks_footer" = "Activé, les morceaux du serveur de la bibliothèque réseau apparaissent dans Tous les morceaux, Albums, Artistes, Recherche et Recommandations. Désactivé par défaut.";
+"context_mark_non_music" = "Marquer comme non musical";
+"context_unmark_non_music" = "Retirer le marquage non musical";
+"feedback_non_music_update_failed" = "Impossible de mettre à jour le marquage non musical";
+"non_music" = "Non musical";

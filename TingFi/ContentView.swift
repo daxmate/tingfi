@@ -78,8 +78,14 @@ struct ContentView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
-            settings = DeleteSettings.load()
+            let updated = DeleteSettings.load()
+            let visibilityChanged = updated.includeServerTracksInLibrary != settings.includeServerTracksInLibrary
+            settings = updated
             AppearanceResolver.apply(forceDark: settings.forceDarkMode)
+            // 「服务器曲目入主曲库」切换 → 主曲库立即刷新（其余设置变化不触发全库刷新）
+            if visibilityChanged {
+                Task { await refreshLibrary() }
+            }
         }
         // 语言热切换：重建主内容视图树，并让日期/数字格式一起切。
         // 放在 SheetModifier 之下的 mainContent 上——挂在窗口根会连正在显示的设置 sheet 一起销毁。
@@ -90,8 +96,9 @@ struct ContentView: View {
     @Sendable private func refreshLibrary() async {
         do {
             let allTracks = try await Task.detached(priority: .userInitiated) {
-                // 视图层只读查询的唯一入口（LibraryReads），不直连 DatabaseManager
-                try LibraryReads.allTracks()
+                // 视图层只读查询的唯一入口（LibraryReads），不直连 DatabaseManager；
+                // 主曲库可见性过滤（服务器曲目开关 + 非音乐）在入口内统一完成。
+                try LibraryReads.mainLibraryTracks()
             }.value
 
             // CarPlay 连接时剔除不兼容格式：判据与名单的唯一实现在 CarPlayTrackFilter

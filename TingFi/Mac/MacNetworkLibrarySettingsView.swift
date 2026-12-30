@@ -11,6 +11,7 @@ import SwiftUI
 
 struct MacNetworkLibrarySettingsView: View {
     @State private var kind: Kind = .webdav
+    @State private var deleteSettings = DeleteSettings.load()
 
     /// 网络曲库类型（分段控件顺序 = 页面展示顺序；后续 AFP / NFS 在此追加）。
     enum Kind: String, CaseIterable, Identifiable {
@@ -29,6 +30,20 @@ struct MacNetworkLibrarySettingsView: View {
 
     var body: some View {
         VStack(spacing: DesignTokens.space0) {
+            // 服务器曲目入主曲库开关（默认关；Mac 与 iOS 共用 DeleteSettings 字段）。
+            Form {
+                Section {
+                    Toggle("settings_include_server_tracks".localized, isOn: includeServerTracksBinding)
+                } footer: {
+                    Text("settings_include_server_tracks_footer".localized)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                .settingsAnchor(MacSettingsCatalog.networkLibraryIncludeServerTracks)
+            }
+            .formStyle(.grouped)
+            .fixedSize(horizontal: false, vertical: true)
+
             Picker("", selection: $kind) {
                 ForEach(Kind.allCases) { kind in
                     Text(kind.title).tag(kind)
@@ -47,5 +62,20 @@ struct MacNetworkLibrarySettingsView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
+            deleteSettings = DeleteSettings.load()
+        }
+    }
+
+    private var includeServerTracksBinding: Binding<Bool> {
+        Binding(
+            get: { deleteSettings.includeServerTracksInLibrary },
+            set: { newValue in
+                var settings = DeleteSettings.load()
+                settings.includeServerTracksInLibrary = newValue
+                settings.save()
+                deleteSettings = settings
+            }
+        )
     }
 }

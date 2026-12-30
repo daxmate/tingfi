@@ -306,7 +306,9 @@ struct AlbumDetailScreen: View {
     private func loadAlbumTracks() {
         guard let albumId = album.id else { return }
         do {
-            albumTracks = try appCoordinator.databaseManager.getTracksByAlbumId(albumId)
+            // 主曲库可见性过滤（走唯一判据 LibraryVisibilityPolicy）
+            let rows = try appCoordinator.databaseManager.getTracksByAlbumId(albumId)
+            albumTracks = LibraryVisibilityPolicy.filterMainLibrary(rows, settings: DeleteSettings.load())
         } catch {
             AppLog.error(.ui, "Failed to load album tracks: \(error)")
         }

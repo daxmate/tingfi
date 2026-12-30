@@ -2074,3 +2074,9 @@
 "smb_scrape_error_target_exists" = "Ya existe un archivo con el mismo nombre en el servidor; no se sobrescribió.";
 "smb_scrape_error_rename_not_supported" = "Este servidor no admite cambiar el nombre, por lo que no se puede volver a escribir con el nuevo nombre. Desactiva el cambio de nombre e inténtalo de nuevo.";
 "smb_error_name_collision" = "Ya existe un archivo con el mismo nombre.";
+"settings_include_server_tracks" = "Incluir canciones del servidor en la biblioteca";
+"settings_include_server_tracks_footer" = "Si está activado, las canciones del servidor de la biblioteca de red aparecen en Todas las canciones, Álbumes, Artistas, Búsqueda y Recomendaciones. Desactivado de forma predeterminada.";
+"context_mark_non_music" = "Marcar como no musical";
+"context_unmark_non_music" = "Quitar marca de no musical";
+"feedback_non_music_update_failed" = "No se pudo actualizar la marca de no musical";
+"non_music" = "No musical";

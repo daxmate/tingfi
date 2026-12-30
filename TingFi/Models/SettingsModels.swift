@@ -244,6 +244,13 @@ struct DeleteSettings: Codable {
     /// 播放页频谱（web 版 visualizerEnabled 对齐，默认开；仅 native 引擎曲目有数据）
     var visualizerEnabled: Bool = true
 
+    // MARK: - 服务器曲目入主曲库（2026-12-30 用户拍板：默认关，全库过滤；Mac 与 iOS 共用本字段）
+
+    /// 服务器曲目（WebDAV / SMB）是否并入主曲库（全部歌曲 / 专辑 / 歌手 / 搜索 / 随机播放 / 推荐）。
+    /// **默认 false**（用户拍板）：服务器曲目不进主曲库（仍可在网络曲库页浏览、播放）。
+    /// 旧设置文件无该 key 时必须解码为 false（见 init(from:)），不得整份解码失败。
+    var includeServerTracksInLibrary: Bool = false
+
     // MARK: - 切曲跳过开头静音（默认关；只影响切曲起播，不碰 seek / gapless）
 
     /// 切曲起播若落在开头静音区间内，把起播点挪到该区间终点。
@@ -399,6 +406,10 @@ struct DeleteSettings: Codable {
         // 旧设置文件没有按路由的偏移表 → 空表（解码绝不解码失败）
         lyricOffsetsByRoute = try container.decodeIfPresent([String: Double].self, forKey: .lyricOffsetsByRoute) ?? [:]
         visualizerEnabled = try container.decodeIfPresent(Bool.self, forKey: .visualizerEnabled) ?? true
+        // 服务器曲目入主曲库：旧设置文件无 key → 默认关（禁止整份解码失败）。
+        includeServerTracksInLibrary = try container.decodeIfPresent(
+            Bool.self, forKey: .includeServerTracksInLibrary
+        ) ?? false
         // 切曲跳静音：旧设置文件无 key → 关（禁止整份解码失败）。
         skipSilenceEnabled = try container.decodeIfPresent(Bool.self, forKey: .skipSilenceEnabled) ?? false
         // 输出采样率匹配：旧设置文件无 key → 默认开（用户拍板；绝不解码失败）。

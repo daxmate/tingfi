@@ -109,17 +109,22 @@ struct SmartPlaylistDetailScreen: View {
 
     // MARK: - Data Loading
 
+    /// 主曲库可见性口径（服务器曲目开关；iOS 不隐藏非音乐）。
+    private func visible(_ tracks: [Track]) -> [Track] {
+        LibraryVisibilityPolicy.filterMainLibrary(tracks, settings: DeleteSettings.load())
+    }
+
     private func loadData() {
         isLoading = true
         loadError = nil
         do {
             switch kind {
             case .recentAdded:
-                tracks = try SmartPlaylistStore.recentAddedTracks()
+                tracks = visible(try SmartPlaylistStore.recentAddedTracks())
             case .recentPlayed:
-                tracks = try SmartPlaylistStore.recentPlayedTracks()
+                tracks = visible(try SmartPlaylistStore.recentPlayedTracks())
             case .topPlayed:
-                tracks = try SmartPlaylistStore.topPlayedTracks().map { $0.track }
+                tracks = visible(try SmartPlaylistStore.topPlayedTracks().map { $0.track })
             case .decades:
                 buckets = try SmartPlaylistStore.decadeBuckets()
             }
@@ -195,7 +200,7 @@ struct SmartPlaylistDecadeScreen: View {
         isLoading = true
         loadError = nil
         do {
-            tracks = try SmartPlaylistStore.tracks(inDecade: key)
+            tracks = visible(try SmartPlaylistStore.tracks(inDecade: key))
             let cache = SmartPlaylistArtistCache.load(for: tracks)
             artistNameCache = cache.byId
             artistDisplayNameCache = cache.byStableId

@@ -2078,3 +2078,9 @@
 "smb_scrape_error_target_exists" = "服务器上已存在同名文件，未覆盖。";
 "smb_scrape_error_rename_not_supported" = "该服务器不支持重命名，无法写回改名后的文件。请关闭重命名后重试。";
 "smb_error_name_collision" = "服务器上已存在同名文件。";
+"settings_include_server_tracks" = "将服务器歌曲加入曲库";
+"settings_include_server_tracks_footer" = "开启后，网络曲库中已入库的服务器歌曲会出现在全部歌曲、专辑、歌手、搜索与推荐中。默认关闭。";
+"context_mark_non_music" = "标记为非音乐";
+"context_unmark_non_music" = "取消非音乐标记";
+"feedback_non_music_update_failed" = "无法更新非音乐标记";
+"non_music" = "非音乐";

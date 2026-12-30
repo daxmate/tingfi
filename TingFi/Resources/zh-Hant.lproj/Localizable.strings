@@ -2406,3 +2406,9 @@
 "smb_scrape_error_target_exists" = "伺服器上已有相同名稱的檔案，未覆寫。";
 "smb_scrape_error_rename_not_supported" = "此伺服器不支援重新命名，無法寫回改名後的檔案。請關閉重新命名後重試。";
 "smb_error_name_collision" = "伺服器上已有相同名稱的檔案。";
+"settings_include_server_tracks" = "將伺服器歌曲加入曲庫";
+"settings_include_server_tracks_footer" = "開啟後，網路曲庫中已入庫的伺服器歌曲會出現在全部歌曲、專輯、歌手、搜尋與推薦中。預設關閉。";
+"context_mark_non_music" = "標記為非音樂";
+"context_unmark_non_music" = "取消非音樂標記";
+"feedback_non_music_update_failed" = "無法更新非音樂標記";
+"non_music" = "非音樂";

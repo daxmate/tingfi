@@ -123,8 +123,10 @@ struct LikedSongsScreen: View {
 
     private func loadLikedTracks() {
         do {
+            // 「我喜欢」来自用户显式收藏：取全量行（不被主曲库可见性判据隐藏）
             let favoriteIds = try appCoordinator.getFavorites()
-            likedTracks = allTracks.filter { favoriteIds.contains($0.stableId) }
+            let allRows = (try? LibraryReads.allTracks()) ?? allTracks
+            likedTracks = allRows.filter { favoriteIds.contains($0.stableId) }
         } catch {
             AppLog.error(.ui, "Failed to load liked tracks: \(error)")
         }

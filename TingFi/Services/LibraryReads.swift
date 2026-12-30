@@ -34,8 +34,17 @@ enum LibraryReads {
         try DatabaseManager.shared.getTrack(byPath: path)
     }
 
+    /// 全量曲目（含服务器曲目与非音乐曲目）：同步 / 备份 / 导出 / 迁移 / 重复检测等需要
+    /// 完整行集的调用方使用。**主曲库展示一律走 `mainLibraryTracks()`**。
     static func allTracks() throws -> [Track] {
         try DatabaseManager.shared.getAllTracks()
+    }
+
+    /// 主曲库成员曲目（全部歌曲 / 专辑 / 歌手 / 搜索 / 随机播放 / 推荐 / 智能歌单）。
+    /// 可见性判据唯一入口 = `LibraryVisibilityPolicy`（服务器曲目开关 + 非音乐标记）。
+    static func mainLibraryTracks() throws -> [Track] {
+        let all = try DatabaseManager.shared.getAllTracks()
+        return LibraryVisibilityPolicy.filterMainLibrary(all, settings: DeleteSettings.load())
     }
 
     static func tracksMissingYearOrGenre() throws -> [Track] {
@@ -48,11 +57,13 @@ enum LibraryReads {
     }
 
     static func tracks(artistId: Int64) throws -> [Track] {
-        try DatabaseManager.shared.getTracksByArtistId(artistId)
+        let tracks = try DatabaseManager.shared.getTracksByArtistId(artistId)
+        return LibraryVisibilityPolicy.filterMainLibrary(tracks, settings: DeleteSettings.load())
     }
 
     static func tracks(albumId: Int64) throws -> [Track] {
-        try DatabaseManager.shared.getTracksByAlbumId(albumId)
+        let tracks = try DatabaseManager.shared.getTracksByAlbumId(albumId)
+        return LibraryVisibilityPolicy.filterMainLibrary(tracks, settings: DeleteSettings.load())
     }
 
     static func isFavorite(trackStableId: String) throws -> Bool {
@@ -110,7 +121,13 @@ enum LibraryReads {
     }
 
     static func albums(artistId: Int64) throws -> [Album] {
-        try DatabaseManager.shared.getAlbumsByArtistId(artistId)
+        let albums = try DatabaseManager.shared.getAlbumsByArtistId(artistId)
+        guard !albums.isEmpty else { return [] }
+        let visibleAlbumIds = Set(try tracks(artistId: artistId).compactMap(\.albumId))
+        return albums.filter { album in
+            guard let id = album.id else { return false }
+            return visibleAlbumIds.contains(id)
+        }
     }
 
     /// 排序上下文：按 id 批量取专辑名 + 年份（一次查询，禁止逐条查库）。
@@ -160,15 +177,28 @@ enum LibraryReads {
     // MARK: - 搜索
 
     static func searchTracks(query: String, limit: Int = 50) throws -> [Track] {
-        try DatabaseManager.shared.searchTracks(query: query, limit: limit)
+        let tracks = try DatabaseManager.shared.searchTracks(query: query, limit: limit)
+        return LibraryVisibilityPolicy.filterMainLibrary(tracks, settings: DeleteSettings.load())
     }
 
     static func searchArtists(query: String, limit: Int = 20) throws -> [Artist] {
-        try DatabaseManager.shared.searchArtists(query: query, limit: limit)
+        let artists = try DatabaseManager.shared.searchArtists(query: query, limit: limit)
+        guard !artists.isEmpty else { return [] }
+        let visibleArtistIds = Set(try mainLibraryTracks().compactMap(\.artistId))
+        return artists.filter { artist in
+            guard let id = artist.id else { return false }
+            return visibleArtistIds.contains(id)
+        }
     }
 
     static func searchAlbums(query: String, limit: Int = 30) throws -> [Album] {
-        try DatabaseManager.shared.searchAlbums(query: query, limit: limit)
+        let albums = try DatabaseManager.shared.searchAlbums(query: query, limit: limit)
+        guard !albums.isEmpty else { return [] }
+        let visibleAlbumIds = Set(try mainLibraryTracks().compactMap(\.albumId))
+        return albums.filter { album in
+            guard let id = album.id else { return false }
+            return visibleAlbumIds.contains(id)
+        }
     }
 
     static func searchPlaylists(query: String, limit: Int = 15) throws -> [Playlist] {

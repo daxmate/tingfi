@@ -50,6 +50,8 @@ struct MacLibraryView: View {
     @State var selection: MacLibrarySelection = .section(.tracks)
     /// 分片：跨文件可见（原 private）
     @State var tracks: [Track] = []
+    /// 非音乐曲目（只在侧栏「非音乐」分区显示；主曲库已按可见性判据过滤）
+    @State var nonMusicTracks: [Track] = []
     /// 分片：跨文件可见（原 private）
     @State var likedTracks: [Track] = []
     /// 外观三态（工具栏月亮按钮循环切换，初值含旧 forceDarkMode 迁移推导）
@@ -293,7 +295,12 @@ struct MacLibraryView: View {
             toolbarContent
         }
         .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
-            deleteSettings = DeleteSettings.load()
+            let updated = DeleteSettings.load()
+            // 「服务器曲目入主曲库」切换 → 主曲库立即重载（其余设置变化不触发全库刷新）
+            if updated.includeServerTracksInLibrary != deleteSettings.includeServerTracksInLibrary {
+                reloadLibrary()
+            }
+            deleteSettings = updated
         }
         .macGlassSheet(isPresented: $showWhatsNew) {
             WhatsNewView(onClose: {

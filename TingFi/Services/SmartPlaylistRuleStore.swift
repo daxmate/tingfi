@@ -150,7 +150,8 @@ enum SmartPlaylistRuleEngine {
     static func tracks(for rule: SmartPlaylistRule, context: SmartPlaylistRuleContext? = nil) throws -> [Track] {
         guard rule.isValid else { return [] }
         let resolvedContext = try context ?? makeContext()
-        let allTracks = try LibraryReads.allTracks()
+        // 主曲库可见性过滤（服务器曲目开关 + macOS 非音乐隐藏）
+        let allTracks = try LibraryReads.mainLibraryTracks()
         return allTracks.filter { rule.evaluate(track: $0, context: resolvedContext) }
     }
 
@@ -158,7 +159,8 @@ enum SmartPlaylistRuleEngine {
     static func counts(for rules: [SmartPlaylistRule]) throws -> [UUID: Int] {
         guard !rules.isEmpty else { return [:] }
         let context = try makeContext()
-        let allTracks = try LibraryReads.allTracks()
+        // 与 tracks(for:) 同口径：主曲库可见性过滤
+        let allTracks = try LibraryReads.mainLibraryTracks()
         var result: [UUID: Int] = [:]
         for rule in rules where rule.isValid {
             result[rule.id] = allTracks.reduce(into: 0) { count, track in

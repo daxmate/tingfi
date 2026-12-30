@@ -94,6 +94,8 @@ struct Track: Codable, FetchableRecord, PersistableRecord, Equatable, Sendable {
     var smbServerId: String?
     /// 服务器上相对其根的规范远端路径（source 为 webdav / smb 时必填）。
     var remotePath: String?
+    /// 非音乐标记（2026-12-30）：true = 用户标记为非音乐，macOS 主曲库隐藏、只在侧栏「非音乐」分区显示。
+    var isNonMusic: Bool = false
 
     static let databaseTableName = "track"
 
@@ -131,6 +133,7 @@ struct Track: Codable, FetchableRecord, PersistableRecord, Equatable, Sendable {
         case webdavServerId = "webdav_server_id"
         case smbServerId = "smb_server_id"
         case remotePath = "remote_path"
+        case isNonMusic = "is_non_music"
     }
 }
 
@@ -172,6 +175,7 @@ extension Track {
         webdavServerId = try container.decodeIfPresent(String.self, forKey: .webdavServerId)
         smbServerId = try container.decodeIfPresent(String.self, forKey: .smbServerId)
         remotePath = try container.decodeIfPresent(String.self, forKey: .remotePath)
+        isNonMusic = try container.decodeIfPresent(Bool.self, forKey: .isNonMusic) ?? false
     }
 }
 

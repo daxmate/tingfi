@@ -13,7 +13,11 @@ enum RecommendationV3DataSource {
         await Task.detached(priority: .utility) { () -> Set<String> in
             do {
                 return try DatabaseManager.shared.read { db in
-                    let tracks = try Track.fetchAll(db)
+                    // 主曲库可见性过滤（服务器曲目开关 + macOS 非音乐隐藏）
+                    let tracks = LibraryVisibilityPolicy.filterMainLibrary(
+                        try Track.fetchAll(db),
+                        settings: DeleteSettings.load()
+                    )
                     let artists = try Artist.fetchAll(db)
                     let artistNames = Dictionary(
                         artists.compactMap { artist in artist.id.map { ($0, artist.name) } },

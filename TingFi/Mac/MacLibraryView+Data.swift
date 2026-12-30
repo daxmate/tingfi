@@ -56,13 +56,15 @@ extension MacLibraryView {
             switch loaded {
             case .success(let snapshot):
                 await libraryFacts.preload(
-                    tracks: snapshot.tracks,
+                    // 非音乐曲目一并预取 album/artist 事实（「非音乐」列表的专辑列/封面不闪空）
+                    tracks: snapshot.tracks + snapshot.nonMusicTracks,
                     albums: snapshot.albums,
                     artists: snapshot.artists,
                     playlists: snapshot.playlists
                 )
                 guard !Task.isCancelled else { return }
                 tracks = snapshot.tracks
+                nonMusicTracks = snapshot.nonMusicTracks
                 albums = snapshot.albums
                 artists = snapshot.artists
                 playlists = snapshot.playlists
@@ -76,6 +78,10 @@ extension MacLibraryView {
                     availableWebDAVServerIds: Set(webDAVServers.map(\.id)),
                     availableSMBServerIds: Set(smbServers.map(\.id))
                 )
+                // 非音乐分区在最后一首取消标记后隐藏 → 选中项回落主曲库（不留白）
+                if case .section(.nonMusic) = selection, snapshot.nonMusicTracks.isEmpty {
+                    selection = .fallback
+                }
                 loadError = nil
             case .failure(let error):
                 loadError = "load_library_failed".localized(with: error.localizedDescription)
@@ -114,8 +120,9 @@ extension MacLibraryView {
     /// 分片：跨文件可见（原 private）
     func reloadLikedTracks() {
         do {
+            // 「我喜欢」来自用户显式收藏：取全量行（不被主曲库可见性判据隐藏）
             let favoriteIds = try appCoordinator.getFavorites()
-            likedTracks = tracks.filter { favoriteIds.contains($0.stableId) }
+            likedTracks = try LibraryReads.allTracks().filter { favoriteIds.contains($0.stableId) }
         } catch {
             AppLog.error(.ui, "❌ macOS reloadLikedTracks failed: \(error)")
         }

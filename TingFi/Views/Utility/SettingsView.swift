@@ -13,6 +13,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
+    @State private var deleteSettings = DeleteSettings.load()
 
     var body: some View {
         NavigationView {
@@ -90,6 +91,18 @@ struct SettingsView: View {
                 }
                 .glassClearRowBackground()
 
+                // 服务器曲目入主曲库开关（默认关；与 macOS 共用 DeleteSettings 字段）
+                Section {
+                    Toggle("settings_include_server_tracks".localized, isOn: includeServerTracksBinding)
+                } header: {
+                    Text("settings_category_network_library".localized)
+                } footer: {
+                    Text("settings_include_server_tracks_footer".localized)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                .glassClearRowBackground()
+
                 // T1 网络曲库（WebDAV 只读浏览 + 下载缓存；2026-12-11）
                 // SMB-1（2026-12-22）：SMB 共享设置入口
                 Section {
@@ -146,6 +159,9 @@ struct SettingsView: View {
                 .glassClearRowBackground()
             }
             .listStyle(.insetGrouped)
+            .onReceive(NotificationCenter.default.publisher(for: .tingfiSettingsDidChange)) { _ in
+                deleteSettings = DeleteSettings.load()
+            }
             // 封面毛玻璃底（分组底在玻璃生效时隐藏、未生效回落 .automatic，见 ArtworkGlassGroupedListModifier）
             .artworkGlassGroupedList {
                 ScreenSpecificBackgroundView(screen: .library)
@@ -166,6 +182,20 @@ struct SettingsView: View {
                 }
             }
         }
+    }
+}
+
+private extension SettingsView {
+    var includeServerTracksBinding: Binding<Bool> {
+        Binding(
+            get: { deleteSettings.includeServerTracksInLibrary },
+            set: { newValue in
+                var settings = DeleteSettings.load()
+                settings.includeServerTracksInLibrary = newValue
+                settings.save()
+                deleteSettings = settings
+            }
+        )
     }
 }
 

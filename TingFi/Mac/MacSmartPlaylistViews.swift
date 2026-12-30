@@ -400,11 +400,11 @@ enum MacSmartPlaylistLoader {
         do {
             switch kind {
             case .recentAdded:
-                return .success(.tracks(try SmartPlaylistStore.recentAddedTracks()))
+                return .success(.tracks(mainLibrary(try SmartPlaylistStore.recentAddedTracks())))
             case .recentPlayed:
-                return .success(.tracks(try SmartPlaylistStore.recentPlayedTracks()))
+                return .success(.tracks(mainLibrary(try SmartPlaylistStore.recentPlayedTracks())))
             case .topPlayed:
-                return .success(.tracks(try SmartPlaylistStore.topPlayedTracks().map(\.track)))
+                return .success(.tracks(mainLibrary(try SmartPlaylistStore.topPlayedTracks().map(\.track))))
             case .decades:
                 return .success(.buckets(try SmartPlaylistStore.decadeBuckets()))
             }
@@ -414,7 +414,13 @@ enum MacSmartPlaylistLoader {
     }
 
     static func bucketTracks(key: String) async -> [Track]? {
-        try? SmartPlaylistStore.tracks(inDecade: key)
+        guard let tracks = try? SmartPlaylistStore.tracks(inDecade: key) else { return nil }
+        return mainLibrary(tracks)
+    }
+
+    /// 自动歌单曲目口径与主曲库一致（服务器曲目开关 + macOS 非音乐隐藏）。
+    private static func mainLibrary(_ tracks: [Track]) -> [Track] {
+        LibraryVisibilityPolicy.filterMainLibrary(tracks, settings: DeleteSettings.load())
     }
 
     /// 卡片条（一次取数：5 次查询集中在后台）
@@ -423,7 +429,7 @@ enum MacSmartPlaylistLoader {
             let cards = try SmartPlaylistStore.cardInfos()
             var covers: [SmartPlaylistKind: [Track]] = [:]
             for kind in SmartPlaylistKind.allCases {
-                covers[kind] = try SmartPlaylistStore.coverTracks(for: kind, limit: 4)
+                covers[kind] = mainLibrary(try SmartPlaylistStore.coverTracks(for: kind, limit: 4))
             }
             return CardStripPayload(cards: cards, covers: covers)
         } catch {

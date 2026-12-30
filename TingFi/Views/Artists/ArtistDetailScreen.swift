@@ -52,7 +52,8 @@ struct ArtistDetailScreen: View {
         let artistIds = artists.compactMap(\.id)
         if !artistIds.isEmpty,
            let databaseTracks = try? appCoordinator.databaseManager.getTracksByArtistIds(artistIds) {
-            tracks = databaseTracks
+            // 主曲库可见性过滤（走唯一判据 LibraryVisibilityPolicy）
+            tracks = LibraryVisibilityPolicy.filterMainLibrary(databaseTracks, settings: DeleteSettings.load())
         } else {
             tracks = allTracks.filter { track in
                 artists.contains { $0.id == track.artistId }
@@ -81,7 +82,13 @@ struct ArtistDetailScreen: View {
             cachedArtistAlbums = []
             return
         }
-        cachedArtistAlbums = (try? appCoordinator.databaseManager.getAlbumsByArtistId(artistId)) ?? []
+        // 只保留仍有可见曲目的专辑（与主曲库可见性判据一致）
+        let albums = (try? appCoordinator.databaseManager.getAlbumsByArtistId(artistId)) ?? []
+        let visibleAlbumIds = Set(artistTracks.compactMap(\.albumId))
+        cachedArtistAlbums = albums.filter { album in
+            guard let id = album.id else { return false }
+            return visibleAlbumIds.contains(id)
+        }
     }
 
     var body: some View {
