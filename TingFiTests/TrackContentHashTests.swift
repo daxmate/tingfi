@@ -84,6 +84,7 @@ struct TrackContentHashTests {
             #expect(columnNames.contains("content_hash"))
             try DatabaseManager.addTrackContentHashColumnIfNeeded(db)
             try DatabaseManager.addTrackWebDAVColumnsIfNeeded(db)
+            try DatabaseManager.addTrackNonMusicColumnIfNeeded(db)
         }
 
         // 补列后 upsert 往返：content_hash 可读写

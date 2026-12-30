@@ -161,6 +161,7 @@ struct GenreParsingTests {
             // 同步补上，否则下方 genre 往返的 upsert 会因缺列失败。
             try DatabaseManager.addTrackContentHashColumnIfNeeded(db)
             try DatabaseManager.addTrackWebDAVColumnsIfNeeded(db)
+            try DatabaseManager.addTrackNonMusicColumnIfNeeded(db)
         }
 
         try manager.upsertTrack(Track(stableId: "legacy-1", title: "Legacy Genre", genre: "Rock", path: "/m/legacy.flac"))
