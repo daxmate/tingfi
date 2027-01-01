@@ -76,8 +76,8 @@ struct LyricAlignmentAligner {
     private static let matchScore: Int32 = 10
     private static let mismatchScore: Int32 = -5
     private static let gapScore: Int32 = -6
-    /// DP 规模上限（网格数）：超了就不做（正常歌曲远低于此）。
-    private static let maxGridCells = 8_000_000
+    /// DP 规模上限（网格数 = 参考字符 × ASR 字符）：867s 实测样本 2283×4316≈9.85M（旧 8M 误杀）；24M×4B≈96MB，~2.4× 余量。
+    static let maxGridCells = 24_000_000
 
     // MARK: - 主入口
 
@@ -85,7 +85,8 @@ struct LyricAlignmentAligner {
         lines: [LineInput],
         tokens: [AsrToken],
         duration: TimeInterval,
-        simplifyChinese: Bool
+        simplifyChinese: Bool,
+        gridCellLimit: Int = maxGridCells // 测试 seam：注入小上限触发超限
     ) throws -> Result {
         let asr = asrCharacters(from: tokens)
         guard !asr.isEmpty else { throw LyricAlignmentError.alignmentFailed }
@@ -104,8 +105,10 @@ struct LyricAlignmentAligner {
             referenceLine.append(contentsOf: repeatElement(index, count: characters.count))
         }
         guard !reference.isEmpty else { throw LyricAlignmentError.alignmentFailed }
-        guard reference.count * asr.count <= maxGridCells else {
-            throw LyricAlignmentError.alignmentFailed
+        let gridCells = reference.count * asr.count
+        guard gridCells <= gridCellLimit else {
+            AppLog.warn(.general, "🎯 歌词对齐失败：DP 网格 ref=\(reference.count) × asr=\(asr.count) = \(gridCells) 超出上限 \(gridCellLimit)")
+            throw LyricAlignmentError.alignmentTooLarge
         }
 
         // 2. 先验期望时间（每字符）：有原时间才能窄带。

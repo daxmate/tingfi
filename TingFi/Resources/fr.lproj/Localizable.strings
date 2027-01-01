@@ -1395,6 +1395,7 @@
 "lyrics.align.error.locale" = "La langue de reconnaissance n'est pas disponible sur ce système";
 "lyrics.align.error.assets" = "Échec du téléchargement des ressources de reconnaissance vocale";
 "lyrics.align.error.failed" = "Aucune ligne de paroles ne correspond à l'audio";
+"lyrics.align.error.tooLong" = "L'audio ou les paroles sont trop longs pour être alignés";
 "lyrics.align.error.generic" = "Échec de l'alignement des paroles";
 "lyrics.align.error.revert" = "Échec de la restauration des paroles d'origine";
 

@@ -414,4 +414,52 @@ struct LyricAlignmentAlignerTests {
         #expect(abs(result.lines[3].start - 206.5) < 0.02)
         #expect(result.lines.allSatisfy { $0.end <= 207.36 + 0.001 })
     }
+
+    // MARK: - DP 网格上限（fail-closed）
+
+    @Test("注入小网格上限：必抛 alignmentTooLarge（不是 alignmentFailed）")
+    func injectedGridLimitThrowsTooLarge() {
+        let lines = [line("第一句歌词", 0), line("第二句歌词", 2)]
+        let tokens = [token("第一句歌词", 0.2, 1.8), token("第二句歌词", 2.2, 3.8)]
+
+        #expect(throws: LyricAlignmentError.alignmentTooLarge) {
+            _ = try LyricAlignmentAligner.align(
+                lines: lines,
+                tokens: tokens,
+                duration: 10,
+                simplifyChinese: false,
+                gridCellLimit: 1
+            )
+        }
+    }
+
+    @Test("网格边界：乘积 ≤ 上限通过，> 上限抛 alignmentTooLarge")
+    func gridLimitBoundary() throws {
+        let lines = [line("甲乙丙丁", 0)]
+        let tokens = [token("甲乙丙丁", 0, 2)]
+        // 参考 4 字符 × ASR 4 字符 = 16 格。
+        let exact = try LyricAlignmentAligner.align(
+            lines: lines,
+            tokens: tokens,
+            duration: 10,
+            simplifyChinese: false,
+            gridCellLimit: 16
+        )
+        #expect(exact.matchedCount == 1)
+
+        #expect(throws: LyricAlignmentError.alignmentTooLarge) {
+            _ = try LyricAlignmentAligner.align(
+                lines: lines,
+                tokens: tokens,
+                duration: 10,
+                simplifyChinese: false,
+                gridCellLimit: 15
+            )
+        }
+    }
+
+    @Test("回归契约：默认网格上限覆盖 867s 真实样本 2283 × 4316")
+    func defaultGridLimitCoversRealSample() {
+        #expect(LyricAlignmentAligner.maxGridCells >= 2283 * 4316)
+    }
 }

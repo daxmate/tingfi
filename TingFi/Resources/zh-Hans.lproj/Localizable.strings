@@ -1401,6 +1401,7 @@
 "lyrics.align.error.locale" = "识别语言在当前系统不可用";
 "lyrics.align.error.assets" = "语音识别资源下载失败";
 "lyrics.align.error.failed" = "没有匹配到任何歌词行";
+"lyrics.align.error.tooLong" = "音频或歌词过长，超出对齐上限";
 "lyrics.align.error.generic" = "歌词对齐失败";
 "lyrics.align.error.revert" = "恢复原歌词失败";
 

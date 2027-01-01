@@ -218,6 +218,8 @@ final class LyricAlignmentController {
                 return .failed(message: "lyrics.align.error.assets".localized)
             case .alignmentFailed:
                 return .failed(message: "lyrics.align.error.failed".localized)
+            case .alignmentTooLarge:
+                return .failed(message: "lyrics.align.error.tooLong".localized)
             }
         }
         if error is CancellationError { return .idle }

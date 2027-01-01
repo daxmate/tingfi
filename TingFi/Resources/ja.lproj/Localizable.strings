@@ -1397,6 +1397,7 @@
 "lyrics.align.error.locale" = "このシステムでは認識言語を利用できません";
 "lyrics.align.error.assets" = "音声認識アセットのダウンロードに失敗しました";
 "lyrics.align.error.failed" = "音声に一致する歌詞の行がありませんでした";
+"lyrics.align.error.tooLong" = "音声または歌詞が長すぎて整列できません";
 "lyrics.align.error.generic" = "歌詞の整列に失敗しました";
 "lyrics.align.error.revert" = "元の歌詞に戻せませんでした";
 

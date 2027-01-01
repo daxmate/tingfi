@@ -75,4 +75,6 @@ enum LyricAlignmentError: Error, Equatable {
     case cancelled
     /// 没有任何一行能匹配上（纯音乐、歌词与音频不对应等）。
     case alignmentFailed
+    /// 音频或歌词过长：DP 网格（歌词字符 × 识别字符）超出上限，无法对齐。
+    case alignmentTooLarge
 }

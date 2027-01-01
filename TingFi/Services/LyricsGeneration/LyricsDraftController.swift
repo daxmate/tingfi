@@ -219,6 +219,10 @@ final class LyricsDraftController {
             return .audioUnreadable
         case .lyricsEmpty, .alignmentFailed:
             return .alignmentFailed
+        case .alignmentTooLarge:
+            // 自制歌词不走 DP 网格对齐，实际不会产出；真出现时归 generic（「自制歌词失败」），
+            // 不映射到 alignmentFailed（「没有匹配到任何歌词行」会误导）。
+            return .generic
         case .localeUnavailable:
             return .localeUnavailable
         case .assetInstallFailed:

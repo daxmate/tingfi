@@ -1397,6 +1397,7 @@
 "lyrics.align.error.locale" = "The recognition language is unavailable on this system";
 "lyrics.align.error.assets" = "Failed to download speech recognition assets";
 "lyrics.align.error.failed" = "No lyric line matched the audio";
+"lyrics.align.error.tooLong" = "The audio or lyrics are too long to align";
 "lyrics.align.error.generic" = "Lyric alignment failed";
 "lyrics.align.error.revert" = "Failed to restore the original lyrics";
 

@@ -1714,6 +1714,7 @@
 "lyrics.align.error.locale" = "辨識語言在目前系統無法使用";
 "lyrics.align.error.assets" = "語音辨識資源下載失敗";
 "lyrics.align.error.failed" = "沒有匹配到任何歌詞行";
+"lyrics.align.error.tooLong" = "音訊或歌詞過長，超出對齊上限";
 "lyrics.align.error.generic" = "歌詞對齊失敗";
 "lyrics.align.error.revert" = "恢復原歌詞失敗";
 

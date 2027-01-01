@@ -1392,6 +1392,7 @@
 "lyrics.align.error.locale" = "Язык распознавания недоступен в этой системе";
 "lyrics.align.error.assets" = "Не удалось скачать ресурсы распознавания речи";
 "lyrics.align.error.failed" = "Ни одна строка текста не совпала с аудио";
+"lyrics.align.error.tooLong" = "Аудио или текст слишком длинные для выравнивания";
 "lyrics.align.error.generic" = "Не удалось выровнять текст";
 "lyrics.align.error.revert" = "Не удалось восстановить исходный текст";
 
